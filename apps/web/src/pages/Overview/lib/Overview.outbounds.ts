@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 
 import { useConfig } from '@entities/Config';
-import { ConnectionState } from '@entities/Connection';
 import { useOutboundMetadata, type ProxyRuntime, type ServerLatencies } from '@entities/Proxy';
 import { useRuleTitle } from '@entities/Rule';
 
@@ -13,15 +12,14 @@ import {
 import type { OverviewRuntime } from './Overview.lib';
 
 export function useOverviewOutbounds(
-  runtime: Pick<OverviewRuntime, 'system' | 'connectionsAwaiting' | 'connectionsGap'>,
+  runtime: Pick<OverviewRuntime, 'system' | 'connections'>,
   proxies: ProxyRuntime | undefined,
   latencies: ServerLatencies | undefined
 ) {
   const config = useConfig();
   const metadata = useOutboundMetadata();
   const { subject } = useRuleTitle();
-  const active = ConnectionState.use.active();
-  const { connectionsAwaiting, connectionsGap, system } = runtime;
+  const { connections: active, system } = runtime;
   const text = config.data?.text;
   const parsed = config.data?.config ?? null;
   const outboundConfig = useMemo(
@@ -30,8 +28,8 @@ export function useOverviewOutbounds(
   );
   const catchAll = outboundConfig?.fallback?.rule?.target;
   const connections = useMemo(
-    () => (connectionsAwaiting || connectionsGap !== null ? null : toOverviewOutboundConnections(active, catchAll)),
-    [active, connectionsAwaiting, connectionsGap, catchAll]
+    () => (active === null ? null : toOverviewOutboundConnections(active, catchAll)),
+    [active, catchAll]
   );
   const traffic = system?.outbounds;
   const rows = useMemo(
@@ -51,5 +49,5 @@ export function useOverviewOutbounds(
     [outboundConfig, proxies, metadata.data, metadata.isError, latencies, traffic, connections, subject]
   );
 
-  return { rows, config };
+  return { rows, config, fallback: outboundConfig?.fallback };
 }

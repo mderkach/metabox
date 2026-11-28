@@ -7,7 +7,7 @@ import {
   ConnectionStore,
   HISTORY_WINDOW_POINTS,
   useConnectionCounts,
-  type ConnectionSummary,
+  type ConnectionRow,
   type ConnectionTotals,
 } from '@entities/Connection';
 import {
@@ -62,7 +62,8 @@ export interface OverviewRuntime {
   /** Device readings; `null` means no snapshot has arrived yet. */
   system: SystemStat | null;
   uplink: UplinkRate;
-  summary: ConnectionSummary;
+  /** The Connections list snapshot once it belongs to the current core run and is fresh. */
+  connections: readonly ConnectionRow[] | null;
   /** Number of open connections over a minute. */
   history: number[];
   /** When the last `history` point was received: the chart time is counted from it. */
@@ -89,7 +90,7 @@ export interface OverviewRuntime {
   /** Traffic from the core will not arrive or is not current: its blocks say why instead of loading or showing old numbers. */
   coreGap: CoreGap | null;
   /** The same for the connection snapshot, which the core sends apart from traffic. */
-  connectionsGap: CoreGap | null;
+  connectionsGap: CoreGap | 'offline' | null;
   /** The core was started from a confirmed stop and its first frame has not arrived yet. */
   starting: boolean;
   /** The daemon confirmed that the core service is not running. */
@@ -129,7 +130,7 @@ export function useOverviewRuntime(): OverviewRuntime {
   const systemAt = RuntimeState.use.systemAt();
   const uplink = RuntimeState.use.uplink();
   const totals = ConnectionState.use.totals();
-  const summary = ConnectionState.use.summary();
+  const active = ConnectionState.use.active();
   const history = ConnectionState.use.history();
   const historyAt = ConnectionState.use.historyAt();
   const counts = useConnectionCounts();
@@ -203,17 +204,18 @@ export function useOverviewRuntime(): OverviewRuntime {
 
   const frameAt = sinceStart(sampledAt, startedAt);
   const snapshotAt = sinceStart(connectionsAt, startedAt);
-  const overdue = frameAt === null && checkedAt - (startedAt ?? openedAt) >= STALE_AFTER;
+  const waitedForFirstFrame = checkedAt - (startedAt ?? openedAt) >= STALE_AFTER;
+  const overdue = frameAt === null && waitedForFirstFrame;
   // With the daemon unreachable its last service state is not current either: the verdict ignores it too.
   const stopped = reachable && status !== null && status !== SERVICE_STATUS.Running;
   const daemonLive = isFresh(systemAt, checkedAt);
+  const live = isFresh(frameAt, checkedAt);
   // Silence after frames is the core's only while the daemon still sends its own snapshots;
   // otherwise the link to the daemon is lost, and the screen keeps the last numbers.
-  const coreGap = toCoreGap(stopped, overdue || (frameAt !== null && !isFresh(frameAt, checkedAt) && daemonLive));
-  const connectionsGap = toCoreGap(
-    stopped,
-    (overdue && snapshotAt === null) || (snapshotAt !== null && !isFresh(snapshotAt, checkedAt) && daemonLive)
-  );
+  const coreGap = toCoreGap(stopped, overdue || (frameAt !== null && !live && daemonLive));
+  const snapshotMissing = snapshotAt === null ? waitedForFirstFrame : !isFresh(snapshotAt, checkedAt);
+  const connectionLinkLost = !reachable || (snapshotMissing && frameAt !== null && !live && !daemonLive && !stopped);
+  const connectionsGap = connectionLinkLost ? 'offline' : toCoreGap(stopped, snapshotMissing);
 
   return {
     traffic,
@@ -224,12 +226,12 @@ export function useOverviewRuntime(): OverviewRuntime {
     totals,
     system,
     uplink,
-    summary,
+    connections: connectionsGap === null && snapshotAt !== null ? active : null,
     history,
     historyAt,
     historyPeak,
     counts,
-    live: isFresh(frameAt, checkedAt),
+    live,
     awaiting: frameAt === null,
     daemonLive,
     reachable,

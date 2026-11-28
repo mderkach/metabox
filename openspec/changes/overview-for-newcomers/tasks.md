@@ -78,7 +78,7 @@
 
   Tests for the AC-98 scenarios and the AC-104 display scenario; rows in `docs/Verification.md`. Verify: `pnpm --filter web test`, `pnpm --filter web check:design`, an Impeccable critique by someone who did not write it, `make trace-check`.
 
-- [ ] 4.6 AC-10: the open-now cards (devices by volume, destinations of the default rule), marked "open now"; the latency card is removed. Update the AC-10 rows in `docs/Verification.md` whose test titles change. Verify: `pnpm --filter web test`, `pnpm --filter web check:design`, an Impeccable critique by someone who did not write it at desktop width and 375 px, `make trace-check`.
+- [x] 4.6 AC-10: the open-now cards (devices by volume, destinations of the default rule), marked "open now"; the latency card is removed. Update the AC-10 rows in `docs/Verification.md` whose test titles change. Verify: `pnpm --filter web test`, `pnpm --filter web check:design`, an Impeccable critique by someone who did not write it at desktop width and 375 px, `make trace-check`.
 - [ ] 4.7 AC-35, AC-95: the "Router and metabox" block with every AC-35 reading, the core type and version and the interception mode. It adds no command: the panel restart stays in the panel daemon card with its confirmation as built (AC-87), and the core restart belongs to the Overview header (task 4.1). Verify that the panel restart and the core restart open their own confirmations. Tests for the AC-35 scenarios whose titles change; rows in `docs/Verification.md`. Verify: `pnpm --filter web test`, `pnpm --filter web check:design`, an Impeccable critique by someone who did not write it at desktop width and 375 px, `make trace-check`.
 
 ## 5. Panel: links, rules facet, labels on Proxies

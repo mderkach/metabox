@@ -20,7 +20,22 @@ Overview SHALL show up/down traffic in real time, counters, memory and service s
 
 - **GIVEN** a live connection snapshot with connections from three devices, some of them matched by the default rule
 - **WHEN** the overview opens
-- **THEN** the summary shows the devices by the volume of their open connections and the destinations of the default rule by volume, marked as open now
+- **THEN** the section is marked as open now and computed from the current snapshot
+- **AND** the device card shows up to five devices by combined download and upload volume, their labels or addresses, their connection counts and volumes, and how many devices are hidden
+- **AND** the default-rule card shows up to six destinations by volume with the device label or address for one device and the distinct device count for multiple devices
+
+#### Scenario: Two rules lead to the same outbound
+
+- **GIVEN** a snapshot with an explicit conditional match and a default-rule match that use the same outbound
+- **WHEN** the summary is computed
+- **THEN** only the default-rule connection contributes to the default-rule card
+- **AND** when an unconditional route rule is the effective fallback, its observed matches count as default and the shadowed `route.final` does not
+
+#### Scenario: No open connection matched the default rule
+
+- **GIVEN** open connections that all matched other rules
+- **WHEN** the overview opens
+- **THEN** the device card lists devices and the default-rule card says no open connection matched the default rule
 
 #### Scenario: The summary and the list read one snapshot
 
@@ -36,9 +51,16 @@ Overview SHALL show up/down traffic in real time, counters, memory and service s
 
 #### Scenario: The summary without data
 
-- **GIVEN** no live connections
-- **WHEN** the overview opens
-- **THEN** the device and default-rule cards say there are no open connections, and no skeleton stays on screen
+- **GIVEN** the core is running and the panel can reach the daemon
+- **WHEN** the overview opens before the first connection snapshot
+- **THEN** the two cards wait for the snapshot
+- **AND** once an empty snapshot arrives, both cards say there are no open connections
+
+#### Scenario: The current snapshot is unavailable
+
+- **GIVEN** the core is stopped or the daemon is unreachable
+- **WHEN** the overview opens or the snapshot becomes unavailable while it is open
+- **THEN** both cards say why there is no data, without showing a skeleton or old connections as current
 
 ### Requirement: AC-35 Overview shows device readings
 

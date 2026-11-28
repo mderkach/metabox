@@ -73,7 +73,6 @@ import { CONNECTION_TABLE_NS } from '@widgets/ConnectionTable';
 import { DAEMON_SERVICE_NS } from '@widgets/Daemon/DaemonService';
 import { DAEMON_TRAFFIC_NS } from '@widgets/Daemon/DaemonTraffic';
 import { PROXY_GROUPS_NS } from '@widgets/ProxyGroups';
-import { PROXY_LATENCY_NS } from '@widgets/ProxyLatency';
 import { ROUTE_EXPLANATION_NS } from '@widgets/RouteExplanation';
 import { RULE_PANEL_NS } from '@widgets/Rule/RulePanel';
 import { RULE_TABLE_NS } from '@widgets/Rule/RuleTable';
@@ -298,7 +297,6 @@ export const overviewRoute = createRoute({
         DAEMON_SERVICE_NS,
         DAEMON_TRAFFIC_NS,
         DAEMON_CONTROL_NS,
-        PROXY_LATENCY_NS,
       ]),
       QueryClientInstance.query(getProxiesOptions()).catch(keepFailureForScreen),
       QueryClientInstance.query(getTrafficHistoryOptions()).catch(keepFailureForScreen),

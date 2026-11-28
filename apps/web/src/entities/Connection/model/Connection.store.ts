@@ -8,6 +8,7 @@ import {
   EMPTY_SUMMARY,
   ROUTE_KIND,
   TOP_LIMIT,
+  connectionVolume,
   toRouteKind,
   type ConnectionRate,
   type ConnectionRow,
@@ -114,7 +115,7 @@ function toSummary(rows: ConnectionRow[]): ConnectionSummary {
 
   for (const row of rows) {
     const rate = row.downRate + row.upRate;
-    const volume = row.download + row.upload;
+    const volume = connectionVolume(row);
     // The chain end is the node the connection exited through; the beginning is
     // the group that selected it.
     const node = row.chain.at(-1);
