@@ -228,7 +228,14 @@
     "title": "Core stopped. Routing rules do not apply.",
     "failed": "The core stopped with an error.",
     "resume": "Start the core to apply routing rules again.",
-    "retained": "Traffic interception rules are still installed. Devices covered by those rules may lose internet access.",
-    "error": "Error details"
+    "retained": "Traffic and DNS interception are still active. Intercepted devices may lose internet access and DNS resolution.",
+    "error": "Error details",
+    "removed": "Traffic and DNS interception have been removed. Devices may connect directly.",
+    "rollbackFailed": "The last config rollback failed.",
+    "version": "Last working version — {{version}}.",
+    "restore": "Restore version {{version}} and start",
+    "startCurrent": "Start current version",
+    "logs": "Open the core log",
+    "dataplaneRollbackFailed": "The last rollback of interception settings failed."
   }
 }

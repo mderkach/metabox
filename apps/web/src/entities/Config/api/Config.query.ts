@@ -185,8 +185,8 @@ export function getConfigVersionsOptions() {
 }
 
 /** Version history, newest to oldest: rollbacks usually go to the previous one. */
-export function useConfigVersions() {
-  return useQuery({ ...getConfigVersionsOptions(), select: toConfigVersions });
+export function useConfigVersions(options: { enabled?: boolean; staleTime?: number } = {}) {
+  return useQuery({ ...getConfigVersionsOptions(), ...options, select: toConfigVersions });
 }
 
 export function getApplyStateOptions(id: string) {

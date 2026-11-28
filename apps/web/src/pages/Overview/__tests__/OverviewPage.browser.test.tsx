@@ -10,7 +10,7 @@ import { page, userEvent } from 'vitest/browser';
 import { CONFIG_ENDPOINT } from '@entities/Config';
 import { ConnectionStore } from '@entities/Connection';
 import { CONNECTIONS_FIXTURE } from '@entities/Connection/__tests__/Connection.fixture';
-import { DAEMON_ENDPOINT, RuntimeStore, SCHEMA_VERSION } from '@entities/Daemon';
+import { DAEMON_ENDPOINT, DAEMON_QUERY, RuntimeStore, SCHEMA_VERSION } from '@entities/Daemon';
 import {
   CLASH_CONFIGS_FIXTURE,
   DAEMON_STATUS_FIXTURE,
@@ -38,6 +38,7 @@ function rateSparkline(trigger: HTMLElement) {
 
 function serveStatus() {
   worker.use(
+    http.get(CONFIG_ENDPOINT.versions(), () => HttpResponse.json({ versions: [] })),
     http.get(DAEMON_ENDPOINT.status(), () =>
       HttpResponse.json({
         ...DAEMON_STATUS_FIXTURE,
@@ -123,48 +124,75 @@ describe('overview screen picked with the mouse', () => {
     async ({ width, failed }) => {
       await page.viewport(width, 900);
       let service = failed ? SERVICE_FAILED_FIXTURE : { ...SERVICE_RUNNING_FIXTURE, status: 'stopped', managed: false };
-      const starts: string[] = [];
+      const posts: string[] = [];
+      const working = 'b'.repeat(64);
+      const current = failed ? 'a'.repeat(64) : working;
       worker.use(
+        http.get(CONFIG_ENDPOINT.versions(), () =>
+          HttpResponse.json({
+            current_sum: current,
+            last_running_sum: working,
+            current_lists_sum: 'other lists',
+            versions: [
+              { id: 98, sum: 'c'.repeat(64), size: 64, saved_at: 123 },
+              { id: 17, sum: working, size: 81, saved_at: 101, lists_sum: 'saved lists' },
+            ],
+          })
+        ),
         http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json(service)),
+        http.post(CONFIG_ENDPOINT.versionRestore(17), ({ request }) => {
+          posts.push(new URL(request.url).pathname);
+          return HttpResponse.json({ id: 'restore-17', phase: 'applying', window: 0 }, { status: 202 });
+        }),
         http.post(DAEMON_ENDPOINT.serviceAction('start'), ({ request }) => {
-          starts.push(new URL(request.url).pathname);
+          posts.push(new URL(request.url).pathname);
           service = SERVICE_RUNNING_FIXTURE;
           return HttpResponse.json(service);
         })
       );
       RuntimeStore.getState().pushSystem({ ...OUTBOUND_SYSTEM_FIXTURE, thermal: [] });
 
-      renderWithRouter(OverviewScreen);
+      const { queryClient } = renderWithRouter(OverviewScreen);
 
       const stoppedTitle = 'Ядро остановлено. Правила маршрутизации не применяются.';
-      await screen.findByRole('heading', { name: stoppedTitle });
-      const status = within(screen.getByRole('region', { name: 'Состояние системы' }));
-      const start = status.getByRole('button', { name: 'Запустить' });
-      expect(screen.getAllByRole('button', { name: 'Запустить' })).toHaveLength(1);
+      const block = within(await screen.findByRole('region', { name: stoppedTitle }));
+      expect(await block.findByText('Последняя рабочая версия — 17.')).toBeVisible();
+      const card = within(screen.getByRole('region', { name: 'Состояние системы' }));
+      const start = card.getByRole('button', { name: failed ? 'Запустить текущую версию' : 'Запустить' });
+      expect(start).toHaveClass(failed ? 'border-border' : 'bg-primary');
       expect(screen.queryByRole('button', { name: 'Остановить' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Перезапустить ядро' })).not.toBeInTheDocument();
-      expect(status.getByRole('link', { name: 'Открыть логи' })).toHaveAttribute('href', '/logs');
-      const resume = 'Запустите ядро, чтобы снова применять правила.';
-      const description = status.getByText(failed ? 'Ядро завершилось с ошибкой.' : resume);
-      expect(description).toBeVisible();
-      const textBox = description.getBoundingClientRect();
-      const buttonBox = start.getBoundingClientRect();
-      const gap = width === 375 ? buttonBox.top - textBox.bottom : buttonBox.left - textBox.right;
-      expect(gap).toBeGreaterThanOrEqual(0);
-      expect(status.queryByText(resume) !== null).toBe(!failed);
-      const error = status.queryByText(/provider sub-nl not found/);
-      const details = status.queryByText('Текст ошибки');
+      expect(block.getByRole('link', { name: 'Открыть журнал ядра' })).toHaveAttribute('href', '/logs');
+      expect(
+        block.getByText(failed ? 'Ядро завершилось с ошибкой.' : 'Запустите ядро, чтобы снова применять правила.')
+      ).toBeVisible();
+      const error = block.queryByText(/provider sub-nl not found/);
+      const details = block.queryByText('Текст ошибки');
       expect(details !== null).toBe(failed);
       expect(error?.checkVisibility() ?? false).toBe(false);
       if (details !== null) await userEvent.click(details);
       expect(error?.checkVisibility() ?? false).toBe(failed);
 
-      await userEvent.click(start);
+      const primary = failed ? block.getByRole('button', { name: 'Вернуть версию 17 и запустить' }) : start;
+      expect(primary).toHaveClass('bg-primary');
+      primary.focus();
+      await userEvent.keyboard('{Enter}');
       await waitFor(() => {
-        expect(starts).toEqual([DAEMON_ENDPOINT.serviceAction('start')]);
+        expect(posts).toEqual([failed ? CONFIG_ENDPOINT.versionRestore(17) : DAEMON_ENDPOINT.serviceAction('start')]);
+      });
+      if (failed) {
+        await userEvent.keyboard('{Enter}');
+        // The service stream reports the running core after the daemon accepts the restore.
+        service = SERVICE_RUNNING_FIXTURE;
+        await act(async () => {
+          await queryClient.refetchQueries({ queryKey: DAEMON_QUERY.service() });
+        });
+      }
+      await waitFor(() => {
         expect(screen.queryByRole('heading', { name: stoppedTitle })).not.toBeInTheDocument();
         expect(screen.getByRole('heading', { name: 'Обзор', level: 1 })).toHaveFocus();
       });
+      expect(posts).toHaveLength(1);
     }
   );
 });

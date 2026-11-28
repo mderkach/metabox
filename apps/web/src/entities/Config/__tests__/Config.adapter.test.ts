@@ -14,8 +14,39 @@ const VERSIONS_WIRE = {
 };
 
 describe('toConfigVersions', () => {
+  const runningSum = 'a'.repeat(64);
+  const otherSum = 'b'.repeat(64);
+  const history = [
+    { id: 8, size: 2, sum: runningSum, saved_at: 0, lists_sum: 'older-lists' },
+    { id: 5, size: 2, sum: runningSum, saved_at: 0 },
+    { id: 19, size: 2, sum: otherSum, saved_at: 0 },
+  ];
+
   it('returns history from the newest version to the oldest', () => {
     expect(toConfigVersions(VERSIONS_WIRE).versions.map((version) => version.id)).toEqual([3, 2, 1]);
+  });
+
+  it('selects the newest saved entry matching the confirmed running fingerprint', () => {
+    const result = toConfigVersions({ versions: history, current_sum: otherSum, last_running_sum: runningSum });
+
+    expect(result.lastRunningVersion).toEqual({ id: 8, canRestore: true });
+  });
+
+  it.each([
+    { current_sum: runningSum, current_lists_sum: 'different-lists' },
+    { current_sum: runningSum, current_lists_unavailable: true },
+    { current_sum: undefined },
+  ])('keeps the known version without offering an unproven config change: %o', (current) => {
+    const result = toConfigVersions({ versions: history, last_running_sum: runningSum, ...current });
+
+    expect(result.lastRunningVersion).toEqual({ id: 8, canRestore: false });
+    expect(result.versions.find(({ id }) => id === 8)?.current).toBe(false);
+  });
+
+  it.each([undefined, 'c'.repeat(64)])('omits the last running version without a saved match', (sum) => {
+    expect(
+      toConfigVersions({ versions: history, current_sum: otherSum, last_running_sum: sum }).lastRunningVersion
+    ).toBeNull();
   });
 
   it('converts device seconds to epoch milliseconds', () => {

@@ -389,8 +389,7 @@ export interface ConfigVersion {
   size: number;
   sum: string;
   /**
-   * The version matches the file on the device byte for byte. There may be
-   * several: the daemon drops a repeat only relative to the newest entry.
+   * The config and any saved list snapshot match the device. An unreadable list set cannot confirm a match.
    */
   current: boolean;
   /**
@@ -409,6 +408,8 @@ export interface ConfigVersion {
 export interface ConfigVersions {
   versions: ConfigVersion[];
   currentListsUnavailable: boolean;
+  /** Newest history entry with the confirmed config sum. Restore requires a known, different current config sum. */
+  lastRunningVersion: { id: number; canRestore: boolean } | null;
 }
 
 export interface ConfigListStat {
