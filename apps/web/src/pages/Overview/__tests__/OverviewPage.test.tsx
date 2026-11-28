@@ -34,6 +34,7 @@ import { OverviewScreen } from './OverviewScreen';
 
 function serveStatus(configPath?: string, singboxVersion = SCHEMA_VERSION) {
   server.use(
+    http.get(CONFIG_ENDPOINT.versions(), () => HttpResponse.json({ versions: [] })),
     http.get(DAEMON_ENDPOINT.status(), () =>
       HttpResponse.json({
         ...DAEMON_STATUS_FIXTURE,
@@ -1250,8 +1251,104 @@ describe('overview screen', () => {
     renderWithRouter(OverviewScreen);
 
     await screen.findByRole('heading', { name: 'Ядро остановлено. Правила маршрутизации не применяются.' });
-    const status = within(screen.getByRole('region', { name: 'Состояние системы' }));
-    expect(status.getByRole('link', { name: 'Открыть логи' })).toHaveAttribute('href', '/logs');
+    const stopped = within(screen.getByRole('region', { name: /Ядро остановлено/ }));
+    expect(stopped.getByRole('link', { name: 'Открыть журнал ядра' })).toHaveAttribute('href', '/logs');
+  });
+
+  it('keeps the sole Start in the service card when history becomes unavailable', async () => {
+    const working = 'a'.repeat(64);
+    let available = true;
+    server.use(
+      http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json(SERVICE_FAILED_FIXTURE)),
+      http.get(CONFIG_ENDPOINT.versions(), () =>
+        available
+          ? HttpResponse.json({
+              current_sum: 'b'.repeat(64),
+              last_running_sum: working,
+              versions: [{ id: 6, size: 419, saved_at: 0, sum: working }],
+            })
+          : new HttpResponse(null, { status: 503 })
+      )
+    );
+    const { queryClient } = renderWithRouter(OverviewScreen);
+    expect(await screen.findByRole('button', { name: 'Вернуть версию 6 и запустить' })).toBeVisible();
+
+    available = false;
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: CONFIG_QUERY.history() });
+    });
+
+    const start = await screen.findByRole('button', { name: 'Запустить' });
+    expect(start).toHaveClass('bg-primary');
+    expect(screen.getByRole('region', { name: 'Состояние системы' })).toContainElement(start);
+    expect(screen.queryByText(/Последняя рабочая версия/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Вернуть версию/ })).not.toBeInTheDocument();
+  });
+
+  it('shows a rejected restore and lets the user retry from Overview', async () => {
+    const working = 'd'.repeat(64);
+    const restore = vi
+      .fn<() => Response>()
+      .mockReturnValueOnce(
+        HttpResponse.json(
+          {
+            code: 'check_failed',
+            message: 'Rejected',
+            details: { stderr: 'unknown outbound', stdout: '', exit_code: 1 },
+          },
+          { status: 422 }
+        )
+      )
+      .mockReturnValueOnce(HttpResponse.json({ id: 'retry', phase: 'applying', window: 0 }, { status: 202 }));
+    server.use(
+      http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json(SERVICE_FAILED_FIXTURE)),
+      http.get(CONFIG_ENDPOINT.versions(), () =>
+        HttpResponse.json({
+          current_sum: 'c'.repeat(64),
+          last_running_sum: working,
+          versions: [{ id: 4, sum: working, saved_at: 0, size: 32 }],
+        })
+      ),
+      http.post(CONFIG_ENDPOINT.versionRestore(4), restore)
+    );
+    renderWithRouter(OverviewScreen);
+
+    const button = await screen.findByRole('button', { name: 'Вернуть версию 4 и запустить' });
+    await userEvent.click(button);
+    expect(await screen.findByText('unknown outbound')).toBeVisible();
+    expect(restore).toHaveBeenCalledOnce();
+
+    await userEvent.click(button);
+    await waitFor(() => {
+      expect(restore).toHaveBeenCalledTimes(2);
+      expect(screen.queryByText('unknown outbound')).not.toBeInTheDocument();
+      expect(button).toHaveAttribute('aria-disabled', 'true');
+    });
+  });
+
+  it.each([
+    ['transaction', 'Последний откат конфигурации завершился ошибкой.'],
+    ['dataplane_transaction', 'Последний откат настроек перехвата завершился ошибкой.'],
+  ])('shows the rollback transaction reason verbatim inside closed error details for %s', async (field, label) => {
+    const reason = 'restore config: cannot start\n  details: router output';
+    server.use(
+      http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json({ ...SERVICE_FAILED_FIXTURE, status: 'stopped' })),
+      http.get(DAEMON_ENDPOINT.status(), () =>
+        HttpResponse.json({
+          ...DAEMON_STATUS_FIXTURE,
+          [field]: { id: 'apply-9', phase: 'failed', window: 0, reason_code: 'rollback_failed', reason },
+        })
+      )
+    );
+    renderWithRouter(OverviewScreen);
+
+    expect(await screen.findByText(label)).toBeVisible();
+    const error = screen.getByText(reason, { normalizer: (text) => text });
+    expect(error).not.toBeVisible();
+    await userEvent.click(screen.getByText('Текст ошибки'));
+    expect(error).toBeVisible();
+    expect(error).toHaveTextContent(reason, { normalizeWhitespace: false });
+    expect(screen.queryByText(/provider sub-nl not found/)).not.toBeInTheDocument();
   });
 
   describe('without core data', () => {
@@ -1291,7 +1388,9 @@ describe('overview screen', () => {
       expect(await (await card('Всего передано')).findByText(STOPPED)).toBeInTheDocument();
 
       for (const title of CORE_CARDS) {
-        expect((await card(title)).getByText(STOPPED)).toBeInTheDocument();
+        const readings = await card(title);
+        expect(readings.getByText('—')).toHaveAttribute('aria-hidden', 'true');
+        expect(readings.getByText(STOPPED)).toHaveClass('sr-only');
       }
       expect(screen.getByRole('region', { name: OPEN_DEVICES, busy: false })).not.toHaveTextContent('Ноутбук');
 

@@ -125,13 +125,18 @@ describe('ConfigApplyHistory', () => {
     expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
   });
 
-  it('rollback goes to the version restore handler', async () => {
+  it('rollback goes to the version restore handler once while the response is pending', async () => {
     const restored: string[] = [];
+    let release: (() => void) | undefined;
+    const reply = new Promise<void>((resolve) => {
+      release = resolve;
+    });
 
     serveVersions();
     server.use(
-      http.post(CONFIG_ENDPOINT.versionRestore(2), () => {
+      http.post(CONFIG_ENDPOINT.versionRestore(2), async () => {
         restored.push('2');
+        await reply;
 
         return HttpResponse.json({ id: 'tx-1', phase: 'awaiting_confirm', window: 60_000_000_000 }, { status: 202 });
       }),
@@ -146,12 +151,21 @@ describe('ConfigApplyHistory', () => {
 
     await userEvent.click(newest);
 
-    await waitFor(() => {
+    try {
+      await waitFor(() => {
+        expect(newest).toBeDisabled();
+      });
+      await userEvent.click(newest);
       expect(restored).toEqual(['2']);
+    } finally {
+      release?.();
+    }
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
   });
 
-  it('shows a binary rejection in the dialog and leaves it open', async () => {
+  it('shows a binary rejection in the dialog and leaves it open for a manual retry', async () => {
     serveVersions();
     server.use(
       http.post(CONFIG_ENDPOINT.versionRestore(2), () =>
@@ -175,6 +189,14 @@ describe('ConfigApplyHistory', () => {
     await userEvent.click(newest);
 
     expect(await screen.findByText('FATAL старая версия не принимается')).toBeInTheDocument();
-    expect(screen.getAllByRole('listitem')).not.toHaveLength(0);
+    server.use(
+      http.post(CONFIG_ENDPOINT.versionRestore(2), () =>
+        HttpResponse.json({ id: 'tx-retry', phase: 'awaiting_confirm', window: 60_000_000_000 }, { status: 202 })
+      )
+    );
+    await userEvent.click(newest);
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
   });
 });

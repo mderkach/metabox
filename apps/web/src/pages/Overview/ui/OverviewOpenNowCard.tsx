@@ -9,11 +9,12 @@ import {
   Empty,
   EmptyDescription,
   EmptyHeader,
+  MissingReading,
   SkeletonRows,
 } from '@shared/ui';
 
 import { OVERVIEW_NS } from '../i18n/Overview.namespace.generated';
-import type { OverviewRuntime } from '../lib';
+import { CORE_GAP, type OverviewRuntime } from '../lib/Overview.lib';
 import { toCoreGapText } from './Overview.trafficText';
 
 export function OverviewOpenNowCard({
@@ -47,7 +48,9 @@ export function OverviewOpenNowCard({
           (children ?? (
             <Empty className='items-start p-0 text-left'>
               <EmptyHeader>
-                <EmptyDescription>{message}</EmptyDescription>
+                <EmptyDescription>
+                  {gap === CORE_GAP.Stopped ? <MissingReading reason={message} /> : message}
+                </EmptyDescription>
               </EmptyHeader>
             </Empty>
           ))

@@ -13,6 +13,7 @@ import { PageHeader } from '@widgets/PageHeader';
 import { OVERVIEW_NS } from '../i18n/Overview.namespace.generated';
 import { useOverviewOutbounds, useOverviewRuntime, useOverviewVerdict } from '../lib';
 import { useOverviewRateHistory } from '../lib/Overview.rateHistory';
+import { useOverviewRecovery } from '../lib/Overview.recovery';
 import { toOverviewAttention } from '../model/Overview.attention';
 import type { OverviewLinks } from '../model/Overview.links';
 import { OverviewAttention } from './OverviewAttention';
@@ -60,6 +61,8 @@ export function OverviewPage({ links }: { links: OverviewLinks }) {
   const { message, announce } = useLiveRegion();
   const modeTriggerRef = useRef<HTMLButtonElement>(null);
   const overviewHeadingRef = useRef<HTMLHeadingElement>(null);
+  const recovery = useOverviewRecovery(runtime.stopped, overviewHeadingRef);
+  const primaryStart = runtime.stopped && recovery.version?.canRestore !== true;
   const readingsRef = useRef<HTMLDivElement>(null);
 
   const onLatencyTested = useCallback(() => {
@@ -91,7 +94,8 @@ export function OverviewPage({ links }: { links: OverviewLinks }) {
 
       <div className='flex min-h-0 grow flex-col gap-6 overflow-y-auto px-4 py-5 *:shrink-0 sm:px-6'>
         <OverviewModeBanner configText={config.data?.text} active={running} modeTriggerRef={modeTriggerRef} />
-        {runtime.stopped && <OverviewStopped logsTo={links.logs} startFocusRef={overviewHeadingRef} />}
+        {runtime.stopped && <OverviewStopped logsTo={links.logs} recovery={recovery} />}
+        {primaryStart && <OverviewStatus recovery={recovery} />}
         <OverviewAttention items={attention} probesPending={probesPending} onTest={onTestServers} />
         <OverviewTraffic runtime={runtime} connectionsTo={links.connections} />
         <OverviewOutbounds
@@ -107,7 +111,7 @@ export function OverviewPage({ links }: { links: OverviewLinks }) {
         />
         <OverviewConnections runtime={runtime} fallback={fallback} />
         <OverviewReadings runtime={runtime} />
-        {running && <OverviewStatus />}
+        {runtime.reachable && !primaryStart && <OverviewStatus recovery={runtime.stopped ? recovery : undefined} />}
       </div>
     </>
   );
