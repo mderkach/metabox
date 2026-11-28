@@ -1,4 +1,4 @@
-export { restartDaemon, runServiceAction, setClashMode } from './Daemon.api';
+export { dismissRecovery, restartDaemon, runServiceAction, setClashMode } from './Daemon.api';
 export { DAEMON_ENDPOINT } from './Daemon.endpoints';
 export {
   DAEMON_QUERY,

@@ -353,7 +353,7 @@ describe('outbound row telemetry in the browser', () => {
           servers: tags.map((tag) => {
             let level = 'within_norm';
             if (tag === failed && !peerReplied) level = 'no_answer';
-            else if (tag === slow) level = 'above_norm';
+            else if (tag === slow && !peerReplied) level = 'above_norm';
 
             return {
               tag,
@@ -362,7 +362,7 @@ describe('outbound row telemetry in the browser', () => {
               current:
                 tag === failed && !peerReplied
                   ? { at: CHECKED_AT }
-                  : { at: CHECKED_AT, delay_ms: tag === slow ? 780 : 143 },
+                  : { at: CHECKED_AT, delay_ms: level === 'above_norm' ? 780 : 143 },
               usual_ms: 143,
               computed_usual_ms: 143,
               origin: 'computed',
@@ -393,6 +393,8 @@ describe('outbound row telemetry in the browser', () => {
       expect(rateSparkline(activeRate)).not.toBeNull();
     });
     await document.fonts.ready;
+    expect(screen.queryByRole('region', { name: /Требует внимания/ })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).getByRole('status')).toHaveTextContent('Всё работает');
     const healthyHeight = proxy.getBoundingClientRect().height;
     await act(async () => {
       peerReplied = false;

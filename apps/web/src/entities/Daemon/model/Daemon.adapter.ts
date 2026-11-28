@@ -94,6 +94,7 @@ export function toDaemonStatus(wire: DaemonStatusWire): DaemonStatus {
     confirmWindowSeconds: wire.confirm_window_seconds,
     transaction: wire.transaction === undefined ? undefined : toApplyTransaction(wire.transaction),
     transactionHref: wire.transaction_href,
+    recovery: wire.recovery,
     dataplaneTransaction:
       wire.dataplane_transaction === undefined ? undefined : toApplyTransaction(wire.dataplane_transaction),
   };

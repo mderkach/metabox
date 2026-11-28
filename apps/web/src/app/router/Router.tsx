@@ -389,6 +389,7 @@ overviewRoute.update({
     links: {
       proxies: proxiesRoute.to,
       connections: connectionsRoute.to,
+      diagnostics: diagnosticsRoute.to,
       logs: logsRoute.to,
     },
   })),

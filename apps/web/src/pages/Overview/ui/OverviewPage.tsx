@@ -2,7 +2,8 @@ import { useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useConnectionStream } from '@entities/Connection';
-import { useClashConfigs, useDaemonInstance, useRuntimeStream } from '@entities/Daemon';
+import { useClashConfigs, useDaemonStatus, useRuntimeStream } from '@entities/Daemon';
+import { useLastRoutingFailure } from '@entities/Diag';
 import { useProxies, useProxyLatency } from '@entities/Proxy';
 import { useTestProxyDelays } from '@features/Proxy/ProxyDelay';
 import { SHARED_NS } from '@shared/i18n';
@@ -33,11 +34,12 @@ export function OverviewPage({ links }: { links: OverviewLinks }) {
   useRuntimeStream();
 
   const runtime = useOverviewRuntime();
-  const daemon = useDaemonInstance();
+  const status = useDaemonStatus();
+  const lastRoutingFailure = useLastRoutingFailure();
   const proxies = useProxies();
   const clash = useClashConfigs();
   const latency = useProxyLatency(
-    { daemon, pid: runtime.system?.singbox?.pid, startedAt: runtime.startedAt },
+    { daemon: status.data?.instance, pid: runtime.system?.singbox?.pid, startedAt: runtime.startedAt },
     !runtime.stopped
   );
   const { rows, config, fallback } = useOverviewOutbounds(runtime, proxies.data, latency.data?.servers);
@@ -48,11 +50,20 @@ export function OverviewPage({ links }: { links: OverviewLinks }) {
   const mode = clash.data?.mode.toLowerCase();
   const running = runtime.reachable && !runtime.stopped;
   const latencyAvailable = latency.data?.available ?? !latency.isLoadingError;
+  const showAttention = running && runtime.live;
+  const cacheNotice = showAttention ? status.data?.recovery : undefined;
+  const routingFailure = showAttention ? lastRoutingFailure : undefined;
   const attention =
-    running && runtime.live && latencyAvailable && mode !== 'direct' && mode !== 'global'
+    showAttention && latencyAvailable && mode !== 'direct' && mode !== 'global'
       ? toOverviewAttention(rows, latency.data?.servers, proxies.data?.groups)
       : [];
-  const verdict = useOverviewVerdict(runtime, latency.data?.servers, proxies.data, links, attention.length > 0);
+  const verdict = useOverviewVerdict(
+    runtime,
+    latency.data?.servers,
+    proxies.data,
+    links,
+    attention.length > 0 || cacheNotice !== undefined || routingFailure !== undefined
+  );
   const headline = runtime.stopped ? { ...verdict, hint: '', action: null } : verdict;
   const { test, isPending: probesPending } = useTestProxyDelays();
 
@@ -72,7 +83,6 @@ export function OverviewPage({ links }: { links: OverviewLinks }) {
   const onTestServers = useCallback(
     async function testServers(servers: readonly string[]) {
       if (await test(servers)) {
-        if (document.activeElement === document.body) readingsRef.current?.focus({ preventScroll: true });
         onLatencyTested();
       }
     },
@@ -96,7 +106,15 @@ export function OverviewPage({ links }: { links: OverviewLinks }) {
         <OverviewModeBanner configText={config.data?.text} active={running} modeTriggerRef={modeTriggerRef} />
         {runtime.stopped && <OverviewStopped logsTo={links.logs} recovery={recovery} />}
         {primaryStart && <OverviewStatus recovery={recovery} />}
-        <OverviewAttention items={attention} probesPending={probesPending} onTest={onTestServers} />
+        <OverviewAttention
+          items={attention}
+          cacheNotice={cacheNotice}
+          routingFailure={routingFailure}
+          diagnosticsTo={links.diagnostics}
+          pageHeading={overviewHeadingRef}
+          probesPending={probesPending}
+          onTest={onTestServers}
+        />
         <OverviewTraffic runtime={runtime} connectionsTo={links.connections} />
         <OverviewOutbounds
           readingsRef={readingsRef}

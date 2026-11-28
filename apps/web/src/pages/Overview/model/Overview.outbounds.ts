@@ -1,4 +1,11 @@
-import { readRuleNames, readRules, toFinalOutbound, toOutboundTypes, type ConfigDocument } from '@entities/Config';
+import {
+  readRuleNames,
+  readRules,
+  toFinalOutbound,
+  toOutboundTypes,
+  toURLTestTolerances,
+  type ConfigDocument,
+} from '@entities/Config';
 import {
   CONNECTION_RULE_MATCH,
   connectionOutboundOf,
@@ -48,6 +55,7 @@ export interface OverviewFallback {
 interface OutboundConfig {
   rules: ReadonlyMap<string, RuleRow[]>;
   types: ReadonlyMap<string, string>;
+  tolerances: ReadonlyMap<string, number>;
   fallback: OverviewFallback | null;
 }
 
@@ -64,6 +72,8 @@ interface OutboundName {
 }
 
 interface OutboundGroup extends OutboundName {
+  health: OverviewOutbound['health'];
+  tolerance: number | undefined;
   choice: (typeof GROUP_CHOICE)[keyof typeof GROUP_CHOICE];
   count: number;
 }
@@ -106,7 +116,6 @@ export interface OverviewOutbound {
     failedServers: readonly string[];
   } | null;
   rules: OverviewRulePreview[];
-  ruleCount: number;
   final: boolean;
   traffic: OutboundTraffic | null;
   rate: OutboundRate | null;
@@ -160,7 +169,7 @@ export function toOverviewOutboundConfig(text: string, config: ConfigDocument | 
     }
   }
 
-  return { rules, fallback, types: toOutboundTypes(config) };
+  return { rules, fallback, types: toOutboundTypes(config), tolerances: toURLTestTolerances(config) };
 }
 
 export function toOverviewOutboundConnections(connections: readonly ConnectionRow[], catchAll: string | undefined) {
@@ -244,7 +253,13 @@ export function toOverviewOutbounds({
   }
 
   function toGroup(group: ProxyGroup): OutboundGroup {
-    return { ...toName(group.name), choice: toGroupChoice(group), count: group.nodes.length };
+    return {
+      ...toName(group.name),
+      choice: toGroupChoice(group),
+      count: group.nodes.length,
+      health: groupHealth(group),
+      tolerance: config.tolerances.get(group.name),
+    };
   }
 
   function toServerLatency(node: ProxyNode): OutboundLatency {
@@ -319,6 +334,7 @@ export function toOverviewOutbounds({
     const current = final ? connections?.byFinal.get(tag) : connections?.byRule.get(tag);
     const active = connections === null || ambiguous ? null : (current ?? NO_CONNECTIONS);
 
+    const outer = group === undefined ? null : toGroup(group);
     return {
       name: toName(tag),
       kind: toOutboundKind(
@@ -326,10 +342,10 @@ export function toOverviewOutbounds({
         group !== undefined,
         server !== null
       ),
-      group: group === undefined ? null : toGroup(group),
+      group: outer,
       nested,
       latency: server === null ? null : toServerLatency(server),
-      health: group === undefined ? null : groupHealth(group),
+      health: outer?.health ?? null,
       rules: rules.map((rule) => ({
         id: rule.id,
         caption: subject(rule),
@@ -340,7 +356,6 @@ export function toOverviewOutbounds({
           rule.matchers.length === 1 &&
           rule.matchers[0].key === 'clash_mode',
       })),
-      ruleCount: rules.length,
       final,
       traffic: value,
       rate: toOutboundRate(active, value),

@@ -14,6 +14,7 @@ import {
   CLASH_CONFIGS_FIXTURE,
   DAEMON_STATUS_FIXTURE,
   OUTBOUND_SYSTEM_FIXTURE,
+  RECOVERY_FIXTURE,
   SERVICE_FAILED_FIXTURE,
   SERVICE_RUNNING_FIXTURE,
   SERVICE_UNMANAGED_FIXTURE,
@@ -92,6 +93,50 @@ describe('overview screen', () => {
     expect(service.getByRole('button', { name: 'Остановить' })).toBeEnabled();
     expect(service.queryByText('работает')).not.toBeInTheDocument();
   });
+
+  it('shows the recovery alone when no latency data is available, including in direct mode', async () => {
+    RuntimeStore.getState().pushTraffic({ up: 0, down: 0 });
+    server.use(
+      http.get(DAEMON_ENDPOINT.status(), () =>
+        HttpResponse.json({ ...DAEMON_STATUS_FIXTURE, recovery: RECOVERY_FIXTURE })
+      ),
+      http.get(DAEMON_ENDPOINT.clashConfigs(), () => HttpResponse.json({ ...CLASH_CONFIGS_FIXTURE, mode: 'Direct' })),
+      http.get(PROXY_ENDPOINT.latency(), () => HttpResponse.json({ available: false, servers: [] }))
+    );
+
+    renderWithRouter(OverviewScreen);
+
+    const notice = within(await screen.findByRole('region', { name: /Требует внимания/ }));
+    expect(notice.getAllByRole('listitem')).toHaveLength(1);
+    expect(within(notice.getByRole('heading', { level: 2 })).getByText('1')).toBeInTheDocument();
+    expect(notice.getByRole('heading', { name: /Сброшен кэш подписки provider-one/ })).toBeInTheDocument();
+    expect(notice.getByText(RECOVERY_FIXTURE.reason)).toBeInTheDocument();
+    expect(notice.getByRole('button', { name: 'Закрыть' })).toBeEnabled();
+    expect(within(screen.getByRole('banner')).getByRole('status')).toHaveTextContent(/^Ядро работает$/);
+  });
+
+  it.each([false, true])(
+    'keeps the cache notice out of the no-data and stopped states (stopped: %s)',
+    async (stopped) => {
+      server.use(
+        http.get(DAEMON_ENDPOINT.status(), () =>
+          HttpResponse.json({ ...DAEMON_STATUS_FIXTURE, recovery: RECOVERY_FIXTURE })
+        ),
+        http.get(DAEMON_ENDPOINT.service(), () =>
+          HttpResponse.json(stopped ? SERVICE_FAILED_FIXTURE : SERVICE_RUNNING_FIXTURE)
+        )
+      );
+      if (stopped) RuntimeStore.getState().pushTraffic({ up: 5, down: 9 });
+
+      renderWithRouter(OverviewScreen);
+
+      const expected = stopped
+        ? await screen.findByRole('region', { name: /Ядро остановлено/ })
+        : await screen.findByText('Ждём данные от ядра');
+      expect(expected).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: /Требует внимания/ })).not.toBeInTheDocument();
+    }
+  );
 
   it('shows a core started elsewhere in the header without offering service commands', async () => {
     server.use(http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json(SERVICE_UNMANAGED_FIXTURE)));
@@ -783,7 +828,7 @@ describe('overview screen', () => {
 
     const table = within(await screen.findByRole('table', { name: OUTBOUND_TABLE }));
     const row = within(await table.findByRole('row', { name: /standalone\.example/ }));
-    const check = await screen.findByRole('button', { name: 'Проверить сервер', description: /standalone/ });
+    const check = await screen.findByRole('button', { name: 'Проверить standalone', description: /standalone/ });
     expect(row.getByText('Нет замера')).toBeInTheDocument();
     expect(row.queryByText('70 мс')).not.toBeInTheDocument();
     expect(requested).not.toHaveBeenCalled();
@@ -811,7 +856,7 @@ describe('overview screen', () => {
 
     expect(await row.findByRole('cell', { name: /Задержка.*Нет данных/ })).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Проверить сервер', description: /standalone/ })
+      screen.queryByRole('button', { name: 'Проверить standalone', description: /standalone/ })
     ).not.toBeInTheDocument();
     expect(requested).toHaveBeenCalledTimes(1);
   });
@@ -1082,7 +1127,7 @@ describe('overview screen', () => {
     const needsAttention = within(await screen.findByRole('region', { name: /Требует внимания/ }));
     expect(within(screen.getByRole('banner')).getByRole('status')).toHaveTextContent(/^Ядро работает$/);
     const check = await needsAttention.findByRole('button', {
-      name: 'Проверить сервер',
+      name: `Проверить ${OVERVIEW_ACTIVE_SERVER}`,
       description: /sub-us\/us-reality/,
     });
     const latency = within(row.getByRole('cell', { name: /Задержка.*Нет замера/ }));

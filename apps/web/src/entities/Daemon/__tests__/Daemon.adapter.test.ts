@@ -14,6 +14,7 @@ import {
   CLASH_CONFIGS_FIXTURE,
   DAEMON_STATUS_FIXTURE,
   OUTBOUND_SYSTEM_FIXTURE,
+  RECOVERY_FIXTURE,
   SERVICE_RUNNING_FIXTURE,
   SERVICE_UNREAD_FIXTURE,
   SYSTEM_FIXTURE,
@@ -27,6 +28,11 @@ describe('toDaemonStatus', () => {
     expect(status.singboxVersion).toBe(DAEMON_STATUS_FIXTURE.core.version);
     expect(status.singboxTags).toEqual(DAEMON_STATUS_FIXTURE.core.build?.tags);
     expect(status.configPath).toBe(DAEMON_STATUS_FIXTURE.config_path);
+  });
+
+  it('exposes the recorded subscription recovery and accepts status from a daemon without the field', () => {
+    expect(toDaemonStatus({ ...DAEMON_STATUS_FIXTURE, recovery: RECOVERY_FIXTURE }).recovery).toEqual(RECOVERY_FIXTURE);
+    expect(toDaemonStatus(DAEMON_STATUS_FIXTURE).recovery).toBeUndefined();
   });
 
   it('reads an unknown apply stage as a failure, not as a confirmation', () => {

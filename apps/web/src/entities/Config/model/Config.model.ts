@@ -384,6 +384,21 @@ export function toOutboundTypes(config: ConfigDocument | null): ReadonlyMap<stri
   return types;
 }
 
+const DEFAULT_URLTEST_TOLERANCE_MS = 50;
+
+/** A zero tolerance uses the core default, just like an omitted value. */
+export function toURLTestTolerances(config: ConfigDocument | null): ReadonlyMap<string, number> {
+  const tolerances = new Map<string, number>();
+  for (const { tag, node } of toTaggedOutbounds(config)) {
+    if (Reflect.get(node, 'type') !== 'urltest') continue;
+
+    const value: unknown = Reflect.get(node, 'tolerance');
+    if (value === undefined || value === 0) tolerances.set(tag, DEFAULT_URLTEST_TOLERANCE_MS);
+    else if (typeof value === 'number' && Number.isInteger(value) && value > 0) tolerances.set(tag, value);
+  }
+  return tolerances;
+}
+
 export interface ConfigVersion {
   id: number;
   size: number;
