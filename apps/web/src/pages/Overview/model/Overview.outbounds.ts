@@ -1,5 +1,11 @@
 import { readRuleNames, readRules, toFinalOutbound, toOutboundTypes, type ConfigDocument } from '@entities/Config';
-import { FINAL_ACTION, routeOutboundOf, type ConnectionRate, type ConnectionRow } from '@entities/Connection';
+import {
+  CONNECTION_RULE_MATCH,
+  connectionOutboundOf,
+  connectionRuleMatch,
+  type ConnectionRate,
+  type ConnectionRow,
+} from '@entities/Connection';
 import type { SystemStat } from '@entities/Daemon';
 import {
   GROUP_TYPES,
@@ -34,10 +40,15 @@ export const GROUP_CHOICE = {
   Automatic: 'automatic',
 } as const;
 
+export interface OverviewFallback {
+  tag: string;
+  rule: RuleRow | null;
+}
+
 interface OutboundConfig {
   rules: ReadonlyMap<string, RuleRow[]>;
   types: ReadonlyMap<string, string>;
-  fallback: { tag: string; rule: RuleRow | null } | null;
+  fallback: OverviewFallback | null;
 }
 
 export interface OverviewRulePreview {
@@ -158,29 +169,20 @@ export function toOverviewOutboundConnections(connections: readonly ConnectionRo
   let ambiguousCatchAll = false;
 
   for (const connection of connections) {
-    const { action, chain, downRate, upRate, rule } = connection;
-    if (catchAll !== undefined && action === FINAL_ACTION) continue;
-
-    const tag = chain.at(0) ?? routeOutboundOf(action);
-    let rows = action === FINAL_ACTION ? byFinal : byRule;
-    if (catchAll !== undefined && rule === '') {
-      const exact = action === `route(${catchAll})`;
-      const withOptions = action.startsWith(`route(${catchAll},`) && action.endsWith(')');
-      // The core appends options after the tag; without the chain a comma may belong to a different tag.
-      if (tag === catchAll && (exact || (chain[0] === catchAll && withOptions))) {
-        rows = byFinal;
-      } else if (tag === null || tag === catchAll || exact || (chain.length === 0 && withOptions)) {
-        ambiguousCatchAll = true;
-        continue;
-      }
+    const tag = connectionOutboundOf(connection);
+    const match = connectionRuleMatch(connection, tag, catchAll);
+    if (match === CONNECTION_RULE_MATCH.Ambiguous) {
+      ambiguousCatchAll = true;
+      continue;
     }
-    if (tag === null) continue;
+    if (tag === null || match === CONNECTION_RULE_MATCH.ShadowedFinal) continue;
 
+    const rows = match === CONNECTION_RULE_MATCH.Default ? byFinal : byRule;
     const stats = rows.get(tag) ?? { ...NO_CONNECTIONS };
 
     stats.count += 1;
-    stats.down += downRate;
-    stats.up += upRate;
+    stats.down += connection.downRate;
+    stats.up += connection.upRate;
     rows.set(tag, stats);
   }
 

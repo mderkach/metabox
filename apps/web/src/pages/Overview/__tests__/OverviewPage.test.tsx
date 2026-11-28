@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONFIG_ENDPOINT, CONFIG_QUERY } from '@entities/Config';
 import { ConnectionStore } from '@entities/Connection';
 import { CONNECTIONS_FIXTURE, makeConnectionsSnapshot } from '@entities/Connection/__tests__/Connection.fixture';
-import { DAEMON_ENDPOINT, RuntimeStore, SCHEMA_VERSION } from '@entities/Daemon';
+import { DAEMON_ENDPOINT, DAEMON_QUERY, RuntimeStore, SCHEMA_VERSION } from '@entities/Daemon';
 import {
   CLASH_CONFIGS_FIXTURE,
   DAEMON_STATUS_FIXTURE,
@@ -63,6 +63,10 @@ const STALE_MS = 9000;
 const MINIMAL_CONFIG = JSON.stringify({ outbounds: [{ type: 'direct', tag: 'direct' }] }, null, 2);
 
 const OUTBOUND_TABLE = 'Выходы и правила';
+const OPEN_NOW = 'Открыто сейчас';
+const OPEN_DESTINATIONS = 'Ушли по правилу по умолчанию';
+const OPEN_DEVICES = 'Устройства';
+const OPEN_EMPTY = 'Нет открытых соединений';
 
 describe('overview screen', () => {
   beforeEach(() => {
@@ -266,8 +270,16 @@ describe('overview screen', () => {
       ),
     });
     const [sample] = CONNECTIONS_FIXTURE.connections;
-    const direct = { ...sample, id: 'explicit', chain: ['direct'], action: 'route(direct)', final: false };
-    const final = { ...direct, id: 'fallback', final: true };
+    const direct = {
+      ...sample,
+      id: 'explicit',
+      host: 'lan.example:443',
+      chain: ['direct'],
+      rule: 'domain=lan.example',
+      action: 'route(direct)',
+      final: false,
+    };
+    const final = { ...direct, id: 'fallback', host: 'fallback.example:443', rule: '', final: true };
     const secondFinal = { ...final, id: 'fallback-2' };
     const now = Date.now();
     ConnectionStore.getState().apply({ ...CONNECTIONS_FIXTURE, connections: [direct, final, secondFinal] }, now - 1000);
@@ -294,6 +306,9 @@ describe('overview screen', () => {
     expect(fallback.getByText('7.0 МБ', WITHOUT_WORD_JOINERS)).toBeInTheDocument();
     expect(explicit.getByText('1', { exact: true })).toBeInTheDocument();
     expect(fallback.getByText('2', { exact: true })).toBeInTheDocument();
+    const destinations = within(screen.getByRole('region', { name: OPEN_DESTINATIONS }));
+    expect(destinations.getByText('fallback.example')).toBeInTheDocument();
+    expect(destinations.queryByText('lan.example')).not.toBeInTheDocument();
 
     const rateName = /Скорость выхода/;
     await user.click(explicit.getByRole('button', { name: rateName }));
@@ -338,9 +353,10 @@ describe('overview screen', () => {
       ConnectionStore.getState().apply({
         ...CONNECTIONS_FIXTURE,
         connections: [
-          { ...direct, rule: 'domain=lan.example', id: 'specific' },
-          { ...direct, rule: '', id: 'remaining-a' },
-          { ...direct, rule: '', id: 'remaining-b' },
+          { ...direct, rule: 'domain=lan.example', id: 'specific', host: 'lan.example:443' },
+          { ...direct, rule: '', id: 'remaining-a', host: 'remaining.example:443' },
+          { ...direct, rule: '', id: 'remaining-b', host: 'other.example:443', action: 'route(direct, options)' },
+          { ...direct, rule: '', id: 'shadowed', host: 'shadowed.example:443', final: true },
         ],
       });
       renderWithRouter(OverviewScreen);
@@ -356,6 +372,12 @@ describe('overview screen', () => {
       expect(specific.getByRole('cell', { name: /Соединения/ })).toHaveTextContent('1');
       expect(fallback.queryByText('20.0 МБ', WITHOUT_WORD_JOINERS)).not.toBeInTheDocument();
       expect(specific.queryByText('20.0 МБ', WITHOUT_WORD_JOINERS)).not.toBeInTheDocument();
+
+      const destinations = within(screen.getByRole('region', { name: OPEN_DESTINATIONS }));
+      expect(destinations.getByText('remaining.example')).toBeInTheDocument();
+      expect(destinations.getByText('other.example')).toBeInTheDocument();
+      expect(destinations.queryByText('lan.example')).not.toBeInTheDocument();
+      expect(destinations.queryByText('shadowed.example')).not.toBeInTheDocument();
     }
   );
 
@@ -539,49 +561,110 @@ describe('overview screen', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows a live snapshot summary: route outbound, network types and top devices', async () => {
-    ConnectionStore.getState().apply(CONNECTIONS_FIXTURE);
-
-    renderWithRouter(OverviewScreen);
-
-    expect(await screen.findByText('Куда уходит трафик')).toBeInTheDocument();
-    expect(screen.getByText('через прокси')).toBeInTheDocument();
-    expect(screen.getByText('TCP')).toBeInTheDocument();
-    expect(screen.getByText('192.168.1.60')).toBeInTheDocument();
-  });
-
-  // The mark stands once per section, not on every card: otherwise it
-  // stops telling the observed from the computed.
-  it('without live connections and selected nodes the summary cards say there is no data', async () => {
-    ConnectionStore.getState().apply(makeConnectionsSnapshot(0));
-
-    renderWithRouter(OverviewScreen);
-
-    expect(await screen.findAllByText('Живых соединений нет')).not.toHaveLength(0);
-    expect(await screen.findByText('Нет доступных серверов')).toBeInTheDocument();
-  });
-
-  // A measurement changes the numbers in place: visible to the eye, and for a screen reader the result
-  // is announced by the screen live region.
-  it('announces with a live region that the latency of the selected nodes is updated', async () => {
-    server.use(...proxyHandlers);
-
-    const user = userEvent.setup();
-
-    renderWithRouter(OverviewScreen);
-
-    const region = await screen.findByRole('status', { name: 'Результат действия' });
-
-    expect(region).toHaveTextContent(/^$/);
-
-    await user.click(await screen.findByRole('button', { name: 'Проверить' }));
-
-    await waitFor(() => {
-      expect(region).toHaveTextContent('Задержка обновлена');
+  it('ranks open devices and default destinations by volume and limits both lists', async () => {
+    const [sample] = CONNECTIONS_FIXTURE.connections;
+    const fallback = { ...sample, chain: ['direct'], rule: '', final: true, upload: 0 };
+    const connections = Array.from({ length: 8 }, (_, index) => ({
+      ...fallback,
+      id: String(index),
+      host: `dest-${index}.example:443`,
+      source: index === 7 ? '192.168.1.60' : `192.168.1.${index + 10}`,
+      download: (index + 1) * 1024 ** 2,
+    }));
+    ConnectionStore.getState().apply({
+      ...CONNECTIONS_FIXTURE,
+      connections: [
+        ...connections,
+        { ...connections[7], id: 'same-device', host: 'dest-7.example:80', download: 0, upload: 1024 ** 2 },
+        { ...connections[6], id: 'second-device', host: 'dest-7.example:443', download: 0 },
+      ],
     });
+
+    renderWithRouter(OverviewScreen);
+
+    const section = within(await screen.findByRole('region', { name: OPEN_NOW }));
+    expect(section.getByText('По объёму · Вычислено по текущему снимку')).toBeInTheDocument();
+    const devices = within(section.getByRole('region', { name: OPEN_DEVICES }));
+    await devices.findByText('Ноутбук');
+    const deviceRows = devices.getAllByRole('listitem');
+    expect(deviceRows).toHaveLength(5);
+    expect(deviceRows[0]).toHaveTextContent('Ноутбук');
+    expect(deviceRows[0]).toHaveTextContent('2 соединения');
+    expect(within(deviceRows[0]).getByText('9.0 МБ')).toBeInTheDocument();
+    expect(deviceRows[4]).toHaveTextContent('192.168.1.13');
+    expect(devices.getByText('и ещё 3 устройства')).toBeInTheDocument();
+
+    const destinations = within(section.getByRole('region', { name: OPEN_DESTINATIONS }));
+    await destinations.findByText('dest-7.example');
+    const destinationRows = destinations.getAllByRole('listitem');
+    expect(destinationRows).toHaveLength(6);
+    expect(destinationRows[0]).toHaveTextContent('dest-7.example');
+    expect(destinationRows[0]).toHaveTextContent('2 устройства');
+    expect(within(destinationRows[0]).getByText('9.0 МБ')).toBeInTheDocument();
+    expect(destinationRows[5]).toHaveTextContent('dest-2.example');
+    expect(destinationRows[5]).toHaveTextContent('192.168.1.12');
   });
 
-  it('gates current delay on a manual check in this core run and retains history after restart', async () => {
+  it('reads the current Connections snapshot and clears both cards when it becomes empty', async () => {
+    const [sample] = CONNECTIONS_FIXTURE.connections;
+    const row = { ...sample, host: 'last-open.example:443', source: '192.168.1.60', chain: ['direct'], final: true };
+
+    renderWithRouter(OverviewScreen);
+
+    const destinations = await screen.findByRole('region', { name: OPEN_DESTINATIONS, busy: true });
+    const devices = screen.getByRole('region', { name: OPEN_DEVICES, busy: true });
+    expect(screen.queryByText(OPEN_EMPTY)).not.toBeInTheDocument();
+
+    act(() => {
+      ConnectionStore.getState().apply({ ...CONNECTIONS_FIXTURE, connections: [row] });
+    });
+    expect(await within(destinations).findByText('last-open.example')).toBeInTheDocument();
+    expect(within(destinations).getByRole('listitem')).toHaveTextContent('Устройство: Ноутбук');
+    expect(within(devices).getByText('1 соединение')).toBeInTheDocument();
+
+    act(() => {
+      ConnectionStore.getState().apply(makeConnectionsSnapshot(0));
+    });
+    expect(within(destinations).getByText(OPEN_EMPTY)).toBeInTheDocument();
+    expect(within(devices).getByText(OPEN_EMPTY)).toBeInTheDocument();
+    expect(destinations).toHaveAttribute('aria-busy', 'false');
+    expect(devices).toHaveAttribute('aria-busy', 'false');
+  });
+
+  it('keeps devices visible when no open connection matched the default rule', async () => {
+    const [sample] = CONNECTIONS_FIXTURE.connections;
+    const row = { ...sample, chain: ['direct'], action: 'route(direct)', rule: 'domain=lan.example', final: false };
+    server.use(http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(OVERVIEW_ROUTED_CONFIG)));
+    ConnectionStore.getState().apply({ ...CONNECTIONS_FIXTURE, connections: [row] });
+
+    renderWithRouter(OverviewScreen);
+
+    const destinations = within(await screen.findByRole('region', { name: OPEN_DESTINATIONS }));
+    const devices = within(screen.getByRole('region', { name: OPEN_DEVICES }));
+    expect(await destinations.findByText('Нет открытых соединений по правилу по умолчанию')).toBeInTheDocument();
+    expect(devices.getByText('1 соединение')).toBeInTheDocument();
+    expect(destinations.queryByText(OPEN_EMPTY)).not.toBeInTheDocument();
+  });
+
+  it('shows unavailable activity when the daemon connection is lost even after a snapshot', async () => {
+    ConnectionStore.getState().apply(CONNECTIONS_FIXTURE);
+    const { queryClient } = renderWithRouter(OverviewScreen);
+
+    const devices = await screen.findByRole('region', { name: OPEN_DEVICES, busy: false });
+    expect(await within(devices).findByText('Ноутбук')).toBeInTheDocument();
+    server.use(http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.error()));
+
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: DAEMON_QUERY.status() });
+    });
+
+    expect(await within(devices).findByText('Нет данных: потеряна связь с демоном.')).toBeInTheDocument();
+    expect(within(devices).queryByRole('list')).not.toBeInTheDocument();
+    const destinations = screen.getByRole('region', { name: OPEN_DESTINATIONS, busy: false });
+    expect(within(destinations).getByText('Нет данных: потеряна связь с демоном.')).toBeInTheDocument();
+  });
+
+  it('uses only the current core run for outbound latency and distinguishes an unavailable check', async () => {
     const tag = 'standalone';
     const recent = [{ at: CHECKED_AT, delay_ms: 55 }];
     const current = { at: '2026-09-10T19:30:00Z', delay_ms: 120 };
@@ -592,7 +675,19 @@ describe('overview screen', () => {
     const automatic = { at: '2026-09-10T19:32:00Z', delay_ms: 80 };
     const runtime = { ...SYSTEM_FIXTURE, thermal: [], singbox: { pid: 5872, rss: 85_913_600 } };
     RuntimeStore.getState().pushSystem(runtime);
+    RuntimeStore.getState().pushTraffic({ up: 1000, down: 5000 });
     server.use(
+      http.get(CONFIG_ENDPOINT.config(), () =>
+        HttpResponse.text(
+          JSON.stringify({
+            outbounds: [
+              { type: 'direct', tag: 'direct' },
+              { type: 'vless', tag },
+            ],
+            route: { rules: [{ domain: ['standalone.example'], outbound: tag }], final: 'direct' },
+          })
+        )
+      ),
       http.get(PROXY_ENDPOINT.proxies(), () =>
         HttpResponse.json({
           proxies: {
@@ -628,41 +723,38 @@ describe('overview screen', () => {
 
     renderWithRouter(OverviewScreen);
 
-    const check = await screen.findByRole('button', { name: 'Проверить задержку standalone' });
-    expect(screen.queryByRole('button', { name: 'Проверить задержку direct' })).not.toBeInTheDocument();
-    expect(screen.getByText('Нет замера')).toBeInTheDocument();
-    expect(screen.queryByText('70 мс')).not.toBeInTheDocument();
+    const table = within(await screen.findByRole('table', { name: OUTBOUND_TABLE }));
+    const row = within(await table.findByRole('row', { name: /standalone\.example/ }));
+    const check = await screen.findByRole('button', { name: 'Проверить сервер', description: /standalone/ });
+    expect(row.getByText('Нет замера')).toBeInTheDocument();
+    expect(row.queryByText('70 мс')).not.toBeInTheDocument();
     expect(requested).not.toHaveBeenCalled();
 
-    const details = await screen.findByRole('group', { name: 'Замеры standalone' });
-    await user.click(within(details).getByText('Последние замеры'));
-    expect(details).toHaveAttribute('open');
-    expect(within(details).getByText('55 мс')).toBeVisible();
-
     await user.click(check);
-    expect(await screen.findByText('Выше нормы')).toBeInTheDocument();
-    expect(screen.getByText('Обычно 55 мс (расчёт)')).toBeInTheDocument();
-    expect(screen.queryByText('Нет замера')).not.toBeInTheDocument();
+    expect(await row.findByText('120 мс', WITHOUT_WORD_JOINERS)).toBeInTheDocument();
+    expect(row.getByText('Выше нормы')).toBeInTheDocument();
+    expect(row.queryByText('Нет замера')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Задержка серверов' })).not.toBeInTheDocument();
 
     restarted = true;
     act(() => {
       RuntimeStore.getState().pushSystem({ ...runtime, singbox: { ...runtime.singbox, pid: 5873 } });
     });
 
-    expect(await screen.findByText('Нет замера')).toBeInTheDocument();
-    expect(screen.queryByText('Обычно 55 мс (расчёт)')).not.toBeInTheDocument();
-    expect(screen.queryByText('Выше нормы')).not.toBeInTheDocument();
-    expect(await within(details).findByText('120 мс')).toBeVisible();
-    expect(await within(details).findByText('80 мс')).toBeVisible();
+    expect(await row.findByText('Нет замера')).toBeInTheDocument();
+    expect(row.queryByText('Выше нормы')).not.toBeInTheDocument();
+    expect(row.queryByText('120 мс', WITHOUT_WORD_JOINERS)).not.toBeInTheDocument();
+    expect(row.queryByText('80 мс', WITHOUT_WORD_JOINERS)).not.toBeInTheDocument();
 
     available = false;
     act(() => {
       RuntimeStore.getState().pushSystem({ ...runtime, singbox: { ...runtime.singbox, pid: 5874 } });
     });
 
-    expect(await screen.findByText('Замер недоступен')).toBeInTheDocument();
-    expect(check).toHaveAttribute('aria-disabled', 'true');
-    expect(within(details).getByText('80 мс')).toBeVisible();
+    expect(await row.findByRole('cell', { name: /Задержка.*Нет данных/ })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Проверить сервер', description: /standalone/ })
+    ).not.toBeInTheDocument();
     expect(requested).toHaveBeenCalledTimes(1);
   });
 
@@ -982,13 +1074,7 @@ describe('overview screen', () => {
   describe('without core data', () => {
     const STOPPED = 'Ядро не запущено, данных нет.';
     const SILENT = 'Данные от ядра не поступают.';
-    const CORE_CARDS = [
-      'Куда уходит трафик',
-      'Открытые соединения',
-      'Типы сети',
-      'Топ серверов прокси',
-      'Топ устройств',
-    ];
+    const CORE_CARDS = ['Открытые соединения', OPEN_DESTINATIONS, OPEN_DEVICES];
 
     async function card(title: string) {
       // oxlint-disable-next-line testing-library/no-node-access -- a summary card has no role of its own, its heading is the only handle
@@ -1015,14 +1101,16 @@ describe('overview screen', () => {
     it('with the core stopped says there is no data instead of loading, daemon readings stay', async () => {
       server.use(http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json(SERVICE_FAILED_FIXTURE)));
       RuntimeStore.getState().pushSystem({ ...SYSTEM_FIXTURE, thermal: [{ name: 'cpu-thermal', celsius: 42.5 }] });
+      ConnectionStore.getState().apply(CONNECTIONS_FIXTURE);
 
       renderWithRouter(OverviewScreen);
 
       expect(await (await card('Всего передано')).findByText(STOPPED)).toBeInTheDocument();
 
-      for (const title of [...CORE_CARDS, 'Задержка серверов']) {
+      for (const title of CORE_CARDS) {
         expect((await card(title)).getByText(STOPPED)).toBeInTheDocument();
       }
+      expect(screen.getByRole('region', { name: OPEN_DEVICES, busy: false })).not.toHaveTextContent('Ноутбук');
 
       const down = rateTile('Ядро: скачивание');
 
@@ -1037,8 +1125,7 @@ describe('overview screen', () => {
         )
       ).toBeInTheDocument();
       expect(screen.queryByRole('figure', { name: /Трафик за минуту/ })).not.toBeInTheDocument();
-      expect((await card('Задержка серверов')).queryByText(/шкала/)).not.toBeInTheDocument();
-      expect((await card('Задержка серверов')).getByRole('button', { name: 'Проверить' })).toBeDisabled();
+      expect(screen.queryByRole('heading', { name: 'Задержка серверов' })).not.toBeInTheDocument();
     });
 
     // The action is named once, in the header, by what the user sees on screen.
@@ -1081,7 +1168,7 @@ describe('overview screen', () => {
 
       expect(await screen.findByText('Ждём данные от ядра')).toBeInTheDocument();
       expect(screen.queryByText(SILENT)).not.toBeInTheDocument();
-      expect(screen.queryByText('Живых соединений нет')).not.toBeInTheDocument();
+      expect(screen.queryByText(OPEN_EMPTY)).not.toBeInTheDocument();
 
       await act(async () => {
         await vi.advanceTimersByTimeAsync(STALE_MS);
@@ -1092,6 +1179,27 @@ describe('overview screen', () => {
       }
 
       expect(within(screen.getByRole('list', { name: 'Скорость' })).getAllByText('—')).toHaveLength(2);
+    });
+
+    it('stops waiting for connections even when traffic frames keep arriving', async () => {
+      vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+      RuntimeStore.getState().pushTraffic({ up: 8500, down: 43_400 });
+
+      renderWithRouter(OverviewScreen);
+
+      const devices = await screen.findByRole('region', { name: OPEN_DEVICES, busy: true });
+      const destinations = screen.getByRole('region', { name: OPEN_DESTINATIONS, busy: true });
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(STALE_MS / 2);
+        RuntimeStore.getState().pushTraffic({ up: 8500, down: 43_400 });
+        await vi.advanceTimersByTimeAsync(STALE_MS / 2);
+      });
+
+      expect(within(devices).getByText(SILENT)).toBeInTheDocument();
+      expect(within(destinations).getByText(SILENT)).toBeInTheDocument();
+      expect(devices).toHaveAttribute('aria-busy', 'false');
+      expect(destinations).toHaveAttribute('aria-busy', 'false');
     });
 
     // The header says no data comes from the core: the tiles must not keep the last frame as current.
@@ -1106,7 +1214,7 @@ describe('overview screen', () => {
 
       expect(await screen.findByText('Нет данных от ядра')).toBeInTheDocument();
       expect((await card('Открытые соединения')).getByText(SILENT)).toBeInTheDocument();
-      expect((await card('Типы сети')).getByText(SILENT)).toBeInTheDocument();
+      expect((await card(OPEN_DEVICES)).getByText(SILENT)).toBeInTheDocument();
       expect(screen.queryByText('7')).not.toBeInTheDocument();
       expect(rateTile('Ядро: скачивание')?.textContent).toBe('Ядро: скачивание—нет данных');
       expect(screen.queryByText('42.4 кБ/с', WITHOUT_WORD_JOINERS)).not.toBeInTheDocument();
@@ -1168,7 +1276,7 @@ describe('overview screen', () => {
       expect(tiles.queryByText('42.4 кБ/с', WITHOUT_WORD_JOINERS)).not.toBeInTheDocument();
       expect(screen.queryByText(SILENT)).not.toBeInTheDocument();
       expect(screen.queryByText(STOPPED)).not.toBeInTheDocument();
-      expect(screen.queryByText('Живых соединений нет')).not.toBeInTheDocument();
+      expect(screen.queryByText(OPEN_EMPTY)).not.toBeInTheDocument();
       expect(screen.queryByText('7')).not.toBeInTheDocument();
 
       await act(async () => {

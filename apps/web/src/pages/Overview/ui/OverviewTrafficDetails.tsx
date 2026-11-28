@@ -8,12 +8,20 @@ import { DaemonTraffic } from '@widgets/Daemon/DaemonTraffic';
 
 import { OVERVIEW_NS } from '../i18n/Overview.namespace.generated';
 import type { OverviewRuntime } from '../lib';
+import type { OverviewLinks } from '../model/Overview.links';
 import { toRate, toRateContext } from './Overview.trafficText';
+import { OverviewActivity } from './OverviewActivity';
 import { OverviewCoreGap } from './OverviewCoreGap';
 import { OverviewSection } from './OverviewSection';
 import { OverviewTile } from './OverviewTile';
 
-export function OverviewTrafficDetails({ runtime }: { runtime: OverviewRuntime }) {
+export function OverviewTrafficDetails({
+  runtime,
+  connectionsTo,
+}: {
+  runtime: OverviewRuntime;
+  connectionsTo: OverviewLinks['connections'];
+}) {
   const { t } = useTranslation(OVERVIEW_NS);
   const uplink = runtime.system?.uplink;
   const live = runtime.reachable && runtime.live && runtime.coreGap === null;
@@ -68,14 +76,17 @@ export function OverviewTrafficDetails({ runtime }: { runtime: OverviewRuntime }
           </div>
         </Card>
 
-        <ConnectionSummaryVolume
-          totals={runtime.totals}
-          placeholder={
-            runtime.connectionsGap !== null || runtime.connectionsAwaiting ? (
-              <OverviewCoreGap gap={runtime.connectionsGap} />
-            ) : undefined
-          }
-        />
+        <div className='grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-1'>
+          <OverviewActivity connectionsTo={connectionsTo} runtime={runtime} />
+          <ConnectionSummaryVolume
+            totals={runtime.totals}
+            placeholder={
+              runtime.connectionsGap !== null || runtime.connectionsAwaiting ? (
+                <OverviewCoreGap gap={runtime.connectionsGap} />
+              ) : undefined
+            }
+          />
+        </div>
       </div>
     </OverviewSection>
   );

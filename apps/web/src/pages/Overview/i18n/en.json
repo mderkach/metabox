@@ -151,10 +151,24 @@
     "title": "Open connections",
     "peak": "peak this minute {{count}}",
     "closedSince": "{{count}} closed since the tab opened",
-    "history": "Open connections this minute",
-    "topNodes": "Top proxy nodes",
-    "topNodesEmpty": "Nothing goes through the proxy right now",
-    "topSources": "Top devices"
+    "history": "Open connections this minute"
+  },
+  "openNow": {
+    "title": "Open now",
+    "computed": "By volume · Computed from the current snapshot",
+    "devices": "Devices",
+    "destinations": "Left by the default rule",
+    "noConnections": "No open connections",
+    "noDefaultConnections": "No open connections matched the default rule",
+    "offline": "No data while the daemon is unreachable.",
+    "rulesUnavailable": "No data for the default rule",
+    "connectionCount_one": "{{count}} connection",
+    "connectionCount_other": "{{count}} connections",
+    "deviceName": "Device: <device>{{name}}</device>",
+    "deviceCount_one": "{{count}} device",
+    "deviceCount_other": "{{count}} devices",
+    "moreDevices_one": "and {{count}} more device",
+    "moreDevices_other": "and {{count}} more devices"
   },
   "device": {
     "title": "Router",
