@@ -1,8 +1,10 @@
 import { renderWithRouter } from '@test/renderWithRouter';
 import { server } from '@test/server';
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import i18next from 'i18next';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { DAEMON_ENDPOINT } from '@entities/Daemon';
 import {
@@ -16,6 +18,10 @@ import { AppSidebar } from '../ui/AppSidebar';
 import { navigation } from './AppSidebar.fixture';
 
 describe('AppSidebar', () => {
+  afterEach(() => {
+    window.localStorage.clear();
+  });
+
   it('puts Overview first in the main sections and Help outside them', async () => {
     server.use(
       http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.json(DAEMON_STATUS_FIXTURE)),
@@ -108,4 +114,36 @@ describe('AppSidebar', () => {
     expect(screen.queryByRole('button', { name: /пароль/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Доступ MCP' })).not.toBeInTheDocument();
   });
+
+  it.each([
+    { language: 'en', coreLabel: 'core', statusLabel: 'core is running', collapseLabel: 'Collapse the sidebar' },
+    { language: 'ru', coreLabel: 'ядро', statusLabel: 'ядро работает', collapseLabel: 'Свернуть панель' },
+  ])(
+    'shows the full core version in the expanded footer and in the collapsed indicator ($language)',
+    async ({ language, coreLabel, statusLabel, collapseLabel }) => {
+      server.use(
+        http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.json(DAEMON_STATUS_FIXTURE)),
+        http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json(SERVICE_RUNNING_FIXTURE))
+      );
+      const previousLanguage = i18next.language;
+      await i18next.changeLanguage(language);
+      const user = userEvent.setup();
+
+      try {
+        renderWithRouter(() => <AppSidebar navigation={navigation} />);
+
+        const version = SERVICE_RUNNING_FIXTURE.binary;
+        expect(await screen.findByText(coreLabel)).toBeInTheDocument();
+        expect(screen.getByText(version)).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: collapseLabel }));
+
+        const expected = `${statusLabel} · ${coreLabel} ${version}`;
+        expect(screen.getByRole('button', { name: expected })).toBeInTheDocument();
+        expect(screen.getByTitle(expected)).toBeInTheDocument();
+      } finally {
+        await i18next.changeLanguage(previousLanguage);
+      }
+    }
+  );
 });

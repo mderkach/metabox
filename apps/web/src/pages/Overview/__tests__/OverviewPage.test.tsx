@@ -152,18 +152,65 @@ describe('overview screen', () => {
     expect(service.queryByText('поднято другой службой')).not.toBeInTheDocument();
   });
 
-  it('highlights core restart in the header and explains interrupted connections', async () => {
+  it('highlights core restart in the header, explains interrupted connections, and returns focus on cancel', async () => {
     const user = userEvent.setup();
     renderWithRouter(OverviewScreen);
 
     const restart = await screen.findByRole('button', { name: 'Перезапустить ядро' });
     expect(restart).toHaveClass('text-destructive');
+    expect(restart).toHaveClass('h-8');
 
     await user.click(restart);
 
-    expect(screen.getByRole('alertdialog', { name: 'Перезапустить ядро?' })).toHaveAccessibleDescription(
-      /Соединения через ядро могут прерваться/
+    const dialog = screen.getByRole('alertdialog', { name: 'Перезапустить ядро?' });
+    expect(dialog).toHaveAccessibleDescription(/Соединения через ядро могут прерваться/);
+
+    await user.click(within(dialog).getByRole('button', { name: 'Отмена' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('alertdialog', { name: 'Перезапустить ядро?' })).not.toBeInTheDocument();
+    });
+    expect(restart).toHaveFocus();
+  });
+
+  it('shows Core running in the header when an in-use server has never been checked', async () => {
+    server.use(
+      http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(OVERVIEW_ROUTED_CONFIG)),
+      http.get(PROXY_ENDPOINT.proxies(), () => HttpResponse.json(CLASH_PROXIES_FIXTURE)),
+      http.get(PROXY_ENDPOINT.latency(), () =>
+        HttpResponse.json({
+          servers: [
+            {
+              tag: 'sub-eu/eu-reality',
+              recent: [{ at: CHECKED_AT, delay_ms: 120 }],
+              hourly: [],
+              current: { at: CHECKED_AT, delay_ms: 120 },
+              usual_ms: 140,
+              computed_usual_ms: 140,
+              origin: 'computed',
+              level: 'within_norm',
+            },
+            {
+              tag: OVERVIEW_ACTIVE_SERVER,
+              recent: [],
+              hourly: [],
+              origin: 'computed',
+              level: 'no_measurement',
+            },
+          ],
+        })
+      )
     );
+    RuntimeStore.getState().pushTraffic({ up: 8500, down: 43_400 });
+    RuntimeStore.getState().pushSystem({ ...OUTBOUND_SYSTEM_FIXTURE, thermal: [] });
+
+    renderWithRouter(OverviewScreen);
+
+    const attention = within(await screen.findByRole('region', { name: /Требует внимания/ }));
+    expect(within(attention.getByRole('heading', { level: 2 })).getByText('1')).toBeInTheDocument();
+    expect(
+      attention.getByRole('heading', { name: new RegExp(`Нет замера для ${OVERVIEW_ACTIVE_SERVER}`) })
+    ).toBeVisible();
+    expect(within(screen.getByRole('banner')).getByRole('status')).toHaveTextContent(/^Ядро работает$/);
   });
 
   it.each([
@@ -1624,21 +1671,57 @@ describe('overview screen', () => {
     expect(await screen.findByText('закрыто с открытия вкладки: 0')).toBeInTheDocument();
   });
 
-  it('shows the Clash API mode in words, not as a response field: the clash_mode rule in the config is checked against it', async () => {
+  it('shows the routing mode labelled by where its rules lead when the config has clash_mode rules', async () => {
+    const modeConfig = JSON.stringify({
+      outbounds: [
+        { type: 'direct', tag: 'direct' },
+        { type: 'selector', tag: 'proxy' },
+      ],
+      route: {
+        rules: [
+          { clash_mode: 'Direct', outbound: 'direct' },
+          { clash_mode: 'Global', outbound: 'proxy' },
+        ],
+      },
+    });
+    server.use(http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(modeConfig)));
     renderWithRouter(OverviewScreen);
 
-    expect(await screen.findByText('по правилам')).toBeInTheDocument();
+    expect(await screen.findByRole('combobox', { name: 'Режим маршрутизации: по правилам' })).toBeInTheDocument();
     expect(screen.queryByText('Rule')).not.toBeInTheDocument();
   });
 
-  it('translates other mode values too, not only Rule', async () => {
+  it('labels non-Rule modes by their outbound target', async () => {
+    const modeConfig = JSON.stringify({
+      outbounds: [
+        { type: 'direct', tag: 'direct' },
+        { type: 'selector', tag: 'proxy' },
+      ],
+      route: {
+        rules: [
+          { clash_mode: 'Direct', outbound: 'direct' },
+          { clash_mode: 'Global', outbound: 'proxy' },
+        ],
+      },
+    });
     server.use(
+      http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(modeConfig)),
       http.get(DAEMON_ENDPOINT.clashConfigs(), () => HttpResponse.json({ ...CLASH_CONFIGS_FIXTURE, mode: 'Global' }))
     );
 
     renderWithRouter(OverviewScreen);
 
-    expect(await screen.findByText('глобально')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('combobox', { name: 'Режим маршрутизации: весь трафик через прокси «proxy»' })
+    ).toBeInTheDocument();
+  });
+
+  it('hides the mode switch in the Overview header when the config has no clash_mode rules', async () => {
+    RuntimeStore.getState().pushTraffic({ up: 8500, down: 43_400 });
+    renderWithRouter(OverviewScreen);
+
+    expect(await screen.findByRole('button', { name: 'Перезапустить ядро' })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: /Режим маршрутизации/ })).not.toBeInTheDocument();
   });
 
   it('the config path is taken from the daemon: it is set by launch flags, not by the panel', async () => {

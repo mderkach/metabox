@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { useDaemonStatus } from '@entities/Daemon';
+import { useDaemonReachable, useDaemonStatus, useServiceState } from '@entities/Daemon';
 import { AuthLogout } from '@features/Auth/AuthLogout';
 import { LanguageSwitch } from '@features/Language/LanguageSwitch';
 import { ThemeSwitch } from '@features/Theme/ThemeSwitch';
@@ -19,21 +19,43 @@ import { AppSidebarServiceDot } from './AppSidebarServiceDot';
  */
 export function AppSidebarControls({ collapsed }: { collapsed: boolean }) {
   const { t } = useTranslation(APP_SIDEBAR_NS);
+  const reachable = useDaemonReachable();
   const status = useDaemonStatus();
+  const serviceState = useServiceState();
   const service = useShellServiceStatus();
+  const binaryVersion = serviceState.data?.binary ?? '';
+  const statusVersion = status.data?.singboxVersion ?? '';
+  let coreVersion: string | null = null;
+  if (reachable) {
+    if (binaryVersion !== '') coreVersion = binaryVersion;
+    else if (statusVersion !== '') coreVersion = statusVersion;
+  }
 
   return (
     <>
-      <AppSidebarServiceDot status={service} collapsed={collapsed} />
+      <AppSidebarServiceDot status={service} version={coreVersion} collapsed={collapsed} />
 
       <AppSidebarDrift collapsed={collapsed} />
 
       {!collapsed && (
-        <dl className='flex items-baseline justify-between gap-2 text-xs'>
-          <dt className='text-muted-foreground'>{t('daemon.name', { ns: SHARED_NS })}</dt>
-          <dd className='truncate font-mono text-muted-foreground'>
-            {status.isSuccess ? status.data.version : t('daemon.silent')}
-          </dd>
+        <dl className='flex flex-col gap-1 text-xs'>
+          <div className='flex items-baseline justify-between gap-2'>
+            <dt className='shrink-0 text-muted-foreground'>{t('daemon.name', { ns: SHARED_NS })}</dt>
+            <dd
+              className={cn(
+                'min-w-0 text-right wrap-break-word text-muted-foreground',
+                status.isSuccess && 'font-mono'
+              )}
+            >
+              {status.isSuccess ? status.data.version : t('daemon.silent')}
+            </dd>
+          </div>
+          {coreVersion !== null && (
+            <div className='flex items-baseline justify-between gap-2'>
+              <dt className='shrink-0 text-muted-foreground'>{t('core.name')}</dt>
+              <dd className='min-w-0 text-right font-mono wrap-break-word text-muted-foreground'>{coreVersion}</dd>
+            </div>
+          )}
         </dl>
       )}
 

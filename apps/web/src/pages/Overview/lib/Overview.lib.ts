@@ -315,7 +315,7 @@ export function useOverviewVerdict(
     }
 
     return runtime.daemonLive
-      ? { tone: VERDICT_TONE.Bad, title: t('verdict.silent'), hint: t('verdict.silentHint'), action: logs }
+      ? { tone: VERDICT_TONE.Warn, title: t('verdict.silent'), hint: t('verdict.silentHint'), action: logs }
       : { tone: VERDICT_TONE.Idle, title: t('verdict.offline'), hint: t('verdict.offlineHint'), action: null };
   }
 
