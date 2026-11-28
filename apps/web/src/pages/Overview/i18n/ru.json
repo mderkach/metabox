@@ -38,6 +38,7 @@
     "latency": "Задержка",
     "rate": "Скорость",
     "connections": "Соединения",
+    "unconditionalRule": "Правило без условий",
     "defaultRule": "Правило по умолчанию",
     "final": "Всё остальное",
     "ruleCount_one": "Всего {{count}} правило",

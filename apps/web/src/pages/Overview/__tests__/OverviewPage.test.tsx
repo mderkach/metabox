@@ -201,7 +201,7 @@ describe('overview screen', () => {
     expectShares();
   });
 
-  it('lists the applied rule outbounds by volume, then idle outbounds, with the default rule always last', async () => {
+  it('sorts ordinary outbounds by volume and places direct outbounds before the final row', async () => {
     const config = OVERVIEW_ROUTED_CONFIG.replace('"domain": ["video.example"]', '"clash_mode": "Global"');
     server.use(
       http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(config)),
@@ -219,8 +219,8 @@ describe('overview screen', () => {
     expect(table.getAllByRole('row')).toEqual([
       table.getByRole('row', { name: /Правила.*Задержка.*Скорость/ }),
       table.getByRole('row', { name: /Режим Global/ }),
-      table.getByRole('row', { name: /lan\.example/ }),
       manual,
+      table.getByRole('row', { name: /lan\.example/ }),
       table.getByRole('row', { name: /Всё остальное/ }),
     ]);
 
@@ -234,7 +234,7 @@ describe('overview screen', () => {
     const idle = within(row.getByRole('cell', { name: /Соединения/ }));
     expect(idle.getByText('0', { exact: true })).toBeInTheDocument();
     expect(idle.getByText('—')).toBeInTheDocument();
-    expect(idle.queryByText('Нет соединений')).not.toBeInTheDocument();
+    expect(idle.getByText('Нет соединений')).toHaveAttribute('aria-hidden', 'true');
     expect(row.queryByText('0 Б', WITHOUT_WORD_JOINERS)).not.toBeInTheDocument();
     expect(row.queryByText(/За 10 мин/)).not.toBeInTheDocument();
     expect(row.queryByText(/hidden\.example/)).not.toBeInTheDocument();
@@ -310,6 +310,54 @@ describe('overview screen', () => {
     expect(fallbackRate.getByText(/2\.0 кБ\/с/, WITHOUT_WORD_JOINERS)).toBeInTheDocument();
     expect(fallbackRate.getByText(/1\.0 кБ\/с/, WITHOUT_WORD_JOINERS)).toBeInTheDocument();
   });
+
+  it.each([undefined, 'proxy'])(
+    'uses an unconditional outbound rule as the effective fallback before route.final (%s)',
+    async (final) => {
+      const config = {
+        outbounds: [
+          { type: 'selector', tag: 'proxy', outbounds: ['server-a'] },
+          { type: 'direct', tag: 'direct' },
+        ],
+        route: {
+          rules: [
+            { action: 'sniff' },
+            { clash_mode: 'Global', outbound: 'proxy' },
+            { domain: ['lan.example'], outbound: 'direct' },
+            { outbound: 'direct' },
+          ],
+          final,
+        },
+      };
+      server.use(http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(JSON.stringify(config))));
+      RuntimeStore.getState().pushTraffic({ up: 1000, down: 5000 });
+      RuntimeStore.getState().pushSystem({ ...OUTBOUND_SYSTEM_FIXTURE, thermal: [] });
+
+      const [sample] = CONNECTIONS_FIXTURE.connections;
+      const direct = { ...sample, chain: ['direct'], action: 'route(direct)', final: false };
+      ConnectionStore.getState().apply({
+        ...CONNECTIONS_FIXTURE,
+        connections: [
+          { ...direct, rule: 'domain=lan.example', id: 'specific' },
+          { ...direct, rule: '', id: 'remaining-a' },
+          { ...direct, rule: '', id: 'remaining-b' },
+        ],
+      });
+      renderWithRouter(OverviewScreen);
+
+      const table = within(await screen.findByRole('table', { name: OUTBOUND_TABLE }));
+      const finalRow = await table.findByRole('row', { name: /Всё остальное/ });
+      expect(table.getAllByRole('row').at(-1)).toBe(finalRow);
+      const fallback = within(finalRow);
+      const specific = within(table.getByRole('row', { name: /lan\.example/ }));
+      expect(fallback.getByText('direct', { exact: true })).toBeInTheDocument();
+      expect(fallback.getByRole('cell', { name: /Соединения/ })).toHaveTextContent('2');
+      expect(specific.getByText('Всего 1 правило')).toBeInTheDocument();
+      expect(specific.getByRole('cell', { name: /Соединения/ })).toHaveTextContent('1');
+      expect(fallback.queryByText('20.0 МБ', WITHOUT_WORD_JOINERS)).not.toBeInTheDocument();
+      expect(specific.queryByText('20.0 МБ', WITHOUT_WORD_JOINERS)).not.toBeInTheDocument();
+    }
+  );
 
   it('uses the first configured outbound for the default rule when route.final is absent', async () => {
     const config = JSON.stringify({

@@ -74,7 +74,7 @@
   - the kind, how it chooses, the nested group and the server in use, as separate lines;
   - the label before the tag;
   - latency against the norm, rate, connections and volume;
-  - the default rule last after both active and idle outbounds, and the stacked layout at 375 px.
+  - direct outbounds below all other rule outbounds and the default rule last, and the stacked layout at 375 px.
 
   Tests for the AC-98 scenarios and the AC-104 display scenario; rows in `docs/Verification.md`. Verify: `pnpm --filter web test`, `pnpm --filter web check:design`, an Impeccable critique by someone who did not write it, `make trace-check`.
 

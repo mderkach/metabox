@@ -290,13 +290,21 @@ Overview SHALL show proxy and direct shares since daemon start, with volume, per
 
 ### Requirement: AC-98 Overview lists outbounds with their rules
 
-Overview SHALL list one row per outbound that `route.rules` lead to, plus "everything else" for `route.final`: ordinary rows with traffic by descending period volume, then ordinary rows without traffic, then "everything else". A row shows its rules by name or content label (AC-86) and "N rules"; on separate lines with no arrows, the kind, how a group chooses, the nested group chosen and the server in use; then latency against the norm (AC-102), rate, connections, volume.
+Overview SHALL list one row per outbound that `route.rules` lead to, plus "everything else" for the effective fallback: non-direct outbounds by descending period volume, then direct outbounds by descending period volume, then "everything else". A row shows its rules by name or content label (AC-86) and "N rules"; on separate lines with no arrows, the kind, how a group chooses, the nested group chosen and the server in use; then latency against the norm (AC-102), rate, connections, volume.
 
 #### Scenario: Several outbounds are several rows
 
 - **GIVEN** a config whose rules lead to a manual-choice group, a group that picks by latency and `direct`
 - **WHEN** the overview opens
 - **THEN** there are three rows and an "everything else" row, each with its rules and its count
+
+#### Scenario: An unconditional outbound rule takes the remaining traffic
+
+- **GIVEN** the first configured outbound is a proxy, a conditional rule routes directly, and a later terminal rule routes directly without conditions
+- **WHEN** Overview displays the applied rules
+- **THEN** “everything else” uses the unconditional rule's direct outbound and remains last. The preceding direct rule belongs to its own ordinary row.
+- **AND** the live counts and speeds distinguish an observed match of the unconditional rule from other matches to the same outbound. Period bytes shared by both rows are unavailable unless telemetry separates them.
+- **AND** when no unconditional terminal rule chooses an outbound, an explicit `route.final` or the core's implicit default still supplies the fallback.
 
 #### Scenario: A nested choice is shown as lines, not a chain
 
@@ -314,7 +322,13 @@ Overview SHALL list one row per outbound that `route.rules` lead to, plus "every
 
 - **GIVEN** an outbound that rules lead to and that carried nothing in the period
 - **WHEN** the overview opens
-- **THEN** its row sits below the rows with traffic, uses a dash for idle speed and empty period volume, and keeps an observed zero connection count visible
+- **THEN** its row sits below rows with traffic of the same kind, uses a dash for empty period volume and for idle speed when there are no open connections, and keeps an observed zero connection count visible
+
+#### Scenario: An open connection carries no bytes in the interval
+
+- **GIVEN** an outbound has open connections and a current connection snapshot
+- **WHEN** download and upload are both zero
+- **THEN** the rate stays visible as zero, its history continues through the sample, and the rate details remain available
 
 #### Scenario: Period traffic after the last connection closes
 

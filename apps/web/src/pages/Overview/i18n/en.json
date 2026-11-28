@@ -38,6 +38,7 @@
     "latency": "Latency",
     "rate": "Rate",
     "connections": "Connections",
+    "unconditionalRule": "Unconditional rule",
     "defaultRule": "Default rule",
     "final": "Everything else",
     "ruleCount_one": "{{count}} rule total",

@@ -346,7 +346,7 @@ Thin 4px meters on Track Graphite colored by series or route; stacked meters for
 
 ### Live readings
 
-Use an em dash (—) in the value slot for a missing reading. Show a known zero as 0 or the empty-state label specified by the mockup. For example, “No connections” can sit above a nonzero period total when the last connection has closed. For an idle rate, use the empty treatment in the mockup. Explain a shared cause such as a stopped core once beside the affected readings. Show a tooltip when it provides additional information, such as the measured upload and download behind a sparkline. A dash has no tooltip.
+Use an em dash (—) in the value slot for a missing reading. Show a known zero as 0 or the empty-state label specified by the mockup. For example, “No connections” can sit above a nonzero period total when the last connection has closed. A live rate can be zero while connections are open. Keep the chart and its zero readings through those samples. Explain a shared cause such as a stopped core once beside the affected readings. Show a tooltip when it provides additional information, such as the measured upload and download behind a sparkline. A dash has no tooltip.
 
 ## Do's and Don'ts
 

@@ -28,9 +28,10 @@ export function useOverviewOutbounds(
     () => (text === undefined ? null : toOverviewOutboundConfig(text, parsed)),
     [text, parsed]
   );
+  const catchAll = outboundConfig?.fallback?.rule?.target;
   const connections = useMemo(
-    () => (connectionsAwaiting || connectionsGap !== null ? null : toOverviewOutboundConnections(active)),
-    [active, connectionsAwaiting, connectionsGap]
+    () => (connectionsAwaiting || connectionsGap !== null ? null : toOverviewOutboundConnections(active, catchAll)),
+    [active, connectionsAwaiting, connectionsGap, catchAll]
   );
   const traffic = system?.outbounds;
   const rows = useMemo(

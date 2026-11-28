@@ -143,7 +143,7 @@ Overview shows routing information. The help section explains how routing works.
      - core stopped: the shares stay as history, with "the core is stopped" next to the period. The live speed chart is replaced by a dash;
      - 375 px: the two shares in one column with values on one baseline (the defect from #243), and blocked under them.
 6. **Outbounds and rules: "Which rules lead where, and is that way healthy?"**
-   - Content: ordinary outbounds with traffic are sorted by period volume and followed by idle outbounds. "Everything else" (the default rule) is always last, even when its outbound also has an ordinary row. Each row has:
+   - Content: sort non-direct outbounds by descending period volume. Direct outbounds follow them, also by descending volume. "Everything else" (the default rule) is always last, even when its outbound also has an ordinary row. An unconditional routing rule that consumes the remaining traffic supplies the fallback ahead of the core’s default outbound. Keep it separate from earlier rules to the same tag. Each row has:
      - the rules, by name or by content label, the first three, an "N more rules" control that reveals the remaining names, and a separate total. The total links to the filtered rules list in task 5.2;
      - the outbound label, or its tag in monospace when there is no label;
      - one line each: what it is ("group · manual choice", "group · picks by latency, from 4 servers", "direct, no proxy", "server"), "chose group ‹name› · picks by latency" when nested, "server in use ‹name›";
@@ -155,7 +155,7 @@ Overview shows routing information. The help section explains how routing works.
    - A desktop table header, uppercase, per DESIGN.md: Rules · Outbound and server · Latency · Rate · Connections.
    - States:
      - normal;
-     - an idle outbound: dim the row and use a dash for idle rate and empty period volume. Show a known zero connection count. If the outbound carried traffic during the period and has no connections open now, show a dash with "No connections" and keep the period total. An unavailable connection snapshot uses a dash with an accessible "No data" description;
+     - an idle outbound: dim the row and use a dash for speed when there are no open connections and no current traffic. With open connections, a measured zero remains a rate: the chart continues through zero and its details show both directions. Use a dash for empty period volume. Show a known zero connection count. If the outbound carried traffic during the period and has no connections open now, show a dash with "No connections" and keep the period total. An unavailable connection snapshot uses a dash with an accessible "No data" description;
      - a server above its norm: amber latency, with the reason in block 3, not here;
      - no answer: coral "no answer". For a partially failed group, lead with the number of servers that did not reply. Say that the remaining servers are available only when every one has a successful current reading. If the selected server has a measurement, its details give the latency and norm;
      - no fresh result: a dash with an accessible description in the latency cell. Block 3 names the unmeasured server in use and offers "Check". After a successful check, show the fresh latency immediately. Until a manual or computed norm exists, show the value without "usually" and apply only the ceiling;

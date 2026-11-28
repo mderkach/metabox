@@ -13,6 +13,7 @@ import { OUTBOUND_METRIC } from './Overview.outboundStyles';
 
 const WIDTH = 120;
 const HEIGHT = 30;
+const BASELINE_INSET = 1;
 
 export function OverviewOutboundRate({
   row,
@@ -28,9 +29,7 @@ export function OverviewOutboundRate({
   const total = toOutboundRateTotal(rate);
   const peak = Math.max(0, ...(history ?? []));
   const chart =
-    total > 0 && peak > 0 && history !== undefined
-      ? toAreaGeometry(history, toSparkCeiling(peak), WIDTH, HEIGHT)
-      : null;
+    history === undefined ? null : toAreaGeometry(history, toSparkCeiling(peak), WIDTH, HEIGHT - BASELINE_INSET);
   const tone = kind === OUTBOUND_KIND.Direct ? 'text-route-direct' : 'text-route-proxy';
   const computed = rate?.kind === 'directional' || (rate?.kind === 'combined' && rate.origin === ROUTE_ORIGIN.Computed);
   const hasRate = rate !== null && rate.kind !== 'idle';

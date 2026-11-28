@@ -21,9 +21,9 @@ export function OverviewOutboundConnections({
   const computed = t('origin.computed', { ns: ROUTE_NS });
 
   return (
-    <div role='cell' className={cn(OUTBOUND_METRIC, 'min-h-25 lg:min-h-20 lg:content-center lg:text-right')}>
+    <div role='cell' className={cn(OUTBOUND_METRIC, 'lg:content-center lg:text-right')}>
       <p className='text-muted-foreground lg:sr-only'>{t('outbounds.connections')}</p>
-      <p className={cn(OUTBOUND_VALUE, 'font-medium')}>
+      <p className={cn(OUTBOUND_VALUE, 'font-mono font-medium tabular-nums')}>
         {countMissing || noOpenConnections ? (
           <>
             <span aria-hidden className='text-muted-foreground'>
@@ -32,40 +32,42 @@ export function OverviewOutboundConnections({
             {countMissing && <span className='sr-only'>{t('outbounds.unavailable')}</span>}
           </>
         ) : (
-          <data className='font-mono tabular-nums' value={connections}>
-            {connections}
-          </data>
+          <data value={connections}>{connections}</data>
         )}
       </p>
-      {noOpenConnections && <p className={OUTBOUND_DETAIL}>{t('outbounds.noOpenConnections')}</p>}
-      {hasVolume ? (
-        <>
-          <p className={OUTBOUND_DETAIL}>
+      <p aria-hidden={!noOpenConnections} className={cn(OUTBOUND_DETAIL, !noOpenConnections && 'invisible order-last')}>
+        {t('outbounds.noOpenConnections')}
+      </p>
+      <p className={OUTBOUND_DETAIL}>
+        {hasVolume ? (
+          <>
             <span className='sr-only'>{t('outbounds.volume')}</span>
             <data className='font-mono tabular-nums' value={traffic.bytes}>
               {formatBytes(traffic.bytes)}
             </data>
-          </p>
-          <p className={cn(OUTBOUND_DETAIL, 'flex flex-wrap items-baseline gap-x-1 lg:justify-end')}>
-            {periodSeconds !== undefined && <span>{t('outbounds.period', { age: formatAge(periodSeconds) })}</span>}
-            {traffic.origin === ROUTE_ORIGIN.Computed && (
-              <span className='inline-flex self-center' title={computed}>
-                <Calculator aria-hidden className='size-3' />
-                <span className='sr-only'>{computed}</span>
+          </>
+        ) : (
+          !countMissing && (
+            <>
+              <span aria-hidden>—</span>
+              <span className='sr-only'>
+                {t(traffic === null ? 'outbounds.volumeUnavailable' : 'outbounds.noPeriodTraffic')}
               </span>
-            )}
-          </p>
-        </>
-      ) : (
-        !countMissing && (
-          <p className={OUTBOUND_DETAIL}>
-            <span aria-hidden>—</span>
-            <span className='sr-only'>
-              {t(traffic === null ? 'outbounds.volumeUnavailable' : 'outbounds.noPeriodTraffic')}
-            </span>
-          </p>
-        )
-      )}
+            </>
+          )
+        )}
+      </p>
+      <p className={cn(OUTBOUND_DETAIL, 'flex flex-wrap items-baseline gap-x-1 lg:justify-end')}>
+        {hasVolume && periodSeconds !== undefined && (
+          <span>{t('outbounds.period', { age: formatAge(periodSeconds) })}</span>
+        )}
+        {hasVolume && traffic.origin === ROUTE_ORIGIN.Computed && (
+          <span className='inline-flex self-center' title={computed}>
+            <Calculator aria-hidden className='size-3' />
+            <span className='sr-only'>{computed}</span>
+          </span>
+        )}
+      </p>
     </div>
   );
 }

@@ -281,6 +281,29 @@ describe('outbound row telemetry in the browser', () => {
     serveStatus();
   });
 
+  it('draws an all-zero speed history for an open connection without per-outbound daemon telemetry', async () => {
+    await page.viewport(1440, 900);
+    worker.use(http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(OVERVIEW_ROUTED_CONFIG)));
+    const snapshot = { ...CONNECTIONS_FIXTURE, connections: [CONNECTIONS_FIXTURE.connections[1]] };
+    const system = { ...SYSTEM_FIXTURE, thermal: [] };
+    ConnectionStore.getState().apply(snapshot);
+    RuntimeStore.getState().pushTraffic({ up: 0, down: 0 });
+    RuntimeStore.getState().pushSystem(system);
+    renderWithRouter(OverviewScreen);
+
+    const table = within(await screen.findByRole('table', { name: 'Выходы и правила' }));
+    const row = within(await table.findByRole('row', { name: /video\.example/ }));
+    const rate = await row.findByRole('button', { name: /Скорость выхода proxy/ });
+    act(() => {
+      ConnectionStore.getState().apply(snapshot);
+      RuntimeStore.getState().pushSystem({ ...system });
+    });
+    await waitFor(() => {
+      expect(rateSparkline(rate)).toBeVisible();
+    });
+    expect(within(rate).getByText('0 Б/с', WITHOUT_WORD_JOINERS)).toBeInTheDocument();
+  });
+
   it.each([1440, 375])('shows separate group failure and above-norm warnings at %s px', async (width) => {
     await page.viewport(width, 900);
     const config = OVERVIEW_ROUTED_CONFIG.replaceAll('"outbound": "us-fallback"', '"outbound": "us"');
@@ -503,8 +526,30 @@ describe('outbound row telemetry in the browser', () => {
     await userEvent.unhover(rateDetails);
     await userEvent.keyboard('{Escape}');
 
+    const openSnapshot = {
+      ...snapshot,
+      connections: [{ ...sample, download: sample.download + 8192, upload: sample.upload + 4096 }],
+    };
+    const zeroRateSystem = {
+      ...system,
+      outbounds: system.outbounds.map((entry) => (entry.tag === 'proxy' ? { ...entry, rate: 0 } : entry)),
+    };
     act(() => {
-      ConnectionStore.getState().apply({ ...snapshot, connections: [] }, now + 1000);
+      ConnectionStore.getState().apply(openSnapshot, now + 1000);
+      RuntimeStore.getState().pushSystem(zeroRateSystem);
+    });
+    expect(await rate.findByText('0 Б/с', WITHOUT_WORD_JOINERS)).toBeInTheDocument();
+    expect(rate.getByRole('button', { name: /Скорость выхода/ })).toBe(rateDetails);
+    expect(rateSparkline(rateDetails)).not.toBeNull();
+    expect(connections.getByText('1', { exact: true })).toBeVisible();
+    await userEvent.click(rateDetails);
+    const zeroDetails = within(await screen.findByRole('dialog', { name: /Скорость выхода/ }));
+    expect(zeroDetails.getAllByText('0 Б/с', WITHOUT_WORD_JOINERS)).toHaveLength(2);
+    await userEvent.unhover(rateDetails);
+    await userEvent.keyboard('{Escape}');
+
+    act(() => {
+      ConnectionStore.getState().apply({ ...snapshot, connections: [] }, now + 2000);
       RuntimeStore.getState().pushSystem({
         ...system,
         outbounds: system.outbounds.map((entry) => (entry.tag === 'proxy' ? { ...entry, rate: 0 } : entry)),

@@ -20,6 +20,7 @@ export function OverviewOutboundRules({
   const { t } = useTranslation(OVERVIEW_NS);
   const remaining = row.rules.slice(PREVIEW_RULES);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const fallbackRule = row.final ? row.rules.at(0) : undefined;
   const more = t('outbounds.moreRules', { count: remaining.length });
   const label = (rule: OverviewRulePreview) =>
     rule.mode ? t('outbounds.modeRule', { mode: rule.caption }) : rule.caption;
@@ -29,7 +30,10 @@ export function OverviewOutboundRules({
       {row.final ? (
         <>
           <p className='text-sm font-medium'>{t('outbounds.final')}</p>
-          <p className='text-xs text-muted-foreground'>{t('outbounds.defaultRule')}</p>
+          <p className='text-xs text-muted-foreground'>
+            {t(fallbackRule === undefined ? 'outbounds.defaultRule' : 'outbounds.unconditionalRule')}
+          </p>
+          {fallbackRule?.named === true && <p className='text-xs wrap-anywhere'>{fallbackRule.caption}</p>}
         </>
       ) : (
         <>

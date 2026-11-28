@@ -15,6 +15,7 @@ import {
 } from '@entities/Proxy';
 import { ROUTE_ORIGIN } from '@entities/Route';
 import { RULE_TARGET, toRuleRowsFromNodes, type RuleRow } from '@entities/Rule';
+import { isRecord } from '@shared/lib/isRecord';
 
 export const OUTBOUND_KIND = {
   Group: 'group',
@@ -36,7 +37,7 @@ export const GROUP_CHOICE = {
 interface OutboundConfig {
   rules: ReadonlyMap<string, RuleRow[]>;
   types: ReadonlyMap<string, string>;
-  final: string | null;
+  fallback: { tag: string; rule: RuleRow | null } | null;
 }
 
 export interface OverviewRulePreview {
@@ -102,10 +103,12 @@ export interface OverviewOutbound {
 }
 
 export function outboundRowKey(row: OverviewOutbound): string {
-  return row.final ? 'final' : `rule:${row.name.tag}`;
+  if (!row.final) return `rule:${row.name.tag}`;
+
+  return `${row.rules.length > 0 ? 'catch-all' : 'final'}:${row.name.tag}`;
 }
 
-const ROW_PRIORITY = { WithTraffic: 0, Idle: 1, Final: 2 } as const;
+const ROW_PRIORITY = { Ordinary: 0, Direct: 1, Final: 2 } as const;
 const NO_CONNECTIONS: OutboundConnectionStats = { count: 0, down: 0, up: 0 };
 const NO_TRAFFIC = { bytes: 0, rate: 0, origin: ROUTE_ORIGIN.Observed };
 const GROUP_CONFIG_TYPES = new Set(Array.from(GROUP_TYPES, (type) => type.toLowerCase()));
@@ -118,27 +121,61 @@ const RUNTIME_GROUP_CHOICE: Readonly<Record<string, OutboundGroup['choice']>> = 
 export function toOverviewOutboundConfig(text: string, config: ConfigDocument | null): OutboundConfig {
   const rules = new Map<string, RuleRow[]>();
 
-  for (const rule of toRuleRowsFromNodes(readRules(text), readRuleNames(text))) {
+  const nodes = readRules(text);
+  const configured = toFinalOutbound(config);
+  let fallback: OutboundConfig['fallback'] = configured === null ? null : { tag: configured, rule: null };
+
+  for (const rule of toRuleRowsFromNodes(nodes, readRuleNames(text))) {
+    const node = nodes[rule.index - 1];
+    if (!isRecord(node)) continue;
+
+    const unconditional = rule.recognized && rule.isCatchAll && !rule.invert;
+    if (unconditional && (node.action === 'reject' || node.action === 'hijack-dns')) {
+      fallback = null;
+      break;
+    }
     if (rule.targetKind !== RULE_TARGET.Outbound) continue;
+    if (unconditional && (node.action === undefined || node.action === 'route')) {
+      fallback = { tag: rule.target, rule };
+      break;
+    }
 
     const group = rules.get(rule.target);
     if (group === undefined) rules.set(rule.target, [rule]);
     else group.push(rule);
+    if (unconditional && node.action === 'bypass') {
+      fallback = null;
+      break;
+    }
   }
 
-  return { rules, final: toFinalOutbound(config), types: toOutboundTypes(config) };
+  return { rules, fallback, types: toOutboundTypes(config) };
 }
 
-export function toOverviewOutboundConnections(connections: readonly ConnectionRow[]) {
+export function toOverviewOutboundConnections(connections: readonly ConnectionRow[], catchAll: string | undefined) {
   const byRule = new Map<string, OutboundConnectionStats>();
   const byFinal = new Map<string, OutboundConnectionStats>();
+  let ambiguousCatchAll = false;
 
   for (const connection of connections) {
-    const { action, chain, downRate, upRate } = connection;
+    const { action, chain, downRate, upRate, rule } = connection;
+    if (catchAll !== undefined && action === FINAL_ACTION) continue;
+
     const tag = chain.at(0) ?? routeOutboundOf(action);
+    let rows = action === FINAL_ACTION ? byFinal : byRule;
+    if (catchAll !== undefined && rule === '') {
+      const exact = action === `route(${catchAll})`;
+      const withOptions = action.startsWith(`route(${catchAll},`) && action.endsWith(')');
+      // The core appends options after the tag; without the chain a comma may belong to a different tag.
+      if (tag === catchAll && (exact || (chain[0] === catchAll && withOptions))) {
+        rows = byFinal;
+      } else if (tag === null || tag === catchAll || exact || (chain.length === 0 && withOptions)) {
+        ambiguousCatchAll = true;
+        continue;
+      }
+    }
     if (tag === null) continue;
 
-    const rows = action === FINAL_ACTION ? byFinal : byRule;
     const stats = rows.get(tag) ?? { ...NO_CONNECTIONS };
 
     stats.count += 1;
@@ -147,7 +184,7 @@ export function toOverviewOutboundConnections(connections: readonly ConnectionRo
     rows.set(tag, stats);
   }
 
-  return { byRule, byFinal };
+  return { byRule, byFinal, ambiguousCatchAll };
 }
 
 function toGroupChoice(group: ProxyGroup): OutboundGroup['choice'] {
@@ -167,12 +204,12 @@ function toOutboundKind(type: string | undefined, group: boolean, server: boolea
 }
 
 function toOutboundRate(current: OutboundConnectionStats | null, traffic: OutboundTraffic | null): OutboundRate | null {
-  if (current !== null && (current.down > 0 || current.up > 0)) {
-    return { kind: 'directional', down: current.down, up: current.up };
+  // The daemon can see bytes from connections that opened and closed between panel snapshots.
+  if (traffic !== null && traffic.rate > 0 && (current === null || (current.down === 0 && current.up === 0))) {
+    return { kind: 'combined', rate: traffic.rate, origin: traffic.origin };
   }
 
-  // The daemon can see bytes from connections that opened and closed between panel snapshots.
-  if (traffic !== null && traffic.rate > 0) return { kind: 'combined', rate: traffic.rate, origin: traffic.origin };
+  if (current !== null && current.count > 0) return { kind: 'directional', down: current.down, up: current.up };
 
   return current !== null || traffic !== null ? { kind: 'idle' } : null;
 }
@@ -271,9 +308,14 @@ export function toOverviewOutbounds({
     const node = selected === null ? undefined : nodes.get(selected);
     const server = node !== undefined && isLatencyServer(node) ? node : null;
     const volume = volumes.get(tag);
-    const value = (final ? volume?.final : volume) ?? (traffic === undefined ? null : NO_TRAFFIC);
+    const explicit = config.fallback?.rule?.target === tag;
+    const ambiguous = explicit && connections?.ambiguousCatchAll === true;
+    // Period counters combine every explicit rule for a tag. Only route.final has a separate counter.
+    const sharedVolume = explicit && (config.rules.has(tag) || connections?.byRule.has(tag) === true || ambiguous);
+    const total = final && !explicit ? volume?.final : volume;
+    const value = sharedVolume ? null : (total ?? (traffic === undefined ? null : NO_TRAFFIC));
     const current = final ? connections?.byFinal.get(tag) : connections?.byRule.get(tag);
-    const active = connections === null ? null : (current ?? NO_CONNECTIONS);
+    const active = connections === null || ambiguous ? null : (current ?? NO_CONNECTIONS);
 
     return {
       name: toName(tag),
@@ -305,12 +347,15 @@ export function toOverviewOutbounds({
   }
 
   const rows = Array.from(config.rules, ([tag, rules]) => toRow(tag, false, rules));
-  if (config.final !== null) rows.push(toRow(config.final, true, []));
+  if (config.fallback !== null) {
+    const { tag, rule } = config.fallback;
+    rows.push(toRow(tag, true, rule === null ? [] : [rule]));
+  }
 
   function rank(row: OverviewOutbound): number {
     if (row.final) return ROW_PRIORITY.Final;
 
-    return (row.traffic?.bytes ?? 0) > 0 ? ROW_PRIORITY.WithTraffic : ROW_PRIORITY.Idle;
+    return row.kind === OUTBOUND_KIND.Direct ? ROW_PRIORITY.Direct : ROW_PRIORITY.Ordinary;
   }
 
   return rows.sort(
