@@ -4,12 +4,9 @@ import path from 'node:path';
 
 import type { Plugin, ViteDevServer } from 'vite';
 
-import { OVERVIEW_SCENARIOS } from './overviewStates.ts';
-
 const APP_ENTRY = '/src/app/main.tsx';
 const MOCK_ENTRY = '/mocks/enable.ts';
 const WORKER_PATH = '/mockServiceWorker.js';
-const OVERVIEW_INDEX = '/__mock/overview';
 const SERVICE_UNAVAILABLE = 503;
 
 // Serving the installed worker here keeps it out of the embedded production panel.
@@ -40,21 +37,6 @@ export function metaboxMocks(): Plugin {
     }),
     configureServer(server) {
       serveMockWorker(server);
-      const scenarios = Object.entries(OVERVIEW_SCENARIOS)
-        .map(([state, label]) => `<li><a href="/overview?overviewState=${state}">${label}</a></li>`)
-        .join('');
-      server.middlewares.use(OVERVIEW_INDEX, (_request, response) => {
-        response.setHeader('Content-Type', 'text/html; charset=utf-8');
-        response.end(`<!doctype html><html lang="ru"><meta charset="utf-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
-          <title>Обзор · mock</title><style>body{font:1rem/1.5 system-ui;margin:2rem}ul{padding-inline-start:1.5rem}a{display:inline-block;padding:.6rem 0}</style>
-          <main><h1>Обзор · mock</h1><ul>${scenarios}</ul></main></html>`);
-      });
-      server.httpServer?.once('listening', () => {
-        const origin = server.resolvedUrls?.local[0] ?? server.resolvedUrls?.network[0];
-        if (origin !== undefined)
-          server.config.logger.info(`  Overview scenarios: ${new URL(OVERVIEW_INDEX, origin).href}`);
-      });
 
       for (const route of ['/api', '/healthz']) {
         server.middlewares.use(route, (_request, response) => {
