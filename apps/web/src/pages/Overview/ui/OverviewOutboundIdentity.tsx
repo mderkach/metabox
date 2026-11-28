@@ -32,33 +32,36 @@ export function OverviewOutboundIdentity({
       </div>
       <div className='space-y-1 text-xs text-muted-foreground'>
         {row.kind === OUTBOUND_KIND.Group && (
-          <Badge variant='outline' className='rounded-md px-1.5'>
-            {t('outbounds.kind.group')}
-          </Badge>
+          <p className='flex min-w-0 flex-wrap items-baseline gap-x-1.5'>
+            <Badge variant='outline' className='rounded-md px-1.5'>
+              {t('outbounds.kind.group')}
+            </Badge>
+            {row.group !== null && <span>{t(`outbounds.choice.${row.group.choice}`, { count: row.group.count })}</span>}
+          </p>
         )}
         {row.kind !== OUTBOUND_KIND.Unknown && row.kind !== OUTBOUND_KIND.Group && (
           <p>{t(`outbounds.kind.${row.kind}`)}</p>
         )}
-        {row.group !== null && <p>{t(`outbounds.choice.${row.group.choice}`, { count: row.group.count })}</p>}
         {row.nested.map((group) => (
-          <div key={group.tag}>
-            <p className='flex min-w-0 flex-wrap items-baseline gap-x-1'>
-              <Trans
-                t={t}
-                i18nKey='outbounds.selectedGroup'
-                components={{
-                  name: (
-                    <OverviewOutboundName
-                      tag={group.tag}
-                      label={group.label}
-                      className={cn(!quiet && 'text-route-proxy')}
-                    />
-                  ),
-                }}
-              />
-            </p>
-            <p>{t(`outbounds.choice.${group.choice}`, { count: group.count })}</p>
-          </div>
+          <p key={group.tag} className='flex min-w-0 flex-wrap items-baseline gap-x-1'>
+            <Trans
+              t={t}
+              i18nKey='outbounds.selectedGroup'
+              components={{
+                name: (
+                  <OverviewOutboundName
+                    tag={group.tag}
+                    label={group.label}
+                    className={cn(!quiet && 'text-route-proxy')}
+                  />
+                ),
+              }}
+            />
+            <span>
+              <span aria-hidden>· </span>
+              {t(`outbounds.choice.${group.choice}`, { count: group.count })}
+            </span>
+          </p>
         ))}
         {row.group !== null && row.latency !== null && (
           <p className='flex min-w-0 flex-wrap items-baseline gap-x-1'>

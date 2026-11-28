@@ -1,6 +1,12 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { getClashConfigsOptions, setClashMode } from '@entities/Daemon';
+import { DAEMON_QUERY, getClashConfigsOptions, setClashMode } from '@entities/Daemon';
+
+const CLASH_MODE_MUTATION = [...DAEMON_QUERY.all, 'clash-mode'] as const;
+
+export function useClashModePending(): boolean {
+  return useIsMutating({ mutationKey: CLASH_MODE_MUTATION }) > 0;
+}
 
 /**
  * Routing mode change. The update is optimistic, as for node switching: the
@@ -13,6 +19,7 @@ export function useSetClashMode() {
   const { queryKey } = getClashConfigsOptions();
 
   return useMutation({
+    mutationKey: CLASH_MODE_MUTATION,
     mutationFn: setClashMode,
     meta: { showError: true, errorMessageKey: 'toast.clashMode.failed' },
     onMutate: async (mode: string) => {

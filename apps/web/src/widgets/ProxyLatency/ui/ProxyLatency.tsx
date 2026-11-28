@@ -1,7 +1,14 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { LATENCY_CEILING_MS, useOutboundMetadata, useProxies, type useProxyLatency } from '@entities/Proxy';
+import {
+  DELAY_STATE,
+  LATENCY_CEILING_MS,
+  serverDelay,
+  useOutboundMetadata,
+  useProxies,
+  type useProxyLatency,
+} from '@entities/Proxy';
 import { useTestProxyDelays } from '@features/Proxy/ProxyDelay';
 import { SHARED_NS } from '@shared/i18n';
 import {
@@ -14,6 +21,7 @@ import {
   EMPTY_INLINE,
   EmptyDescription,
   EmptyHeader,
+  MissingReading,
   QueryFailure,
   SkeletonRows,
   ValueAxis,
@@ -45,6 +53,15 @@ export function ProxyLatency({
   const selected = proxies.data === undefined ? [] : toSelected(proxies.data);
   const [testing, setTesting] = useState<{ names: string[]; batch: boolean } | null>(null);
 
+  const showScale =
+    placeholder === undefined &&
+    !unavailable &&
+    !latency.isLoadingError &&
+    selected.some(({ node }) => {
+      const reading = serverDelay(latency.data?.servers.get(node.name));
+      return reading.delay !== null && reading.delayState !== DELAY_STATE.Failed;
+    });
+
   async function test(names: string[], batch: boolean): Promise<void> {
     setTesting({ names, batch });
 
@@ -62,9 +79,11 @@ export function ProxyLatency({
         {/* The ceiling here is constant, while in neighboring summary panels it follows
             the series leader: without a named scale the lengths would read the same. It goes
             under the title row, otherwise it pushes the button onto a line of its own. */}
-        <p className='order-last basis-full text-xs text-muted-foreground'>
-          {t('scale', { ceiling: LATENCY_CEILING_MS })}
-        </p>
+        {showScale && (
+          <p className='order-last basis-full text-xs text-muted-foreground'>
+            {t('scale', { ceiling: LATENCY_CEILING_MS })}
+          </p>
+        )}
         <span className='grow' />
         <Button
           variant='outline'
@@ -95,7 +114,9 @@ export function ProxyLatency({
         {placeholder === undefined && proxies.isSuccess && selected.length === 0 && (
           <Empty className={EMPTY_INLINE}>
             <EmptyHeader>
-              <EmptyDescription>{t('empty')}</EmptyDescription>
+              <EmptyDescription>
+                <MissingReading reason={t('empty')} />
+              </EmptyDescription>
             </EmptyHeader>
           </Empty>
         )}
@@ -120,7 +141,7 @@ export function ProxyLatency({
                 />
               ))}
             </ul>
-            <ValueAxis scale={SCALE} format={(value) => t('delay.value', { ns: SHARED_NS, value })} />
+            {showScale && <ValueAxis scale={SCALE} format={(value) => t('delay.value', { ns: SHARED_NS, value })} />}
           </div>
         )}
       </CardContent>

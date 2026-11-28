@@ -10,10 +10,12 @@ import { DAEMON_SERVICE_NS } from '../i18n/DaemonService.namespace.generated';
 export function DaemonServiceRestart({
   disabled,
   emphasize,
+  fullLabel = false,
   onConfirm,
 }: {
   disabled: boolean;
   emphasize: boolean;
+  fullLabel?: boolean;
   onConfirm: () => void;
 }) {
   const { t } = useTranslation(DAEMON_SERVICE_NS);
@@ -28,7 +30,7 @@ export function DaemonServiceRestart({
           className={cn(emphasize && [DESTRUCTIVE_OUTLINE, 'dark:border-destructive/40'])}
         >
           {emphasize && <RotateCw aria-hidden='true' />}
-          {t('action.restart')}
+          {t(fullLabel ? 'restart.confirm' : 'action.restart')}
         </Button>
       }
       title={t('restart.title')}

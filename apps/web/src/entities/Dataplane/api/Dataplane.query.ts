@@ -36,8 +36,12 @@ export function getDataplaneOptions() {
   });
 }
 
-export function useDataplane() {
-  return useQuery({ ...getDataplaneOptions(), select: toDataplane });
+export function useDataplane({ refreshObservation = false }: { refreshObservation?: boolean } = {}) {
+  return useQuery({
+    ...getDataplaneOptions(),
+    ...(refreshObservation && { refetchOnMount: 'always', meta: { showError: false } }),
+    select: toDataplane,
+  });
 }
 
 export function getDataplaneApplyStateOptions(id: string) {

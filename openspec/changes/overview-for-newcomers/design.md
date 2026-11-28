@@ -49,7 +49,7 @@ See `proposal.md` for the motivation. What exists now:
 
 12. **Coordinator decisions approved by the owner on 2026-11-20.**
     - Blocked traffic is shown as a count of connections, not bytes; its source, the core log, is the owner's (decision 14).
-    - A server in use that no check has measured makes the status "needs attention", with "Check" as the action. Configured URLTest groups and providers keep running their checks. On Overview, automatic results before the first user check for the server in the current core process can populate history. They leave the current value at "No measurement".
+    - A server in use that no check has measured appears in "Needs attention", with "Check" as the action. Configured URLTest groups and providers keep running their checks. On Overview, automatic results before the first user check for the server in the current core process can populate history. They leave the current value at "No measurement".
     - The recovery notice is kept in `last-running.json`, so a daemon restart does not lose it.
 13. **On Overview, the core service card does not repeat the status word and dot.** The header carries them (AC-95). The owner approved this on 2026-11-20. Settings keeps its full service card.
 
@@ -70,12 +70,12 @@ Overview shows routing information. The help section explains how routing works.
 1. **Header and core service card: "Is it working?"**
    - Header content:
      - the screen title;
-     - one status: works, needs attention, core stopped, waiting for the first data from the core, the core sends no data, no link to the daemon, or works outside metabox;
+     - one status: works, core running with attention items below, core stopped, waiting for the first data from the core, the core sends no data, no link to the daemon, or works outside metabox;
      - the mode switch (only when the config has rules with `clash_mode`).
    - The Overview header shows Restart core for a running managed core, adjacent to the routing control when shown. The core service card shows uptime and Stop or Start for the applicable state. Settings keeps the existing service control. A core outside the managed service has no core command. The header owns the status word and dot.
    - States:
      - normal: works, with color on the status icon; "Restart" uses the shared danger outline and a restart icon on Overview. It uses the same height as the routing mode control when that control is visible. Its confirmation says connections through the core may be interrupted. "Stop" keeps its own confirmation;
-     - needs attention: an amber status with the count;
+     - needs attention: the header says "Core running". The attention block owns the count, reasons and actions;
      - core stopped: a coral status. When a prior version can be restored, the recovery block offers the primary "Return version ‹N› and start" and the service card offers the secondary "Start current version". Otherwise the service card offers the sole primary "Start".
      - core outside the managed service (AC-36): "works, started outside metabox", no core command;
      - no data yet: "waiting for the first data from the core";
@@ -140,11 +140,11 @@ Overview shows routing information. The help section explains how routing works.
      - blocked count: computed mark, its toggletip says it is counted from the core log since the daemon started;
      - if the estimate of traffic past the core is negative, its contribution to Direct is zero;
      - just started (under a minute): "collecting since the daemon started";
-     - core stopped: the shares and the chart stay as history, with "the core is stopped" next to the period;
+     - core stopped: the shares stay as history, with "the core is stopped" next to the period. The live speed chart is replaced by a dash;
      - 375 px: the two shares in one column with values on one baseline (the defect from #243), and blocked under them.
 6. **Outbounds and rules: "Which rules lead where, and is that way healthy?"**
-   - Content: one row per outbound with traffic, sorted by volume; then "everything else" (default rule), even when its outbound also has a row; then outbounds with no traffic. Each row has:
-     - the rules, by name or by content label, the first three, then "and N more", and "N rules" as a link;
+   - Content: ordinary outbounds with traffic are sorted by period volume and followed by idle outbounds. "Everything else" (the default rule) is always last, even when its outbound also has an ordinary row. Each row has:
+     - the rules, by name or by content label, the first three, an "N more rules" control that reveals the remaining names, and a separate total. The total links to the filtered rules list in task 5.2;
      - the outbound label, or its tag in monospace when there is no label;
      - one line each: what it is ("group · manual choice", "group · picks by latency, from 4 servers", "direct, no proxy", "server"), "chose group ‹name› · picks by latency" when nested, "server in use ‹name›";
      - latency with the usual latency of the server ("163 ms · usually 180 ms", computed mark on "usually" unless the user set it);
@@ -152,14 +152,14 @@ Overview shows routing information. The help section explains how routing works.
      - connections now;
      - volume with units and its measurement period.
    - At 375 px the active server retains its visible text label. The current rate, latency and period volume keep their units and time context when the table header is absent.
-   - A desktop table header, uppercase, per DESIGN.md: Rules · Outbound and server · Latency and norm · Rate · Connections.
+   - A desktop table header, uppercase, per DESIGN.md: Rules · Outbound and server · Latency · Rate · Connections.
    - States:
      - normal;
-     - an outbound with no traffic: "no traffic now", dimmed;
+     - an idle outbound: dim the row and use a dash for idle rate and empty period volume. Show a known zero connection count. If the outbound carried traffic during the period and has no connections open now, show a dash with "No connections" and keep the period total. An unavailable connection snapshot uses a dash with an accessible "No data" description;
      - a server above its norm: amber latency, with the reason in block 3, not here;
-     - no answer: coral "no answer";
-     - no fresh result: "No measurement" with "Check" for this server. A server in use that has never been measured also appears in block 3. After a successful check, show the fresh latency immediately. Until a manual or computed norm exists, show the value without "usually" and apply only the ceiling;
-     - core stopped: replaced by "no data";
+     - no answer: coral "no answer". For a partially failed group, lead with the number of servers that did not reply. Say that the remaining servers are available only when every one has a successful current reading. If the selected server has a measurement, its details give the latency and norm;
+     - no fresh result: a dash with an accessible description in the latency cell. Block 3 names the unmeasured server in use and offers "Check". After a successful check, show the fresh latency immediately. Until a manual or computed norm exists, show the value without "usually" and apply only the ceiling;
+     - core stopped: replace the table with a dash and give it the accessible description "Core stopped";
      - long names: labels and tags truncate with the full text in the accessible name;
      - 375 px: a row becomes a stacked card in this order: outbound, lines, then rules, then the numbers on one line.
 7. **Open now: "Which devices are busy, and what went past my rules?"**
@@ -248,7 +248,7 @@ The last four are new; task 6.2 adds them to the glossary. A node is «серв�
 
 ## Risks / Trade-offs
 
-- [A never-checked server in use turns the header amber after every core restart] → the core keeps latency results in memory; a manual-choice group of link servers stays "needs attention" until the user checks it. The action is one press; if that proves noisy, the owner may limit the rule to servers that carried traffic.
+- [A never-checked server in use creates an attention item after every core restart] → the core keeps latency results in memory; a manual-choice group of link servers stays "needs attention" until the user checks it. The action is one press; if that proves noisy, the owner may limit the rule to servers that carried traffic.
 - [The blocked count needs a log level the user may not run, and `debug` writes several lines per connection] → the figure says it is unavailable rather than showing 0, its help names the level; the parsing cost at `debug` is measured on the device in task 2.6. The log follower is a background reader, bounded in [ADR-0090](../../../docs/adr/ADR-0090-accumulate-traffic-per-outbound-and-latency-history-from-the-existing-polls.md).
 - [The per-outbound volume includes spread bytes and can be off for outbounds with short connections] → computed mark and a toggletip; the device check in task 2.6 compares it with the connection summary under mixed load.
 - [Two more background exceptions (the `/proxies` read and the log follower) and larger daemon state] → caps in ADR-0090; RSS and idle CPU measured on the device (task 2.6) against NFR-4.

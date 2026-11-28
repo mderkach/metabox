@@ -26,7 +26,7 @@ export function OverviewTrafficShares({ system, stopped }: { system: SystemStat 
 
   return (
     <Card role='group' aria-label={t('traffic.shares')} className='@container gap-3 px-4 py-3'>
-      {stopped && <p className='text-sm text-muted-foreground'>{t('traffic.history')}</p>}
+      {stopped && <p className='text-sm'>{t('traffic.resumeAfterStart')}</p>}
       <div aria-hidden className='flex h-2 overflow-hidden rounded-full bg-meter-track'>
         {total > 0 && (
           <>

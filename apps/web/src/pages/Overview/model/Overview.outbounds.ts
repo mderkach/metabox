@@ -3,6 +3,7 @@ import { FINAL_ACTION, routeOutboundOf, type ConnectionRate, type ConnectionRow 
 import type { SystemStat } from '@entities/Daemon';
 import {
   GROUP_TYPES,
+  LATENCY_LEVEL,
   isLatencyServer,
   toLatencyReading,
   type OutboundMetadataMap,
@@ -38,6 +39,13 @@ interface OutboundConfig {
   final: string | null;
 }
 
+export interface OverviewRulePreview {
+  id: string;
+  caption: string;
+  named: boolean;
+  mode: boolean;
+}
+
 interface OutboundName {
   tag: string;
   label: string | undefined;
@@ -66,13 +74,26 @@ export type OutboundRate =
   | { kind: 'combined'; rate: number; origin: string }
   | { kind: 'idle' };
 
+export function toOutboundRateTotal(rate: OutboundRate | null): number {
+  if (rate?.kind === 'directional') return rate.down + rate.up;
+  if (rate?.kind === 'combined') return rate.rate;
+
+  return 0;
+}
+
 export interface OverviewOutbound {
   name: OutboundName;
   kind: (typeof OUTBOUND_KIND)[keyof typeof OUTBOUND_KIND];
   group: OutboundGroup | null;
   nested: OutboundGroup[];
   latency: OutboundLatency | null;
-  rules: { id: string; caption: string; named: boolean }[];
+  health: {
+    failed: number;
+    total: number;
+    available: number;
+    failedServers: readonly string[];
+  } | null;
+  rules: OverviewRulePreview[];
   ruleCount: number;
   final: boolean;
   traffic: OutboundTraffic | null;
@@ -80,8 +101,11 @@ export interface OverviewOutbound {
   connections: number | null;
 }
 
-const PREVIEW_RULES = 3;
-const ROW_PRIORITY = { WithTraffic: 0, Final: 1, Idle: 2 } as const;
+export function outboundRowKey(row: OverviewOutbound): string {
+  return row.final ? 'final' : `rule:${row.name.tag}`;
+}
+
+const ROW_PRIORITY = { WithTraffic: 0, Idle: 1, Final: 2 } as const;
 const NO_CONNECTIONS: OutboundConnectionStats = { count: 0, down: 0, up: 0 };
 const NO_TRAFFIC = { bytes: 0, rate: 0, origin: ROUTE_ORIGIN.Observed };
 const GROUP_CONFIG_TYPES = new Set(Array.from(GROUP_TYPES, (type) => type.toLowerCase()));
@@ -197,6 +221,37 @@ export function toOverviewOutbounds({
     };
   }
 
+  function groupHealth(parent: ProxyGroup): OverviewOutbound['health'] {
+    const servers = new Set<string>();
+    const seen = new Set<string>();
+    const pending = [parent];
+
+    for (const group of pending) {
+      if (seen.has(group.name)) continue;
+      seen.add(group.name);
+      for (const node of group.nodes) {
+        const nested = groups.get(node.name);
+        if (nested !== undefined) pending.push(nested);
+        else if (isLatencyServer(node)) servers.add(node.name);
+      }
+    }
+
+    if (servers.size === 0) return null;
+
+    const serverTags = [...servers];
+    const failedServers = serverTags.filter((tag) => latencies?.get(tag)?.level === LATENCY_LEVEL.NoAnswer);
+    const available = serverTags.filter((tag) => {
+      const latency = latencies?.get(tag);
+      return (
+        latency?.current?.delayMS != null &&
+        latency.level !== LATENCY_LEVEL.NoMeasurement &&
+        latency.level !== LATENCY_LEVEL.NoAnswer
+      );
+    }).length;
+
+    return { failed: failedServers.length, total: servers.size, available, failedServers };
+  }
+
   function toRow(tag: string, final: boolean, rules: readonly RuleRow[]): OverviewOutbound {
     const group = groups.get(tag);
     const nested: OutboundGroup[] = [];
@@ -230,9 +285,17 @@ export function toOverviewOutbounds({
       group: group === undefined ? null : toGroup(group),
       nested,
       latency: server === null ? null : toServerLatency(server),
-      rules: rules
-        .slice(0, PREVIEW_RULES)
-        .map((rule) => ({ id: rule.id, caption: subject(rule), named: rule.name !== null })),
+      health: group === undefined ? null : groupHealth(group),
+      rules: rules.map((rule) => ({
+        id: rule.id,
+        caption: subject(rule),
+        named: rule.name !== null,
+        mode:
+          rule.name === null &&
+          rule.group === null &&
+          rule.matchers.length === 1 &&
+          rule.matchers[0].key === 'clash_mode',
+      })),
       ruleCount: rules.length,
       final,
       traffic: value,

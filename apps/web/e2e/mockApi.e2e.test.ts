@@ -14,7 +14,7 @@ test(
     }
 
     await overviewPage.goto();
-    await expect(overviewPage.allWorks).toBeVisible();
+    await expect(overviewPage.trafficShares).toBeVisible();
   }
 );
 

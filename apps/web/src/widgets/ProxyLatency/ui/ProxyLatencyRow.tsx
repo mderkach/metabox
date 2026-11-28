@@ -1,8 +1,15 @@
 import { useTranslation } from 'react-i18next';
 
-import { LATENCY_LEVEL, toDelayLabel, toLatencyReading, toServerDelayLabel, type ServerLatency } from '@entities/Proxy';
+import {
+  DELAY_STATE,
+  LATENCY_LEVEL,
+  toDelayLabel,
+  toLatencyReading,
+  toServerDelayLabel,
+  type ServerLatency,
+} from '@entities/Proxy';
 import { SHARED_NS } from '@shared/i18n';
-import { Button } from '@shared/ui';
+import { Button, MissingReading } from '@shared/ui';
 
 import { PROXY_LATENCY_NS } from '../i18n/ProxyLatency.namespace.generated';
 import { ProxyLatencyMeter } from './ProxyLatencyMeter';
@@ -34,6 +41,9 @@ export function ProxyLatencyRow({
   const recent = latency?.recent ?? [];
   const { usual, level, meter } = toLatencyReading(latency, manualNorm, legacyNorm);
 
+  const measured = available && meter.delay !== null && meter.delayState !== DELAY_STATE.Failed;
+  const labelText = toServerDelayLabel(t, latency, available);
+
   return (
     <li className='grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-xs'>
       <p className='min-w-0 wrap-anywhere'>
@@ -55,14 +65,14 @@ export function ProxyLatencyRow({
         {testing ? t('delay.testing', { ns: SHARED_NS }) : t('delay.test', { ns: SHARED_NS })}
       </Button>
       <p className='col-span-2 flex flex-wrap gap-x-2 gap-y-1 text-muted-foreground tabular-nums'>
-        <span>{toServerDelayLabel(t, latency, available)}</span>
-        {usual !== null && (
+        <span>{available && meter.delay !== null ? labelText : <MissingReading reason={labelText} />}</span>
+        {measured && usual !== null && (
           <span>{t(manualNorm === undefined ? 'usualComputed' : 'usualManual', { value: usual })}</span>
         )}
         {level === LATENCY_LEVEL.AboveNorm && <span className='text-signal-warn'>{t('aboveNorm')}</span>}
         {level === LATENCY_LEVEL.AboveCeiling && <span className='text-signal-warn'>{t('aboveCeiling')}</span>}
       </p>
-      <ProxyLatencyMeter node={meter} />
+      {measured && <ProxyLatencyMeter node={meter} />}
       {recent.length > 0 && (
         <details aria-label={t('historyServer', { name })} className='col-span-2'>
           <summary className='w-fit cursor-pointer rounded-sm py-1 text-muted-foreground select-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:min-h-11'>

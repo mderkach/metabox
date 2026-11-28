@@ -80,17 +80,17 @@ Overview SHALL show one core status in its header. A running managed core has on
 - **WHEN** the overview opens
 - **THEN** the header says the core works, and no card shows a status dot
 
-#### Scenario: Needs attention outranks works
+#### Scenario: A running core with problems
 
 - **GIVEN** a running core and a group none of whose servers answer
 - **WHEN** the overview opens
-- **THEN** the header says needs attention
+- **THEN** the header says the core is running and the "Needs attention" block shows the count and reason
 
 #### Scenario: A server in use that was never checked needs attention
 
 - **GIVEN** a running core and a manual-choice group whose server in use has no latency result
 - **WHEN** the overview opens
-- **THEN** the header says needs attention
+- **THEN** the header says the core is running and the "Needs attention" block shows the count and reason
 
 #### Scenario: The core is starting
 
@@ -290,7 +290,7 @@ Overview SHALL show proxy and direct shares since daemon start, with volume, per
 
 ### Requirement: AC-98 Overview lists outbounds with their rules
 
-Overview SHALL list one row per outbound that `route.rules` lead to, plus "everything else" for `route.final`: rows with traffic by volume over the period, then "everything else", then rows without traffic. A row shows its rules by name or content label (AC-86) and "N rules"; on separate lines with no arrows, the kind, how a group chooses, the nested group chosen and the server in use; then latency against the norm (AC-102), rate, connections, volume.
+Overview SHALL list one row per outbound that `route.rules` lead to, plus "everything else" for `route.final`: ordinary rows with traffic by descending period volume, then ordinary rows without traffic, then "everything else". A row shows its rules by name or content label (AC-86) and "N rules"; on separate lines with no arrows, the kind, how a group chooses, the nested group chosen and the server in use; then latency against the norm (AC-102), rate, connections, volume.
 
 #### Scenario: Several outbounds are several rows
 
@@ -314,7 +314,14 @@ Overview SHALL list one row per outbound that `route.rules` lead to, plus "every
 
 - **GIVEN** an outbound that rules lead to and that carried nothing in the period
 - **WHEN** the overview opens
-- **THEN** its row says there is no traffic and sits below the rows with traffic
+- **THEN** its row sits below the rows with traffic, uses a dash for idle speed and empty period volume, and keeps an observed zero connection count visible
+
+#### Scenario: Period traffic after the last connection closes
+
+- **GIVEN** an outbound carried traffic during the period
+- **WHEN** a fresh snapshot shows it has no open connections
+- **THEN** its connection cell says "No connections" and retains the measured period volume
+- **AND** if a current snapshot is unavailable, the cell identifies the missing reading and retains the same volume
 
 #### Scenario: A row on a phone
 
@@ -388,7 +395,7 @@ With the core stopped or crashed, Overview SHALL show the reason, the last confi
 
 - **GIVEN** a stopped core
 - **WHEN** the overview opens
-- **THEN** the outbound rows and the open-connection cards say there is no data because the core is stopped, the shares and the chart over the period stay, and the daemon readings update
+- **THEN** the outbound table and open-connection cards show dashes with an accessible reason, the live speed chart and latency scale are hidden, period shares remain visible, and the daemon readings update
 
 #### Scenario: A rollback that could not bring the core up
 

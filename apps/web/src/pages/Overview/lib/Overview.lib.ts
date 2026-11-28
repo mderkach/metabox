@@ -38,6 +38,7 @@ import type { OverviewLinks } from '../model/Overview.links';
  */
 const STALE_SECONDS = 8;
 const STALE_AFTER = STALE_SECONDS * MS_IN_SECOND;
+const MIN_CHART_SAMPLES = 2;
 
 /** How often freshness is rechecked: without a tick nobody would notice a frozen stream. */
 const TICK_SECONDS = 3;
@@ -82,6 +83,7 @@ export interface OverviewRuntime {
   sampledAt: number | null;
   /** When the last traffic point was received: the chart time is counted from it. */
   trafficAt: number | null;
+  trafficChartAvailable: boolean;
   /** No connection snapshot yet: counters show loading, not zero. */
   connectionsAwaiting: boolean;
   /** Traffic from the core will not arrive or is not current: its blocks say why instead of loading or showing old numbers. */
@@ -234,6 +236,13 @@ export function useOverviewRuntime(): OverviewRuntime {
     overdue,
     sampledAt: frameAt,
     trafficAt,
+    trafficChartAvailable:
+      reachable &&
+      status === SERVICE_STATUS.Running &&
+      coreGap === null &&
+      isFresh(sinceStart(trafficAt, startedAt), checkedAt) &&
+      traffic.length >= MIN_CHART_SAMPLES &&
+      traffic.some((point) => point.up > 0 || point.down > 0),
     connectionsAwaiting: snapshotAt === null,
     coreGap,
     connectionsGap,
@@ -278,7 +287,8 @@ export function useOverviewVerdict(
   runtime: Pick<OverviewRuntime, 'system' | 'live' | 'awaiting' | 'daemonLive' | 'reachable' | 'overdue' | 'starting'>,
   latencies: ServerLatencies | undefined,
   proxies: ProxyRuntime | undefined,
-  links: Pick<OverviewLinks, 'logs' | 'proxies'>
+  links: Pick<OverviewLinks, 'logs' | 'proxies'>,
+  hasAttention: boolean
 ): Verdict {
   const { t } = useTranslation(OVERVIEW_NS);
   const service = useServiceState();
@@ -310,7 +320,7 @@ export function useOverviewVerdict(
     (group) => group.now !== null && latencies?.get(group.now)?.level === LATENCY_LEVEL.NoAnswer
   );
 
-  if (failed) {
+  if (failed && !hasAttention) {
     return {
       tone: VERDICT_TONE.Warn,
       title: t('verdict.nodeDown'),
@@ -342,6 +352,8 @@ export function useOverviewVerdict(
   }
 
   const foreign = status === SERVICE_STATUS.Running && service.data?.managed === false;
+
+  if (hasAttention && !foreign) return { tone: VERDICT_TONE.Ok, title: t('verdict.running'), hint: '', action: null };
 
   return {
     tone: VERDICT_TONE.Ok,

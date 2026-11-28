@@ -1,46 +1,109 @@
-import { ArrowDown, ArrowUp } from 'lucide-react';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { ROUTE_ORIGIN, RouteOriginBadge } from '@entities/Route';
+import { ROUTE_NS, ROUTE_ORIGIN } from '@entities/Route';
+import { toAreaGeometry, toSparkCeiling } from '@shared/lib/chart';
 import { formatRate } from '@shared/lib/format';
+import { cn } from '@shared/lib/utils';
+import { Button, Popover, PopoverContent, PopoverTrigger } from '@shared/ui';
 
 import { OVERVIEW_NS } from '../i18n/Overview.namespace.generated';
-import type { OutboundRate } from '../model/Overview.outbounds';
+import { OUTBOUND_KIND, toOutboundRateTotal, type OverviewOutbound } from '../model/Overview.outbounds';
+import { OUTBOUND_METRIC } from './Overview.outboundStyles';
 
-export function OverviewOutboundRate({ rate }: { rate: OutboundRate | null }) {
+const WIDTH = 120;
+const HEIGHT = 30;
+
+export function OverviewOutboundRate({
+  row,
+  history,
+}: {
+  row: Pick<OverviewOutbound, 'rate' | 'name' | 'kind' | 'final'>;
+  history: number[] | undefined;
+}) {
   const { t } = useTranslation(OVERVIEW_NS);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const { rate, name, kind, final } = row;
+  const label = t('outbounds.rateDetails', { name: final ? t('outbounds.final') : (name.label ?? name.tag) });
+  const total = toOutboundRateTotal(rate);
+  const peak = Math.max(0, ...(history ?? []));
+  const chart =
+    total > 0 && peak > 0 && history !== undefined
+      ? toAreaGeometry(history, toSparkCeiling(peak), WIDTH, HEIGHT)
+      : null;
+  const tone = kind === OUTBOUND_KIND.Direct ? 'text-route-direct' : 'text-route-proxy';
+  const computed = rate?.kind === 'directional' || (rate?.kind === 'combined' && rate.origin === ROUTE_ORIGIN.Computed);
+  const hasRate = rate !== null && rate.kind !== 'idle';
 
   return (
-    <div role='cell' className='min-w-0 space-y-1 text-xs'>
+    <div role='cell' className={OUTBOUND_METRIC}>
       <p className='text-muted-foreground lg:sr-only'>{t('outbounds.rate')}</p>
-      {rate?.kind === 'directional' && (
-        <>
-          <p className='flex items-center gap-1 font-mono tabular-nums'>
-            <ArrowDown aria-hidden='true' className='size-3.5 shrink-0 text-series-down' />
-            <span className='sr-only'>{t('outbounds.download')}</span>
-            <data value={rate.down}>{formatRate(rate.down)}</data>
-          </p>
-          <p className='flex items-center gap-1 font-mono tabular-nums'>
-            <ArrowUp aria-hidden='true' className='size-3.5 shrink-0 text-series-up' />
-            <span className='sr-only'>{t('outbounds.upload')}</span>
-            <data value={rate.up}>{formatRate(rate.up)}</data>
-          </p>
-          <div aria-hidden='true' className='hidden h-1 overflow-hidden rounded-full bg-meter-track lg:flex'>
-            <span className='bg-series-down' style={{ flexGrow: rate.down }} />
-            <span className='bg-series-up' style={{ flexGrow: rate.up }} />
-          </div>
-          <RouteOriginBadge origin={ROUTE_ORIGIN.Computed} />
-        </>
+      {hasRate ? (
+        <Popover>
+          <PopoverTrigger
+            openOnHover
+            ref={triggerRef}
+            aria-label={`${label}, ${formatRate(total)}`}
+            render={
+              <Button
+                type='button'
+                variant='ghost'
+                size='sm'
+                className='h-auto min-h-6 w-full min-w-0 items-start justify-start px-0 py-0 text-start leading-5 whitespace-normal pointer-coarse:min-h-11'
+              />
+            }
+          >
+            {chart !== null && (
+              <svg
+                aria-hidden
+                viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+                preserveAspectRatio='none'
+                className={cn('hidden size-full h-7.5 shrink-0 lg:block', tone)}
+              >
+                <polyline
+                  points={chart.line}
+                  fill='none'
+                  strokeWidth={1.25}
+                  strokeLinejoin='round'
+                  vectorEffect='non-scaling-stroke'
+                  className='stroke-current'
+                />
+              </svg>
+            )}
+            <span className={cn('min-w-0 font-mono wrap-anywhere tabular-nums', chart !== null && 'lg:sr-only')}>
+              {formatRate(total)}
+            </span>
+          </PopoverTrigger>
+          <PopoverContent
+            align='start'
+            finalFocus={(interaction) => (interaction === 'keyboard' ? triggerRef.current : false)}
+            aria-label={label}
+            className='max-h-(--available-height) max-w-[calc(100vw-2rem)] overflow-y-auto in-data-anchor-hidden:invisible motion-reduce:animate-none!'
+          >
+            <dl className='grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs wrap-anywhere'>
+              {rate.kind === 'directional' ? (
+                <>
+                  <dt>{t('outbounds.download')}</dt>
+                  <dd className='text-end font-mono tabular-nums'>{formatRate(rate.down)}</dd>
+                  <dt>{t('outbounds.upload')}</dt>
+                  <dd className='text-end font-mono tabular-nums'>{formatRate(rate.up)}</dd>
+                </>
+              ) : (
+                <>
+                  <dt>{t('outbounds.combinedRate')}</dt>
+                  <dd className='text-end font-mono tabular-nums'>{formatRate(rate.rate)}</dd>
+                </>
+              )}
+            </dl>
+            {computed && <p className='text-xs text-muted-foreground'>{t('origin.computed', { ns: ROUTE_NS })}</p>}
+          </PopoverContent>
+        </Popover>
+      ) : (
+        <p className='min-h-6 leading-5 text-muted-foreground pointer-coarse:min-h-11'>
+          <span aria-hidden>—</span>
+          <span className='sr-only'>{t(rate === null ? 'outbounds.unavailable' : 'outbounds.noTraffic')}</span>
+        </p>
       )}
-      {rate?.kind === 'combined' && (
-        <>
-          <p className='font-mono tabular-nums'>{formatRate(rate.rate)}</p>
-          <p className='text-muted-foreground'>{t('outbounds.combinedRate')}</p>
-          {rate.origin === ROUTE_ORIGIN.Computed && <RouteOriginBadge origin={ROUTE_ORIGIN.Computed} />}
-        </>
-      )}
-      {rate?.kind === 'idle' && <p className='text-muted-foreground'>{t('outbounds.noTraffic')}</p>}
-      {rate === null && <p className='text-muted-foreground'>{t('outbounds.unavailable')}</p>}
     </div>
   );
 }

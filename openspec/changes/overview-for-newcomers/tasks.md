@@ -48,7 +48,7 @@
 ## 4. Panel: Overview
 
 - [ ] 4.1 AC-95, AC-45: the header:
-  - one status (works, needs attention, core stopped, waiting for the first data from the core, the core sends no data, no link to the daemon, or works outside metabox); the silent core comes from `coreGap` of the #387 fix; a server in use that no check has measured makes it needs attention;
+  - one status (works, core running with attention items below, core stopped, waiting for the first data from the core, the core sends no data, no link to the daemon, or works outside metabox); the silent core comes from `coreGap` of the #387 fix; the attention block shows a server in use that no check has measured;
   - the core service card shows Stop or Start without repeating status. Start is primary when there is no rollback. Otherwise it offers the secondary "Start current version";
   - the Overview header shows the single Restart core action while the managed core runs. Keep the danger treatment and confirmation explaining interrupted connections. Where the routing control is present, align the two controls and match their height. Check focus return, no duplicate action and no overlap at desktop width and 375 px in both themes;
   - the panel restart stays in the panel daemon card (AC-87 unchanged);
@@ -74,7 +74,7 @@
   - the kind, how it chooses, the nested group and the server in use, as separate lines;
   - the label before the tag;
   - latency against the norm, rate, connections and volume;
-  - the sort order and the stacked layout at 375 px.
+  - the default rule last after both active and idle outbounds, and the stacked layout at 375 px.
 
   Tests for the AC-98 scenarios and the AC-104 display scenario; rows in `docs/Verification.md`. Verify: `pnpm --filter web test`, `pnpm --filter web check:design`, an Impeccable critique by someone who did not write it, `make trace-check`.
 
