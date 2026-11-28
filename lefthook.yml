@@ -69,5 +69,8 @@ pre-push:
     - name: trace
       run: make trace-check
 
+    - name: harness
+      run: make harness-check
+
     - name: specs
       run: pnpm spec:check

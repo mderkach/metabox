@@ -18,7 +18,7 @@ Each project owns its folder: code, manifest, `AGENTS.md` and guides. A project'
 
 ## Rule sources and their priority
 
-The canonical sources are this file, the projects' `AGENTS.md`, `docs/PRD.md` and the project guides. `CLAUDE.md`, `.claude/*`, `.codex/*`, `.cursor/*`, `.vscode/*` and files of other AI products are **adapters only**: tool settings, access permissions, entry points. Do not put separate development rules in them and do not duplicate the text of the canonical sources.
+The canonical sources are this file, the projects' `AGENTS.md`, `docs/PRD.md` and the project guides. `CLAUDE.md`, `.claude/*`, `.codex/*`, `.agents/plugins/*`, `.cursor/*`, `.vscode/*` and files of other AI products are **adapters only**: tool settings, access permissions, entry points. Do not put separate development rules in them and do not duplicate the text of the canonical sources.
 
 On conflict, apply in this order:
 
@@ -31,8 +31,8 @@ Client-specific plugins and orchestration adapters apply only when their runtime
 
 ## Order of studying the project
 
-1. This file and the parts of `docs/PRD.md` relevant to the task.
-2. The `AGENTS.md` of the project you work in, and the guides its condition table requires. A guide is read **in full** and before making a change.
+1. At session start, read this file and the root `AGENTS.local.md` if present. Then read the parts of `docs/PRD.md` relevant to the task.
+2. Before editing files, running checks or accessing devices for a project, read its `AGENTS.md`, its `AGENTS.local.md` if present, and the guides its condition table requires. Read each required guide **in full**.
 3. Check the conclusions against the source code, manifests, build configs, linter rules and the actual directory structure.
 
 Conclusions about architecture, commands and rules come from the repository files, not from knowledge of the stack. Not sure: open the file.
@@ -74,7 +74,7 @@ Working notes made during tasks live in `.omc/plans/*`. These files are **not in
 - Speak plainly about risks, trade-offs and tech debt. Do not embellish the state of the code.
 - Deferred work and a rule violation that is found but not fixed become a GitHub issue with the `techdebt` label, not a line in the reply. The repository is public: device addresses, keys and logs with personal data do not go into an issue.
 - `docs/PRD.md` is the primary source of product requirements, `openspec/` of behaviour requirements. They are edited in the same commit as the change; which change edits what is described in [`CONTRIBUTING.md`](./CONTRIBUTING.md).
-- Work that changes behaviour starts as an OpenSpec change (`/os:propose` in Claude Code, `$openspec-propose` in Codex), not with code; the paths for a feature, a bug fix and research are in [`CONTRIBUTING.md`](./CONTRIBUTING.md#working-by-specs); the rules for its artifacts are in [`openspec/config.yaml`](./openspec/config.yaml). Plans kept by agent plugins outside git do not replace it. The decision: [ADR-0081](./docs/adr/ADR-0081-keep-behaviour-specs-and-changes-in-openspec.md).
+- Work that changes behaviour starts as an OpenSpec change (`/os:propose` in Claude Code, `$openspec-propose` in Codex, the `openspec-propose` skill in other clients), not with code; the paths for a feature, a bug fix and research are in [`CONTRIBUTING.md`](./CONTRIBUTING.md#working-by-specs); the rules for its artifacts are in [`openspec/config.yaml`](./openspec/config.yaml). Plans kept by agent plugins outside git do not replace it. The decision: [ADR-0081](./docs/adr/ADR-0081-keep-behaviour-specs-and-changes-in-openspec.md).
 
 ## Commits
 
@@ -89,13 +89,7 @@ Message format, scopes, branches and PRs: [`CONTRIBUTING.md`](./CONTRIBUTING.md)
 
 ## General
 
-- When working with libraries, frameworks and their APIs, use the Context7 MCP. The server is declared in `.mcp.json` for Claude Code and `.codex/config.toml` for Codex; the key comes from the `CONTEXT7_API_KEY` variable. For Codex, export it in the environment before starting the client (see [Development](./docs/Development.md#codex)). For Claude Code, get your own at context7.com and put it in `.claude/settings.local.json` (the file is in `.gitignore`):
-
-  ```json
-  { "env": { "CONTEXT7_API_KEY": "your-key" } }
-  ```
-
-  Do not write the key into either committed MCP config.
+- When working with libraries, frameworks and their APIs, use the Context7 MCP. `make harness` generates the project MCP configs from `.mcp.json`. Client setup and `CONTEXT7_API_KEY`: [Claude Code](./docs/Development.md#claude-code), [Codex](./docs/Development.md#codex) and [Antigravity](./docs/Development.md#antigravity). Do not write the key into any committed MCP config.
 
 - Other MCP servers from these configs:
 
@@ -107,12 +101,13 @@ Message format, scopes, branches and PRs: [`CONTRIBUTING.md`](./CONTRIBUTING.md)
 - Run linters and tests yourself and quote the result as is; do not paraphrase it.
 - A new dependency only when there is no way around it; justify it.
 - Dependency versions are pinned exactly, without `^` and `~`: a range gives different trees on a developer machine and in CI. `saveExact: true` in the root `pnpm-workspace.yaml` enforces this; a range typed by hand is caught by `pnpm install --frozen-lockfile` in CI, because the lockfile stores the specifier and diverges from the manifest. A version update is a separate, deliberate change.
-- Generated files are not edited by hand; their generators are: `apps/web/src/shared/api/generated.ts` and `apps/metaboxd/internal/mcp/fields.generated.go` (`make schema`), `apps/web/src/shared/api/daemon.generated.ts` (`make schema-daemon`), `apps/web/src/i18n.generated.d.ts` and the colocated `i18n/*.namespace.generated.ts` files (`pnpm --filter web gen:i18n`), `.agents/skills/openspec-*` (`pnpm openspec update`). `.claude/settings.json` blocks Claude's edits to them; for other clients the pre-commit hook and the freshness tests in `make test` catch a hand edit.
+- Generated files are not edited by hand; their generators are: `apps/web/src/shared/api/generated.ts` and `apps/metaboxd/internal/mcp/fields.generated.go` (`make schema`), `apps/web/src/shared/api/daemon.generated.ts` (`make schema-daemon`), `apps/web/src/i18n.generated.d.ts` and the colocated `i18n/*.namespace.generated.ts` files (`pnpm --filter web gen:i18n`), `.agents/skills/openspec-*` (`pnpm openspec update`), `.agents/plugins/metabox/mcp_config.json` and the `[mcp_servers.*]` tables of `.codex/config.toml` (`make harness`, from `.mcp.json`). `.claude/settings.json` blocks Claude's edits to the fully generated files; for other clients and `.codex/config.toml` the pre-commit hook and the freshness tests in `make test` catch a hand edit, and `make harness-check` on pre-push and in CI catches the MCP configs.
 - The repository language is English: code, comments, commit messages, documentation, ADRs, the PRD. README, CONTRIBUTING, docs/Development, docs/Maintaining and docs/Recovery have Russian copies (`README.ru.md`, `CONTRIBUTING.ru.md`, `docs/Development.ru.md`, `docs/Maintaining.ru.md`, `docs/Recovery.ru.md`), updated in the same commit as the English file. Text shown to users lives in the i18n dictionaries, in English and Russian.
-- Personal settings that are not shared through git go into `AGENTS.local.md` (response formats, your own triggers, aliases). The file is ignored in `.gitignore` by the `*.local.*` pattern.
+- Keep personal instructions in `AGENTS.local.md` at the repository root or in a project folder. Git ignores these files via `*.local.*`. See [client setup](./docs/Development.md#shared-agent-harness).
+- Do not read or edit `.env*` and `.claude/settings.local.json`: they hold secrets. Claude Code enforces this in `.claude/settings.json`; in other clients only this rule does.
 
 ## Context hygiene
 
 - Do not copy repository rules into the agent's global user instructions, or the other way round.
-- Do not duplicate the same list of paths in several configs without need. Claude tool permissions live in `.claude/settings.json`; Codex uses its own sandbox settings in `.codex/config.toml`. Their enforcement differs; see [Development](./docs/Development.md#codex).
+- Do not duplicate the same list of paths in several configs without need. Claude tool permissions live in `.claude/settings.json`; Codex uses its own sandbox settings in `.codex/config.toml`; Antigravity has no project permission settings. Their enforcement differs; see [Development](./docs/Development.md#codex) and [Development](./docs/Development.md#antigravity).
 - Connect external plugins only when their features are actually needed; do not describe their behaviour in the canonical sources.

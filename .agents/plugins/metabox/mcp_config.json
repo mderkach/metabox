@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "pnpx",
+      "args": ["-y", "@playwright/mcp@latest"]
+    },
+    "context7": {
+      "url": "https://mcp.context7.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${CONTEXT7_API_KEY}"
+      },
+      "variables": [{ "name": "CONTEXT7_API_KEY" }]
+    },
+    "chrome-devtools": {
+      "command": "pnpx",
+      "args": ["-y", "chrome-devtools-mcp@latest"]
+    }
+  }
+}

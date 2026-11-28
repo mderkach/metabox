@@ -1,19 +1,19 @@
 {
   "mcpServers": {
     "playwright": {
-      "command": "npx",
-      "args": ["-y", "@playwright/mcp@0.0.80", "--no-sandbox"]
+      "command": "pnpx",
+      "args": ["-y", "@playwright/mcp@latest"]
     },
     "context7": {
       "type": "http",
       "url": "https://mcp.context7.com/mcp",
       "headers": {
-        "Authorization": "${CONTEXT7_API_KEY}"
+        "Authorization": "Bearer ${CONTEXT7_API_KEY}"
       }
     },
     "chrome-devtools": {
-      "command": "npx",
-      "args": ["-y", "chrome-devtools-mcp@1.12.0", "--browser-url", "http://127.0.0.1:9222"]
+      "command": "pnpx",
+      "args": ["-y", "chrome-devtools-mcp@latest"]
     }
   }
 }

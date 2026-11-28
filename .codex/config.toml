@@ -1,14 +1,16 @@
 approval_policy = "on-request"
 sandbox_mode = "workspace-write"
 
+# The [mcp_servers.*] tables below are written from .mcp.json by `make harness`; edit .mcp.json.
+
 [mcp_servers.playwright]
-command = "npx"
-args = ["-y", "@playwright/mcp@0.0.80", "--no-sandbox"]
+command = "pnpx"
+args = ["-y", "@playwright/mcp@latest"]
 
 [mcp_servers.context7]
 url = "https://mcp.context7.com/mcp"
-env_http_headers = { Authorization = "CONTEXT7_API_KEY" }
+bearer_token_env_var = "CONTEXT7_API_KEY"
 
 [mcp_servers.chrome-devtools]
-command = "npx"
-args = ["-y", "chrome-devtools-mcp@1.12.0", "--browser-url", "http://127.0.0.1:9222"]
+command = "pnpx"
+args = ["-y", "chrome-devtools-mcp@latest"]

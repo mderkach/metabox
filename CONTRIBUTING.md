@@ -16,7 +16,7 @@ The first PR from a fork waits until the maintainer approves its CI run. This is
 
 ## Working by specs
 
-Behaviour is specified before code. The tool is OpenSpec ([ADR-0081](./docs/adr/ADR-0081-keep-behaviour-specs-and-changes-in-openspec.md)); the rules for its artifacts are in [`openspec/config.yaml`](./openspec/config.yaml). In Claude Code the commands are `/os:<name>`, in Codex the skills are `$openspec-<name>`.
+Behaviour is specified before code. The tool is OpenSpec ([ADR-0081](./docs/adr/ADR-0081-keep-behaviour-specs-and-changes-in-openspec.md)); the rules for its artifacts are in [`openspec/config.yaml`](./openspec/config.yaml). In Claude Code the commands are `/os:<name>`, in Codex the skills are `$openspec-<name>`, in Antigravity and other clients they are the `openspec-<name>` skills.
 
 | What you do                                    | Path                                                                                                                                                                                                                                                                              |
 | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
