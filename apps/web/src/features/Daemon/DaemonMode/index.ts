@@ -1,2 +1,2 @@
-export { useSetClashMode } from './api';
+export { useClashModePending, useSetClashMode } from './api';
 export { DaemonModeSwitch } from './ui';

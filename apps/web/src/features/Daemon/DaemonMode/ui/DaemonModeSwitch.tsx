@@ -1,4 +1,5 @@
 import { Route } from 'lucide-react';
+import type { Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useClashConfigs } from '@entities/Daemon';
@@ -7,7 +8,7 @@ import { SHARED_NS } from '@shared/i18n';
 import { cn } from '@shared/lib/utils';
 import { PENDING_REVEAL, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton } from '@shared/ui';
 
-import { useSetClashMode } from '../api';
+import { useClashModePending, useSetClashMode } from '../api';
 import { toClashModeLabel } from './DaemonMode.labels';
 
 /**
@@ -21,10 +22,17 @@ import { toClashModeLabel } from './DaemonMode.labels';
  * While the mode is being read, a skeleton; if it was not read, the reason as
  * text instead of the control: there is nothing to choose from.
  */
-export function DaemonModeSwitch({ inHeader = false }: { inHeader?: boolean }) {
+export function DaemonModeSwitch({
+  inHeader = false,
+  triggerRef,
+}: {
+  inHeader?: boolean;
+  triggerRef?: Ref<HTMLButtonElement> | undefined;
+}) {
   const { t } = useTranslation(SHARED_NS);
   const clash = useClashConfigs();
   const setMode = useSetClashMode();
+  const modePending = useClashModePending();
 
   if (inHeader && (clash.data?.modeList.length ?? 0) <= 1) return null;
 
@@ -47,12 +55,15 @@ export function DaemonModeSwitch({ inHeader = false }: { inHeader?: boolean }) {
       items={modeList.map((value) => ({ value, label: toClashModeLabel(t, value) }))}
       value={mode}
       onValueChange={(value: string | null) => {
-        if (value !== null && value !== mode) {
+        if (!modePending && value !== null && value !== mode) {
           setMode.mutate(value);
         }
       }}
     >
       <SelectTrigger
+        ref={triggerRef}
+        aria-disabled={modePending}
+        aria-busy={modePending}
         aria-label={`${label}: ${current}`}
         className={cn('min-w-0', inHeader && 'max-sm:w-full sm:max-w-48')}
       >

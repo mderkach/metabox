@@ -62,7 +62,11 @@ export function OverviewConnections({
         <ProxyLatency
           latency={latency}
           onTested={onLatencyTested}
-          placeholder={runtime.stopped ? <OverviewCoreGap gap={runtime.coreGap} /> : undefined}
+          placeholder={
+            runtime.coreGap !== null || !runtime.reachable ? (
+              <OverviewCoreGap gap={runtime.reachable ? runtime.coreGap : 'offline'} />
+            ) : undefined
+          }
         />
       </div>
     </OverviewSection>

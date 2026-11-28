@@ -17,6 +17,7 @@
     "warmHint": "До {{limit}} °C, где плата снижает частоту, запас есть. Температура — в секции «Роутер» ниже.",
     "foreign": "Ядро работает вне metabox",
     "foreignHint": "Ядро запущено другой службой, которая управляет им.",
+    "running": "Ядро работает",
     "ok": "Всё работает",
     "okHint": "Ядро маршрутизации работает, данные поступают.",
     "action": {
@@ -27,12 +28,67 @@
   "status": {
     "label": "Состояние системы"
   },
-  "node": {
-    "title": "Выбор выхода",
-    "noGroups": "Групп в конфиге нет: правила ведут трафик прямо в выходы.",
-    "none": "Нет групп с выбором вручную: остальные группы выбирают выход сами. Добавить такую группу можно на экране «Прокси».",
-    "select": "Выход группы {{group}}",
-    "selected": "{{group}}: выбран выход {{node}}"
+  "outbounds": {
+    "coreStopped": "Ядро не запущено",
+    "title": "Выходы и правила",
+    "empty": "В применённых правилах нет выходов.",
+    "offline": "Данные о выходах недоступны, пока демон не отвечает.",
+    "rules": "Правила",
+    "identity": "Выход и сервер",
+    "latency": "Задержка",
+    "rate": "Скорость",
+    "connections": "Соединения",
+    "unconditionalRule": "Правило без условий",
+    "defaultRule": "Правило по умолчанию",
+    "final": "Всё остальное",
+    "ruleCount_one": "Всего {{count}} правило",
+    "ruleCount_few": "Всего {{count}} правила",
+    "ruleCount_many": "Всего {{count}} правил",
+    "ruleCount_other": "Всего {{count}} правила",
+    "kind": {
+      "group": "Группа",
+      "direct": "Напрямую, без прокси",
+      "block": "Блокировка",
+      "dns": "Перехват DNS",
+      "server": "Сервер"
+    },
+    "choice": {
+      "manual": "Выбор вручную",
+      "latency_one": "По задержке · {{count}} сервер",
+      "latency_few": "По задержке · {{count}} сервера",
+      "latency_many": "По задержке · {{count}} серверов",
+      "latency_other": "По задержке · {{count}} сервера",
+      "firstAvailable": "Первый доступный",
+      "loadBalance": "Балансировка",
+      "automatic": "Автовыбор"
+    },
+    "selectedGroup": "Выбрана группа <name/>",
+    "activeServer": "В работе сервер <name/>",
+    "activeReading": "Сервер",
+    "usually": "Норма {{value}} мс",
+    "notApplicable": "Не применяется",
+    "aboveNorm": "Выше нормы",
+    "aboveCeiling": "Выше порога",
+    "groupFailures": "Не ответили: {{failed}} из {{total}}",
+    "rateDetails": "Скорость выхода {{name}}",
+    "volumeUnavailable": "Нет объёма",
+    "noAnswer": "Нет ответа",
+    "download": "Скачивание",
+    "upload": "Отправка",
+    "combinedRate": "Суммарно",
+    "noTraffic": "Сейчас нет трафика",
+    "unavailable": "Нет данных",
+    "volume": "Объём",
+    "period": "За {{age}}",
+    "moreRules_one": "и ещё {{count}} правило",
+    "moreRules_few": "и ещё {{count}} правила",
+    "moreRules_many": "и ещё {{count}} правил",
+    "moreRules_other": "и ещё {{count}} правила",
+    "modeRule": "Режим {{mode}}",
+    "noPeriodTraffic": "За этот период трафика не было",
+    "noOpenConnections": "Нет соединений",
+    "othersAvailable": "Остальные доступны",
+    "activeLatency": "Задержка сервера {{name}}"
   },
   "check": {
     "title": "Быстрая проверка",
@@ -73,7 +129,8 @@
     "uplinkSince": "За {{age}} с запуска демона",
     "collecting": "Собираем данные с запуска демона",
     "waiting": "Ждём первый снимок трафика",
-    "history": "Ядро остановлено. Новые данные о трафике через ядро появятся после запуска.",
+    "resumeAfterStart": "Новые данные о трафике через ядро появятся после запуска.",
+    "history": "Данные ядра до остановки",
     "blocked": {
       "label": "Заблокировано соединений",
       "unavailable": "Недоступно",
@@ -89,7 +146,8 @@
     "up": "Ядро: отправка",
     "peak": "пик за минуту {{value}}",
     "noPeak": "пика ещё не было",
-    "noData": "нет данных"
+    "noData": "нет данных",
+    "details": "Скорость и объём"
   },
   "coreGap": {
     "stopped": "Ядро не запущено, данных нет.",
@@ -135,5 +193,44 @@
   },
   "announce": {
     "latencyTested": "Задержка обновлена"
+  },
+  "attention": {
+    "title": "Требует внимания",
+    "failedTitle_one": "Сервер <name>{{servers}}</name> не ответил",
+    "failedTitle_few": "Не ответили <name>{{servers}}</name>",
+    "failedTitle_many": "Не ответили <name>{{servers}}</name>",
+    "failedTitle_other": "Не ответили <name>{{servers}}</name>",
+    "groupReplies": "Группа <name>{{group}}</name>. Ответили {{available}} из {{total}}.",
+    "groupFailed": "Группа <name>{{group}}</name>. Ни один сервер не ответил.",
+    "groupUnchecked": "Группа <name>{{group}}</name>. Часть серверов ещё не проверена.",
+    "slowTitle": "<name>{{server}}</name> выше нормы",
+    "ceilingTitle": "Высокая задержка у <name>{{server}}</name>",
+    "selectedBy": "Текущий сервер группы <name>{{group}}</name>.",
+    "slowWithNorm": "{{delay}} мс при норме {{usual}} мс.",
+    "slowWithoutNorm": "Задержка {{delay}} мс.",
+    "unmeasuredTitle": "Нет замера для <name>{{server}}</name>",
+    "rules_one": "Через этот выход идёт {{count}} правило.",
+    "rules_few": "Через этот выход идут {{count}} правила.",
+    "rules_many": "Через этот выход идут {{count}} правил.",
+    "rules_other": "Через этот выход идут {{count}} правила.",
+    "checkServer": "Проверить сервер",
+    "checkPeers": "Проверить остальные серверы {{group}}",
+    "showCheck": "Посмотреть проверку",
+    "checkDetails": "Результат проверки"
+  },
+  "modeBanner": {
+    "override": "Включён режим «{{mode}}».",
+    "direct": "Правила маршрутизации отключены. Подключения идут напрямую.",
+    "restore": "Вернуть «{{mode}}»",
+    "restoreRules": "Вернуть «по правилам»",
+    "conditional": "Режим «{{mode}}» использует правила с условиями.",
+    "via": "Режим «{{mode}}» направляет подключения через «{{outbound}}»."
+  },
+  "stopped": {
+    "title": "Ядро остановлено. Правила маршрутизации не применяются.",
+    "failed": "Ядро завершилось с ошибкой.",
+    "resume": "Запустите ядро, чтобы снова применять правила.",
+    "retained": "На роутере остались правила перехвата. Устройства, на которые они действуют, могут потерять доступ в интернет.",
+    "error": "Текст ошибки"
   }
 }

@@ -1,1 +1,1 @@
-export { useSetClashMode } from './DaemonMode.api';
+export { useClashModePending, useSetClashMode } from './DaemonMode.api';

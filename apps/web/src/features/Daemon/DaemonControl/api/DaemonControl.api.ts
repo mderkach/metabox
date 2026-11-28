@@ -12,11 +12,18 @@ import { isSessionLost } from '@shared/api';
 import { SHARED_NS } from '@shared/i18n';
 import { MS_IN_MINUTE, MS_IN_SECOND } from '@shared/lib/time';
 
+const SERVICE_ACTION_MUTATION = [...DAEMON_QUERY.service(), 'action'] as const;
+
+export function useServiceActionPending(): boolean {
+  return useIsMutating({ mutationKey: SERVICE_ACTION_MUTATION }) > 0;
+}
+
 /** The response carries the new service state: there is no need to reread it with a separate query. */
 export function useServiceAction() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: SERVICE_ACTION_MUTATION,
     mutationFn: runServiceAction,
     meta: { showError: true, errorMessageKey: 'toast.service.action.failed' },
     onSuccess: (state) => {

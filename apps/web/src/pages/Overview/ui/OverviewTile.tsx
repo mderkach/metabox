@@ -39,7 +39,7 @@ export function OverviewTile({
       {context === null ? (
         <Skeleton aria-hidden='true' className={cn('mt-0.5 h-4 w-32', PENDING_REVEAL)} />
       ) : (
-        <p className='mt-0.5 text-xs wrap-anywhere text-muted-foreground'>{context}</p>
+        <p className={cn('mt-0.5 text-xs wrap-anywhere text-muted-foreground', absent && 'sr-only')}>{context}</p>
       )}
       {chart}
     </li>

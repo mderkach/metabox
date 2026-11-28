@@ -11,7 +11,7 @@ import {
   type ServiceErrorCode,
   type ServiceState,
 } from '@entities/Daemon';
-import { useServiceAction } from '@features/Daemon/DaemonControl';
+import { useServiceAction, useServiceActionPending } from '@features/Daemon/DaemonControl';
 import { failureText } from '@shared/api';
 import { cn } from '@shared/lib/utils';
 import { Alert, AlertDescription, AlertTitle, Button, CARD_TITLE, Separator } from '@shared/ui';
@@ -62,14 +62,19 @@ export function DaemonServiceControl({
   heading: Heading = 'h3',
   emphasizeRestart = false,
   showStatus = true,
+  showRestart = true,
+  compact = false,
 }: {
   heading?: 'h2' | 'h3';
   emphasizeRestart?: boolean;
   showStatus?: boolean;
+  showRestart?: boolean;
+  compact?: boolean;
 }) {
   const { t } = useTranslation(DAEMON_SERVICE_NS);
   const service = useServiceState();
   const action = useServiceAction();
+  const actionPending = useServiceActionPending();
   const shown = useLastConfirmedService(service.data);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const startButton = useRef<HTMLButtonElement>(null);
@@ -110,7 +115,7 @@ export function DaemonServiceControl({
   const managed = shown?.managed ?? false;
 
   return (
-    <div className='flex flex-col gap-3'>
+    <div className={cn('flex gap-3', compact ? 'flex-wrap items-center justify-between' : 'flex-col')}>
       <div className='flex flex-wrap items-baseline gap-x-2.5 gap-y-1'>
         <Heading
           ref={headingRef}
@@ -144,9 +149,9 @@ export function DaemonServiceControl({
 
       {(managed || (known && !running)) && (
         <div className='flex flex-wrap items-center gap-2'>
-          {managed && (
+          {managed && showRestart && (
             <DaemonServiceRestart
-              disabled={action.isPending}
+              disabled={actionPending}
               emphasize={emphasizeRestart}
               onConfirm={() => {
                 action.mutate(SERVICE_ACTION.Restart);
@@ -158,9 +163,9 @@ export function DaemonServiceControl({
               {/* Stop cuts off routing until a start, a restart only drops the
                   current connections. Two identical buttons in a row do not tell
                   these two actions apart. */}
-              <Separator orientation='vertical' className='mx-0.5 h-5' />
+              {showRestart && <Separator orientation='vertical' className='mx-0.5 h-5' />}
               <DaemonServiceStop
-                disabled={action.isPending}
+                disabled={actionPending}
                 onConfirm={() => {
                   action.mutate(SERVICE_ACTION.Stop);
                 }}
@@ -171,7 +176,7 @@ export function DaemonServiceControl({
             <Button
               variant='outline'
               size='sm'
-              disabled={action.isPending}
+              disabled={actionPending}
               onClick={(event) => {
                 startButton.current = document.activeElement === event.currentTarget ? event.currentTarget : null;
                 action.mutate(SERVICE_ACTION.Start, {
@@ -200,7 +205,7 @@ export function DaemonServiceControl({
       )}
 
       {state.lastErrorCode !== undefined && (
-        <Alert>
+        <Alert className={cn(compact && 'basis-full')}>
           <Info />
           <AlertTitle>{t(REASON_KEY[state.lastErrorCode])}</AlertTitle>
           {state.lastError !== undefined && (
@@ -212,7 +217,7 @@ export function DaemonServiceControl({
       )}
 
       {known && !running && state.lastError !== undefined && (
-        <Alert variant='destructive'>
+        <Alert variant='destructive' className={cn(compact && 'basis-full')}>
           <CircleAlert />
           <AlertTitle>{t('crashed')}</AlertTitle>
           <AlertDescription>

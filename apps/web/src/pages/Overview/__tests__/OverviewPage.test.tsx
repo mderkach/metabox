@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CONFIG_ENDPOINT } from '@entities/Config';
+import { CONFIG_ENDPOINT, CONFIG_QUERY } from '@entities/Config';
 import { ConnectionStore } from '@entities/Connection';
 import { CONNECTIONS_FIXTURE, makeConnectionsSnapshot } from '@entities/Connection/__tests__/Connection.fixture';
 import { DAEMON_ENDPOINT, RuntimeStore, SCHEMA_VERSION } from '@entities/Daemon';
@@ -21,13 +21,15 @@ import {
   SYSTEM_FIXTURE,
   TRAFFIC_HISTORY_FIXTURE,
 } from '@entities/Daemon/__tests__/Daemon.fixture';
+import { createDataplaneMock } from '@entities/Dataplane/__tests__/Dataplane.handlers';
 import { createDeviceHandlers } from '@entities/Device/__tests__/Device.handlers';
 import { DIAG_ENDPOINT } from '@entities/Diag';
 import { DIAG_REPORT_FIXTURE } from '@entities/Diag/__tests__/Diag.fixture';
-import { PROXY_ENDPOINT } from '@entities/Proxy';
+import { PROXY_ENDPOINT, PROXY_QUERY } from '@entities/Proxy';
 import { CHECKED_AT, CLASH_PROXIES_FIXTURE } from '@entities/Proxy/__tests__/Proxy.fixture';
 import { proxyHandlers } from '@entities/Proxy/__tests__/Proxy.handlers';
 
+import { OVERVIEW_ACTIVE_SERVER, OVERVIEW_ROUTED_CONFIG } from './Overview.fixture';
 import { OverviewScreen } from './OverviewScreen';
 
 function serveStatus(configPath?: string, singboxVersion = SCHEMA_VERSION) {
@@ -50,6 +52,7 @@ function serveStatus(configPath?: string, singboxVersion = SCHEMA_VERSION) {
     // The connection stream reads the config for outbound types: without the mock the summary
     // would be computed by the substring table, not by the document.
     http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(MINIMAL_CONFIG)),
+    ...createDataplaneMock().handlers,
     ...createDeviceHandlers()
   );
 }
@@ -59,6 +62,8 @@ const STALE_MS = 9000;
 
 const MINIMAL_CONFIG = JSON.stringify({ outbounds: [{ type: 'direct', tag: 'direct' }] }, null, 2);
 
+const OUTBOUND_TABLE = 'Выходы и правила';
+
 describe('overview screen', () => {
   beforeEach(() => {
     ConnectionStore.getState().reset();
@@ -66,14 +71,15 @@ describe('overview screen', () => {
     serveStatus();
   });
 
-  it('shows the core verdict in the header and keeps the core service card for commands', async () => {
+  it('shows the core verdict and restart in the header and keeps stop in the service card', async () => {
     RuntimeStore.getState().pushTraffic({ up: 8500, down: 43_400 });
 
     renderWithRouter(OverviewScreen);
 
     expect(await screen.findByText('Всё работает')).toBeInTheDocument();
     const service = within(await screen.findByRole('region', { name: 'Состояние системы' }));
-    expect(await service.findByRole('button', { name: 'Перезапустить' })).toBeEnabled();
+    expect(await screen.findByRole('button', { name: 'Перезапустить ядро' })).toBeEnabled();
+    expect(service.queryByRole('button', { name: /Перезапустить/ })).not.toBeInTheDocument();
     expect(service.getByRole('button', { name: 'Остановить' })).toBeEnabled();
     expect(service.queryByText('работает')).not.toBeInTheDocument();
   });
@@ -88,15 +94,15 @@ describe('overview screen', () => {
     const service = within(await screen.findByRole('region', { name: 'Состояние системы' }));
     expect(await service.findByRole('heading', { name: 'Ядро' })).toBeInTheDocument();
     expect(service.queryByRole('button', { name: /^(Перезапустить|Остановить|Запустить)$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Перезапустить ядро' })).not.toBeInTheDocument();
     expect(service.queryByText('поднято другой службой')).not.toBeInTheDocument();
   });
 
-  it('keeps the highlighted core restart in the service card and explains interrupted connections', async () => {
+  it('highlights core restart in the header and explains interrupted connections', async () => {
     const user = userEvent.setup();
     renderWithRouter(OverviewScreen);
 
-    const service = within(await screen.findByRole('region', { name: 'Состояние системы' }));
-    const restart = await service.findByRole('button', { name: 'Перезапустить' });
+    const restart = await screen.findByRole('button', { name: 'Перезапустить ядро' });
     expect(restart).toHaveClass('text-destructive');
 
     await user.click(restart);
@@ -119,9 +125,29 @@ describe('overview screen', () => {
 
   it('reconciles internet shares with the outbound totals for the same period', async () => {
     const system = { ...OUTBOUND_SYSTEM_FIXTURE, thermal: [] };
+    let config = JSON.stringify({
+      outbounds: [
+        { type: 'direct', tag: 'direct' },
+        { type: 'urltest', tag: 'proxy', outbounds: ['sub-eu/eu-reality'] },
+      ],
+      route: {
+        rules: [
+          { domain: ['lan.example'], outbound: 'direct' },
+          { domain: ['video.example'], outbound: 'proxy' },
+        ],
+        final: 'direct',
+      },
+    });
+    const { direct, proxy } = CLASH_PROXIES_FIXTURE.proxies;
+    let proxies: typeof CLASH_PROXIES_FIXTURE.proxies = { direct, proxy };
+    server.use(
+      http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(config)),
+      http.get(PROXY_ENDPOINT.proxies(), () => HttpResponse.json({ proxies }))
+    );
+    RuntimeStore.getState().pushTraffic({ up: 8500, down: 43_400 });
     RuntimeStore.getState().pushSystem(system);
 
-    renderWithRouter(OverviewScreen);
+    const { queryClient } = renderWithRouter(OverviewScreen);
 
     function expectShares() {
       const shares = within(screen.getByLabelText('Доли трафика'));
@@ -134,10 +160,14 @@ describe('overview screen', () => {
 
     expect(await screen.findByText('За 10 мин с запуска демона', WITHOUT_WORD_JOINERS)).toBeInTheDocument();
     expect(screen.getByText('pppoe-wan', { exact: true })).toBeInTheDocument();
-    expect(system.outbounds.map(({ tag, bytes }) => [tag, bytes])).toEqual([
-      ['direct', 20 * 1024 ** 2],
-      ['proxy', 30 * 1024 ** 2],
-    ]);
+    const table = within(await screen.findByRole('table', { name: OUTBOUND_TABLE }));
+    const throughProxy = await table.findByRole('row', { name: /video\.example/ });
+    const throughDirect = table.getByRole('row', { name: /lan\.example/ });
+    const proxyRow = within(throughProxy);
+    expect(proxyRow.getByText('30.0 МБ', WITHOUT_WORD_JOINERS)).toBeInTheDocument();
+    expect(proxyRow.getByText('513 Б/с', WITHOUT_WORD_JOINERS)).toBeInTheDocument();
+    expect(proxyRow.getByText('вычислено')).toBeInTheDocument();
+    expect(within(throughDirect).getByText('20.0 МБ', WITHOUT_WORD_JOINERS)).toBeInTheDocument();
     expectShares();
 
     const user = userEvent.setup();
@@ -147,14 +177,225 @@ describe('overview screen', () => {
     );
     await user.keyboard('{Escape}');
 
-    act(() => {
+    config = JSON.stringify({
+      outbounds: [{ type: 'direct', tag: 'direct' }],
+      route: { rules: [{ domain: ['lan.example'], outbound: 'direct' }], final: 'direct' },
+    });
+    proxies = { direct };
+    await act(async () => {
       RuntimeStore.getState().pushSystem({
         ...system,
         outbounds: system.outbounds.filter(({ tag }) => tag !== 'proxy'),
+        servers: [],
       });
+      await queryClient.invalidateQueries({ queryKey: CONFIG_QUERY.current() });
+      await queryClient.invalidateQueries({ queryKey: PROXY_QUERY.list() });
     });
 
+    await waitFor(() => {
+      expect(table.queryByRole('row', { name: /video\.example/ })).not.toBeInTheDocument();
+    });
+    expect(
+      within(table.getByRole('row', { name: /lan\.example/ })).getByText('20.0 МБ', WITHOUT_WORD_JOINERS)
+    ).toBeInTheDocument();
     expectShares();
+  });
+
+  it('sorts ordinary outbounds by volume and places direct outbounds before the final row', async () => {
+    const config = OVERVIEW_ROUTED_CONFIG.replace('"domain": ["video.example"]', '"clash_mode": "Global"');
+    server.use(
+      http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(config)),
+      http.get(PROXY_ENDPOINT.proxies(), () => HttpResponse.json(CLASH_PROXIES_FIXTURE))
+    );
+    RuntimeStore.getState().pushTraffic({ up: 8500, down: 43_400 });
+    RuntimeStore.getState().pushSystem({ ...OUTBOUND_SYSTEM_FIXTURE, thermal: [] });
+    ConnectionStore.getState().apply({ ...CONNECTIONS_FIXTURE, connections: [] }, Date.now());
+    const user = userEvent.setup();
+
+    renderWithRouter(OverviewScreen);
+
+    const table = within(await screen.findByRole('table', { name: OUTBOUND_TABLE }));
+    const manual = await table.findByRole('row', { name: /Work sites/ });
+    expect(table.getAllByRole('row')).toEqual([
+      table.getByRole('row', { name: /Правила.*Задержка.*Скорость/ }),
+      table.getByRole('row', { name: /Режим Global/ }),
+      manual,
+      table.getByRole('row', { name: /lan\.example/ }),
+      table.getByRole('row', { name: /Всё остальное/ }),
+    ]);
+
+    const row = within(manual);
+    expect(row.getByText('Work sites')).toBeInTheDocument();
+    expect(row.getByText(/docs\.example/)).toBeInTheDocument();
+    expect(row.getByText(/mail\.example/)).toBeInTheDocument();
+    const overflow = row.getByRole('button', { name: /Ещё 1 правило/i });
+    expect(row.getByText('Всего 4 правила')).toBeInTheDocument();
+    expect(row.getByText('Сейчас нет трафика')).toBeInTheDocument();
+    const idle = within(row.getByRole('cell', { name: /Соединения/ }));
+    expect(idle.getByText('0', { exact: true })).toBeInTheDocument();
+    expect(idle.getByText('—')).toBeInTheDocument();
+    expect(idle.getByText('Нет соединений')).toHaveAttribute('aria-hidden', 'true');
+    expect(row.queryByText('0 Б', WITHOUT_WORD_JOINERS)).not.toBeInTheDocument();
+    expect(row.queryByText(/За 10 мин/)).not.toBeInTheDocument();
+    expect(row.queryByText(/hidden\.example/)).not.toBeInTheDocument();
+    expect(row.queryByText(/work\.example/)).not.toBeInTheDocument();
+    const direct = within(table.getByRole('row', { name: /lan\.example/ }));
+    expect(direct.queryByRole('button', { name: /^Ещё/ })).not.toBeInTheDocument();
+    expect(direct.getByText('Всего 1 правило')).toBeInTheDocument();
+
+    await user.click(overflow);
+    const remaining = within(await screen.findByRole('dialog'));
+    expect(remaining.getByText('hidden.example')).toBeInTheDocument();
+    expect(remaining.queryByText('Work sites')).not.toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(overflow).toHaveFocus();
+    });
+  });
+
+  it('keeps default traffic separate from explicit rules to the same outbound', async () => {
+    server.use(http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(OVERVIEW_ROUTED_CONFIG)));
+    const user = userEvent.setup();
+    const system = { ...OUTBOUND_SYSTEM_FIXTURE, thermal: [] };
+    RuntimeStore.getState().pushTraffic({ up: 8500, down: 43_400 });
+    RuntimeStore.getState().pushSystem({
+      ...system,
+      outbounds: system.outbounds.map((entry) =>
+        entry.tag === 'direct' ? { ...entry, final: { bytes: 7 * 1024 ** 2, rate: 128, origin: 'observed' } } : entry
+      ),
+    });
+    const [sample] = CONNECTIONS_FIXTURE.connections;
+    const direct = { ...sample, id: 'explicit', chain: ['direct'], action: 'route(direct)', final: false };
+    const final = { ...direct, id: 'fallback', final: true };
+    const secondFinal = { ...final, id: 'fallback-2' };
+    const now = Date.now();
+    ConnectionStore.getState().apply({ ...CONNECTIONS_FIXTURE, connections: [direct, final, secondFinal] }, now - 1000);
+    ConnectionStore.getState().apply(
+      {
+        ...CONNECTIONS_FIXTURE,
+        connections: [
+          { ...direct, download: direct.download + 8 * 1024, upload: direct.upload + 3 * 1024 },
+          { ...final, download: final.download + 2 * 1024, upload: final.upload + 1024 },
+          secondFinal,
+        ],
+      },
+      now
+    );
+
+    renderWithRouter(OverviewScreen);
+
+    const table = within(await screen.findByRole('table', { name: OUTBOUND_TABLE }));
+    const explicit = within(await table.findByRole('row', { name: /lan\.example/ }));
+    const finalRow = table.getByRole('row', { name: /Всё остальное/ });
+    expect(table.getAllByRole('row').at(-1)).toBe(finalRow);
+    const fallback = within(finalRow);
+    expect(explicit.getByText('20.0 МБ', WITHOUT_WORD_JOINERS)).toBeInTheDocument();
+    expect(fallback.getByText('7.0 МБ', WITHOUT_WORD_JOINERS)).toBeInTheDocument();
+    expect(explicit.getByText('1', { exact: true })).toBeInTheDocument();
+    expect(fallback.getByText('2', { exact: true })).toBeInTheDocument();
+
+    const rateName = /Скорость выхода/;
+    await user.click(explicit.getByRole('button', { name: rateName }));
+    const explicitRate = within(await screen.findByRole('dialog', { name: rateName }));
+    expect(explicitRate.getByText(/8\.0 кБ\/с/, WITHOUT_WORD_JOINERS)).toBeInTheDocument();
+    expect(explicitRate.getByText(/3\.0 кБ\/с/, WITHOUT_WORD_JOINERS)).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: rateName })).not.toBeInTheDocument();
+    });
+    await user.click(fallback.getByRole('button', { name: rateName }));
+    const fallbackRate = within(await screen.findByRole('dialog', { name: rateName }));
+    expect(fallbackRate.getByText(/2\.0 кБ\/с/, WITHOUT_WORD_JOINERS)).toBeInTheDocument();
+    expect(fallbackRate.getByText(/1\.0 кБ\/с/, WITHOUT_WORD_JOINERS)).toBeInTheDocument();
+  });
+
+  it.each([undefined, 'proxy'])(
+    'uses an unconditional outbound rule as the effective fallback before route.final (%s)',
+    async (final) => {
+      const config = {
+        outbounds: [
+          { type: 'selector', tag: 'proxy', outbounds: ['server-a'] },
+          { type: 'direct', tag: 'direct' },
+        ],
+        route: {
+          rules: [
+            { action: 'sniff' },
+            { clash_mode: 'Global', outbound: 'proxy' },
+            { domain: ['lan.example'], outbound: 'direct' },
+            { outbound: 'direct' },
+          ],
+          final,
+        },
+      };
+      server.use(http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(JSON.stringify(config))));
+      RuntimeStore.getState().pushTraffic({ up: 1000, down: 5000 });
+      RuntimeStore.getState().pushSystem({ ...OUTBOUND_SYSTEM_FIXTURE, thermal: [] });
+
+      const [sample] = CONNECTIONS_FIXTURE.connections;
+      const direct = { ...sample, chain: ['direct'], action: 'route(direct)', final: false };
+      ConnectionStore.getState().apply({
+        ...CONNECTIONS_FIXTURE,
+        connections: [
+          { ...direct, rule: 'domain=lan.example', id: 'specific' },
+          { ...direct, rule: '', id: 'remaining-a' },
+          { ...direct, rule: '', id: 'remaining-b' },
+        ],
+      });
+      renderWithRouter(OverviewScreen);
+
+      const table = within(await screen.findByRole('table', { name: OUTBOUND_TABLE }));
+      const finalRow = await table.findByRole('row', { name: /Всё остальное/ });
+      expect(table.getAllByRole('row').at(-1)).toBe(finalRow);
+      const fallback = within(finalRow);
+      const specific = within(table.getByRole('row', { name: /lan\.example/ }));
+      expect(fallback.getByText('direct', { exact: true })).toBeInTheDocument();
+      expect(fallback.getByRole('cell', { name: /Соединения/ })).toHaveTextContent('2');
+      expect(specific.getByText('Всего 1 правило')).toBeInTheDocument();
+      expect(specific.getByRole('cell', { name: /Соединения/ })).toHaveTextContent('1');
+      expect(fallback.queryByText('20.0 МБ', WITHOUT_WORD_JOINERS)).not.toBeInTheDocument();
+      expect(specific.queryByText('20.0 МБ', WITHOUT_WORD_JOINERS)).not.toBeInTheDocument();
+    }
+  );
+
+  it('uses the first configured outbound for the default rule when route.final is absent', async () => {
+    const config = JSON.stringify({
+      outbounds: [
+        { type: 'urltest', tag: 'proxy', outbounds: ['sub-eu/eu-reality'] },
+        { type: 'direct', tag: 'direct' },
+      ],
+      route: {
+        rules: [
+          { domain: ['lan.example'], outbound: 'direct' },
+          { domain: ['video.example'], outbound: 'proxy' },
+        ],
+      },
+    });
+    server.use(
+      http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(config)),
+      http.get(PROXY_ENDPOINT.proxies(), () => HttpResponse.json(CLASH_PROXIES_FIXTURE))
+    );
+    RuntimeStore.getState().pushTraffic({ up: 8500, down: 43_400 });
+    const system = { ...OUTBOUND_SYSTEM_FIXTURE, thermal: [] };
+    RuntimeStore.getState().pushSystem({
+      ...system,
+      outbounds: system.outbounds.map((entry) =>
+        entry.tag === 'proxy' ? { ...entry, final: { bytes: 7 * 1024 ** 2, rate: 128, origin: 'observed' } } : entry
+      ),
+    });
+
+    renderWithRouter(OverviewScreen);
+
+    const table = within(await screen.findByRole('table', { name: OUTBOUND_TABLE }));
+    const fallback = within(await table.findByRole('row', { name: /Всё остальное/ }));
+    const direct = within(table.getByRole('row', { name: /lan\.example/ }));
+    const proxy = within(table.getByRole('row', { name: /video\.example/ }));
+    expect(fallback.getByText('proxy', { exact: true })).toBeInTheDocument();
+    expect(fallback.getByText('7.0 МБ', WITHOUT_WORD_JOINERS)).toBeInTheDocument();
+    expect(direct.getByText('direct', { exact: true })).toBeInTheDocument();
+    expect(direct.getByText('20.0 МБ', WITHOUT_WORD_JOINERS)).toBeInTheDocument();
+    expect(proxy.getByText('30.0 МБ', WITHOUT_WORD_JOINERS)).toBeInTheDocument();
   });
 
   it('normalizes both shares when the core volume exceeds the internet volume', async () => {
@@ -283,6 +524,9 @@ describe('overview screen', () => {
   });
 
   it('names the peak of each direction in the traffic chart name', async () => {
+    server.use(
+      http.get(DAEMON_ENDPOINT.history(), () => HttpResponse.json({ ...TRAFFIC_HISTORY_FIXTURE, recent: [] }))
+    );
     RuntimeStore.getState().pushTraffic({ up: 500, down: 20_000 });
     RuntimeStore.getState().pushTraffic({ up: 1000, down: 100_000 });
 
@@ -406,7 +650,7 @@ describe('overview screen', () => {
     });
 
     expect(await screen.findByText('Нет замера')).toBeInTheDocument();
-    expect(await screen.findByText('Обычно 55 мс (расчёт)')).toBeInTheDocument();
+    expect(screen.queryByText('Обычно 55 мс (расчёт)')).not.toBeInTheDocument();
     expect(screen.queryByText('Выше нормы')).not.toBeInTheDocument();
     expect(await within(details).findByText('120 мс')).toBeVisible();
     expect(await within(details).findByText('80 мс')).toBeVisible();
@@ -420,16 +664,6 @@ describe('overview screen', () => {
     expect(check).toHaveAttribute('aria-disabled', 'true');
     expect(within(details).getByText('80 мс')).toBeVisible();
     expect(requested).toHaveBeenCalledTimes(1);
-  });
-
-  // A URL test picks its node itself: a switch there would be undone by the next measurement.
-  it('offers no switch for a group that picks its node by latency', async () => {
-    server.use(...proxyHandlers);
-
-    renderWithRouter(OverviewScreen);
-
-    expect(await screen.findByRole('combobox', { name: 'Выход группы us-fallback' })).toBeInTheDocument();
-    expect(screen.queryByRole('combobox', { name: 'Выход группы proxy' })).not.toBeInTheDocument();
   });
 
   // A check sends packets from the router: it runs on the button only, and a failure leads
@@ -505,20 +739,166 @@ describe('overview screen', () => {
     expect(ConnectionStore.getState().history).toHaveLength(60);
   });
 
-  it('shows an outbound label before the original tag on Overview', async () => {
+  it('shows the outbound label and each step of a nested choice on separate lines', async () => {
     server.use(
+      http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(OVERVIEW_ROUTED_CONFIG)),
       http.get(PROXY_ENDPOINT.proxies(), () => HttpResponse.json(CLASH_PROXIES_FIXTURE)),
-      http.get(PROXY_ENDPOINT.outbounds(), () => HttpResponse.json({ 'us-fallback': { label: 'Work traffic' } }))
+      http.get(PROXY_ENDPOINT.outbounds(), () =>
+        HttpResponse.json({
+          'us-fallback': { label: 'Work traffic' },
+          us: { label: 'America' },
+          [OVERVIEW_ACTIVE_SERVER]: { label: 'Home server' },
+        })
+      )
     );
+    RuntimeStore.getState().pushTraffic({ up: 8500, down: 43_400 });
+    RuntimeStore.getState().pushSystem({ ...OUTBOUND_SYSTEM_FIXTURE, thermal: [] });
 
     renderWithRouter(OverviewScreen);
 
-    expect(
-      await screen.findByRole('combobox', { name: 'Выход группы Work traffic · us-fallback' })
-    ).toBeInTheDocument();
-    const row = screen.getAllByRole('listitem').find((item) => within(item).queryByText('Work traffic') !== null);
-    expect(row).toHaveTextContent(/Work traffic\s*us-fallback/);
-    expect(screen.getByText('us-fallback', { selector: 'span.font-mono' })).toBeInTheDocument();
+    const table = within(await screen.findByRole('table', { name: OUTBOUND_TABLE }));
+    const row = within(await table.findByRole('row', { name: /Work traffic/ }));
+    const path = row.getByRole('cell', { name: /Work traffic/ });
+    const details = within(path);
+    expect(path).toHaveTextContent(/Work traffic\s*us-fallback/);
+    expect(details.getByText('us-fallback', { exact: true })).toHaveClass('font-mono');
+    expect(details.getByText(/выбор вручную/i)).toBeInTheDocument();
+    expect(details.getByText(/Выбрана/i)).toBeInTheDocument();
+    expect(details.getByText('America', { exact: true })).toBeInTheDocument();
+    expect(details.getByText(/В работе/i)).toBeInTheDocument();
+    expect(path).toHaveTextContent(/Home server\s*sub-us\/us-reality/);
+    expect(details.getByText(OVERVIEW_ACTIVE_SERVER, { exact: true })).toHaveClass('font-mono');
+    expect(path).not.toHaveTextContent(/[→›]/);
+  });
+
+  it('replaces the row dash with a fresh delay after a check from Needs attention', async () => {
+    let checked = false;
+    server.use(
+      http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(OVERVIEW_ROUTED_CONFIG)),
+      http.get(PROXY_ENDPOINT.proxies(), () => HttpResponse.json(CLASH_PROXIES_FIXTURE)),
+      http.get(PROXY_ENDPOINT.latency(), () => {
+        const current = { at: '2026-09-10T19:30:00Z', delay_ms: 123 };
+        return HttpResponse.json({
+          servers: [
+            {
+              tag: OVERVIEW_ACTIVE_SERVER,
+              recent: [{ at: CHECKED_AT, delay_ms: 609 }, ...(checked ? [current] : [])],
+              hourly: [],
+              ...(checked ? { current, level: 'within_norm' } : { level: 'no_measurement' }),
+              origin: 'computed',
+            },
+          ],
+        });
+      }),
+      http.get(PROXY_ENDPOINT.proxyDelay(OVERVIEW_ACTIVE_SERVER), () => {
+        checked = true;
+        return HttpResponse.json({ delay: 123, time: '2026-09-10T19:30:00Z' });
+      })
+    );
+    RuntimeStore.getState().pushTraffic({ up: 8500, down: 43_400 });
+    RuntimeStore.getState().pushSystem({ ...OUTBOUND_SYSTEM_FIXTURE, thermal: [] });
+    const user = userEvent.setup();
+
+    renderWithRouter(OverviewScreen);
+
+    const table = within(await screen.findByRole('table', { name: OUTBOUND_TABLE }));
+    const row = within(await table.findByRole('row', { name: /В работе.*sub-us\/us-reality/i }));
+    const needsAttention = within(await screen.findByRole('region', { name: /Требует внимания/ }));
+    expect(within(screen.getByRole('banner')).getByRole('status')).toHaveTextContent(/^Ядро работает$/);
+    const check = await needsAttention.findByRole('button', {
+      name: 'Проверить сервер',
+      description: /sub-us\/us-reality/,
+    });
+    const latency = within(row.getByRole('cell', { name: /Задержка.*Нет замера/ }));
+    expect(latency.getByText('—')).toBeInTheDocument();
+    expect(latency.queryByRole('button')).not.toBeInTheDocument();
+    expect(latency.queryByText('609 мс', WITHOUT_WORD_JOINERS)).not.toBeInTheDocument();
+    expect(checked).toBe(false);
+
+    await user.click(check);
+
+    expect(await row.findByText('123 мс', WITHOUT_WORD_JOINERS)).toBeInTheDocument();
+    expect(row.queryByText('Нет замера')).not.toBeInTheDocument();
+    expect(row.queryByText(/Норма/i)).not.toBeInTheDocument();
+    const announcement = screen.getByRole('status', { name: 'Результат действия' });
+    await waitFor(() => {
+      expect(announcement).toHaveTextContent('Задержка обновлена');
+    });
+  });
+
+  it('reports no answer in the outbound row without showing a stale norm', async () => {
+    server.use(
+      http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(OVERVIEW_ROUTED_CONFIG)),
+      http.get(PROXY_ENDPOINT.proxies(), () => HttpResponse.json(CLASH_PROXIES_FIXTURE)),
+      http.get(PROXY_ENDPOINT.latency(), () =>
+        HttpResponse.json({
+          servers: [
+            {
+              tag: OVERVIEW_ACTIVE_SERVER,
+              recent: [],
+              hourly: [],
+              current: { at: CHECKED_AT },
+              usual_ms: 609,
+              computed_usual_ms: 609,
+              level: 'no_answer',
+              origin: 'computed',
+            },
+          ],
+        })
+      )
+    );
+    RuntimeStore.getState().pushTraffic({ up: 8500, down: 43_400 });
+    RuntimeStore.getState().pushSystem({ ...OUTBOUND_SYSTEM_FIXTURE, thermal: [] });
+
+    renderWithRouter(OverviewScreen);
+
+    const table = within(await screen.findByRole('table', { name: OUTBOUND_TABLE }));
+    const row = within(await table.findByRole('row', { name: /Work sites/ }));
+    expect(await row.findByText('Нет ответа')).toBeInTheDocument();
+    expect(row.queryByText(/609 мс/, WITHOUT_WORD_JOINERS)).not.toBeInTheDocument();
+  });
+
+  it('shows a partial group failure alongside a measured server above its norm', async () => {
+    server.use(
+      http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(OVERVIEW_ROUTED_CONFIG)),
+      http.get(PROXY_ENDPOINT.proxies(), () => HttpResponse.json(CLASH_PROXIES_FIXTURE)),
+      http.get(PROXY_ENDPOINT.latency(), () =>
+        HttpResponse.json({
+          servers: [
+            {
+              tag: 'sub-eu/eu-reality',
+              recent: [],
+              hourly: [],
+              current: { at: CHECKED_AT, delay_ms: 780 },
+              usual_ms: 143,
+              computed_usual_ms: 143,
+              level: 'above_norm',
+              origin: 'computed',
+            },
+            ...['sub-eu/eu-xhttp', 'sub-nl/nl-xhttp'].map((tag) => ({
+              tag,
+              recent: [],
+              hourly: [],
+              current: { at: CHECKED_AT },
+              level: 'no_answer',
+              origin: 'computed',
+            })),
+          ],
+        })
+      )
+    );
+    RuntimeStore.getState().pushTraffic({ up: 8500, down: 43_400 });
+    RuntimeStore.getState().pushSystem({ ...OUTBOUND_SYSTEM_FIXTURE, thermal: [] });
+
+    renderWithRouter(OverviewScreen);
+
+    const table = within(await screen.findByRole('table', { name: OUTBOUND_TABLE }));
+    const row = within(await table.findByRole('row', { name: /video\.example/ }));
+    expect(await row.findByText('Не ответили: 2 из 4')).toBeInTheDocument();
+    expect(row.queryByText('Остальные доступны')).not.toBeInTheDocument();
+    expect(row.getByText('780 мс', WITHOUT_WORD_JOINERS)).toBeInTheDocument();
+    expect(row.getByText('Норма 143 мс', WITHOUT_WORD_JOINERS)).toBeInTheDocument();
+    expect(row.queryByText('Нет ответа')).not.toBeInTheDocument();
   });
 
   // The verdict answers the question the screen is opened for, and stands in the header.
@@ -594,7 +974,9 @@ describe('overview screen', () => {
 
     renderWithRouter(OverviewScreen);
 
-    expect(await screen.findByRole('link', { name: 'Открыть логи' })).toHaveAttribute('href', '/logs');
+    await screen.findByRole('heading', { name: 'Ядро остановлено. Правила маршрутизации не применяются.' });
+    const status = within(screen.getByRole('region', { name: 'Состояние системы' }));
+    expect(status.getByRole('link', { name: 'Открыть логи' })).toHaveAttribute('href', '/logs');
   });
 
   describe('without core data', () => {
@@ -647,39 +1029,48 @@ describe('overview screen', () => {
       expect(down?.textContent).toBe('Ядро: скачивание—нет данных');
       expect(within(down ?? document.body).getByText('—')).toHaveAttribute('aria-hidden', 'true');
       expect(within(screen.getByLabelText('Доли трафика')).getByText('30.0 МБ')).toBeInTheDocument();
-      expect(screen.getByText(/Ядро остановлено\. Новые данные/)).toBeInTheDocument();
-      expect(await screen.findByRole('figure', { name: /Трафик за минуту/ })).toBeInTheDocument();
+      const traffic = within(screen.getByRole('region', { name: 'Куда ушёл трафик' }));
+      expect(traffic.getByText('Данные ядра до остановки')).toBeInTheDocument();
+      expect(
+        within(traffic.getByRole('group', { name: 'Доли трафика' })).getByText(
+          'Новые данные о трафике через ядро появятся после запуска.'
+        )
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('figure', { name: /Трафик за минуту/ })).not.toBeInTheDocument();
+      expect((await card('Задержка серверов')).queryByText(/шкала/)).not.toBeInTheDocument();
       expect((await card('Задержка серверов')).getByRole('button', { name: 'Проверить' })).toBeDisabled();
     });
 
     // The action is named once, in the header, by what the user sees on screen.
-    it('with the core stopped the header names the card and the button that start it', async () => {
+    it('shows the stopped verdict in the header and one start action in the card', async () => {
       server.use(http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json(SERVICE_FAILED_FIXTURE)));
 
       renderWithRouter(OverviewScreen);
 
+      await screen.findByRole('heading', { name: 'Ядро остановлено. Правила маршрутизации не применяются.' });
       const status = within(await screen.findByRole('region', { name: 'Состояние системы' }));
-      const start = await status.findByRole('button', { name: 'Запустить' });
-      const title = status.getByRole('heading', { name: 'Ядро' }).textContent;
-
-      expect(
-        screen.getByText(
-          `Трафик через ядро не идёт. Запустите его кнопкой «${start.textContent}» в карточке «${title}» ниже. Причину остановки ищите в логе.`
-        )
-      ).toBeInTheDocument();
+      expect(await status.findByRole('button', { name: 'Запустить' })).toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: 'Запустить' })).toHaveLength(1);
+      expect(screen.queryByRole('button', { name: 'Остановить' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Перезапустить ядро' })).not.toBeInTheDocument();
+      expect(within(screen.getByRole('banner')).getByRole('status')).toHaveTextContent('Ядро не работает');
     });
 
-    it('with the core stopped the node card shows no latency as current', async () => {
+    it('replaces outbound rows with the stopped core status', async () => {
       server.use(
         ...proxyHandlers,
+        http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(OVERVIEW_ROUTED_CONFIG)),
         http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json(SERVICE_FAILED_FIXTURE))
       );
+      RuntimeStore.getState().pushTraffic({ up: 8500, down: 43_400 });
+      RuntimeStore.getState().pushSystem({ ...OUTBOUND_SYSTEM_FIXTURE, thermal: [] });
 
       renderWithRouter(OverviewScreen);
 
-      expect(await (await card('Выбор выхода')).findByText(STOPPED)).toBeInTheDocument();
-      expect((await card('Выбор выхода')).queryByRole('combobox')).not.toBeInTheDocument();
-      expect((await card('Выбор выхода')).queryByText(/мс$/)).not.toBeInTheDocument();
+      const section = within(await screen.findByRole('region', { name: OUTBOUND_TABLE }));
+      expect(await section.findByText('Ядро не запущено')).toHaveClass('sr-only');
+      expect(section.getByText('—')).toBeVisible();
+      expect(section.queryByRole('table')).not.toBeInTheDocument();
     });
 
     it('past the drop threshold without a first frame stops loading and says no data comes from the core', async () => {

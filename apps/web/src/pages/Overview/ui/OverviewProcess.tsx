@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next';
 
 import { SCHEMA_VERSION, useConfigPath, useDaemonStatus, useTrafficHistory } from '@entities/Daemon';
 import { DaemonRestart } from '@features/Daemon/DaemonControl';
-import { DaemonModeSwitch } from '@features/Daemon/DaemonMode';
 import { SHARED_NS } from '@shared/i18n';
 import { formatBytes } from '@shared/lib/format';
 import { cn } from '@shared/lib/utils';
@@ -75,12 +74,6 @@ export function OverviewProcess({ runtime, collapsible }: { runtime: OverviewRun
               />
               <OverviewProcessRow label={t('process.schema')} value={SCHEMA_VERSION} mono />
               <OverviewProcessRow label={t('process.config')} value={configPath} mono />
-              <div className='flex items-center justify-between gap-4 border-t border-border py-1 text-sm'>
-                <dt className='text-muted-foreground'>{t('clashMode.label', { ns: SHARED_NS })}</dt>
-                <dd className='min-w-0'>
-                  <DaemonModeSwitch />
-                </dd>
-              </div>
               {system !== null && (
                 <OverviewProcessRow
                   label={t('process.memory')}

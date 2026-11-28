@@ -17,6 +17,7 @@
     "warmHint": "There is headroom before {{limit}} °C, where the board lowers its clock. The temperature is in the Router section below.",
     "foreign": "The core is running outside metabox",
     "foreignHint": "Another service started the core and manages its commands.",
+    "running": "Core running",
     "ok": "Everything works",
     "okHint": "The routing core is running and data is coming in.",
     "action": {
@@ -27,12 +28,61 @@
   "status": {
     "label": "System status"
   },
-  "node": {
-    "title": "Node",
-    "noGroups": "The config has no groups: rules send traffic straight to outbounds.",
-    "none": "No group has manual choice: the other groups pick their node themselves. Add one on the Proxies screen.",
-    "select": "Node of the {{group}} group",
-    "selected": "{{group}}: node {{node}} selected"
+  "outbounds": {
+    "coreStopped": "Core stopped",
+    "title": "Outbounds and rules",
+    "empty": "No outbounds in the applied rules.",
+    "offline": "Outbound data is unavailable while the daemon is unreachable.",
+    "rules": "Rules",
+    "identity": "Outbound and server",
+    "latency": "Latency",
+    "rate": "Rate",
+    "connections": "Connections",
+    "unconditionalRule": "Unconditional rule",
+    "defaultRule": "Default rule",
+    "final": "Everything else",
+    "ruleCount_one": "{{count}} rule total",
+    "ruleCount_other": "{{count}} rules total",
+    "kind": {
+      "group": "Group",
+      "direct": "Direct, without a proxy",
+      "block": "Block",
+      "dns": "DNS interception",
+      "server": "Server"
+    },
+    "choice": {
+      "manual": "Manual choice",
+      "latency_one": "By latency · {{count}} server",
+      "latency_other": "By latency · {{count}} servers",
+      "firstAvailable": "First available",
+      "loadBalance": "Load balancing",
+      "automatic": "Automatic"
+    },
+    "selectedGroup": "Selected group <name/>",
+    "activeServer": "Server in use <name/>",
+    "activeReading": "Server",
+    "usually": "Norm {{value}} ms",
+    "notApplicable": "Not applicable",
+    "aboveNorm": "Above norm",
+    "aboveCeiling": "Above limit",
+    "groupFailures": "No answer: {{failed}} of {{total}}",
+    "rateDetails": "Rate for {{name}}",
+    "volumeUnavailable": "Volume unavailable",
+    "noAnswer": "No answer",
+    "download": "Download",
+    "upload": "Upload",
+    "combinedRate": "Combined",
+    "noTraffic": "No traffic now",
+    "unavailable": "No data",
+    "volume": "Volume",
+    "period": "Over {{age}}",
+    "moreRules_one": "and {{count}} more rule",
+    "moreRules_other": "and {{count}} more rules",
+    "modeRule": "{{mode}} mode",
+    "noPeriodTraffic": "No traffic in this period",
+    "noOpenConnections": "No connections",
+    "othersAvailable": "The others are available",
+    "activeLatency": "Latency of {{name}}"
   },
   "check": {
     "title": "Quick check",
@@ -73,7 +123,8 @@
     "uplinkSince": "Over {{age}} since daemon start",
     "collecting": "Collecting since the daemon started",
     "waiting": "Waiting for the first traffic snapshot",
-    "history": "The core is stopped. New core traffic readings will appear after it starts.",
+    "resumeAfterStart": "New traffic readings from the core will appear after it starts.",
+    "history": "Core data before stop",
     "blocked": {
       "label": "Blocked connections",
       "unavailable": "Unavailable",
@@ -89,7 +140,8 @@
     "up": "Core upload",
     "peak": "peak this minute {{value}}",
     "noPeak": "no peak yet",
-    "noData": "no data"
+    "noData": "no data",
+    "details": "Speed and volume"
   },
   "coreGap": {
     "stopped": "The core is not running, so there is no data.",
@@ -135,5 +187,40 @@
   },
   "announce": {
     "latencyTested": "Latency updated"
+  },
+  "attention": {
+    "title": "Needs attention",
+    "failedTitle_one": "Server <name>{{servers}}</name> did not answer",
+    "failedTitle_other": "<name>{{servers}}</name> did not answer",
+    "groupReplies": "Group <name>{{group}}</name>. {{available}} of {{total}} answered.",
+    "groupFailed": "Group <name>{{group}}</name>. No servers answered.",
+    "groupUnchecked": "Group <name>{{group}}</name>. Some servers have yet to be checked.",
+    "slowTitle": "<name>{{server}}</name> is above its norm",
+    "ceilingTitle": "High latency on <name>{{server}}</name>",
+    "selectedBy": "Current server of group <name>{{group}}</name>.",
+    "slowWithNorm": "{{delay}} ms with a norm of {{usual}} ms.",
+    "slowWithoutNorm": "{{delay}} ms latency.",
+    "unmeasuredTitle": "No measurement for <name>{{server}}</name>",
+    "rules_one": "{{count}} rule uses this outbound.",
+    "rules_other": "{{count}} rules use this outbound.",
+    "checkServer": "Check server",
+    "checkPeers": "Check other servers in {{group}}",
+    "showCheck": "View check",
+    "checkDetails": "Check result"
+  },
+  "modeBanner": {
+    "override": "Routing mode changed to {{mode}}.",
+    "direct": "Routing rules are disabled. Connections go direct.",
+    "restore": "Restore {{mode}}",
+    "restoreRules": "Return to rules",
+    "conditional": "Mode “{{mode}}” uses rules with conditions.",
+    "via": "Mode “{{mode}}” sends connections through “{{outbound}}”."
+  },
+  "stopped": {
+    "title": "Core stopped. Routing rules do not apply.",
+    "failed": "The core stopped with an error.",
+    "resume": "Start the core to apply routing rules again.",
+    "retained": "Traffic interception rules are still installed. Devices covered by those rules may lose internet access.",
+    "error": "Error details"
   }
 }

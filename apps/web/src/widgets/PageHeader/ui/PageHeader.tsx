@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 import { cn } from '@shared/lib/utils';
 
@@ -15,11 +15,13 @@ import { cn } from '@shared/lib/utils';
  */
 export function PageHeader({
   title,
+  headingRef,
   children,
   actions,
   className,
 }: {
   title: string;
+  headingRef?: Ref<HTMLHeadingElement>;
   children?: ReactNode;
   actions?: ReactNode;
   className?: string;
@@ -31,7 +33,9 @@ export function PageHeader({
         className
       )}
     >
-      <h1 className='text-2xl font-semibold'>{title}</h1>
+      <h1 ref={headingRef} tabIndex={headingRef === undefined ? undefined : -1} className='text-2xl font-semibold'>
+        {title}
+      </h1>
       {children}
       {actions !== undefined && (
         <>

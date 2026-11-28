@@ -17,7 +17,7 @@ const WCAG_AA_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 /** The data a screen shows once its requests are answered: axe runs on the filled screen, not on skeletons. */
 const SCREENS = [
-  { name: 'Overview', path: '/overview', heading: 'Обзор', ready: 'Всё работает' },
+  { name: 'Overview', path: '/overview', heading: 'Обзор', ready: 'Всего 15 правил' },
   { name: 'Simple', path: '/config/simple', heading: 'Маршруты', ready: 'Сервер или подписка' },
   { name: 'Editor', path: '/config', heading: 'Маршруты', ready: 'Добавить правило' },
   { name: 'Rule sets', path: '/config/rule-set', heading: 'Маршруты', ready: 'gemini' },

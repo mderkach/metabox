@@ -24,7 +24,7 @@ import {
   type TrafficSample,
   type UplinkRate,
 } from '@entities/Daemon';
-import { LATENCY_LEVEL, useProxies, type ServerLatencies } from '@entities/Proxy';
+import { LATENCY_LEVEL, type ProxyRuntime, type ServerLatencies } from '@entities/Proxy';
 import { useDaemonRestarting } from '@features/Daemon/DaemonControl';
 import { SHARED_NS } from '@shared/i18n';
 import { MS_IN_SECOND } from '@shared/lib/time';
@@ -38,6 +38,7 @@ import type { OverviewLinks } from '../model/Overview.links';
  */
 const STALE_SECONDS = 8;
 const STALE_AFTER = STALE_SECONDS * MS_IN_SECOND;
+const MIN_CHART_SAMPLES = 2;
 
 /** How often freshness is rechecked: without a tick nobody would notice a frozen stream. */
 const TICK_SECONDS = 3;
@@ -75,12 +76,14 @@ export interface OverviewRuntime {
   awaiting: boolean;
   /** Device snapshots are arriving right now: the daemon sends them even without sing-box. */
   daemonLive: boolean;
+  reachable: boolean;
   /** The drop threshold has passed since the screen opened or the core started, and there is still no first traffic frame. */
   overdue: boolean;
   /** When the last traffic frame of the current core run arrived, epoch milliseconds. */
   sampledAt: number | null;
   /** When the last traffic point was received: the chart time is counted from it. */
   trafficAt: number | null;
+  trafficChartAvailable: boolean;
   /** No connection snapshot yet: counters show loading, not zero. */
   connectionsAwaiting: boolean;
   /** Traffic from the core will not arrive or is not current: its blocks say why instead of loading or showing old numbers. */
@@ -229,9 +232,17 @@ export function useOverviewRuntime(): OverviewRuntime {
     live: isFresh(frameAt, checkedAt),
     awaiting: frameAt === null,
     daemonLive,
+    reachable,
     overdue,
     sampledAt: frameAt,
     trafficAt,
+    trafficChartAvailable:
+      reachable &&
+      status === SERVICE_STATUS.Running &&
+      coreGap === null &&
+      isFresh(sinceStart(trafficAt, startedAt), checkedAt) &&
+      traffic.length >= MIN_CHART_SAMPLES &&
+      traffic.some((point) => point.up > 0 || point.down > 0),
     connectionsAwaiting: snapshotAt === null,
     coreGap,
     connectionsGap,
@@ -273,17 +284,17 @@ export interface Verdict {
  * the daemon sends device snapshots but there is no traffic from sing-box.
  */
 export function useOverviewVerdict(
-  runtime: Pick<OverviewRuntime, 'system' | 'live' | 'awaiting' | 'daemonLive' | 'overdue' | 'starting'>,
+  runtime: Pick<OverviewRuntime, 'system' | 'live' | 'awaiting' | 'daemonLive' | 'reachable' | 'overdue' | 'starting'>,
   latencies: ServerLatencies | undefined,
-  links: Pick<OverviewLinks, 'logs' | 'proxies'>
+  proxies: ProxyRuntime | undefined,
+  links: Pick<OverviewLinks, 'logs' | 'proxies'>,
+  hasAttention: boolean
 ): Verdict {
   const { t } = useTranslation(OVERVIEW_NS);
-  const reachable = useDaemonReachable();
   const service = useServiceState();
-  const proxies = useProxies();
   const logs = { to: links.logs, label: t('verdict.action.logs') } as const;
 
-  if (!reachable) {
+  if (!runtime.reachable) {
     return { tone: VERDICT_TONE.Idle, title: t('verdict.offline'), hint: t('verdict.offlineHint'), action: null };
   }
 
@@ -305,11 +316,11 @@ export function useOverviewVerdict(
       : { tone: VERDICT_TONE.Idle, title: t('verdict.offline'), hint: t('verdict.offlineHint'), action: null };
   }
 
-  const failed = (proxies.data?.groups ?? []).some(
+  const failed = (proxies?.groups ?? []).some(
     (group) => group.now !== null && latencies?.get(group.now)?.level === LATENCY_LEVEL.NoAnswer
   );
 
-  if (failed) {
+  if (failed && !hasAttention) {
     return {
       tone: VERDICT_TONE.Warn,
       title: t('verdict.nodeDown'),
@@ -341,6 +352,8 @@ export function useOverviewVerdict(
   }
 
   const foreign = status === SERVICE_STATUS.Running && service.data?.managed === false;
+
+  if (hasAttention && !foreign) return { tone: VERDICT_TONE.Ok, title: t('verdict.running'), hint: '', action: null };
 
   return {
     tone: VERDICT_TONE.Ok,

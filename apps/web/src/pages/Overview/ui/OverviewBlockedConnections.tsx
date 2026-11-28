@@ -1,7 +1,7 @@
 import { Trans, useTranslation } from 'react-i18next';
 
 import type { SystemStat } from '@entities/Daemon';
-import { Badge } from '@shared/ui';
+import { Badge, MissingReading } from '@shared/ui';
 
 import { OVERVIEW_NS } from '../i18n/Overview.namespace.generated';
 import { OverviewTrafficHelp } from './OverviewTrafficHelp';
@@ -16,7 +16,7 @@ export function OverviewBlockedConnections({ blocked }: { blocked: SystemStat['b
       <dd className='flex min-w-0 flex-wrap items-center gap-x-1'>
         {count === undefined ? (
           <>
-            <span>{t('traffic.blocked.unavailable')}</span>
+            <MissingReading reason={t('traffic.blocked.unavailable')} />
             <OverviewTrafficHelp label={t('traffic.blocked.unavailableLabel')}>
               {blocked?.incomplete === true && <span>{t('traffic.blocked.incomplete')} </span>}
               <Trans t={t} i18nKey='traffic.blocked.levelHelp' components={{ code: <code className='font-mono' /> }} />

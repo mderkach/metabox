@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import type { ParseKeys } from 'i18next';
 import { CircleCheck, CircleMinus, CircleX, Stethoscope, type LucideIcon } from 'lucide-react';
-import { useEffect } from 'react';
+import { memo, useEffect, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { DIAG_STATUS, toDiagAreas, type CheckStatus, type DiagArea } from '@entities/Diag';
@@ -9,7 +9,7 @@ import { toOutboundTargets, useProxies } from '@entities/Proxy';
 import { useDiagRun } from '@features/Diag/DiagRun';
 import { SHARED_NS } from '@shared/i18n';
 import { cn } from '@shared/lib/utils';
-import { Button, CARD_TITLE, QueryFailure, Skeleton } from '@shared/ui';
+import { Button, CARD_TITLE, Card, QueryFailure, Skeleton } from '@shared/ui';
 
 import { OVERVIEW_NS } from '../i18n/Overview.namespace.generated';
 import type { OverviewLinks } from '../model/Overview.links';
@@ -35,7 +35,7 @@ const STATUS_VIEW: Readonly<
  * the diagnostics screen: a check sends packets from the router and leaves lines in
  * the sing-box log. The target is the same default one as there.
  */
-export function OverviewCheck({
+function OverviewCheckProto({
   diagnosticsTo,
   onChecked,
 }: {
@@ -43,6 +43,7 @@ export function OverviewCheck({
   onChecked: (message: string) => void;
 }) {
   const { t } = useTranslation(OVERVIEW_NS);
+  const titleId = useId();
   const proxies = useProxies();
   const target = toOutboundTargets(proxies.data).at(0) ?? '';
   const { report, start, started } = useDiagRun();
@@ -61,66 +62,72 @@ export function OverviewCheck({
   );
 
   return (
-    <div className='flex flex-col gap-3'>
-      <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
-        <div className='flex min-w-0 grow flex-col gap-0.5'>
-          <h2 className={CARD_TITLE}>{t('check.title')}</h2>
-          {target !== '' && <p className='truncate text-xs text-muted-foreground'>{t('check.target', { target })}</p>}
+    <section aria-labelledby={titleId}>
+      <Card className='gap-3 px-4 py-3'>
+        <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
+          <div className='flex min-w-0 grow flex-col gap-0.5'>
+            <h2 id={titleId} className={CARD_TITLE}>
+              {t('check.title')}
+            </h2>
+            {target !== '' && <p className='truncate text-xs text-muted-foreground'>{t('check.target', { target })}</p>}
+          </div>
+          <Button
+            variant='outline'
+            size='sm'
+            disabled={report.isFetching || proxies.isPending}
+            onClick={() => {
+              start(target);
+            }}
+          >
+            <Stethoscope data-icon='inline-start' />
+            {report.isFetching ? t('check.pending') : t('check.action')}
+          </Button>
         </div>
-        <Button
-          variant='outline'
-          size='sm'
-          disabled={report.isFetching || proxies.isPending}
-          onClick={() => {
-            start(target);
-          }}
-        >
-          <Stethoscope data-icon='inline-start' />
-          {report.isFetching ? t('check.pending') : t('check.action')}
-        </Button>
-      </div>
 
-      {!started && <p className='text-xs text-pretty text-muted-foreground'>{t('check.hint')}</p>}
+        {!started && <p className='text-xs text-pretty text-muted-foreground'>{t('check.hint')}</p>}
 
-      {started && report.isPending && (
-        <div aria-hidden='true' className='flex flex-wrap gap-x-4 gap-y-2'>
-          {Object.keys(AREA_KEY).map((area) => (
-            <Skeleton key={area} className='h-5 w-24' />
-          ))}
-        </div>
-      )}
+        {started && report.isPending && (
+          <div aria-hidden='true' className='flex flex-wrap gap-x-4 gap-y-2'>
+            {Object.keys(AREA_KEY).map((area) => (
+              <Skeleton key={area} className='h-5 w-24' />
+            ))}
+          </div>
+        )}
 
-      {report.isLoadingError && <QueryFailure messageKey='source.diag' query={report} />}
+        {report.isLoadingError && <QueryFailure messageKey='source.diag' query={report} />}
 
-      {areas.length > 0 && (
-        <ul aria-label={t('check.label')} className='flex flex-wrap gap-x-4 gap-y-2'>
-          {areas.map((area) => {
-            const view = STATUS_VIEW[area.status];
+        {areas.length > 0 && (
+          <ul aria-label={t('check.label')} className='flex flex-wrap gap-x-4 gap-y-2'>
+            {areas.map((area) => {
+              const view = STATUS_VIEW[area.status];
 
-            return (
-              <li key={area.area} className='flex items-center gap-1.5 text-sm whitespace-nowrap'>
-                <view.icon aria-hidden='true' className={cn('size-4 shrink-0', view.tone)} />
-                <span>{t(AREA_KEY[area.area])}</span>
-                <span className='sr-only'>{t(view.label)}</span>
-                {area.delayMs !== null && (
-                  <span className='font-mono text-xs text-muted-foreground tabular-nums'>
-                    {t('delay.value', { ns: SHARED_NS, value: area.delayMs })}
-                  </span>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+              return (
+                <li key={area.area} className='flex items-center gap-1.5 text-sm whitespace-nowrap'>
+                  <view.icon aria-hidden='true' className={cn('size-4 shrink-0', view.tone)} />
+                  <span>{t(AREA_KEY[area.area])}</span>
+                  <span className='sr-only'>{t(view.label)}</span>
+                  {area.delayMs !== null && (
+                    <span className='font-mono text-xs text-muted-foreground tabular-nums'>
+                      {t('delay.value', { ns: SHARED_NS, value: area.delayMs })}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
 
-      {failed && (
-        <Link
-          to={diagnosticsTo}
-          className='w-fit text-sm font-medium underline underline-offset-3 hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none'
-        >
-          {t('check.details')}
-        </Link>
-      )}
-    </div>
+        {failed && (
+          <Link
+            to={diagnosticsTo}
+            className='inline-flex w-fit items-center rounded-sm text-sm font-medium underline underline-offset-3 hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:min-h-11'
+          >
+            {t('check.details')}
+          </Link>
+        )}
+      </Card>
+    </section>
   );
 }
+
+export const OverviewCheck = memo(OverviewCheckProto);
