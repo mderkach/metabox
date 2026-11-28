@@ -97,7 +97,7 @@ describe('overview screen', () => {
     const name = 'Всего 1 правило для выхода direct';
     expect(await screen.findByRole('link', { name })).toHaveAttribute('href', '/config/simple?outbound=direct');
     expect(screen.queryByRole('link', { name: 'Прокси: direct' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Набор правил: ai-services' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Сет правил: ai-services' })).toHaveAttribute(
       'href',
       '/config/rule-set?set=ai-services'
     );

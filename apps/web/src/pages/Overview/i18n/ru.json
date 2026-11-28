@@ -1,7 +1,7 @@
 {
   "links": {
     "rules": "{{total}} для выхода {{outbound}}",
-    "ruleSet": "Набор правил: {{name}}",
+    "ruleSet": "Сет правил: {{name}}",
     "proxy": "Прокси: {{name}}",
     "device": "Устройство: {{name}}"
   },
