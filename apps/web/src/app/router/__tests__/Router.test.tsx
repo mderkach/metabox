@@ -1,6 +1,7 @@
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { renderWithQuery } from '@test/renderWithQuery';
 import { server } from '@test/server';
+import { mockVirtualSizes } from '@test/virtualSizes';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import i18next from 'i18next';
@@ -352,5 +353,94 @@ describe('panel routes', () => {
     expect(current).toHaveLength(1);
     expect(current[0]).toHaveAccessibleName('Маршруты');
     expect(current[0]).toHaveAttribute('href', '/config/simple');
+  });
+
+  it('opens the Editor rules list filtered by an outbound from /config?target and clears the address on reset', async () => {
+    const user = userEvent.setup();
+    const config = JSON.stringify(
+      {
+        outbounds: [
+          { type: 'direct', tag: 'direct' },
+          { type: 'selector', tag: 'germany', outbounds: ['direct'] },
+        ],
+        route: {
+          rules: [
+            { domain: ['video.example'], outbound: 'germany' },
+            { domain: ['home.example'], outbound: 'direct' },
+            { port: 53, action: 'hijack-dns' },
+          ],
+        },
+      },
+      null,
+      2
+    );
+
+    mockVirtualSizes();
+    serveDaemon();
+    server.use(http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(config)));
+
+    const router = renderRouter('/config?target=germany');
+
+    expect(await screen.findByRole('button', { name: 'Действия правил: germany' })).toBeInTheDocument();
+    const main = within(screen.getByRole('main'));
+
+    expect(main.getByRole('button', { name: 'video.example → germany, правило 1' })).toBeInTheDocument();
+    expect(main.queryByRole('button', { name: /, правило 2(,|$)/ })).not.toBeInTheDocument();
+    expect(main.getByRole('status')).toHaveTextContent('Показано 1 из 3');
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+
+    await user.click(main.getByRole('button', { name: 'Действия правил: germany' }));
+    await user.click(await screen.findByRole('button', { name: 'Сбросить' }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/config');
+      expect(router.state.location.search).toEqual({});
+    });
+    expect(main.getByRole('status')).toHaveTextContent('3 правила');
+    expect(main.getByRole('button', { name: 'home.example → direct, правило 2' })).toBeInTheDocument();
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+  });
+
+  it('opens Simple Routes filtered by a numeric outbound tag from /config/simple?outbound and clears on reset', async () => {
+    const user = userEvent.setup();
+    const config = JSON.stringify(
+      {
+        outbounds: [
+          { type: 'direct', tag: 'direct' },
+          { type: 'selector', tag: '100', outbounds: ['direct'] },
+        ],
+        route: {
+          rules: [
+            { domain: ['video.example'], outbound: '100' },
+            { domain: ['home.example'], outbound: 'direct' },
+          ],
+        },
+      },
+      null,
+      2
+    );
+
+    serveDaemon();
+    server.use(http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(config)));
+
+    const router = renderRouter('/config/simple?outbound=100');
+
+    const rules = await screen.findByRole('region', { name: 'Правила' });
+    const outbounds = screen.getByRole('region', { name: 'Выходы' });
+
+    expect(within(outbounds).getByRole('button', { name: /100/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(rules).getByText('Выход · 100')).toBeInTheDocument();
+    expect(within(rules).getByText('video.example')).toBeInTheDocument();
+    expect(within(rules).queryByText('home.example')).not.toBeInTheDocument();
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+
+    await user.click(within(rules).getByRole('link', { name: 'Показать все правила' }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/config/simple');
+      expect(router.state.location.search).toEqual({});
+    });
+    expect(within(rules).getByText('home.example')).toBeInTheDocument();
+    expect(ConfigDocumentState.getState().draft).toBeNull();
   });
 });

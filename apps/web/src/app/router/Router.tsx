@@ -146,6 +146,21 @@ export const routeEditorRoute = createRoute({
   component: lazyRouteComponent(loadEditorPage, 'EditorPage'),
 });
 
+function parseSimpleRoutesSearch(search: Record<string, unknown>): { outbound?: string } {
+  const raw = search.outbound;
+
+  if (typeof raw === 'string' && raw !== '') {
+    return { outbound: raw };
+  }
+
+  // TanStack Router parses a digit-only tag like `?outbound=100` as a number.
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    return { outbound: String(raw) };
+  }
+
+  return { outbound: undefined };
+}
+
 export const simpleRoutesRoute = createRoute({
   getParentRoute: () => configLayoutRoute,
   loader: async () =>
@@ -163,9 +178,7 @@ export const simpleRoutesRoute = createRoute({
       QueryClientInstance.query(getDataplaneOptions()).catch(keepFailureForScreen),
     ]),
   path: SIMPLE_ROUTES_PATH,
-  validateSearch: (search: Record<string, unknown>): { outbound?: string } => ({
-    outbound: typeof search.outbound === 'string' && search.outbound !== '' ? search.outbound : undefined,
-  }),
+  validateSearch: parseSimpleRoutesSearch,
 });
 
 export const ruleSetsRoute = createRoute({

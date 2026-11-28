@@ -83,7 +83,7 @@
 
 ## 5. Panel: links, rules facet, labels on Proxies
 
-- [ ] 5.1 AC-38: an outbound facet in the rules list, read from and written to the address parameter. Test for the new scenario; row in `docs/Verification.md`. Verify: `pnpm --filter web test`, `pnpm --filter web check:design`, an Impeccable critique by someone who did not write it at desktop width and 375 px, `make trace-check`.
+- [x] 5.1 AC-38: an outbound facet in the rules list, read from and written to the address parameter. Test for the new scenario; row in `docs/Verification.md`. Verify: `pnpm --filter web test`, `pnpm --filter web check:design`, an Impeccable critique by someone who did not write it at desktop width and 375 px, `make trace-check`.
 - [ ] 5.2 AC-99: links from Overview to the targets of design decision 7 (rules list filtered by outbound, the rule sets screen at `/config/rule-set?set=‹tag›` with the set expanded, which `rule-set-contents` defines in AC-110, the highlighted server row on Proxies with its [existing norm editor](../../specs/proxies/spec.md#requirement-ac-113-each-servers-norm-is-edited-in-its-proxies-row), Devices row), each with an accessible name that names the target. Tests for the AC-99 scenarios; rows in `docs/Verification.md`. Verify: `pnpm --filter web test`, `pnpm --filter web check:design`, an Impeccable critique by someone who did not write it at desktop width and 375 px, `make trace-check`.
 - [x] 5.3 AC-104: labels and usual latency edited in place on Proxies, as block 9 of the design brief:
   - a pencil next to a group name opens the label field; a pencil in a server row opens the label and usual latency fields; the pencil sits outside the selection button of a manual-choice group, with its own accessible name;

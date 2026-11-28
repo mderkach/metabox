@@ -396,6 +396,71 @@ describe('rule list editing', () => {
     expect(within(targets).getByRole('option', { name: /перехватить DNS/ })).toHaveTextContent(/0$/);
   });
 
+  it('opens filtered by an outbound from the address, lets the user add and reset filters, and keeps the draft clean', async () => {
+    const user = userEvent.setup();
+    const text = editConfig([
+      ...EDIT_RULES,
+      { domain_suffix: ['legacy.example'], outbound: 'proxy', action: 'future-route' },
+      { action: 'quantum-teleport' },
+    ]);
+
+    serveConfig(text);
+    const { router } = renderWithRouter(EditorPage, {
+      validateSearch: parseRuleSearch,
+      initialEntry: '/?target=proxy',
+    });
+
+    expect(await screen.findByRole('button', { name: 'Действия правил: proxy' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'github → proxy, правило 1' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'legacy.example → proxy, правило 4' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /, правило 2(,|$)/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /, правило 3(,|$)/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /, правило 5(,|$)/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Показано 2 из 5');
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Действия правил: proxy' }));
+
+    const targets = await screen.findByRole('listbox', { name: 'Действия правил' });
+
+    expect(within(targets).getByRole('option', { name: /proxy/ })).toHaveAttribute('aria-selected', 'true');
+    expect(within(targets).getByRole('option', { name: /proxy/ })).toHaveTextContent(/2$/);
+    expect(within(targets).getByRole('option', { name: /direct/ })).toHaveTextContent(/1$/);
+
+    await user.click(within(targets).getByRole('option', { name: /direct/ }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Показано 3 из 5');
+    expect(router.state.location.search).toEqual({ target: ['proxy', 'direct'] });
+    expect(screen.getByRole('button', { name: 'example.org → direct, правило 3' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Сбросить' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('5 правил');
+    expect(router.state.location.search).toEqual({});
+    expect(screen.getByRole('button', { name: 'Действия правил' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /, правило 5(,|$)/ })).toBeInTheDocument();
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+    expect(ConfigDocumentState.getState().applied).toBe(text);
+  });
+
+  it('an outbound from the address with no matching rules shows the empty filter state and reset clears the address', async () => {
+    const user = userEvent.setup();
+    const { router } = renderWithRouter(EditorPage, {
+      validateSearch: parseRuleSearch,
+      initialEntry: '/?target=germany',
+    });
+
+    expect(await screen.findByRole('button', { name: 'Действия правил: germany' })).toBeInTheDocument();
+    expect(screen.getByText('Ничего не нашлось по этому запросу.')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Показано 0 из 3');
+
+    await user.click(screen.getByRole('button', { name: 'Сбросить отбор' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('3 правила');
+    expect(router.state.location.search).toEqual({});
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+  });
+
   it('a new rule closed without a condition leaves the draft untouched', async () => {
     const user = userEvent.setup();
 
