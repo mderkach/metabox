@@ -86,6 +86,8 @@ export function toDaemonStatus(wire: DaemonStatusWire): DaemonStatus {
   return {
     version: wire.version,
     instance: wire.instance,
+    coreType: wire.core.type,
+    coreVariant: wire.core.variant,
     singboxVersion: wire.core.version,
     singboxTags: wire.core.build?.tags ?? null,
     configPath: wire.config_path,

@@ -6,7 +6,6 @@ import { useClashConfigs, useDaemonInstance, useRuntimeStream } from '@entities/
 import { useProxies, useProxyLatency } from '@entities/Proxy';
 import { useTestProxyDelays } from '@features/Proxy/ProxyDelay';
 import { SHARED_NS } from '@shared/i18n';
-import { useNarrowScreen } from '@shared/lib/media';
 import { useLiveRegion } from '@shared/lib/useLiveRegion';
 import { LiveRegion } from '@shared/ui';
 import { PageHeader } from '@widgets/PageHeader';
@@ -17,17 +16,14 @@ import { useOverviewRateHistory } from '../lib/Overview.rateHistory';
 import { toOverviewAttention } from '../model/Overview.attention';
 import type { OverviewLinks } from '../model/Overview.links';
 import { OverviewAttention } from './OverviewAttention';
-import { OverviewCheck } from './OverviewCheck';
 import { OverviewConnections } from './OverviewConnections';
-import { OverviewDevice } from './OverviewDevice';
 import { OverviewHeaderActions } from './OverviewHeaderActions';
 import { OverviewModeBanner } from './OverviewModeBanner';
 import { OverviewOutbounds } from './OverviewOutbounds';
-import { OverviewProcess } from './OverviewProcess';
+import { OverviewReadings } from './OverviewReadings';
 import { OverviewStatus } from './OverviewStatus';
 import { OverviewStopped } from './OverviewStopped';
 import { OverviewTraffic } from './OverviewTraffic';
-import { OverviewTrafficDetails } from './OverviewTrafficDetails';
 import { OverviewVerdict } from './OverviewVerdict';
 
 export function OverviewPage({ links }: { links: OverviewLinks }) {
@@ -62,7 +58,6 @@ export function OverviewPage({ links }: { links: OverviewLinks }) {
   // A measurement changes numbers in place: visible to the eye, but for a screen reader
   // the result is announced by one region per screen.
   const { message, announce } = useLiveRegion();
-  const narrow = useNarrowScreen();
   const modeTriggerRef = useRef<HTMLButtonElement>(null);
   const overviewHeadingRef = useRef<HTMLHeadingElement>(null);
   const readingsRef = useRef<HTMLDivElement>(null);
@@ -98,7 +93,7 @@ export function OverviewPage({ links }: { links: OverviewLinks }) {
         <OverviewModeBanner configText={config.data?.text} active={running} modeTriggerRef={modeTriggerRef} />
         {runtime.stopped && <OverviewStopped logsTo={links.logs} startFocusRef={overviewHeadingRef} />}
         <OverviewAttention items={attention} probesPending={probesPending} onTest={onTestServers} />
-        <OverviewTraffic runtime={runtime} />
+        <OverviewTraffic runtime={runtime} connectionsTo={links.connections} />
         <OverviewOutbounds
           readingsRef={readingsRef}
           rows={rows}
@@ -111,15 +106,8 @@ export function OverviewPage({ links }: { links: OverviewLinks }) {
           latencyAvailable={latencyAvailable}
         />
         <OverviewConnections runtime={runtime} fallback={fallback} />
-        <OverviewTrafficDetails runtime={runtime} connectionsTo={links.connections} />
-        {running && (
-          <>
-            <OverviewStatus />
-            <OverviewCheck diagnosticsTo={links.diagnostics} onChecked={announce} />
-          </>
-        )}
-        <OverviewDevice system={runtime.system} collapsible={narrow} />
-        <OverviewProcess runtime={runtime} collapsible={narrow} />
+        <OverviewReadings runtime={runtime} />
+        {running && <OverviewStatus />}
       </div>
     </>
   );

@@ -390,7 +390,6 @@ overviewRoute.update({
       proxies: proxiesRoute.to,
       connections: connectionsRoute.to,
       logs: logsRoute.to,
-      diagnostics: diagnosticsRoute.to,
     },
   })),
 });

@@ -25,8 +25,6 @@ import {
   type UplinkRate,
 } from '@entities/Daemon';
 import { LATENCY_LEVEL, type ProxyRuntime, type ServerLatencies } from '@entities/Proxy';
-import { useDaemonRestarting } from '@features/Daemon/DaemonControl';
-import { SHARED_NS } from '@shared/i18n';
 import { MS_IN_SECOND } from '@shared/lib/time';
 
 import { OVERVIEW_NS } from '../i18n/Overview.namespace.generated';
@@ -77,6 +75,8 @@ export interface OverviewRuntime {
   awaiting: boolean;
   /** Device snapshots are arriving right now: the daemon sends them even without sing-box. */
   daemonLive: boolean;
+  /** No fresh device snapshot after losing the stream or waiting for its first frame. */
+  readingsUnavailable: boolean;
   reachable: boolean;
   /** The drop threshold has passed since the screen opened or the core started, and there is still no first traffic frame. */
   overdue: boolean;
@@ -234,6 +234,7 @@ export function useOverviewRuntime(): OverviewRuntime {
     live,
     awaiting: frameAt === null,
     daemonLive,
+    readingsUnavailable: !reachable || (!daemonLive && (system !== null || checkedAt - openedAt >= STALE_AFTER)),
     reachable,
     overdue,
     sampledAt: frameAt,
@@ -363,21 +364,4 @@ export function useOverviewVerdict(
     hint: t(foreign ? 'verdict.foreignHint' : 'verdict.okHint'),
     action: null,
   };
-}
-
-/**
- * The panel daemon mark in the process card. A restart started from this tab is
- * expected silence, not a failure.
- */
-export function useDaemonMark(answers: boolean): { tone: string; label: string } {
-  const { t } = useTranslation(OVERVIEW_NS);
-  const restarting = useDaemonRestarting();
-
-  if (restarting) {
-    return { tone: 'bg-signal-warn', label: t('process.daemonRestarting') };
-  }
-
-  return answers
-    ? { tone: 'bg-signal-ok', label: t('process.daemonUp') }
-    : { tone: 'bg-signal-bad', label: t('daemon.silent', { ns: SHARED_NS }) };
 }

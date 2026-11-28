@@ -25,6 +25,7 @@ export function OverviewTrend({
   capacity,
   format,
   label,
+  title,
   tone,
 }: {
   samples: number[];
@@ -33,6 +34,7 @@ export function OverviewTrend({
   capacity?: number;
   format: (value: number) => string;
   label: string;
+  title?: string;
   tone?: string;
 }) {
   const { t } = useTranslation(OVERVIEW_NS);
@@ -45,6 +47,7 @@ export function OverviewTrend({
 
   return (
     <div className='mt-1 flex flex-col gap-1'>
+      {title !== undefined && <p className='text-sm font-medium'>{title}</p>}
       <DaemonSparkline samples={samples} capacity={ceiling} label={label} tone={tone} className='h-8 w-full' />
       <p className='text-xs text-muted-foreground tabular-nums'>
         {t('device.trend', {

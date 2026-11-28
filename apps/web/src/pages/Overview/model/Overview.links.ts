@@ -4,5 +4,4 @@ export interface OverviewLinks {
   proxies: StaticPagePath;
   connections: StaticPagePath;
   logs: StaticPagePath;
-  diagnostics: StaticPagePath;
 }
