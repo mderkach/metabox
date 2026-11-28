@@ -427,6 +427,7 @@ func run(log *slog.Logger, s settings) error {
 		SPA:            spa,
 		Service:        service,
 		Recovery:       manager,
+		Notices:        store,
 		Restart:        self,
 		Events:         hub,
 		Clash:          clashHandler,

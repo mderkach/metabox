@@ -225,6 +225,7 @@ type Store interface {
 	ReadState(ctx context.Context) ([]byte, error)
 	WriteState(ctx context.Context, data []byte) error
 	ClearState(ctx context.Context) error
+	RecordRecovery(ctx context.Context, recovery config.Recovery) error
 }
 
 // Service is the sing-box binary and its service.

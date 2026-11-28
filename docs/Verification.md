@@ -705,6 +705,22 @@ The three network messages are tested with explicit observations. The passive Ov
 
 On the mock stand, keyboard checks at 1440 and 375 px in both themes exercised restore, confirmation and Start. A disposable OpenWrt stand with procd and the pinned core also exercised a single version restore from a stopped service. The restored file matched its saved bytes, the managed core was running at the confirmation window, and confirming completed the transaction. Interception was disabled on that stand.
 
+### Subscription cache recovery notice
+
+| ID    | Kind    | File                                                             | Check                                                   |
+| ----- | ------- | ---------------------------------------------------------------- | ------------------------------------------------------- |
+| AC-96 | go-test | `apps/metaboxd/internal/apply/recover_test.go`                   | `TestRecoverAtStartPersistsDroppedCacheEntry`           |
+| AC-96 | go-test | `apps/metaboxd/internal/apply/recover_test.go`                   | `TestRollbackDropsPoisonedSubscription`                 |
+| AC-96 | go-test | `apps/metaboxd/internal/apply/recover_test.go`                   | `TestRecoveryKeepsNoticeWhenStartFails`                 |
+| AC-96 | go-test | `apps/metaboxd/internal/apply/recover_test.go`                   | `TestRecoveryStartsTheCoreWhenTheEntryStays`            |
+| AC-96 | go-test | `apps/metaboxd/internal/apply/recover_test.go`                   | `TestRecoveryMovesAnUnreadableFileAside`                |
+| AC-96 | go-test | `apps/metaboxd/internal/apply/recover_test.go`                   | `TestRecoveryFollowsTheNextPoisonedSubscription`        |
+| AC-96 | go-test | `apps/metaboxd/internal/config/last_running_test.go`             | `TestLastRunningSumSurvivesRestartAndWritesOnlyChanges` |
+| AC-96 | go-test | `apps/metaboxd/internal/config/last_running_test.go`             | `TestLastRunningFieldsSurviveCorruptionIndependently`   |
+| AC-96 | go-test | `apps/metaboxd/internal/config/last_running_test.go`             | `TestRecoveryUpdatesAndDismissalKeepLegacySum`          |
+| AC-96 | go-test | `apps/metaboxd/internal/httpapi/recovery_test.go`                | `TestStatusRecoverySurvivesRestartAndDismissal`         |
+| AC-96 | vitest  | `apps/web/src/entities/Daemon/__tests__/Daemon.handlers.test.ts` | `returns the recorded event in status until dismissal`  |
+
 ### Last running configuration
 
 | ID     | Kind    | File                                                 | Check                                                   |

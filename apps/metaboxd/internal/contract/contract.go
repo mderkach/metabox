@@ -53,6 +53,8 @@ type Status struct {
 	// DataplaneTransactionHref is the address of the dataplane change, by the same rule as
 	// TransactionHref.
 	DataplaneTransactionHref string `json:"dataplane_transaction_href,omitempty"`
+	// Recovery is kept across core and daemon restarts until dismissed.
+	Recovery *Recovery `json:"recovery,omitempty"`
 }
 
 // Core describes the runtime the daemon manages. Clients tell cores apart by these values,

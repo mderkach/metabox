@@ -75,6 +75,12 @@ type Recovery interface {
 	Watch(ctx context.Context, start func(context.Context) error) error
 }
 
+// RecoveryNotices holds the cache recovery notice shared by all panel sessions.
+type RecoveryNotices interface {
+	Recovery(context.Context) (*config.Recovery, error)
+	DismissRecovery(context.Context) error
+}
+
 // Restarter restarts the daemon's own service. The interface is declared here, at the
 // consumer.
 type Restarter interface {
@@ -132,6 +138,7 @@ type Options struct {
 	Service Service
 	// Recovery watches a start and a restart of the service. nil means they run unwatched.
 	Recovery Recovery
+	Notices  RecoveryNotices
 	// Restart restarts the daemon's own service. nil means there is nothing to restart it
 	// with: there is no restart handler.
 	Restart Restarter
@@ -264,6 +271,7 @@ type Server struct {
 	spa            http.Handler
 	service        Service
 	recovery       Recovery
+	notices        RecoveryNotices
 	restart        Restarter
 	events         EventStream
 	clash          http.Handler
@@ -309,6 +317,7 @@ func NewServer(applier Applier, reader ConfigReader, log *slog.Logger, opts Opti
 		spa:            opts.SPA,
 		service:        opts.Service,
 		recovery:       opts.Recovery,
+		notices:        opts.Notices,
 		restart:        opts.Restart,
 		events:         opts.Events,
 		clash:          opts.Clash,
@@ -358,6 +367,9 @@ func (s *Server) routes() http.Handler {
 	}
 
 	mux.HandleFunc("GET /api/status", s.handleStatus)
+	if s.notices != nil {
+		mux.HandleFunc("DELETE /api/status/recovery", s.handleDismissRecovery)
+	}
 	mux.HandleFunc("GET /api/config", s.handleConfig)
 	mux.HandleFunc("GET /api/config/rule-sets", s.handleConfigLists)
 	mux.HandleFunc("GET /api/config/versions", s.handleVersions)
@@ -476,7 +488,8 @@ func (s *Server) core() contract.Core {
 	return core
 }
 
-func (s *Server) handleStatus(w http.ResponseWriter, _ *http.Request) {
+func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	body := contract.Status{
 		Version:        s.version,
 		Instance:       s.instance,
@@ -489,6 +502,20 @@ func (s *Server) handleStatus(w http.ResponseWriter, _ *http.Request) {
 	}
 
 	body.SingboxBuild = body.Core.Build
+
+	if s.notices != nil {
+		notice, err := s.notices.Recovery(r.Context())
+		switch {
+		case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
+			fail(s.log, w, r, err)
+
+			return
+		case err != nil:
+			s.log.Warn("subscription recovery notice unavailable", "err", err)
+		default:
+			body.Recovery = (*contract.Recovery)(notice)
+		}
+	}
 
 	if tx := s.applier.Current(); tx.ID != "" {
 		body.Transaction = transactionOut(tx)
@@ -503,6 +530,16 @@ func (s *Server) handleStatus(w http.ResponseWriter, _ *http.Request) {
 	}
 
 	writeJSON(s.log, w, http.StatusOK, body)
+}
+
+func (s *Server) handleDismissRecovery(w http.ResponseWriter, r *http.Request) {
+	if err := s.notices.DismissRecovery(r.Context()); err != nil {
+		fail(s.log, w, r, err)
+
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // runtimeSources assembles the source composition by what was passed to the daemon:

@@ -257,6 +257,13 @@ export const TransactionSchema = z.object({
   clash_api_added: z.boolean().optional(),
 })
 
+/** Recovery identifies the most recent subscription entry dropped from the core cache. */
+export const RecoverySchema = z.object({
+  tag: z.string(),
+  reason: z.string(),
+  at: z.string(),
+})
+
 /** Status is the response of `GET /api/status`. */
 export const StatusSchema = z.object({
   /** Version is the daemon version; the core version is in Core. */
@@ -282,6 +289,8 @@ export const StatusSchema = z.object({
   dataplane_transaction: TransactionSchema.optional(),
   /** DataplaneTransactionHref is the address of the dataplane change, by the same rule as TransactionHref. */
   dataplane_transaction_href: z.string().optional(),
+  /** Recovery is kept across core and daemon restarts until dismissed. */
+  recovery: RecoverySchema.optional(),
 })
 
 /** Version is a history entry. The daemon does not parse the config content, so only the number, size, fingerprint and timestamp go outside. */
@@ -977,6 +986,7 @@ export type PasswordChangeWire = z.infer<typeof PasswordChangeSchema>
 export type PointWire = z.infer<typeof PointSchema>
 export type ProcessWire = z.infer<typeof ProcessSchema>
 export type ProviderWire = z.infer<typeof ProviderSchema>
+export type RecoveryWire = z.infer<typeof RecoverySchema>
 export type ReportWire = z.infer<typeof ReportSchema>
 export type RuleHitsWire = z.infer<typeof RuleHitsSchema>
 export type RuleSetFilesWire = z.infer<typeof RuleSetFilesSchema>

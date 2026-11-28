@@ -8,6 +8,7 @@ import type { ApplyTransactionWire, DaemonStatusWire } from '../api/Daemon.schem
 import {
   CLASH_CONFIGS_FIXTURE,
   DAEMON_STATUS_FIXTURE,
+  RECOVERY_FIXTURE,
   SERVICE_RUNNING_FIXTURE,
   TRAFFIC_HISTORY_FIXTURE,
 } from './Daemon.fixture';
@@ -66,6 +67,7 @@ async function readApplyConfig(request: Request): Promise<string | null> {
  */
 export function createStatefulDaemonHandlers(extraStatus: () => Partial<DaemonStatusWire> = () => ({})) {
   let transaction: ApplyTransactionWire | null = null;
+  let recovery: DaemonStatusWire['recovery'] = RECOVERY_FIXTURE;
   let clashConfigs = CLASH_CONFIGS_FIXTURE;
   // A restart answers at once and the next status carries a new process.
   let instance = DAEMON_STATUS_FIXTURE.instance;
@@ -89,8 +91,14 @@ export function createStatefulDaemonHandlers(extraStatus: () => Partial<DaemonSt
           : { ...DAEMON_STATUS_FIXTURE, transaction, transaction_href: `/api/apply/${transaction.id}` }),
         instance,
         ...extraStatus(),
+        recovery,
       })
     ),
+    http.delete(`${DAEMON_ENDPOINT.status()}/recovery`, () => {
+      recovery = undefined;
+
+      return new HttpResponse(null, { status: 204 });
+    }),
 
     // Like the daemon, a body that is not a config object is rejected: a mock that takes
     // anything hides a request the panel built wrongly.
