@@ -3,10 +3,10 @@ import { Ellipsis, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { SERVICE_STATUS } from '@entities/Daemon';
+import { SCHEMA_DRIFT, SERVICE_STATUS, schemaDrift, useDaemonReachable, useServiceState } from '@entities/Daemon';
 import { SHARED_NS } from '@shared/i18n';
 import { cn } from '@shared/lib/utils';
-import { Button, Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@shared/ui';
+import { Button, SHEET_BOTTOM, Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@shared/ui';
 
 import { APP_SIDEBAR_NS } from '../i18n/AppSidebar.namespace.generated';
 import { useShellServiceStatus } from '../lib/AppSidebar.lib';
@@ -36,29 +36,50 @@ export function AppSidebarMore({
   const { t } = useTranslation(APP_SIDEBAR_NS);
   // The sheet is controlled: navigating to a section from it must close it.
   const [open, setOpen] = useState(false);
+  const reachable = useDaemonReachable();
+  const serviceState = useServiceState();
   const service = useShellServiceStatus();
   // Only a known stop or failure is marked: an unread state is not news, and a silent daemon has its banner.
   const down = service === null || service === SERVICE_STATUS.Running ? null : service;
+  const olderDrift = reachable && schemaDrift(serviceState.data?.binary) === SCHEMA_DRIFT.Older;
+
+  let badgeTone: string | null = null;
+  let statusText: string | null = null;
+
+  if (down !== null && olderDrift) {
+    badgeTone = SERVICE_TONE[down];
+    statusText = t('more.combinedStatus', { first: t(SERVICE_LABEL[down]), second: t('drift.older') });
+  } else if (down !== null) {
+    badgeTone = SERVICE_TONE[down];
+    statusText = t(SERVICE_LABEL[down]);
+  } else if (olderDrift) {
+    badgeTone = 'bg-signal-warn';
+    statusText = t('drift.older');
+  }
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger
         className={className}
         data-current={current ? '' : undefined}
-        aria-label={down === null ? undefined : t('more.withStatus', { status: t(SERVICE_LABEL[down]) })}
+        aria-label={statusText === null ? undefined : t('more.withStatus', { status: statusText })}
       >
         <span className='relative'>
           <Ellipsis aria-hidden='true' className='size-5 shrink-0' />
-          {down !== null && (
+          {badgeTone !== null && (
             <span
               aria-hidden='true'
-              className={cn('absolute -top-0.5 -right-1 size-2.5 rounded-full ring-2 ring-sidebar', SERVICE_TONE[down])}
+              className={cn('absolute -top-0.5 -right-1 size-2.5 rounded-full ring-2 ring-sidebar', badgeTone)}
             />
           )}
         </span>
         <span className='max-w-full truncate'>{t('more.label')}</span>
       </SheetTrigger>
-      <SheetContent side='bottom' showCloseButton={false} className='gap-0 pb-[env(safe-area-inset-bottom)]'>
+      <SheetContent
+        side='bottom'
+        showCloseButton={false}
+        className={cn(SHEET_BOTTOM, 'gap-0 pb-[env(safe-area-inset-bottom)]')}
+      >
         <header className='flex items-center justify-between gap-2 border-b border-border py-1.5 pr-1.5 pl-4'>
           <SheetTitle>{t('more.title')}</SheetTitle>
           {/* A button of our own instead of the built-in one: its caption is hardcoded in English. */}

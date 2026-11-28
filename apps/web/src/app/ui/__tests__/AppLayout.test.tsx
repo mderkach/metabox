@@ -13,7 +13,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ConfigDocumentState } from '@entities/Config';
+import { CONFIG_ENDPOINT, ConfigDocumentState } from '@entities/Config';
 import { DAEMON_ENDPOINT } from '@entities/Daemon';
 import {
   CLASH_CONFIGS_FIXTURE,
@@ -53,7 +53,8 @@ function serveDaemon() {
   server.use(
     http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.json(DAEMON_STATUS_FIXTURE)),
     http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json(SERVICE_RUNNING_FIXTURE)),
-    http.get(DAEMON_ENDPOINT.clashConfigs(), () => HttpResponse.json(CLASH_CONFIGS_FIXTURE))
+    http.get(DAEMON_ENDPOINT.clashConfigs(), () => HttpResponse.json(CLASH_CONFIGS_FIXTURE)),
+    http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text('{}'))
   );
 }
 
@@ -233,5 +234,38 @@ describe('AppLayout', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
+  });
+
+  it('shows the non-default routing mode banner in the shell on any screen and restores the default', async () => {
+    let mode = 'Direct';
+    const routedConfig = JSON.stringify({
+      outbounds: [{ type: 'direct', tag: 'direct' }],
+      route: { rules: [{ clash_mode: 'Direct', outbound: 'direct' }] },
+    });
+    serveDaemon();
+    server.use(
+      http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(routedConfig)),
+      http.get(DAEMON_ENDPOINT.clashConfigs(), () => HttpResponse.json({ ...CLASH_CONFIGS_FIXTURE, mode })),
+      http.patch(DAEMON_ENDPOINT.clashConfigs(), async ({ request }) => {
+        const body: unknown = await request.json();
+        if (typeof body === 'object' && body !== null && 'mode' in body && typeof body.mode === 'string') {
+          mode = body.mode;
+        }
+        return new HttpResponse(null, { status: 204 });
+      })
+    );
+    const user = userEvent.setup();
+
+    renderAppLayout();
+
+    const restore = await screen.findByRole('button', { name: 'Вернуть «по правилам»' });
+    expect(screen.getByText('Правила маршрутизации отключены. Весь трафик идёт напрямую.')).toBeInTheDocument();
+
+    await user.click(restore);
+
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Вернуть «по правилам»' })).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole('main')).toHaveFocus();
   });
 });

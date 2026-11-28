@@ -226,14 +226,6 @@
     "delayUnknown": "Its latency is unknown until you check it.",
     "recheck": "Recheck servers in {{group}}"
   },
-  "modeBanner": {
-    "override": "Routing mode changed to {{mode}}.",
-    "direct": "Routing rules are disabled. Connections go direct.",
-    "restore": "Restore {{mode}}",
-    "restoreRules": "Return to rules",
-    "conditional": "Mode “{{mode}}” uses rules with conditions.",
-    "via": "Mode “{{mode}}” sends connections through “{{outbound}}”."
-  },
   "stopped": {
     "title": "Core stopped. Routing rules do not apply.",
     "failed": "The core stopped with an error.",

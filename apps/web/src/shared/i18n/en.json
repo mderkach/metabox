@@ -81,7 +81,8 @@
       "fetchFailed": "The daemon is not responding"
     },
     "clashMode": {
-      "failed": "Could not switch the mode"
+      "failed": "Could not switch the mode",
+      "switched": "Routing mode: {{mode}}"
     },
     "auth": {
       "password": {
@@ -313,7 +314,27 @@
     "rule": "by rules",
     "global": "globally",
     "direct": "direct",
-    "unavailable": "mode unknown: {{reason}}"
+    "allDirect": "everything direct",
+    "allBlock": "block everything",
+    "allProxy": "everything through proxy “{{outbound}}”",
+    "allVia": "everything through “{{outbound}}”",
+    "conditionalDirect": "{{mode}} · direct",
+    "conditionalBlock": "{{mode}} · block",
+    "conditionalProxy": "{{mode}} · through proxy “{{outbound}}”",
+    "conditionalVia": "{{mode}} · via “{{outbound}}”",
+    "disambiguated": "{{mode}} · {{label}}",
+    "undo": "Undo",
+    "unavailable": "mode unknown: {{reason}}",
+    "banner": {
+      "override": "Routing mode: {{mode}}.",
+      "direct": "Routing rules are disabled. Everything goes direct.",
+      "via": "Mode “{{mode}}” sends everything through “{{outbound}}”.",
+      "conditional": "Mode “{{mode}}” uses rules with conditions.",
+      "switchedNow": "Switched just now.",
+      "switchedAgo": "Switched {{age}} ago.",
+      "restoreRules": "Return to rules",
+      "restore": "Return to “{{mode}}”"
+    }
   },
   "jsonTextarea": {
     "keys": "Tab indents the selected lines, Shift+Tab outdents them. To leave the field, press Escape, then Tab.",

@@ -2,11 +2,16 @@ import { renderWithRouter } from '@test/renderWithRouter';
 import { server } from '@test/server';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import i18next from 'i18next';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { DAEMON_ENDPOINT } from '@entities/Daemon';
-import { DAEMON_STATUS_FIXTURE, SERVICE_RUNNING_FIXTURE } from '@entities/Daemon/__tests__/Daemon.fixture';
+import {
+  DAEMON_STATUS_FIXTURE,
+  SERVICE_DRIFT_FIXTURE,
+  SERVICE_RUNNING_FIXTURE,
+} from '@entities/Daemon/__tests__/Daemon.fixture';
 
 import { AppSidebarBottomNav } from '../ui/AppSidebarBottomNav';
 import { navigation } from './AppSidebar.fixture';
@@ -66,6 +71,29 @@ describe('AppSidebarBottomNav', () => {
       expect(within(nav).getByRole('button', { name: 'Ещё' })).toBeInTheDocument();
     });
   });
+
+  it.each([
+    { language: 'en', navName: 'Panel sections', buttonName: 'More, core is older than the forms' },
+    { language: 'ru', navName: 'Разделы панели', buttonName: 'Ещё, ядро старше форм' },
+  ])(
+    'marks the "More" button with an amber dot and accessible name when the core is older than the forms ($language)',
+    async ({ language, navName, buttonName }) => {
+      server.use(http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json(SERVICE_DRIFT_FIXTURE)));
+      const previousLanguage = i18next.language;
+      await i18next.changeLanguage(language);
+
+      try {
+        renderWithRouter(() => <AppSidebarBottomNav navigation={navigation} />);
+
+        const nav = await screen.findByRole('navigation', { name: navName });
+        const more = await within(nav).findByRole('button', { name: buttonName });
+        // oxlint-disable-next-line testing-library/no-node-access -- the amber status dot is decorative and has no role
+        expect(more.querySelector('.bg-signal-warn')).not.toBeNull();
+      } finally {
+        await i18next.changeLanguage(previousLanguage);
+      }
+    }
+  );
 
   it('marks one section as current, even when the address is nested in it', async () => {
     renderWithRouter(() => <AppSidebarBottomNav navigation={navigation} />, { path: '/config/rule-set' });

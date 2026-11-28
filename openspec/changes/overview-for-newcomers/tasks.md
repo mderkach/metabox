@@ -47,7 +47,7 @@
 
 ## 4. Panel: Overview
 
-- [ ] 4.1 AC-95, AC-45: the header:
+- [x] 4.1 AC-95, AC-45: the header:
   - one status (works, core running with attention items below, core stopped, waiting for the first data from the core, the core sends no data, no link to the daemon, or works outside metabox); the silent core comes from `coreGap` of the #387 fix; the attention block shows a server in use that no check has measured;
   - the core service card shows Stop or Start without repeating status. Start is primary when there is no rollback. Otherwise it offers the secondary "Start current version";
   - the Overview header shows the single Restart core action while the managed core runs. Keep the danger treatment and confirmation explaining interrupted connections. Where the routing control is present, align the two controls and match their height. Check focus return, no duplicate action and no overlap at desktop width and 375 px in both themes;

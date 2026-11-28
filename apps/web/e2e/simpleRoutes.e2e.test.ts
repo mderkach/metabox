@@ -182,8 +182,8 @@ for (const viewport of [NARROW, DESKTOP]) {
       await routes.outboundTile(DIRECT).waitFor();
       await expect(routes.routingMode).toContainText(translate(SHARED_NS, 'clashMode.rule'));
       await routes.routingMode.click();
-      await page.getByRole('option', { name: translate(SHARED_NS, 'clashMode.direct'), exact: true }).click();
-      await expect(routes.routingMode).toContainText(translate(SHARED_NS, 'clashMode.direct'));
+      await page.getByRole('option', { name: translate(SHARED_NS, 'clashMode.allDirect'), exact: true }).click();
+      await expect(routes.routingMode).toContainText(translate(SHARED_NS, 'clashMode.allDirect'));
       await expect(applyBar.dirty).toBeHidden();
       await routes.addFromHeader.click();
       await routes.stageServer(LINK);

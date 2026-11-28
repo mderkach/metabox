@@ -298,6 +298,7 @@ export const overviewRoute = createRoute({
         DAEMON_TRAFFIC_NS,
         DAEMON_CONTROL_NS,
       ]),
+      QueryClientInstance.query(getConfigOptions()).catch(keepFailureForScreen),
       QueryClientInstance.query(getProxiesOptions()).catch(keepFailureForScreen),
       QueryClientInstance.query(getTrafficHistoryOptions()).catch(keepFailureForScreen),
     ]),

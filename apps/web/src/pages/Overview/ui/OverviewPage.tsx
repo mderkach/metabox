@@ -5,6 +5,7 @@ import { useConnectionStream } from '@entities/Connection';
 import { useClashConfigs, useDaemonStatus, useRuntimeStream } from '@entities/Daemon';
 import { useLastRoutingFailure } from '@entities/Diag';
 import { useProxies, useProxyLatency } from '@entities/Proxy';
+import { hasClashModeRules, resolveDefaultClashMode } from '@features/Daemon/DaemonMode';
 import { useTestProxyDelays } from '@features/Proxy/ProxyDelay';
 import { SHARED_NS } from '@shared/i18n';
 import { useLiveRegion } from '@shared/lib/useLiveRegion';
@@ -20,7 +21,6 @@ import type { OverviewLinks } from '../model/Overview.links';
 import { OverviewAttention } from './OverviewAttention';
 import { OverviewConnections } from './OverviewConnections';
 import { OverviewHeaderActions } from './OverviewHeaderActions';
-import { OverviewModeBanner } from './OverviewModeBanner';
 import { OverviewOutbounds } from './OverviewOutbounds';
 import { OverviewReadings } from './OverviewReadings';
 import { OverviewStatus } from './OverviewStatus';
@@ -49,12 +49,21 @@ export function OverviewPage({ links }: { links: OverviewLinks }) {
   );
   const mode = clash.data?.mode.toLowerCase();
   const running = runtime.reachable && !runtime.stopped;
+  const defaultMode =
+    running &&
+    clash.data !== undefined &&
+    clash.data.modeList.length > 1 &&
+    config.data !== undefined &&
+    hasClashModeRules(config.data.text)
+      ? resolveDefaultClashMode(config.data.text, clash.data.modeList)
+      : null;
+  const nonDefaultMode = defaultMode !== null && mode !== undefined && mode !== defaultMode.toLowerCase();
   const latencyAvailable = latency.data?.available ?? !latency.isLoadingError;
   const showAttention = running && runtime.live;
   const cacheNotice = showAttention ? status.data?.recovery : undefined;
   const routingFailure = showAttention ? lastRoutingFailure : undefined;
   const attention =
-    showAttention && latencyAvailable && mode !== 'direct' && mode !== 'global'
+    showAttention && latencyAvailable && mode !== 'direct'
       ? toOverviewAttention(rows, latency.data?.servers, proxies.data?.groups)
       : [];
   const verdict = useOverviewVerdict(
@@ -62,7 +71,7 @@ export function OverviewPage({ links }: { links: OverviewLinks }) {
     latency.data?.servers,
     proxies.data,
     links,
-    attention.length > 0 || cacheNotice !== undefined || routingFailure !== undefined
+    attention.length > 0 || cacheNotice !== undefined || routingFailure !== undefined || nonDefaultMode
   );
   const headline = runtime.stopped ? { ...verdict, hint: '', action: null } : verdict;
   const { test, isPending: probesPending } = useTestProxyDelays();
@@ -70,7 +79,6 @@ export function OverviewPage({ links }: { links: OverviewLinks }) {
   // A measurement changes numbers in place: visible to the eye, but for a screen reader
   // the result is announced by one region per screen.
   const { message, announce } = useLiveRegion();
-  const modeTriggerRef = useRef<HTMLButtonElement>(null);
   const overviewHeadingRef = useRef<HTMLHeadingElement>(null);
   const recovery = useOverviewRecovery(runtime.stopped, overviewHeadingRef);
   const primaryStart = runtime.stopped && recovery.version?.canRestore !== true;
@@ -95,7 +103,7 @@ export function OverviewPage({ links }: { links: OverviewLinks }) {
         title={t('section.overview', { ns: SHARED_NS })}
         headingRef={overviewHeadingRef}
         className='items-center'
-        actions={running ? <OverviewHeaderActions modeTriggerRef={modeTriggerRef} /> : undefined}
+        actions={running ? <OverviewHeaderActions /> : undefined}
       >
         <OverviewVerdict verdict={headline} />
       </PageHeader>
@@ -103,7 +111,6 @@ export function OverviewPage({ links }: { links: OverviewLinks }) {
       <LiveRegion message={message} />
 
       <div className='flex min-h-0 grow flex-col gap-6 overflow-y-auto px-4 py-5 *:shrink-0 sm:px-6'>
-        <OverviewModeBanner configText={config.data?.text} active={running} modeTriggerRef={modeTriggerRef} />
         {runtime.stopped && <OverviewStopped logsTo={links.logs} recovery={recovery} />}
         {primaryStart && <OverviewStatus recovery={recovery} />}
         <OverviewAttention

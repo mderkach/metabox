@@ -81,7 +81,8 @@
       "fetchFailed": "Демон не отвечает"
     },
     "clashMode": {
-      "failed": "Сменить режим не удалось"
+      "failed": "Сменить режим не удалось",
+      "switched": "Режим маршрутизации: {{mode}}"
     },
     "auth": {
       "password": {
@@ -320,7 +321,27 @@
     "rule": "по правилам",
     "global": "глобально",
     "direct": "напрямую",
-    "unavailable": "режим не прочитан: {{reason}}"
+    "allDirect": "весь трафик напрямую",
+    "allBlock": "блокировать весь трафик",
+    "allProxy": "весь трафик через прокси «{{outbound}}»",
+    "allVia": "весь трафик через «{{outbound}}»",
+    "conditionalDirect": "{{mode}} · напрямую",
+    "conditionalBlock": "{{mode}} · блокировать",
+    "conditionalProxy": "{{mode}} · через прокси «{{outbound}}»",
+    "conditionalVia": "{{mode}} · через «{{outbound}}»",
+    "disambiguated": "{{mode}} · {{label}}",
+    "undo": "Отменить",
+    "unavailable": "режим не прочитан: {{reason}}",
+    "banner": {
+      "override": "Режим маршрутизации: {{mode}}.",
+      "direct": "Правила маршрутизации отключены. Весь трафик идёт напрямую.",
+      "via": "Режим «{{mode}}» направляет весь трафик через «{{outbound}}».",
+      "conditional": "Режим «{{mode}}» использует правила с условиями.",
+      "switchedNow": "Включено только что.",
+      "switchedAgo": "Включено {{age}} назад.",
+      "restoreRules": "Вернуть «по правилам»",
+      "restore": "Вернуть «{{mode}}»"
+    }
   },
   "jsonTextarea": {
     "keys": "Tab добавляет отступ выделенным строкам, Shift+Tab убирает его. Чтобы выйти из поля, нажмите Escape, затем Tab.",

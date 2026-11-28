@@ -39,7 +39,12 @@ export function App() {
             </Suspense>
           </AuthGate>
         </div>
-        <Toaster position='top-right' containerAriaLabel={t('toasts.label')} />
+        <Toaster
+          position='bottom-right'
+          offset={{ bottom: '4.5rem', right: '1.5rem' }}
+          mobileOffset={{ bottom: '4.5rem' }}
+          containerAriaLabel={t('toasts.label')}
+        />
       </QueryClientProvider>
     </ThemeProvider>
   );

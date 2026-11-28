@@ -24,6 +24,7 @@ import { createDataplaneMock } from '@entities/Dataplane/__tests__/Dataplane.han
 import { createDeviceHandlers } from '@entities/Device/__tests__/Device.handlers';
 import { PROXY_ENDPOINT, PROXY_QUERY } from '@entities/Proxy';
 import { CHECKED_AT, CLASH_PROXIES_FIXTURE } from '@entities/Proxy/__tests__/Proxy.fixture';
+import { DaemonModeBanner, DaemonModeStore } from '@features/Daemon/DaemonMode';
 
 import { OVERVIEW_NS } from '../i18n/Overview.namespace.generated';
 import { OVERVIEW_ROUTED_CONFIG } from './Overview.fixture';
@@ -61,18 +62,22 @@ describe('overview screen picked with the mouse', () => {
   beforeEach(() => {
     ConnectionStore.getState().reset();
     RuntimeStore.getState().reset();
+    DaemonModeStore.getState().clearSwitched();
     serveStatus();
   });
 
   it.each([
-    { width: 1440, proven: true },
-    { width: 375, proven: true },
-    { width: 1440, proven: false },
-    { width: 375, proven: false },
+    { width: 1440, theme: 'dark', proven: true },
+    { width: 375, theme: 'dark', proven: true },
+    { width: 1440, theme: 'light', proven: false },
+    { width: 375, theme: 'light', proven: false },
   ])(
-    'describes direct mode and restores rules with header focus at $width px (proven: $proven)',
-    async ({ width, proven }) => {
+    'aligns header controls, describes direct mode, and restores rules with header focus at $width px ($theme, proven: $proven)',
+    async ({ width, theme, proven }) => {
       await page.viewport(width, 900);
+      const root = document.documentElement;
+      const previousDark = root.classList.contains('dark');
+      root.classList.toggle('dark', theme === 'dark');
       const patches: unknown[] = [];
       let mode = CLASH_CONFIGS_FIXTURE.mode;
       const config = JSON.stringify({
@@ -95,22 +100,48 @@ describe('overview screen picked with the mouse', () => {
         })
       );
 
-      renderWithRouter(OverviewScreen);
+      try {
+        renderWithRouter(() => (
+          <>
+            <DaemonModeBanner />
+            <OverviewScreen />
+          </>
+        ));
 
-      await userEvent.click(await screen.findByRole('combobox', { name: 'Режим Clash API: по правилам' }));
-      await userEvent.click(await screen.findByRole('option', { name: 'напрямую' }));
+        const switcher = await screen.findByRole('combobox', { name: 'Режим маршрутизации: по правилам' });
+        const restart = screen.getByRole('button', { name: 'Перезапустить ядро' });
+        const switcherBox = switcher.getBoundingClientRect();
+        const restartBox = restart.getBoundingClientRect();
+        expect(Math.abs(switcherBox.height - restartBox.height)).toBeLessThanOrEqual(1);
+        expect(width === 1440 ? switcherBox.right < restartBox.left : switcherBox.bottom <= restartBox.top).toBe(true);
 
-      const restore = await screen.findByRole('button', { name: 'Вернуть «по правилам»' });
-      const provenText = 'Правила маршрутизации отключены. Подключения идут напрямую.';
-      const description = proven ? provenText : /Режим .*использует правила с условиями/;
-      expect(screen.getByText(description)).toBeVisible();
-      expect(screen.queryByText(provenText) !== null).toBe(proven);
-      await userEvent.click(restore);
-      await waitFor(() => {
-        expect(patches).toEqual([{ mode: 'Direct' }, { mode: 'Rule' }]);
-        expect(screen.queryByText(description)).not.toBeInTheDocument();
-        expect(screen.getByRole('combobox', { name: 'Режим Clash API: по правилам' })).toHaveFocus();
-      });
+        await userEvent.click(restart);
+        await screen.findByRole('alertdialog', { name: 'Перезапустить ядро?' });
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => {
+          expect(screen.queryByRole('alertdialog', { name: 'Перезапустить ядро?' })).not.toBeInTheDocument();
+          expect(restart).toHaveFocus();
+        });
+
+        await userEvent.click(switcher);
+        await userEvent.click(
+          await screen.findByRole('option', { name: proven ? 'весь трафик напрямую' : 'напрямую' })
+        );
+
+        const restore = await screen.findByRole('button', { name: 'Вернуть «по правилам»' });
+        const provenText = 'Правила маршрутизации отключены. Весь трафик идёт напрямую.';
+        const description = proven ? provenText : /Режим .*использует правила с условиями/;
+        expect(screen.getByText(description)).toBeVisible();
+        expect(screen.queryByText(provenText) !== null).toBe(proven);
+        await userEvent.click(restore);
+        await waitFor(() => {
+          expect(patches).toEqual([{ mode: 'Direct' }, { mode: 'Rule' }]);
+          expect(screen.queryByRole('button', { name: 'Вернуть «по правилам»' })).not.toBeInTheDocument();
+          expect(screen.getByRole('combobox', { name: 'Режим маршрутизации: по правилам' })).toHaveFocus();
+        });
+      } finally {
+        root.classList.toggle('dark', previousDark);
+      }
     }
   );
 

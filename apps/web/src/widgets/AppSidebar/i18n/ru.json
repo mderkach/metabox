@@ -10,18 +10,23 @@
   "daemon": {
     "silent": "не отвечает"
   },
+  "core": {
+    "name": "ядро"
+  },
   "service": {
     "running": "ядро работает",
     "stopped": "ядро остановлено",
     "failed": "сбой ядра",
-    "unknown": "состояние ядра неизвестно"
+    "unknown": "состояние ядра неизвестно",
+    "withVersion": "{{status}} · ядро {{version}}"
   },
   "more": {
     "label": "Ещё",
     "title": "Состояние и настройки",
     "close": "Закрыть",
     "sections": "Разделы",
-    "withStatus": "Ещё, {{status}}"
+    "withStatus": "Ещё, {{status}}",
+    "combinedStatus": "{{first}}, {{second}}"
   },
   "drift": {
     "newer": "формы для более старого ядра",

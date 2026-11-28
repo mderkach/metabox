@@ -10,18 +10,23 @@
   "daemon": {
     "silent": "not responding"
   },
+  "core": {
+    "name": "core"
+  },
   "service": {
     "running": "core is running",
     "stopped": "core is stopped",
     "failed": "core crashed",
-    "unknown": "core status unknown"
+    "unknown": "core status unknown",
+    "withVersion": "{{status}} · core {{version}}"
   },
   "more": {
     "label": "More",
     "title": "Status and settings",
     "close": "Close",
     "sections": "Sections",
-    "withStatus": "More, {{status}}"
+    "withStatus": "More, {{status}}",
+    "combinedStatus": "{{first}}, {{second}}"
   },
   "drift": {
     "newer": "forms target an older core",
