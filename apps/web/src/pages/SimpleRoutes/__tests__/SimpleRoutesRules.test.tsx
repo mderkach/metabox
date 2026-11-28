@@ -1,4 +1,4 @@
-import { linkOptions } from '@tanstack/react-router';
+import { linkOptions, useLocation } from '@tanstack/react-router';
 import { renderWithRouter } from '@test/renderWithRouter';
 import { RULE_SET_LINKS } from '@test/ruleSetLinks';
 import { server } from '@test/server';
@@ -37,22 +37,26 @@ function renderService(ruleSets: NonNullable<NonNullable<ConfigDocument['route']
   const text = JSON.stringify(config, null, 2);
   ConfigDocumentStore.getState().load(text);
 
-  renderWithRouter(
-    () => (
+  function RulesScreen() {
+    const search = useLocation({ select: ({ searchStr }) => searchStr });
+    const outbound = new URLSearchParams(search).get('outbound') ?? undefined;
+
+    return (
       <SimpleRoutesRules
         links={{ self: '/config/simple', rule: (rule) => linkOptions({ to: '/config', search: { rule } }) }}
         referenceLink={RULE_SET_LINKS.reference}
         onOutboundChange={() => {}}
         model={toSimpleRoutes(config, text, text)}
         text={text}
-        outbound='office'
+        outbound={outbound}
       />
-    ),
-    {
-      path: '/config/simple',
-      initialEntry: '/config/simple?outbound=office',
-    }
-  );
+    );
+  }
+
+  renderWithRouter(RulesScreen, {
+    path: '/config/simple',
+    initialEntry: '/config/simple?outbound=office',
+  });
 
   return text;
 }
@@ -61,6 +65,20 @@ describe('SimpleRoutesRules', () => {
   beforeEach(() => {
     ConfigDocumentStore.getState().reset();
     server.use(...createDeviceHandlers(), ...ruleSetHandlers);
+  });
+
+  it('announces the filtered count and returns focus to the outbound control after clearing', async () => {
+    const user = userEvent.setup();
+    renderService([SET]);
+
+    const rules = within(await screen.findByRole('region', { name: 'Правила' }));
+    expect(rules.getByRole('status')).toHaveTextContent('Показано 1 из 3');
+    expect(rules.getByRole('combobox', { name: 'Фильтр по выходу office' })).toBeInTheDocument();
+
+    await user.click(rules.getByRole('link', { name: 'Показать все правила' }));
+
+    expect(await rules.findByRole('combobox', { name: 'Фильтр по выходу Все выходы' })).toHaveFocus();
+    expect(rules.getByRole('status')).toHaveTextContent('3 правила');
   });
 
   it('shows references outside the outbound filter and counts a nested rule only once', async () => {

@@ -143,7 +143,7 @@ export function FacetFilter({
               TOUCH_TARGET,
               selected.length === 0
                 ? 'border-dashed text-muted-foreground'
-                : 'border-selected-edge bg-selected text-foreground hover:bg-selected'
+                : 'border-selected-edge bg-selected text-foreground hover:bg-selected aria-expanded:bg-selected dark:border-selected-edge dark:bg-selected dark:hover:bg-selected'
             )}
           />
         }
@@ -160,10 +160,14 @@ export function FacetFilter({
         <ChevronDown className='text-muted-foreground' />
       </PopoverTrigger>
 
-      <PopoverContent align='start' initialFocus={inputRef} className='w-72 gap-0 p-0'>
+      <PopoverContent
+        align='start'
+        initialFocus={inputRef}
+        className='max-h-(--available-height) w-72 max-w-[calc(100vw-2rem)] gap-0 overflow-y-auto overscroll-contain p-0'
+      >
         <PopoverTitle className='sr-only'>{label}</PopoverTitle>
 
-        <div className='border-b border-border p-1.5'>
+        <div className='shrink-0 border-b border-border p-1.5'>
           <Input
             ref={inputRef}
             value={query}
@@ -174,7 +178,7 @@ export function FacetFilter({
             onKeyDown={onSearchKeyDown}
             placeholder={t('facet.search')}
             aria-label={t('facet.searchLabel', { facet: label })}
-            aria-controls={listId}
+            aria-controls={shown.length > 0 ? listId : undefined}
             className={TOUCH_TARGET}
           />
         </div>
@@ -188,7 +192,7 @@ export function FacetFilter({
             role='listbox'
             aria-multiselectable
             aria-label={label}
-            className='max-h-72 overflow-y-auto p-1'
+            className='max-h-72 min-h-9 overflow-y-auto overscroll-contain p-1 max-md:min-h-12'
           >
             {shown.map(({ value, count }, index) => {
               const text = describe(value);
@@ -214,7 +218,7 @@ export function FacetFilter({
                   <span
                     aria-hidden
                     className={cn(
-                      'flex size-4 shrink-0 items-center justify-center rounded-sm border',
+                      'flex size-4 shrink-0 items-center justify-center rounded-[4px] border',
                       checked ? 'border-primary bg-primary text-primary-foreground' : 'border-input'
                     )}
                   >
@@ -226,14 +230,7 @@ export function FacetFilter({
                   {text.detail !== null && (
                     <span className='shrink-0 font-mono text-xs text-muted-foreground'>{text.detail}</span>
                   )}
-                  <span
-                    className={cn(
-                      'shrink-0 font-mono text-xs text-muted-foreground tabular-nums',
-                      count === 0 && 'opacity-50'
-                    )}
-                  >
-                    {count}
-                  </span>
+                  <span className='shrink-0 font-mono text-xs text-muted-foreground tabular-nums'>{count}</span>
                 </div>
               );
             })}
@@ -241,7 +238,7 @@ export function FacetFilter({
         )}
 
         {selected.length > 0 && (
-          <div className='border-t border-border p-1'>
+          <div className='shrink-0 border-t border-border p-1'>
             <Button
               variant='ghost'
               size='sm'
