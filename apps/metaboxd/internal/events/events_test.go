@@ -502,14 +502,16 @@ func (f *fakeRecorder) Record(int64, int64) { f.records.Add(1) }
 // The channel share is counted over the whole daemon runtime, so the accounting runs even without
 // a single stream reader.
 func TestAccountingCountsWithoutReaders(t *testing.T) {
-	source := &fakeSource{lines: []json.RawMessage{
-		json.RawMessage(`{"up":100,"down":900}`),
-		json.RawMessage(`{"up":50,"down":450}`),
-	}}
+	stream := func(ctx context.Context, sample func(int64, int64)) error {
+		sample(100, 900)
+		sample(50, 450)
+		<-ctx.Done()
+		return ctx.Err()
+	}
 	sink := &fakeSink{}
 	recorder := &fakeRecorder{}
 
-	accounting := NewAccounting(source, sink, recorder, testLogger(t), fastOptions())
+	accounting := NewAccounting(stream, sink, recorder, testLogger(t), fastOptions())
 
 	accounting.Start()
 	t.Cleanup(accounting.Close)

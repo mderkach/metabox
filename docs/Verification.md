@@ -688,6 +688,18 @@ The mock stand and an independent Impeccable review checked the AC-10 cards at 1
 | AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `shows a core started elsewhere in the header without offering service commands`      |
 | AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.browser.test.tsx` | `shows the stopped core actions and restores focus after starting at`                 |
 
+### Last running configuration
+
+| ID     | Kind    | File                                                 | Check                                                   |
+| ------ | ------- | ---------------------------------------------------- | ------------------------------------------------------- |
+| AC-100 | go-test | `apps/metaboxd/internal/events/traffic_test.go`      | `TestTrafficConfirmsFirstValidSamplePerRun`             |
+| AC-100 | go-test | `apps/metaboxd/internal/events/traffic_test.go`      | `TestTrafficDisconnectBeforeSampleKeepsLastRunningSum`  |
+| AC-100 | go-test | `apps/metaboxd/internal/events/traffic_test.go`      | `TestTrafficRejectsStaleRunAcrossApply`                 |
+| AC-100 | go-test | `apps/metaboxd/internal/events/traffic_test.go`      | `TestTrafficKeepsCountingAfterStateWriteFailure`        |
+| AC-100 | go-test | `apps/metaboxd/internal/config/last_running_test.go` | `TestLastRunningSumSurvivesRestartAndWritesOnlyChanges` |
+| AC-100 | go-test | `apps/metaboxd/internal/config/last_running_test.go` | `TestLastRunningSumReplacesBrokenState`                 |
+| AC-100 | go-test | `apps/metaboxd/internal/httpapi/version_test.go`     | `TestConfigVersionsLastRunningSum`                      |
+
 ### Outbound metadata
 
 | ID     | Kind    | File                                                            | Check                                                                              |

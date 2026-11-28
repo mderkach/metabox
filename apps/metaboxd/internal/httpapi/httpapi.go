@@ -96,6 +96,7 @@ type ConfigReader interface {
 	ReadLists(ctx context.Context) (map[string][]byte, error)
 	ListStats(ctx context.Context) (map[string]config.ListStat, error)
 	ListSums(ctx context.Context) (map[string]string, error)
+	LastRunningSum(ctx context.Context) (string, error)
 	History(ctx context.Context) ([]config.Version, []config.SkippedVersion, error)
 	ReadVersion(ctx context.Context, id int) ([]byte, error)
 	ReadVersionLists(ctx context.Context, id int) (map[string][]byte, error)
@@ -612,6 +613,18 @@ func (s *Server) handleVersions(w http.ResponseWriter, r *http.Request) {
 	}
 
 	out := contract.Versions{Versions: each(versions, versionOut)}
+
+	lastRunning, err := s.reader.LastRunningSum(r.Context())
+	switch {
+	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
+		fail(s.log, w, r, err)
+
+		return
+	case err != nil:
+		s.log.Warn("last running config unavailable", "err", err)
+	default:
+		out.LastRunningSum = lastRunning
+	}
 
 	data, err := s.reader.Read(r.Context())
 	switch {

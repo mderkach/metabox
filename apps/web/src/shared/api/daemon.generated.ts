@@ -303,6 +303,8 @@ export const VersionsSchema = z.object({
   versions: z.array(VersionSchema),
   /** CurrentSum is the sha256 of the applied config in the same notation as `Version.Sum`: the panel marks the version matching the file on the device by it. Computed by the daemon because the browser gives `crypto.subtle` only in a secure context, and the panel is opened over http. No field means there is no config on the device. */
   current_sum: z.string().optional(),
+  /** LastRunningSum matches Version.Sum for the last config confirmed by a traffic sample. It is absent until a running config is known. */
+  last_running_sum: z.string().optional(),
   /** CurrentListsSum is the fingerprint of the current list file set in the same notation as `Version.ListsSum`: a version matches the device only when both the config and the lists match. The field is absent from a daemon that does not store list snapshots. */
   current_lists_sum: z.string().optional(),
   /** CurrentListsUnavailable means the current lists could not be read, so history is available but cannot be compared with the full applied state. The field is absent from older daemons and when the lists are readable. */

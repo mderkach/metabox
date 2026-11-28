@@ -54,7 +54,11 @@ export const configHandlers = [
     })
   ),
   http.get(CONFIG_ENDPOINT.versions(), () =>
-    HttpResponse.json({ versions: VERSIONS_FIXTURE, current_sum: VERSIONS_FIXTURE[1].sum })
+    HttpResponse.json({
+      versions: VERSIONS_FIXTURE,
+      current_sum: VERSIONS_FIXTURE[1].sum,
+      last_running_sum: VERSIONS_FIXTURE[0].sum,
+    })
   ),
   // The version number in the address is an msw template, so the address is built from the base
   // handler: the number itself cannot be substituted into the daemon constant.
