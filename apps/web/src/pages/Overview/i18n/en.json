@@ -59,7 +59,7 @@
     },
     "selectedGroup": "Selected group <name/>",
     "activeServer": "Server in use <name/>",
-    "activeReading": "Node",
+    "activeReading": "Server",
     "usually": "Norm {{value}} ms",
     "notApplicable": "Not applicable",
     "aboveNorm": "Above norm",

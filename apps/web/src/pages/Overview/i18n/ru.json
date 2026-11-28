@@ -63,7 +63,7 @@
     },
     "selectedGroup": "Выбрана группа <name/>",
     "activeServer": "В работе сервер <name/>",
-    "activeReading": "Узел",
+    "activeReading": "Сервер",
     "usually": "Норма {{value}} мс",
     "notApplicable": "Не применяется",
     "aboveNorm": "Выше нормы",
