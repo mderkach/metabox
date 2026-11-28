@@ -128,12 +128,15 @@ export const CLASH_PROVIDERS_FIXTURE: ClashProvidersWire = {
 
 const SERVER_A = { type: 'VLESS', name: 'server-a', udp: true, history: [{ time: CHECKED_AT, delay: 108 }] };
 
+const SERVER_C = { type: 'VLESS', name: 'server-c', udp: true, history: [{ time: CHECKED_AT, delay: 176 }] };
+
 export const STAND_PROXIES_FIXTURE: ClashProxiesWire = {
   proxies: {
     ...CLASH_PROXIES_FIXTURE.proxies,
     media: { type: 'Selector', name: 'media', udp: true, history: [], now: 'auto', all: ['auto'] },
-    auto: { type: 'URLTest', name: 'auto', udp: true, history: [], now: 'server-a', all: ['server-a'] },
+    auto: { type: 'URLTest', name: 'auto', udp: true, history: [], now: 'server-a', all: ['server-a', 'server-c'] },
     'server-a': SERVER_A,
+    'server-c': SERVER_C,
     'server-b': { type: 'VLESS', name: 'server-b', udp: true, history: [{ time: CHECKED_AT, delay: 176 }] },
   },
 };
@@ -146,7 +149,7 @@ export const STAND_PROVIDERS_FIXTURE: ClashProvidersWire = {
       vehicleType: 'Remote',
       name: 'provider-one',
       updatedAt: CHECKED_AT,
-      proxies: [SERVER_A],
+      proxies: [SERVER_A, SERVER_C],
     },
   },
 };

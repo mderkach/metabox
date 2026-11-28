@@ -22,6 +22,14 @@ await worker.start({
   quiet: true,
 });
 
+const overviewState = new URLSearchParams(window.location.search).get('overviewState');
+
+if (overviewState !== null) {
+  const { installOverviewScenario } = await import('./overviewScenarios');
+
+  await installOverviewScenario(overviewState);
+}
+
 // The path is a string: a static import would pull the app into the mocks
 // project, and with it the Node types, which is exactly the coupling this file
 // exists to avoid.
