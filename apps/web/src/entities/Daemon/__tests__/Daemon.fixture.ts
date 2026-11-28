@@ -8,6 +8,13 @@ import type {
 
 const CORE_VERSION = '1.14.3-extended-2.7.3';
 
+export const RECOVERY_FIXTURE = {
+  tag: 'provider-one',
+  reason:
+    'FATAL[0000] start service: start provider/remote[provider-one]: restore cached outbound provider: no servers found',
+  at: '2026-11-19T14:03:00Z',
+} satisfies NonNullable<DaemonStatusWire['recovery']>;
+
 // Binary tags on the device, `sing-box version` 2026-09-23: ccm, ocm,
 // cloudflared, naive, usbip, openvpn and openconnect are not in the build.
 const DEVICE_BUILD_TAGS = [

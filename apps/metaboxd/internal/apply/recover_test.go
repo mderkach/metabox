@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -13,6 +14,7 @@ import (
 
 	"metabox/internal/apply"
 	"metabox/internal/cachefile"
+	"metabox/internal/config"
 	"metabox/internal/dataplane"
 	"metabox/internal/procd"
 )
@@ -150,7 +152,13 @@ func (h *cacheHarness) rollBack(t *testing.T, reason string, next ...string) app
 func TestRollbackDropsPoisonedSubscription(t *testing.T) {
 	h := newCacheHarness(t, cycleTimeout)
 
-	tx := h.rollBack(t, poisonedLine("sub"))
+	begin := time.Now()
+	reason := poisonedLine("sub")
+	tx := h.rollBack(t, reason)
+
+	if got := h.store.recovery; got == nil || got.Tag != "sub" || got.Reason != reason || got.At.Before(begin) || got.At.After(time.Now()) {
+		t.Errorf("recovery notice %+v, want sub, %q and the time of the drop", got, reason)
+	}
 
 	if tx.Phase != apply.PhaseRolledBack {
 		t.Fatalf("phase %q, code %q, reason %q: want rolled_back", tx.Phase, tx.ReasonCode, tx.Reason)
@@ -166,8 +174,24 @@ func TestRollbackDropsPoisonedSubscription(t *testing.T) {
 
 	steps := h.rec.snapshot()
 	halt, drop, start := slices.Index(steps, "Halt"), slices.Index(steps, "Drop"), slices.Index(steps, "Start")
-	if halt < 0 || halt > drop || drop > start {
-		t.Errorf("steps %v: want Halt, Drop, Start in this order", steps)
+	record := slices.Index(steps, "RecordRecovery")
+	if halt < 0 || halt > drop || drop > record || record > start {
+		t.Errorf("steps %v: want Halt, Drop, RecordRecovery, Start in this order", steps)
+	}
+}
+
+func TestRecoveryKeepsNoticeWhenStartFails(t *testing.T) {
+	h := newCacheHarness(t, cycleTimeout)
+	h.service.startErr = errors.New("service start failed")
+	reason := poisonedLine("office")
+
+	tx := h.rollBack(t, reason)
+
+	if tx.ReasonCode != apply.ReasonRollbackFailed || !strings.Contains(tx.Reason, h.service.startErr.Error()) {
+		t.Errorf("code %q, reason %q: want rollback failure with the start error", tx.ReasonCode, tx.Reason)
+	}
+	if got := h.store.recovery; got == nil || got.Tag != "office" || got.Reason != reason {
+		t.Errorf("recovery notice %+v after failed start, want office and %q", got, reason)
 	}
 }
 
@@ -181,6 +205,9 @@ func TestRecoveryFollowsTheNextPoisonedSubscription(t *testing.T) {
 	}
 	if got := h.cache.dropped(); !slices.Equal(got, []string{"a", "b"}) {
 		t.Errorf("dropped %v, want a then b", got)
+	}
+	if got := h.store.recovery; got == nil || got.Tag != "b" || got.Reason != poisonedLine("b") {
+		t.Errorf("recovery notice %+v, want the second subscription and its own crash line", got)
 	}
 }
 
@@ -219,6 +246,9 @@ func TestRecoveryStartsTheCoreWhenTheEntryStays(t *testing.T) {
 			if halted {
 				t.Error("the core stayed stopped after a failed drop")
 			}
+			if got := h.store.recovery; got != nil {
+				t.Errorf("recovery notice %+v after a failed drop", got)
+			}
 			if len(h.cache.moved) != 0 {
 				t.Errorf("moved %v: a file that opens is never moved", h.cache.moved)
 			}
@@ -234,6 +264,9 @@ func TestRecoveryMovesAnUnreadableFileAside(t *testing.T) {
 
 	if tx.Phase != apply.PhaseRolledBack {
 		t.Errorf("phase %q, reason %q: want rolled_back", tx.Phase, tx.Reason)
+	}
+	if got := h.store.recovery; got != nil {
+		t.Errorf("recovery notice %+v for a whole-file rename", got)
 	}
 	if want := filepath.Join(configDir, "cache.db"); !slices.Equal(h.cache.moved, []string{want}) {
 		t.Errorf("moved %v, want %s", h.cache.moved, want)
@@ -495,6 +528,67 @@ func TestRollbackSeesACrashBeforeANewProcess(t *testing.T) {
 	}
 	if took := time.Since(begin); took > 10*time.Second {
 		t.Errorf("the rollback took %v: the crash was seen only at the deadline", took)
+	}
+}
+
+func TestRecoverAtStartPersistsDroppedCacheEntry(t *testing.T) {
+	dev := newDevice(t)
+	ctx := t.Context()
+	store, err := config.NewStore(dev.configDir, configName, dev.serviceDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Write(ctx, []byte(cachedConfig)); err != nil {
+		t.Fatal(err)
+	}
+
+	data, err := os.ReadFile("../cachefile/testdata/cache.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dev.configDir, "cache.db")
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	checkEntries := func(wantSub bool) {
+		t.Helper()
+		records, err := cachefile.ReadRuleSets(ctx, path, "router", []string{"sub", "geo-binary"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, sub := records["sub"]
+		_, geo := records["geo-binary"]
+		if sub != wantSub || !geo {
+			t.Fatalf("cache entries: sub = %t, want %t; geo-binary = %t, want true", sub, wantSub, geo)
+		}
+	}
+	checkEntries(true)
+
+	reason := poisonedLine("sub")
+	rec := &recorder{}
+	service := &fakeService{rec: rec, crashes: []string{reason}}
+	health := &fakeHealth{rec: rec, silentWhile: func() bool { return rec.index("Halt") < 0 }}
+	manager := apply.New(store, service, health, newClock(), slog.New(slog.DiscardHandler), apply.Options{
+		ConfigDir: dev.configDir, CycleTimeout: cycleTimeout, ProcessInterval: time.Millisecond,
+		Cache: cachefile.Editor{LockTimeout: time.Second},
+	})
+	begin := time.Now()
+	manager.RecoverAtStart(ctx)
+	manager.Close()
+
+	checkEntries(false)
+	steps := rec.snapshot()
+	if halt := slices.Index(steps, "Halt"); halt < 0 || !slices.Contains(steps[halt+1:], "Start") {
+		t.Fatalf("service calls %v, want a start after the halt", steps)
+	}
+	restarted, err := config.NewStore(dev.configDir, configName, dev.serviceDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := restarted.Recovery(ctx)
+	if err != nil || got == nil || got.Tag != "sub" || got.Reason != reason || got.At.Before(begin) || got.At.After(time.Now()) {
+		t.Fatalf("persisted recovery %+v, %v; want sub, %q and the time of the drop", got, err, reason)
 	}
 }
 

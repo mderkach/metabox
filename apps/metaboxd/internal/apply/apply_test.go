@@ -64,6 +64,7 @@ type fakeStore struct {
 	sumErr     error
 	written    []byte
 	state      []byte
+	recovery   *config.Recovery
 	stateErr   error
 	lists      map[string][]byte
 	listsErr   error
@@ -321,6 +322,20 @@ func (s *fakeStore) ClearState(ctx context.Context) error {
 	return nil
 }
 
+func (s *fakeStore) RecordRecovery(ctx context.Context, recovery config.Recovery) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	s.rec.add("RecordRecovery")
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.recovery = &recovery
+
+	return nil
+}
+
 func (s *fakeStore) config() []byte {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -341,6 +356,7 @@ type fakeService struct {
 
 	mu         sync.Mutex
 	restartErr error
+	startErr   error
 	// pid is the service process as procd sees it: each restart brings up
 	// a new one.
 	pid    int
@@ -452,6 +468,10 @@ func (s *fakeService) Start(ctx context.Context) error {
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
+
+	if s.startErr != nil {
+		return s.startErr
+	}
 
 	s.halted = false
 	s.pid++

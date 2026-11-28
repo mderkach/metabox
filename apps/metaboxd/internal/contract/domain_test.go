@@ -13,7 +13,7 @@ import (
 // mirrored are the domain types contract copies, by the package that owns them.
 var mirrored = map[string][]string{
 	"apply":     {"Phase", "ReasonCode", "Transaction"},
-	"config":    {"Version", "ListStat"},
+	"config":    {"Version", "ListStat", "Recovery"},
 	"history":   {"Point", "DevicePoint", "LatencyLevel", "LatencyResult", "LatencyMedian", "ServerLatency"},
 	"devices":   {"NameSource", "Device"},
 	"dataplane": {"AccessMode", "Model", "AppliedReason", "FieldReason", "FieldError"},

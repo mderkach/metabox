@@ -2,6 +2,13 @@ package contract
 
 import "time"
 
+// Recovery identifies the most recent subscription entry dropped from the core cache.
+type Recovery struct {
+	Tag    string    `json:"tag"`
+	Reason string    `json:"reason"`
+	At     time.Time `json:"at"`
+}
+
 // Phase is the transaction stage. The values go to the API and to disk, so
 // renaming any of them breaks both the client and the replay after
 // a reboot.

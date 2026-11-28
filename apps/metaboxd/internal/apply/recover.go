@@ -12,6 +12,7 @@ import (
 
 	"metabox/internal/cachefile"
 	"metabox/internal/clashapi"
+	"metabox/internal/config"
 	"metabox/internal/locale"
 )
 
@@ -79,7 +80,7 @@ func (m *Manager) repairCache(ctx context.Context, log *slog.Logger, poisoned *p
 
 		from := snapshot(ctx, m.service)
 
-		movedTo, err := m.dropEntry(ctx, log, path, cache.CacheID, poisoned.tag)
+		movedTo, err := m.dropEntry(ctx, log, path, cache.CacheID, poisoned)
 		if err != nil {
 			return done, err
 		}
@@ -111,7 +112,7 @@ func (m *Manager) repairCache(ctx context.Context, log *slog.Logger, poisoned *p
 // nothing short of a fresh file brings the core back. The start runs even when the delete did
 // not: the core must not stay stopped because of the daemon, and it runs detached so a daemon
 // shutdown does not leave it so either.
-func (m *Manager) dropEntry(ctx context.Context, log *slog.Logger, path, cacheID, tag string) (string, error) {
+func (m *Manager) dropEntry(ctx context.Context, log *slog.Logger, path, cacheID string, poisoned *poisonedError) (string, error) {
 	if err := m.service.Halt(ctx); err != nil {
 		return "", locale.Errorf("stop sing-box before editing the cache file: %w", err)
 	}
@@ -120,8 +121,16 @@ func (m *Manager) dropEntry(ctx context.Context, log *slog.Logger, path, cacheID
 
 	var movedTo string
 
-	dropErr := m.opts.Cache.Drop(ctx, path, cacheID, tag)
-	if errors.Is(dropErr, cachefile.ErrUnreadable) {
+	dropErr := m.opts.Cache.Drop(ctx, path, cacheID, poisoned.tag)
+	if dropErr == nil {
+		// The deletion has committed even if the repair is cancelled or the next start fails.
+		saveCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), stateTimeout)
+		err := m.store.RecordRecovery(saveCtx, config.Recovery{Tag: poisoned.tag, Reason: poisoned.reason, At: time.Now().UTC()})
+		cancel()
+		if err != nil {
+			log.Error("cached subscription recovery notice not saved", "provider", poisoned.tag, "err", err)
+		}
+	} else if errors.Is(dropErr, cachefile.ErrUnreadable) {
 		aside, err := m.opts.Cache.MoveAside(ctx, path)
 		if err == nil {
 			movedTo = aside
@@ -132,7 +141,7 @@ func (m *Manager) dropEntry(ctx context.Context, log *slog.Logger, path, cacheID
 	}
 
 	if dropErr != nil {
-		dropErr = locale.Errorf("could not remove subscription %q from the cache file (the subscription stays in the config): %w", tag, dropErr)
+		dropErr = locale.Errorf("could not remove subscription %q from the cache file (the subscription stays in the config): %w", poisoned.tag, dropErr)
 	}
 
 	startCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), stateTimeout)
