@@ -169,6 +169,8 @@ func (r fakeReader) ListStats(context.Context) (map[string]config.ListStat, erro
 	return r.listStats, nil
 }
 
+func (fakeReader) LastRunningSum(context.Context) (string, error) { return "", nil }
+
 func (r fakeReader) ListSums(context.Context) (map[string]string, error) {
 	if r.err != nil {
 		return nil, r.err

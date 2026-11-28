@@ -117,6 +117,8 @@ type fakeConfig struct{}
 
 func (fakeConfig) Read(context.Context) ([]byte, error) { return nil, config.ErrNoConfig }
 
+func (fakeConfig) LastRunningSum(context.Context) (string, error) { return "", nil }
+
 func (fakeConfig) ReadLists(context.Context) (map[string][]byte, error) {
 	return map[string][]byte{}, nil
 }

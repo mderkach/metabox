@@ -2,7 +2,6 @@ package events
 
 import (
 	"context"
-	"encoding/json"
 	"log/slog"
 	"sync"
 	"time"
@@ -34,7 +33,7 @@ type Recorder interface {
 // The price at idle: one persistent connection to the Clash API, over which the fork sends
 // two numbers per second, and a read of `/proc/net/dev` once per interval.
 type Accounting struct {
-	source   Source
+	stream   TrafficStream
 	sink     Sink
 	recorder Recorder
 	log      *slog.Logger
@@ -46,8 +45,8 @@ type Accounting struct {
 }
 
 // NewAccounting assembles the accounting. It starts no polling: Start brings it up.
-func NewAccounting(source Source, sink Sink, recorder Recorder, log *slog.Logger, opts Options) *Accounting {
-	return &Accounting{source: source, sink: sink, recorder: recorder, log: log, opts: opts}
+func NewAccounting(stream TrafficStream, sink Sink, recorder Recorder, log *slog.Logger, opts Options) *Accounting {
+	return &Accounting{stream: stream, sink: sink, recorder: recorder, log: log, opts: opts}
 }
 
 // Start brings the accounting up for the whole daemon runtime.
@@ -104,20 +103,10 @@ func (a *Accounting) Close() {
 // is restarted, and the stream ends with it.
 func (a *Accounting) countProxy(ctx context.Context) {
 	for ctx.Err() == nil {
-		err := a.source.Stream(ctx, "/traffic", func(line json.RawMessage) {
-			var sample struct {
-				Up   int64 `json:"up"`
-				Down int64 `json:"down"`
-			}
-
-			if err := json.Unmarshal(line, &sample); err != nil {
-				return
-			}
-
-			a.sink.AddProxy(sample.Up + sample.Down)
-
+		err := a.stream(ctx, func(up, down int64) {
+			a.sink.AddProxy(up + down)
 			if a.recorder != nil {
-				a.recorder.Record(sample.Up, sample.Down)
+				a.recorder.Record(up, down)
 			}
 		})
 		if err != nil && ctx.Err() == nil {
