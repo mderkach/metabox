@@ -2,7 +2,6 @@ import { CONFIG_NODE_ADD_NS } from '../src/features/Config/ConfigNodeAdd/i18n/Co
 import { CONFIG_NODE_FORM_NS } from '../src/features/Config/ConfigNodeForm/i18n/ConfigNodeForm.namespace.generated.ts';
 import { PROXY_REALITY_RECOVERY_NS } from '../src/features/Proxy/ProxyRealityRecovery/i18n/ProxyRealityRecovery.namespace.generated.ts';
 import { SECTION_NS } from '../src/pages/Section/i18n/Section.namespace.generated.ts';
-import { SHARED_NS } from '../src/shared/i18n/Shared.namespace.generated.ts';
 import { PROXY_GROUPS_NS } from '../src/widgets/ProxyGroups/i18n/ProxyGroups.namespace.generated.ts';
 import { E2E_TAG, expect, test, translate } from './fixtures/index.ts';
 
@@ -66,86 +65,74 @@ test(
   { tag: E2E_TAG.Mock },
   async ({ page, applyBar }) => {
     await page.setViewportSize(PHONE_VIEWPORT);
-    await page.goto('/logs');
-    const proxiesLink = page.getByRole('link', { name: translate(SHARED_NS, 'section.proxies') });
-    await proxiesLink.waitFor();
-    await page.evaluate(
-      async ({ outbound, radix, hashLength, probeErrorCheck }) => {
-        const mockPath = '/mocks/browser.ts';
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Vite exposes the mock worker by URL in the browser.
-        const { worker, http, HttpResponse } = (await import(mockPath)) as {
-          worker: Pick<import('msw/browser').SetupWorker, 'use'>;
-          http: typeof import('msw').http;
-          HttpResponse: typeof import('msw').HttpResponse;
-        };
-        const initialStatus: unknown = await fetch('/api/status').then(async (response) => response.json());
+    const serializedOutbound = JSON.stringify(REALITY_OUTBOUND);
+    const serializedTag = JSON.stringify(TAG);
+    await page.route(
+      (url) => url.pathname === '/mocks/browser.ts',
+      async (route) => {
+        const response = await route.fetch();
+        await route.fulfill({
+          response,
+          body: `${await response.text()}
+          import { DAEMON_STATUS_FIXTURE } from '/src/entities/Daemon/__tests__/Daemon.fixture.ts';
+          const outbound = ${serializedOutbound};
+          let active = JSON.stringify({ outbounds: [outbound] });
+          let submitted = active;
+          let revision = 0;
+          let checks = 0;
+          let transaction = null;
+          const hash = (version) => version.toString(${SHA256_RADIX}).padStart(${SHA256_LENGTH}, '0');
 
-        if (typeof initialStatus !== 'object' || initialStatus === null) {
-          throw new Error('Missing mock daemon status');
-        }
+          worker.use(
+            http.get('/api/config', () => HttpResponse.text(active, { headers: { etag: '"' + hash(revision) + '"' } })),
+            http.get('/api/status', () =>
+              HttpResponse.json({
+                ...DAEMON_STATUS_FIXTURE,
+                ...(transaction === null
+                  ? {}
+                  : {
+                      transaction,
+                      transaction_href: '/api/apply/' + transaction.id,
+                    }),
+              })
+            ),
+            http.post('/api/apply', async ({ request }) => {
+              submitted = await request.text();
+              transaction = {
+                id: 'reality-' + String(revision + 1),
+                phase: 'awaiting_confirm',
+                window: 60_000_000_000,
+                sha256: hash(revision + 1),
+              };
 
-        let active = JSON.stringify({ outbounds: [outbound] });
-        let submitted = active;
-        let revision = 0;
-        let checks = 0;
-        let transaction: {
-          id: string;
-          phase: 'awaiting_confirm' | 'confirmed';
-          window: number;
-          sha256: string;
-        } | null = null;
-        const hash = (version: number) => version.toString(radix).padStart(hashLength, '0');
+              return HttpResponse.json(transaction, { status: 202 });
+            }),
+            http.get('/api/apply/:id', () => HttpResponse.json(transaction)),
+            http.post('/api/apply/:id/confirm', () => {
+              if (transaction === null) return HttpResponse.json({ code: 'nothing_to_confirm' }, { status: 409 });
+              active = submitted;
+              revision += 1;
+              transaction = { ...transaction, phase: 'confirmed', window: 0 };
 
-        worker.use(
-          http.get('/api/config', () => HttpResponse.text(active, { headers: { etag: `"${hash(revision)}"` } })),
-          http.get('/api/status', () =>
-            HttpResponse.json({
-              ...initialStatus,
-              ...(transaction === null
-                ? {}
-                : {
-                    transaction,
-                    transaction_href: `/api/apply/${transaction.id}`,
-                  }),
+              return HttpResponse.json(transaction);
+            }),
+            http.get('/api/clash/proxies', () =>
+              HttpResponse.json({
+                proxies: { [${serializedTag}]: { name: ${serializedTag}, type: 'VLESS', udp: true, history: [] } },
+              })
+            ),
+            http.get('/api/clash/proxies/' + ${serializedTag} + '/delay', () => {
+              checks += 1;
+
+              return checks === ${PROBE_ERROR_CHECK}
+                ? HttpResponse.json({ code: 'clash_api_disabled', message: 'Core unavailable' }, { status: 503 })
+                : HttpResponse.json({ message: 'An error occurred in the delay test' }, { status: 503 });
             })
-          ),
-          http.post('/api/apply', async ({ request }) => {
-            submitted = await request.text();
-            transaction = {
-              id: `reality-${revision + 1}`,
-              phase: 'awaiting_confirm',
-              window: 60_000_000_000,
-              sha256: hash(revision + 1),
-            };
-
-            return HttpResponse.json(transaction, { status: 202 });
-          }),
-          http.get('/api/apply/:id', () => HttpResponse.json(transaction)),
-          http.post('/api/apply/:id/confirm', () => {
-            if (transaction === null) return HttpResponse.json({ code: 'nothing_to_confirm' }, { status: 409 });
-            active = submitted;
-            revision += 1;
-            transaction = { ...transaction, phase: 'confirmed', window: 0 };
-
-            return HttpResponse.json(transaction);
-          }),
-          http.get('/api/clash/proxies', () =>
-            HttpResponse.json({
-              proxies: { [outbound.tag]: { name: outbound.tag, type: 'VLESS', udp: true, history: [] } },
-            })
-          ),
-          http.get(`/api/clash/proxies/${outbound.tag}/delay`, () => {
-            checks += 1;
-
-            return checks === probeErrorCheck
-              ? HttpResponse.json({ code: 'clash_api_disabled', message: 'Core unavailable' }, { status: 503 })
-              : HttpResponse.json({ message: 'An error occurred in the delay test' }, { status: 503 });
-          })
-        );
-      },
-      { outbound: REALITY_OUTBOUND, radix: SHA256_RADIX, hashLength: SHA256_LENGTH, probeErrorCheck: PROBE_ERROR_CHECK }
+          );`,
+        });
+      }
     );
-    await proxiesLink.click();
+    await page.goto('/proxies');
 
     const check = page.getByRole('button', { name: translate(PROXY_GROUPS_NS, 'empty.testOutbounds') });
     const diagnosis = page.getByRole('button', {
