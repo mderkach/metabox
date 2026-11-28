@@ -18,9 +18,8 @@ export function DaemonRestart() {
   return (
     <ConfirmDialog
       trigger={
-        // The sing-box card next to it has its own "Restart": the name says which process.
         <Button variant='outline' size='sm' disabled={restarting} aria-label={t('restart.confirm')}>
-          {t(restarting ? 'restart.pending' : 'restart.action')}
+          {t(restarting ? 'restart.pending' : 'restart.confirm')}
         </Button>
       }
       title={t('restart.title')}

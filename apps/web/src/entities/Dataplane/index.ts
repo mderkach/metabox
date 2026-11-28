@@ -18,4 +18,4 @@ export {
   sourceIpError,
   withDeviceRoute,
 } from './model/Dataplane.model';
-export type { DataplaneModel, RouteReason, RouteSource, SourceIpError } from './model/Dataplane.model';
+export type { Dataplane, DataplaneModel, RouteReason, RouteSource, SourceIpError } from './model/Dataplane.model';

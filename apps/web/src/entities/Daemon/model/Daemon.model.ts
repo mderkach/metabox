@@ -35,6 +35,8 @@ export interface DaemonStatus {
   version: string;
   /** Random for each daemon process: a different value means the daemon was restarted. */
   instance: string;
+  coreType: string;
+  coreVariant?: string;
   /** sing-box version on the device; empty if the daemon did not read it. */
   singboxVersion?: string;
   /**

@@ -174,12 +174,6 @@
     "node_one": "{{count}} сервер",
     "node_few": "{{count}} сервера",
     "node_many": "{{count}} серверов",
-    "core_one": "{{count}} ядра",
-    "core_few": "{{count}} ядер",
-    "core_many": "{{count}} ядер",
-    "goroutine_one": "{{count}} горутина",
-    "goroutine_few": "{{count}} горутины",
-    "goroutine_many": "{{count}} горутин",
     "rule_one": "{{count}} правило",
     "rule_few": "{{count}} правила",
     "rule_many": "{{count}} правил"

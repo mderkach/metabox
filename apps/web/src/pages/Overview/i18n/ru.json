@@ -90,30 +90,6 @@
     "othersAvailable": "Остальные доступны",
     "activeLatency": "Задержка сервера {{name}}"
   },
-  "check": {
-    "title": "Быстрая проверка",
-    "action": "Запустить проверку",
-    "pending": "Проверяем…",
-    "target": "через {{target}} и напрямую",
-    "hint": "Отправляет пакеты с роутера. Записи о проверке появляются в логе ядра.",
-    "details": "Подробности в диагностике",
-    "label": "Результаты проверки",
-    "area": {
-      "interception": "Перехват",
-      "dns": "DNS",
-      "proxy": "Через прокси",
-      "direct": "Напрямую"
-    },
-    "status": {
-      "ok": "пройдено",
-      "fail": "не пройдено",
-      "skipped": "пропущено"
-    },
-    "announce": {
-      "ok": "Быстрая проверка пройдена",
-      "fail": "Быстрая проверка нашла проблему"
-    }
-  },
   "traffic": {
     "title": "Куда ушёл трафик",
     "internetConnection": "Интернет-подключение <iface>{{name}}</iface>",
@@ -140,14 +116,12 @@
       "incomplete": "Часть ранних записей журнала отсутствует. Счётчик останется недоступным до перезапуска демона.",
       "levelHelp": "В разделе <code>log</code> конфига включите журнал и задайте <code>log.level</code>. Для правил с действием <code>reject</code> нужен <code>debug</code>, для выхода <code>block</code> — <code>info</code>. Если используются оба способа, выберите <code>debug</code>: он пишет несколько строк на соединение. Примените конфиг, чтобы сменить уровень."
     },
-    "note": "интернет-подключение {{link}} сейчас: скачивание {{down}}, отправка {{up}}",
     "label": "Скорость",
     "down": "Ядро: скачивание",
     "up": "Ядро: отправка",
     "peak": "пик за минуту {{value}}",
     "noPeak": "пика ещё не было",
-    "noData": "нет данных",
-    "details": "Скорость и объём"
+    "noData": "нет данных"
   },
   "coreGap": {
     "stopped": "Ядро не запущено, данных нет.",
@@ -184,32 +158,54 @@
   },
   "device": {
     "title": "Роутер",
-    "label": "Показания устройства",
     "load": "Загрузка",
     "loadHistory": "Загрузка за всё время работы демона",
-    "ofCores": "из {{cores}}",
+    "ofCores": "{{load}} · {{cores}}",
     "temperature": "Температура",
     "temperatureHistory": "Температура роутера за всё время работы демона",
-    "noZones": "зон нет",
     "memory": "Память",
     "memoryHistory": "Память роутера за всё время работы демона",
-    "ofTotal": "из {{total}}",
-    "sinceBoot": "с последней загрузки",
-    "waiting": "ждём снимок",
-    "trend": "за {{window}} · от {{from}} до {{to}}"
+    "ofTotal": "{{used}} из {{total}}",
+    "trend": "за {{window}} · от {{from}} до {{to}}",
+    "cores_one": "{{count}} ядро",
+    "cores_few": "{{count}} ядра",
+    "cores_many": "{{count}} ядер",
+    "cores_other": "{{count}} ядра"
   },
   "process": {
-    "title": "Процессы",
-    "panel": "Панель",
-    "daemonRestarting": "перезапускается",
-    "daemonUp": "демон отвечает",
-    "streamUp": "поток идёт",
-    "streamDown": "поток молчит",
+    "panel": "Демон metaboxd",
     "schema": "Схема форм",
     "config": "Конфиг",
-    "memory": "Память демона",
     "singboxHistory": "Память процесса ядра за время работы демона",
-    "daemonHistory": "Память демона за время его работы"
+    "daemonHistory": "Память демона за время его работы",
+    "goMemory": "Память Go"
+  },
+  "readings": {
+    "title": "Роутер и metabox",
+    "waiting": "Ждём первые показания роутера",
+    "unavailable": "Показания роутера недоступны",
+    "stale": "Показания не обновляются",
+    "core": "Ядро",
+    "coreType": "Тип",
+    "version": "Версия",
+    "residentMemory": "Память процесса",
+    "pid": "PID",
+    "goroutines": "Горутины",
+    "uplink": "Интернет-подключение",
+    "uplinkRate": "Скачивание {{down}}, отправка {{up}}",
+    "interception": "Настроенный перехват",
+    "interceptionAll": "Все устройства",
+    "interceptionListed": "Выбранные устройства",
+    "interceptionOff": "Выключен",
+    "interceptionUnknown": "Неизвестно",
+    "rulesObserved": "При последней проверке найдены правила перехвата",
+    "rulesAbsent": "При последней проверке правила перехвата не найдены",
+    "history": "История показаний и подробности",
+    "historyLoad": "Загрузка роутера",
+    "historyRouterMemory": "Память роутера",
+    "historyTemperature": "Температура роутера",
+    "historyCoreMemory": "Память ядра",
+    "historyDaemonMemory": "Память демона"
   },
   "announce": {
     "latencyTested": "Задержка обновлена"

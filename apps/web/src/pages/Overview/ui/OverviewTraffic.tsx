@@ -5,11 +5,19 @@ import { SECONDS_IN_MINUTE } from '@shared/lib/time';
 
 import { OVERVIEW_NS } from '../i18n/Overview.namespace.generated';
 import type { OverviewRuntime } from '../lib';
+import type { OverviewLinks } from '../model/Overview.links';
 import { OverviewSection } from './OverviewSection';
+import { OverviewTrafficDetails } from './OverviewTrafficDetails';
 import { OverviewTrafficHelp } from './OverviewTrafficHelp';
 import { OverviewTrafficShares } from './OverviewTrafficShares';
 
-export function OverviewTraffic({ runtime }: { runtime: OverviewRuntime }) {
+export function OverviewTraffic({
+  runtime,
+  connectionsTo,
+}: {
+  runtime: OverviewRuntime;
+  connectionsTo: OverviewLinks['connections'];
+}) {
   const { t } = useTranslation(OVERVIEW_NS);
   const uplink = runtime.system?.uplink;
   const seconds = runtime.system?.share.seconds;
@@ -46,6 +54,7 @@ export function OverviewTraffic({ runtime }: { runtime: OverviewRuntime }) {
       }
     >
       <OverviewTrafficShares system={runtime.system} stopped={runtime.stopped} />
+      <OverviewTrafficDetails runtime={runtime} connectionsTo={connectionsTo} />
     </OverviewSection>
   );
 }

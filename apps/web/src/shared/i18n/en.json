@@ -168,10 +168,6 @@
     "connection_other": "{{count}} connections",
     "node_one": "{{count}} node",
     "node_other": "{{count}} nodes",
-    "core_one": "{{count}} core",
-    "core_other": "{{count}} cores",
-    "goroutine_one": "{{count}} goroutine",
-    "goroutine_other": "{{count}} goroutines",
     "rule_one": "{{count}} rule",
     "rule_other": "{{count}} rules"
   },

@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONFIG_ENDPOINT, CONFIG_QUERY } from '@entities/Config';
 import { ConnectionStore } from '@entities/Connection';
 import { CONNECTIONS_FIXTURE, makeConnectionsSnapshot } from '@entities/Connection/__tests__/Connection.fixture';
-import { DAEMON_ENDPOINT, DAEMON_QUERY, RuntimeStore, SCHEMA_VERSION } from '@entities/Daemon';
+import { DAEMON_ENDPOINT, DAEMON_QUERY, RuntimeStore, SCHEMA_VERSION, SERVICE_ACTION } from '@entities/Daemon';
 import {
   CLASH_CONFIGS_FIXTURE,
   DAEMON_STATUS_FIXTURE,
@@ -21,10 +21,10 @@ import {
   SYSTEM_FIXTURE,
   TRAFFIC_HISTORY_FIXTURE,
 } from '@entities/Daemon/__tests__/Daemon.fixture';
+import { ACL_MODE, DATAPLANE_ENDPOINT } from '@entities/Dataplane';
+import { DATAPLANE_FIXTURE } from '@entities/Dataplane/__tests__/Dataplane.fixture';
 import { createDataplaneMock } from '@entities/Dataplane/__tests__/Dataplane.handlers';
 import { createDeviceHandlers } from '@entities/Device/__tests__/Device.handlers';
-import { DIAG_ENDPOINT } from '@entities/Diag';
-import { DIAG_REPORT_FIXTURE } from '@entities/Diag/__tests__/Diag.fixture';
 import { PROXY_ENDPOINT, PROXY_QUERY } from '@entities/Proxy';
 import { CHECKED_AT, CLASH_PROXIES_FIXTURE } from '@entities/Proxy/__tests__/Proxy.fixture';
 import { proxyHandlers } from '@entities/Proxy/__tests__/Proxy.handlers';
@@ -63,6 +63,10 @@ const STALE_MS = 9000;
 const MINIMAL_CONFIG = JSON.stringify({ outbounds: [{ type: 'direct', tag: 'direct' }] }, null, 2);
 
 const OUTBOUND_TABLE = 'Выходы и правила';
+const READINGS = 'Роутер и metabox';
+const HISTORY_DETAILS = 'История показаний и подробности';
+const STALE_READINGS = 'Показания не обновляются';
+
 const OPEN_NOW = 'Открыто сейчас';
 const OPEN_DESTINATIONS = 'Ушли по правилу по умолчанию';
 const OPEN_DEVICES = 'Устройства';
@@ -116,6 +120,57 @@ describe('overview screen', () => {
     );
   });
 
+  it.each([
+    ['Перезапустить ядро', 'Перезапустить ядро?', /Соединения через ядро могут прерваться/, 'core'],
+    [
+      'Перезапустить панель',
+      'Перезапустить панель?',
+      /Графики и счётчики срабатываний правил начнутся заново/,
+      'panel',
+    ],
+  ])('only sends the corresponding restart after confirmation (%s)', async (label, title, description, target) => {
+    const core = vi.fn<() => void>();
+    const panel = vi.fn<() => void>();
+    const user = userEvent.setup();
+    server.use(
+      http.post(DAEMON_ENDPOINT.serviceAction(SERVICE_ACTION.Restart), () => {
+        core();
+        return HttpResponse.json(SERVICE_RUNNING_FIXTURE);
+      }),
+      http.post(DAEMON_ENDPOINT.restart(), () => {
+        panel();
+        return new HttpResponse(null, { status: 202 });
+      }),
+      http.get(DAEMON_ENDPOINT.status(), () =>
+        HttpResponse.json({ ...DAEMON_STATUS_FIXTURE, instance: panel.mock.calls.length > 0 ? 'NEW' : 'OLD' })
+      )
+    );
+
+    renderWithRouter(OverviewScreen);
+
+    const trigger = await screen.findByRole('button', { name: label });
+    expect(within(screen.getByRole('region', { name: READINGS })).queryByRole('button', { name: label })).toBe(
+      target === 'panel' ? trigger : null
+    );
+    await user.click(trigger);
+    const dialog = screen.getByRole('alertdialog', { name: title });
+    expect(dialog).toHaveAccessibleDescription(description);
+    await user.click(within(dialog).getByRole('button', { name: 'Отмена' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('alertdialog', { name: title })).not.toBeInTheDocument();
+    });
+    expect(core).not.toHaveBeenCalled();
+    expect(panel).not.toHaveBeenCalled();
+
+    await user.click(trigger);
+    await user.click(within(screen.getByRole('alertdialog', { name: title })).getByRole('button', { name: label }));
+    const [expected, unexpected] = target === 'core' ? [core, panel] : [panel, core];
+    await waitFor(() => {
+      expect(expected).toHaveBeenCalledOnce();
+    });
+    expect(unexpected).not.toHaveBeenCalled();
+  });
+
   it('shows speed from the stream, not the cumulative counter', async () => {
     RuntimeStore.getState().pushTraffic({ up: 8500, down: 43_400 });
 
@@ -163,7 +218,8 @@ describe('overview screen', () => {
     }
 
     expect(await screen.findByText('За 10 мин с запуска демона', WITHOUT_WORD_JOINERS)).toBeInTheDocument();
-    expect(screen.getByText('pppoe-wan', { exact: true })).toBeInTheDocument();
+    const traffic = within(screen.getByRole('region', { name: 'Куда ушёл трафик' }));
+    expect(traffic.getByText('pppoe-wan', { exact: true })).toBeInTheDocument();
     const table = within(await screen.findByRole('table', { name: OUTBOUND_TABLE }));
     const throughProxy = await table.findByRole('row', { name: /video\.example/ });
     const throughDirect = table.getByRole('row', { name: /lan\.example/ });
@@ -525,7 +581,7 @@ describe('overview screen', () => {
 
     renderWithRouter(OverviewScreen);
 
-    expect(await screen.findByRole('heading', { name: 'Ядро', level: 3 })).toBeInTheDocument();
+    await userEvent.setup().click(await screen.findByText(HISTORY_DETAILS));
     expect(screen.queryByText('Память Go')).not.toBeInTheDocument();
   });
 
@@ -534,7 +590,8 @@ describe('overview screen', () => {
 
     renderWithRouter(OverviewScreen);
 
-    expect(await screen.findByText('49.0 МБ')).toBeInTheDocument();
+    await userEvent.setup().click(await screen.findByText(HISTORY_DETAILS));
+    expect(await screen.findByText('49.0 МБ')).toBeVisible();
   });
 
   it('counts connections by the stream snapshot', async () => {
@@ -758,55 +815,177 @@ describe('overview screen', () => {
     expect(requested).toHaveBeenCalledTimes(1);
   });
 
-  // A check sends packets from the router: it runs on the button only, and a failure leads
-  // to the screen with the checks themselves.
-  it('runs the quick check on demand and folds a failure into its area', async () => {
-    const requested = vi.fn<() => void>();
-
-    server.use(
-      ...proxyHandlers,
-      http.get(DIAG_ENDPOINT.report(), () => {
-        requested();
-
-        return HttpResponse.json(DIAG_REPORT_FIXTURE);
-      })
-    );
-
-    const user = userEvent.setup();
+  it('shows router, core and daemon readings from their respective sources in one section', async () => {
+    const coreVersion = '1.14.3-extended-2.7.3+dev.very-long-build-identifier';
+    serveStatus(undefined, coreVersion);
+    RuntimeStore.getState().pushSystem({
+      ...SYSTEM_FIXTURE,
+      thermal: [
+        { name: 'board', celsius: 36 },
+        { name: 'cpu-thermal', celsius: 42.5 },
+      ],
+    });
+    RuntimeStore.setState({ uplink: { rx: 2048, tx: 1024 } });
 
     renderWithRouter(OverviewScreen);
 
-    const region = await screen.findByRole('status', { name: 'Результат действия' });
-
-    expect(requested).not.toHaveBeenCalled();
-
-    await user.click(await screen.findByRole('button', { name: 'Запустить проверку' }));
-
-    const results = within(await screen.findByRole('list', { name: 'Результаты проверки' }));
-
-    const [interception, dns, proxy] = results.getAllByRole('listitem');
-
-    expect(interception).toHaveTextContent('Перехватне пройдено');
-    expect(dns).toHaveTextContent('DNSпройдено');
-    expect(proxy).toHaveTextContent('Через проксипройдено182 мс');
-    expect(screen.getByRole('link', { name: 'Подробности в диагностике' })).toBeInTheDocument();
-    await waitFor(() => {
-      expect(region).toHaveTextContent('Быстрая проверка нашла проблему');
-    });
+    const readings = within(await screen.findByRole('region', { name: READINGS }));
+    expect(await readings.findByText(coreVersion)).toBeVisible();
+    expect(readings.getByText('sing-box-extended')).toBeVisible();
+    expect(readings.getByText('0.49 · 4 ядра')).toBeVisible();
+    expect(readings.getByText('352.7 МБ из 7.8 ГБ')).toBeVisible();
+    expect(readings.getByText('42.5 °C · cpu-thermal')).toBeVisible();
+    expect(readings.getByText('18 ч')).toBeVisible();
+    expect(readings.getByText('pppoe-wan')).toBeVisible();
+    expect(readings.getByText('Скачивание 2.0 кБ/с, отправка 1.0 кБ/с', WITHOUT_WORD_JOINERS)).toBeVisible();
+    expect(readings.getByText('81.9 МБ')).toBeVisible();
+    expect(readings.getByText('5872')).toBeVisible();
+    expect(await readings.findByText('2 д')).toBeVisible();
+    expect(readings.getByText('dev')).toBeVisible();
+    expect(readings.getByText('12.0 МБ')).toBeVisible();
+    expect(readings.getByText('38')).toBeVisible();
+    expect(screen.getByText('Ядро: скачивание')).toBeVisible();
   });
 
-  it('shows device readings as a separate section', async () => {
+  it.each([
+    [ACL_MODE.All, true, false, 'Все устройства'],
+    [ACL_MODE.Listed, true, true, 'Выбранные устройства'],
+    [ACL_MODE.All, false, true, 'Выключен'],
+    ['new-mode', true, false, 'Неизвестно'],
+  ])(
+    'shows configured interception %s (enabled: %s, applied: %s) separately from observed rules',
+    async (aclMode, enabled, applied, label) => {
+      server.use(
+        http.get(DATAPLANE_ENDPOINT.dataplane(), () =>
+          HttpResponse.json({
+            ...DATAPLANE_FIXTURE,
+            model: { ...DATAPLANE_FIXTURE.model, acl_mode: aclMode, enabled },
+            applied,
+          })
+        )
+      );
+
+      renderWithRouter(OverviewScreen);
+
+      const readings = within(await screen.findByRole('region', { name: READINGS }));
+      expect(await readings.findByText(label)).toBeVisible();
+      expect(readings.getByText('Настроенный перехват')).toBeVisible();
+      expect(
+        await readings.findByText(
+          applied
+            ? 'При последней проверке найдены правила перехвата'
+            : 'При последней проверке правила перехвата не найдены'
+        )
+      ).toBeVisible();
+    }
+  );
+
+  it.each([
+    [{ thermal: [] }, 'Температура'],
+    [{ uplink: undefined }, 'Интернет-подключение'],
+    [{ singbox: undefined }, 'PID'],
+  ])('omits only readings from a missing source (%j, %s)', async (missing, label) => {
     RuntimeStore.getState().pushSystem({
       ...SYSTEM_FIXTURE,
       thermal: [{ name: 'cpu-thermal', celsius: 42.5 }],
+      ...missing,
     });
 
     renderWithRouter(OverviewScreen);
 
-    const cells = within(await screen.findByRole('list', { name: 'Показания устройства' }));
+    const readings = within(await screen.findByRole('region', { name: READINGS }));
+    expect(await readings.findByText('sing-box-extended')).toBeVisible();
+    expect(readings.queryByText(label)).not.toBeInTheDocument();
+    expect(readings.getByText('0.49 · 4 ядра')).toBeVisible();
+    expect(readings.getByText('12.0 МБ')).toBeVisible();
+    expect(readings.getByText('18 ч')).toBeVisible();
+  });
 
-    expect(cells.getByText('42.5 °C')).toBeInTheDocument();
-    expect(cells.getByText('0.49')).toBeInTheDocument();
+  it('keeps router and daemon readings live when the core is stopped', async () => {
+    server.use(http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json(SERVICE_FAILED_FIXTURE)));
+    RuntimeStore.getState().pushSystem({ ...SYSTEM_FIXTURE, thermal: [] });
+
+    renderWithRouter(OverviewScreen);
+
+    await screen.findByRole('heading', { name: /Ядро остановлено. Правила маршрутизации/ });
+    const readings = within(screen.getByRole('region', { name: READINGS }));
+    expect(readings.getByText('0.49 · 4 ядра')).toBeVisible();
+    expect(readings.queryByText('PID')).not.toBeInTheDocument();
+    expect(readings.queryByText('2 д')).not.toBeInTheDocument();
+    expect(await readings.findByText('sing-box-extended')).toBeVisible();
+
+    act(() => {
+      RuntimeStore.getState().pushSystem({
+        ...SYSTEM_FIXTURE,
+        thermal: [],
+        singbox: undefined,
+        load: { ...SYSTEM_FIXTURE.load, one: 0.83 },
+        daemon: { ...SYSTEM_FIXTURE.daemon, goroutines: 49 },
+      });
+    });
+
+    expect(readings.getByText('0.83 · 4 ядра')).toBeVisible();
+    expect(readings.getByText('49')).toBeVisible();
+    expect(readings.queryByText(STALE_READINGS)).not.toBeInTheDocument();
+  });
+
+  it('keeps the last router, core and daemon readings during an outage and updates on recovery', async () => {
+    RuntimeStore.getState().pushSystem({ ...SYSTEM_FIXTURE, thermal: [] });
+    const { queryClient } = renderWithRouter(OverviewScreen);
+
+    const readings = within(await screen.findByRole('region', { name: READINGS }));
+    expect(await readings.findByText('Выбранные устройства')).toBeVisible();
+    server.use(http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.error()));
+
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: DAEMON_QUERY.status() });
+    });
+
+    expect(await readings.findByText(STALE_READINGS)).toBeVisible();
+    expect(readings.getByText('0.49 · 4 ядра')).toBeVisible();
+    expect(readings.getByText('12.0 МБ')).toBeVisible();
+    expect(readings.getByText('5872')).toBeVisible();
+    expect(readings.getByText('Выбранные устройства')).toBeVisible();
+
+    server.use(http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.json(DAEMON_STATUS_FIXTURE)));
+    await act(async () => {
+      RuntimeStore.getState().pushSystem({
+        ...SYSTEM_FIXTURE,
+        thermal: [],
+        load: { ...SYSTEM_FIXTURE.load, one: 0.75 },
+      });
+      await queryClient.refetchQueries({ queryKey: DAEMON_QUERY.status() });
+    });
+
+    expect(await readings.findByText('0.75 · 4 ядра')).toBeVisible();
+    expect(readings.queryByText(STALE_READINGS)).not.toBeInTheDocument();
+  });
+
+  it('shows unavailable readings before the first snapshot and fetches interception after reconnecting', async () => {
+    server.use(
+      http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.error()),
+      http.get(DATAPLANE_ENDPOINT.dataplane(), () => HttpResponse.error())
+    );
+    const { queryClient } = renderWithRouter(OverviewScreen);
+
+    const readings = within(await screen.findByRole('region', { name: READINGS }));
+    expect(await readings.findByText('Показания роутера недоступны')).toBeVisible();
+    expect(readings.queryByRole('heading', { name: 'Роутер' })).not.toBeInTheDocument();
+    expect(readings.queryByText('0.49 · 4 ядра')).not.toBeInTheDocument();
+    expect(readings.getByText('Неизвестно')).toBeVisible();
+
+    server.use(
+      http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.json(DAEMON_STATUS_FIXTURE)),
+      http.get(DATAPLANE_ENDPOINT.dataplane(), () => HttpResponse.json(DATAPLANE_FIXTURE))
+    );
+    await act(async () => {
+      RuntimeStore.getState().pushSystem({ ...SYSTEM_FIXTURE, thermal: [] });
+      await queryClient.refetchQueries({ queryKey: DAEMON_QUERY.status() });
+    });
+
+    expect(await readings.findByText('Выбранные устройства')).toBeVisible();
+    expect(readings.getByText('0.49 · 4 ядра')).toBeVisible();
+    expect(readings.queryByText('Показания роутера недоступны')).not.toBeInTheDocument();
   });
 
   // A leak and overheating show over hours of work, not over a minute of the tab: the series
@@ -816,7 +995,11 @@ describe('overview screen', () => {
 
     renderWithRouter(OverviewScreen);
 
-    expect(await screen.findByRole('img', { name: 'Память процесса ядра за время работы демона' })).toBeInTheDocument();
+    await userEvent.setup().click(await screen.findByText(HISTORY_DETAILS));
+    expect(await screen.findByRole('img', { name: 'Память процесса ядра за время работы демона' })).toBeVisible();
+    expect(screen.getByText('Память роутера')).toBeVisible();
+    expect(screen.getByText('Память ядра')).toBeVisible();
+    expect(screen.getByText('Память демона')).toBeVisible();
     expect(screen.getAllByText(/^за 13 мин · от /)).toHaveLength(5);
   });
 
@@ -1297,31 +1480,6 @@ describe('overview screen', () => {
     expect(await screen.findByText('закрыто с открытия вкладки: 0')).toBeInTheDocument();
   });
 
-  // Channel is the whole outside interface, tiles are only sing-box: the numbers legitimately
-  // differ, and the channel label must not read as their sum or a copy.
-  it('labels channel speed by direction and separately from the sing-box tiles', async () => {
-    RuntimeStore.getState().pushTraffic({ up: 8500, down: 43_400 });
-    RuntimeStore.getState().pushSystem({ ...SYSTEM_FIXTURE, thermal: [{ name: 'cpu-thermal', celsius: 42.5 }] });
-    RuntimeStore.setState({ uplink: { rx: 2048, tx: 1024 } });
-
-    renderWithRouter(OverviewScreen);
-
-    expect(
-      await screen.findByText('интернет-подключение pppoe-wan сейчас: скачивание 2.0 кБ/с, отправка 1.0 кБ/с', {
-        exact: false,
-        ...WITHOUT_WORD_JOINERS,
-      })
-    ).toBeInTheDocument();
-    expect(screen.getByText('Ядро: скачивание')).toBeInTheDocument();
-  });
-
-  it('shows daemon availability and stream liveness', async () => {
-    renderWithRouter(OverviewScreen);
-
-    expect(await screen.findByText('демон отвечает')).toBeInTheDocument();
-    expect(screen.getByText('поток молчит')).toBeInTheDocument();
-  });
-
   it('shows the Clash API mode in words, not as a response field: the clash_mode rule in the config is checked against it', async () => {
     renderWithRouter(OverviewScreen);
 
@@ -1344,19 +1502,21 @@ describe('overview screen', () => {
 
     renderWithRouter(OverviewScreen);
 
-    expect(await screen.findByText('/srv/sing-box/router.json')).toBeInTheDocument();
+    await userEvent.setup().click(await screen.findByText(HISTORY_DETAILS));
+    expect(await screen.findByText('/srv/sing-box/router.json')).toBeVisible();
   });
 
   it('a daemon without this field does not leave the screen without a path', async () => {
     renderWithRouter(OverviewScreen);
 
-    expect(await screen.findByText('/etc/sing-box/config.json')).toBeInTheDocument();
+    await userEvent.setup().click(await screen.findByText(HISTORY_DETAILS));
+    expect(await screen.findByText('/etc/sing-box/config.json')).toBeVisible();
   });
 
   it('on a matching version there is no warning', async () => {
     renderWithRouter(OverviewScreen);
 
-    expect(await screen.findByText('демон отвечает')).toBeInTheDocument();
+    expect(await screen.findByText('sing-box-extended')).toBeVisible();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
@@ -1387,11 +1547,11 @@ describe('overview screen on a phone', () => {
     vi.unstubAllGlobals();
   });
 
-  it('shows the folded sections when the screen gets wide', async () => {
+  it('shows the readings when the screen gets wide', async () => {
     RuntimeStore.getState().pushSystem({ ...SYSTEM_FIXTURE, thermal: [{ name: 'cpu-thermal', celsius: 42.5 }] });
     renderWithRouter(OverviewScreen);
 
-    await screen.findByRole('button', { name: 'Роутер' });
+    await screen.findByRole('button', { name: READINGS });
 
     act(() => {
       for (const listener of narrowListeners) {
@@ -1399,26 +1559,27 @@ describe('overview screen on a phone', () => {
       }
     });
 
-    expect(screen.queryByRole('button', { name: 'Роутер' })).not.toBeInTheDocument();
-    expect(screen.getByRole('list', { name: 'Показания устройства' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: READINGS })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Роутер' })).toBeInTheDocument();
   });
 
-  it('keeps board and process readings folded until their title is pressed', async () => {
+  it('folds all readings under one heading on a phone and opens them with the keyboard', async () => {
     const user = userEvent.setup();
 
     RuntimeStore.getState().pushSystem({ ...SYSTEM_FIXTURE, thermal: [{ name: 'cpu-thermal', celsius: 42.5 }] });
     renderWithRouter(OverviewScreen);
 
-    const device = await screen.findByRole('button', { name: 'Роутер' });
+    const device = await screen.findByRole('button', { name: READINGS });
 
     expect(device).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByRole('button', { name: 'Процессы' })).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('list', { name: 'Показания устройства' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Роутер' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Демон metaboxd' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Куда ушёл трафик' })).toBeInTheDocument();
 
-    await user.click(device);
+    device.focus();
+    await user.keyboard('{Enter}');
 
     expect(device).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('list', { name: 'Показания устройства' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Роутер' })).toBeInTheDocument();
   });
 });

@@ -84,30 +84,6 @@
     "othersAvailable": "The others are available",
     "activeLatency": "Latency of {{name}}"
   },
-  "check": {
-    "title": "Quick check",
-    "action": "Run check",
-    "pending": "Checking…",
-    "target": "through {{target}} and directly",
-    "hint": "Sends packets from the router and records the check in the core log.",
-    "details": "Details in diagnostics",
-    "label": "Check results",
-    "area": {
-      "interception": "Interception",
-      "dns": "DNS",
-      "proxy": "Through a proxy",
-      "direct": "Directly"
-    },
-    "status": {
-      "ok": "passed",
-      "fail": "failed",
-      "skipped": "skipped"
-    },
-    "announce": {
-      "ok": "Quick check passed",
-      "fail": "Quick check found a problem"
-    }
-  },
   "traffic": {
     "title": "Where traffic went",
     "internetConnection": "Internet connection <iface>{{name}}</iface>",
@@ -134,14 +110,12 @@
       "incomplete": "Some earlier log lines are missing. The count stays unavailable until the daemon restarts.",
       "levelHelp": "In the <code>log</code> section of the config, enable logging and set <code>log.level</code> to <code>debug</code> for <code>reject</code> rules or <code>info</code> for a <code>block</code> outbound. If you use both, choose <code>debug</code>. It writes several lines per connection. Apply the config to use the new level."
     },
-    "note": "internet connection {{link}} now: download {{down}}, upload {{up}}",
     "label": "Rate",
     "down": "Core download",
     "up": "Core upload",
     "peak": "peak this minute {{value}}",
     "noPeak": "no peak yet",
-    "noData": "no data",
-    "details": "Speed and volume"
+    "noData": "no data"
   },
   "coreGap": {
     "stopped": "The core is not running, so there is no data.",
@@ -172,32 +146,52 @@
   },
   "device": {
     "title": "Router",
-    "label": "Device readings",
     "load": "Load",
     "loadHistory": "Load over the whole daemon uptime",
-    "ofCores": "of {{cores}}",
+    "ofCores": "{{load}} · {{cores}}",
     "temperature": "Temperature",
     "temperatureHistory": "Router temperature over the whole daemon uptime",
-    "noZones": "no zones",
     "memory": "Memory",
     "memoryHistory": "Router memory over the whole daemon uptime",
-    "ofTotal": "of {{total}}",
-    "sinceBoot": "since the last boot",
-    "waiting": "waiting for a snapshot",
-    "trend": "over {{window}} · {{from}} to {{to}}"
+    "ofTotal": "{{used}} of {{total}}",
+    "trend": "over {{window}} · {{from}} to {{to}}",
+    "cores_one": "{{count}} core",
+    "cores_other": "{{count}} cores"
   },
   "process": {
-    "title": "Processes",
-    "panel": "Panel",
-    "daemonUp": "the daemon responds",
-    "daemonRestarting": "restarting",
-    "streamUp": "the stream is running",
-    "streamDown": "the stream is silent",
+    "panel": "metaboxd daemon",
     "schema": "Form schema",
     "config": "Config",
-    "memory": "Daemon memory",
     "singboxHistory": "Core process memory over the daemon uptime",
-    "daemonHistory": "Daemon memory over its uptime"
+    "daemonHistory": "Daemon memory over its uptime",
+    "goMemory": "Go memory"
+  },
+  "readings": {
+    "title": "Router and metabox",
+    "waiting": "Waiting for the first router readings",
+    "unavailable": "Router readings unavailable",
+    "stale": "Readings are not updating",
+    "core": "Core",
+    "coreType": "Type",
+    "version": "Version",
+    "residentMemory": "Resident memory",
+    "pid": "PID",
+    "goroutines": "Goroutines",
+    "uplink": "Internet connection",
+    "uplinkRate": "Download {{down}}, upload {{up}}",
+    "interception": "Configured interception",
+    "interceptionAll": "All devices",
+    "interceptionListed": "Selected devices",
+    "interceptionOff": "Off",
+    "interceptionUnknown": "Unknown",
+    "rulesObserved": "Interception rules found at last check",
+    "rulesAbsent": "No interception rules found at last check",
+    "history": "Reading history and details",
+    "historyLoad": "Router load",
+    "historyRouterMemory": "Router memory",
+    "historyTemperature": "Router temperature",
+    "historyCoreMemory": "Core memory",
+    "historyDaemonMemory": "Daemon memory"
   },
   "announce": {
     "latencyTested": "Latency updated"

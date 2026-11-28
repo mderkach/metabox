@@ -3,7 +3,6 @@ import { OverviewPage } from '../ui/OverviewPage';
 
 const LINKS: OverviewLinks = {
   logs: '/logs',
-  diagnostics: '/diagnostics',
   proxies: '/proxies',
   connections: '/connections',
 };

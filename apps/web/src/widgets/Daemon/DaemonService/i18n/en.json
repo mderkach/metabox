@@ -19,11 +19,6 @@
     "stop": "Stop",
     "start": "Start"
   },
-  "row": {
-    "binary": "sing-box version",
-    "processMemory": "Process memory",
-    "goMemory": "Go memory"
-  },
   "unread": "The service state was not read",
   "crashed": "The service did not start",
   "reason": {
