@@ -2,6 +2,7 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  defaultParseSearch,
   lazyRouteComponent,
   linkOptions,
   notFound,
@@ -146,21 +147,6 @@ export const routeEditorRoute = createRoute({
   component: lazyRouteComponent(loadEditorPage, 'EditorPage'),
 });
 
-function parseSimpleRoutesSearch(search: Record<string, unknown>): { outbound?: string } {
-  const raw = search.outbound;
-
-  if (typeof raw === 'string' && raw !== '') {
-    return { outbound: raw };
-  }
-
-  // TanStack Router parses a digit-only tag like `?outbound=100` as a number.
-  if (typeof raw === 'number' && Number.isFinite(raw)) {
-    return { outbound: String(raw) };
-  }
-
-  return { outbound: undefined };
-}
-
 export const simpleRoutesRoute = createRoute({
   getParentRoute: () => configLayoutRoute,
   loader: async () =>
@@ -178,7 +164,9 @@ export const simpleRoutesRoute = createRoute({
       QueryClientInstance.query(getDataplaneOptions()).catch(keepFailureForScreen),
     ]),
   path: SIMPLE_ROUTES_PATH,
-  validateSearch: parseSimpleRoutesSearch,
+  validateSearch: (search: Record<string, unknown>): { outbound?: string } => ({
+    outbound: typeof search.outbound === 'string' && search.outbound !== '' ? search.outbound : undefined,
+  }),
 });
 
 export const ruleSetsRoute = createRoute({
@@ -254,7 +242,9 @@ export const proxiesRoute = createRoute({
       QueryClientInstance.query(getProxyProvidersOptions()).catch(keepFailureForScreen),
     ]),
   path: PROXIES_PATH,
-  component: lazyRouteComponent(loadProxiesPage, 'ProxiesPage'),
+  validateSearch: (search: Record<string, unknown>): { highlight?: string } => ({
+    highlight: typeof search.highlight === 'string' && search.highlight !== '' ? search.highlight : undefined,
+  }),
 });
 
 export const connectionsRoute = createRoute({
@@ -274,6 +264,9 @@ export const devicesRoute = createRoute({
       QueryClientInstance.query(getDataplaneOptions()).catch(keepFailureForScreen),
     ]),
   path: DEVICES_PATH,
+  validateSearch: (search: Record<string, unknown>): { device?: string } => ({
+    device: typeof search.device === 'string' && search.device !== '' ? search.device : undefined,
+  }),
 });
 
 export const logsRoute = createRoute({
@@ -392,8 +385,15 @@ connectionsRoute.update({
   })),
 });
 
+proxiesRoute.update({
+  component: bindPage(lazyRouteComponent(loadProxiesPage, 'ProxiesPage'), () => ({
+    highlightedTag: proxiesRoute.useSearch().highlight,
+  })),
+});
+
 devicesRoute.update({
   component: bindPage(lazyRouteComponent(loadDevicesPage, 'DevicesPage'), () => ({
+    focusedAddress: devicesRoute.useSearch().device,
     connectionLink: (source: string) => linkOptions({ to: connectionsRoute.to, search: { source } }),
   })),
 });
@@ -405,6 +405,13 @@ overviewRoute.update({
       connections: connectionsRoute.to,
       diagnostics: diagnosticsRoute.to,
       logs: logsRoute.to,
+      rules: (outbound: string, simple: boolean) =>
+        simple
+          ? linkOptions({ to: simpleRoutesRoute.to, search: { outbound } })
+          : linkOptions({ to: routeEditorRoute.to, search: { target: outbound, targetKind: 'outbound' } }),
+      ruleSet: (set: string) => linkOptions({ to: ruleSetsRoute.to, search: { set } }),
+      proxy: (highlight: string) => linkOptions({ to: proxiesRoute.to, search: { highlight } }),
+      device: (device: string) => linkOptions({ to: devicesRoute.to, search: { device } }),
     },
   })),
 });
@@ -432,6 +439,15 @@ const routeTree = rootRoute.addChildren([
   settingsRoute,
 ]);
 
+function parsePanelSearch(searchString: string): Record<string, unknown> {
+  const search: Record<string, unknown> = defaultParseSearch(searchString);
+  if (search.outbound === undefined || typeof search.outbound === 'string') return search;
+
+  // Bare links can contain tags like `1e2`, which the default parser turns into `100`.
+  const outbound = new URLSearchParams(searchString).getAll('outbound');
+  return outbound.length === 1 ? { ...search, outbound: outbound[0] } : search;
+}
+
 /**
  * Tests replace `history`: each needs its own router with its own address,
  * while a shared instance keeps the address where the previous test stopped.
@@ -440,6 +456,7 @@ export function createPanelRouter(history?: RouterHistory) {
   return createRouter({
     routeTree,
     history,
+    parseSearch: parsePanelSearch,
     defaultViewTransition: { types: toPageTransitionTypes },
     defaultPendingMs: PENDING_MS,
     defaultPendingComponent: PendingPage,

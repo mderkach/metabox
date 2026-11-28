@@ -1,4 +1,4 @@
-import { use, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { use, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useConfigDocument } from '@entities/Config';
@@ -41,6 +41,13 @@ export function SimpleRoutesPage({
   const starterTrigger = useRef<HTMLButtonElement>(null);
   const outboundsTrigger = useRef<HTMLButtonElement>(null);
   const opener = useRef<Element | undefined>(undefined);
+  const revealInitialOutbound = useRef(outbound !== undefined);
+  const revealLinkedRules = useCallback((section: HTMLElement | null) => {
+    if (section === null || !revealInitialOutbound.current) return;
+
+    revealInitialOutbound.current = false;
+    if (typeof section.scrollIntoView === 'function') section.scrollIntoView({ block: 'start' });
+  }, []);
   const [open, setOpen] = useState(false);
   const { config, text, appliedText } = document;
   const model = useMemo(
@@ -136,6 +143,7 @@ export function SimpleRoutesPage({
             </Dialog>
             {text !== null && (
               <SimpleRoutesRules
+                ref={revealLinkedRules}
                 links={links}
                 onOutboundChange={onOutboundChange}
                 referenceLink={referenceLink}

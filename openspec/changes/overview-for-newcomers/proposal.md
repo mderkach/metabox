@@ -41,7 +41,7 @@ Refs:
   - The row lists its rules by name or by content.
   - On separate lines it shows what the outbound is, how it chooses, the nested group it chose and the server in use. There are no `group → server` arrows.
   - It also shows latency against the server's usual latency, the rate, the connections and the volume over the period.
-- **Links.** "N rules" opens the rules list filtered by that outbound, until Simple mode exists. A service opens its rule set, a group or server opens Proxies, a device opens its row in Devices.
+- **Links.** "N rules" opens Simple mode filtered by that outbound, with the Editor as a fallback when Simple mode cannot show the current document. A service opens its rule set, a group or server opens Proxies, a device opens its row in Devices.
 - **Core stopped.** A stopped core gets a block with:
   - the reason;
   - the last config version the core ran on;
@@ -77,7 +77,7 @@ Refs:
   - New: AC-95 status in the header, AC-96 needs attention, AC-97 traffic shares over the period (with the split by outbound kind that AC-89 described), AC-98 outbound rows, AC-99 links from Overview, AC-100 core stopped, AC-101 traffic per outbound.
   - Withdrawn: AC-89, defined in the change `traffic-split-by-outbound` and never built into `openspec/specs/`. Its ID is not reused.
 - `proxies`: AC-45 modified. The shared mode switch moves to the Overview and Routes headers and shows only when the config has rules with `clash_mode`; a switch can be undone for 10 s; a banner shows while the mode is not the default.
-- `panel`: AC-38 modified. The rules list gains an outbound facet, which is the target of "N rules". AC-114 adds a panel transition contract.
+- `panel`: AC-38 modified. The Editor rules list gains an outbound facet for direct links and for the fallback from Overview. AC-114 adds a panel transition contract.
 - `routing-rules`: new AC-103. Rule names reach the daemon, MCP and connections.
 - `route-explanation`: AC-34 uses the same verified positional reference as AC-103.
 
@@ -132,7 +132,7 @@ Refs:
 - **`one-vocabulary`** (AC-94, merged in #403): the new texts use its glossary. When Overview is rewritten, «узел» on Overview gives way to «сервер», as the glossary plans.
 - **`how-it-works`** (#396, another session): Overview does not link to it, by the owner's decision.
 - **Fix #387** (a stopped core leaves skeletons), merged in #401. AC-100 replaces its single line with the full block.
-- **Changes 4 (Routes, Simple mode) and 5 (Devices):** the links of AC-99 move to their new targets when those changes land: "N rules" and a service to Simple mode of Routes, a device to its expanded row. Until then, the targets are the screens that exist now.
+- **Changes 4 (Routes, Simple mode) and 5 (Devices):** "N rules" can use the delivered Simple mode of Routes. The service and device links follow the targets in design decision 7.
 
 ## Out of scope
 

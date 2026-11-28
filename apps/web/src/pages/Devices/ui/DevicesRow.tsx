@@ -27,6 +27,11 @@ const NAME_SOURCE_KEY: Readonly<Record<NameSource, ParseKeys<typeof DEVICES_NS> 
   none: null,
 };
 
+function focusLinkedDevice(row: HTMLDivElement | null) {
+  row?.focus({ preventScroll: true });
+  if (typeof row?.scrollIntoView === 'function') row.scrollIntoView({ block: 'center' });
+}
+
 /**
  * Device row. The label is the first thing read: it names the device across
  * the whole panel. Renaming opens in the same cell, not in a side panel:
@@ -37,6 +42,7 @@ function DevicesRowProto({
   device,
   rowIndex,
   editing,
+  linked,
   onEdit,
   onDone,
   routeModel,
@@ -48,6 +54,7 @@ function DevicesRowProto({
   device: Device;
   rowIndex: number;
   editing: boolean;
+  linked: boolean;
   onEdit: (mac: string) => void;
   /** Editing closed: `label` is the new label or `null` if it was cancelled. */
   onDone: (label: string | null) => void;
@@ -64,7 +71,17 @@ function DevicesRowProto({
   const sourceText = sourceKey === null ? undefined : t(sourceKey);
 
   return (
-    <div role='row' aria-rowindex={rowIndex} className={DEVICES_COLUMN.Row}>
+    <div
+      ref={linked ? focusLinkedDevice : undefined}
+      role='row'
+      tabIndex={linked ? -1 : undefined}
+      aria-current={linked ? 'location' : undefined}
+      aria-rowindex={rowIndex}
+      className={cn(
+        DEVICES_COLUMN.Row,
+        linked && 'bg-selected outline-1 -outline-offset-1 outline-selected-edge focus-visible:outline-2'
+      )}
+    >
       <span role='cell' className={DEVICES_COLUMN.Label}>
         {editing ? (
           <DeviceRenameForm device={device} onDone={onDone} />

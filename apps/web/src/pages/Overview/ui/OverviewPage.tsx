@@ -42,7 +42,11 @@ export function OverviewPage({ links }: { links: OverviewLinks }) {
     { daemon: status.data?.instance, pid: runtime.system?.singbox?.pid, startedAt: runtime.startedAt },
     !runtime.stopped
   );
-  const { rows, config, fallback } = useOverviewOutbounds(runtime, proxies.data, latency.data?.servers);
+  const { rows, config, fallback, simpleAvailable } = useOverviewOutbounds(
+    runtime,
+    proxies.data,
+    latency.data?.servers
+  );
   const rateHistory = useOverviewRateHistory(
     runtime.coreGap === null && runtime.reachable ? runtime.system : null,
     rows
@@ -126,6 +130,8 @@ export function OverviewPage({ links }: { links: OverviewLinks }) {
         <OverviewOutbounds
           readingsRef={readingsRef}
           rows={rows}
+          links={links}
+          simpleAvailable={simpleAvailable}
           history={rateHistory}
           periodSeconds={runtime.system?.share.seconds}
           reachable={runtime.reachable}
@@ -134,7 +140,7 @@ export function OverviewPage({ links }: { links: OverviewLinks }) {
           failure={config.isLoadingError ? config : undefined}
           latencyAvailable={latencyAvailable}
         />
-        <OverviewConnections runtime={runtime} fallback={fallback} />
+        <OverviewConnections runtime={runtime} fallback={fallback} deviceLink={links.device} />
         <OverviewReadings runtime={runtime} />
         {runtime.reachable && !primaryStart && <OverviewStatus recovery={runtime.stopped ? recovery : undefined} />}
       </div>

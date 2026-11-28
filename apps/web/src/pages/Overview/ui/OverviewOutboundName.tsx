@@ -1,5 +1,7 @@
+import { Link } from '@tanstack/react-router';
 import type { PointerEvent } from 'react';
 
+import type { PageLink } from '@shared/lib/navigation';
 import { cn } from '@shared/lib/utils';
 
 function showClippedName(event: PointerEvent<HTMLSpanElement>) {
@@ -13,13 +15,17 @@ export function OverviewOutboundName({
   label,
   stacked = false,
   className,
+  link,
+  linkLabel,
 }: {
   tag: string;
   label?: string | undefined;
   stacked?: boolean;
   className?: string;
+  link?: PageLink | undefined;
+  linkLabel?: string;
 }) {
-  return (
+  const name = (
     <span className={cn('flex min-w-0', stacked ? 'flex-col' : 'items-baseline gap-1.5', className)}>
       {label !== undefined && (
         <span className='min-w-0 truncate font-sans font-medium' onPointerEnter={showClippedName}>
@@ -36,5 +42,13 @@ export function OverviewOutboundName({
         {tag}
       </span>
     </span>
+  );
+
+  return link === undefined ? (
+    name
+  ) : (
+    <Link {...link} aria-label={linkLabel} className='block max-w-full min-w-0 underline underline-offset-2'>
+      {name}
+    </Link>
   );
 }

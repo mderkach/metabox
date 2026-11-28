@@ -66,6 +66,33 @@ describe('proxies screen', () => {
     expect(screen.queryByRole('heading', { name: 'GLOBAL' })).not.toBeInTheDocument();
   });
 
+  it('highlights a linked proxy group instead of its entries in other groups', async () => {
+    serveProxies();
+
+    renderWithQuery(<ProxiesPage highlightedTag='proxy' />);
+
+    expect(await screen.findByRole('group', { name: 'proxy', current: 'location' })).toBeInTheDocument();
+    expect(screen.queryByRole('listitem', { current: 'location' })).not.toBeInTheDocument();
+  });
+
+  it('highlights the linked server in its primary group', async () => {
+    serveProxies();
+
+    renderWithQuery(<ProxiesPage highlightedTag='sub-eu/eu-xhttp' />);
+
+    const group = await screen.findByRole('group', { name: 'proxy' });
+    expect(within(group).getByRole('listitem', { current: 'location' })).toHaveTextContent('sub-eu/eu-xhttp');
+  });
+
+  it('reveals a linked standalone outbound when metadata is unavailable', async () => {
+    serveProxies();
+    server.use(http.get(PROXY_ENDPOINT.outbounds(), () => new HttpResponse(null, { status: 404 })));
+
+    renderWithQuery(<ProxiesPage highlightedTag='direct' />);
+
+    expect(await screen.findByRole('listitem', { current: 'location' })).toHaveTextContent('direct');
+  });
+
   it('the group heading is nested in the groups section, not at the same level as it', async () => {
     serveProxies();
 

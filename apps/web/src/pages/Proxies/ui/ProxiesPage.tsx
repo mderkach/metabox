@@ -28,7 +28,7 @@ import { ProxyTestAll } from './ProxyTestAll';
 const NOT_FOUND = 404;
 const EMPTY_GROUPS: ProxyGroup[] = [];
 
-export function ProxiesPage() {
+export function ProxiesPage({ highlightedTag }: { highlightedTag?: string | undefined }) {
   const { t } = useTranslation(PROXIES_NS);
   const { t: tRecovery } = useTranslation(PROXY_REALITY_RECOVERY_NS);
   const proxies = useProxies();
@@ -158,6 +158,7 @@ export function ProxiesPage() {
             <ProxyGroups
               groups={groups}
               nodes={nodes}
+              highlightedTag={highlightedTag}
               onSelected={onSelected}
               onTested={onTested}
               onTestedOutbounds={onTestedOutbounds}

@@ -673,22 +673,31 @@ A `manual` row in the table below is a check still owed. A part that cannot be a
 
 ### Overview outbound rows
 
-| ID     | Kind   | File                                                                  | Check                                                                                      |
-| ------ | ------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `sorts ordinary outbounds by volume and places direct outbounds before the final row`      |
-| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `shows the outbound label and each step of a nested choice on separate lines`              |
-| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `replaces outbound rows with the stopped core status`                                      |
-| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.browser.test.tsx` | `stacks the outbound, rules and readings without horizontal overflow at 375 px`            |
-| AC-101 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `reconciles internet shares with the outbound totals for the same period`                  |
-| AC-101 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `keeps default traffic separate from explicit rules to the same outbound`                  |
-| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `uses an unconditional outbound rule as the effective fallback before route.final`         |
-| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `uses the first configured outbound for the default rule when route.final is absent`       |
-| AC-102 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `replaces the row dash with a fresh delay after a check from Needs attention`              |
-| AC-102 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `reports no answer in the outbound row without showing a stale norm`                       |
-| AC-104 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `shows the outbound label and each step of a nested choice on separate lines`              |
-| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.browser.test.tsx` | `keeps outbound readings aligned as live measurements change at`                           |
-| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.browser.test.tsx` | `keeps long rule previews and large readings inside the card at 320 px and 200% text size` |
-| AC-96  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.browser.test.tsx` | `shows separate group failure and above-norm warnings at`                                  |
+| ID     | Kind   | File                                                                  | Check                                                                                           |
+| ------ | ------ | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `sorts ordinary outbounds by volume and places direct outbounds before the final row`           |
+| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `shows the outbound label and each step of a nested choice on separate lines`                   |
+| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `replaces outbound rows with the stopped core status`                                           |
+| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.browser.test.tsx` | `stacks the outbound, rules and readings without horizontal overflow at 375 px`                 |
+| AC-101 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `reconciles internet shares with the outbound totals for the same period`                       |
+| AC-101 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `keeps default traffic separate from explicit rules to the same outbound`                       |
+| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `uses an unconditional outbound rule as the effective fallback before route.final`              |
+| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `uses the first configured outbound for the default rule when route.final is absent`            |
+| AC-102 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `replaces the row dash with a fresh delay after a check from Needs attention`                   |
+| AC-102 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `reports no answer in the outbound row without showing a stale norm`                            |
+| AC-104 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `shows the outbound label and each step of a nested choice on separate lines`                   |
+| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.browser.test.tsx` | `keeps outbound readings aligned as live measurements change at`                                |
+| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.browser.test.tsx` | `keeps long rule previews and large readings inside the card at 320 px and 200% text size`      |
+| AC-96  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.browser.test.tsx` | `shows separate group failure and above-norm warnings at`                                       |
+| AC-99  | vitest | `apps/web/src/app/router/__tests__/Router.test.tsx`                   | `opens current outbound rules from the applied Overview count`                                  |
+| AC-99  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `links the applied rule count to Simple or the outbound-only Editor based on the current draft` |
+| AC-99  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `shows the outbound label and each step of a nested choice on separate lines`                   |
+| AC-99  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `ranks open devices and default destinations by volume and limits both lists`                   |
+| AC-99  | vitest | `apps/web/src/pages/Editor/__tests__/EditorPage.test.tsx`             | `opens only rules for the linked outbound when a standalone action has the same name`           |
+| AC-99  | vitest | `apps/web/src/pages/Devices/__tests__/DevicesPage.test.tsx`           | `focuses the linked device row by address after the list loads`                                 |
+| AC-99  | vitest | `apps/web/src/pages/Proxies/__tests__/ProxiesPage.test.tsx`           | `highlights a linked proxy group instead of its entries in other groups`                        |
+| AC-99  | vitest | `apps/web/src/pages/Proxies/__tests__/ProxiesPage.test.tsx`           | `highlights the linked server in its primary group`                                             |
+| AC-99  | vitest | `apps/web/src/pages/Proxies/__tests__/ProxiesPage.test.tsx`           | `reveals a linked standalone outbound when metadata is unavailable`                             |
 
 ### Overview attention items
 

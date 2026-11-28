@@ -1,4 +1,10 @@
 {
+  "links": {
+    "rules": "{{total}} for {{outbound}}",
+    "ruleSet": "Rule set: {{name}}",
+    "proxy": "Proxies: {{name}}",
+    "device": "Device: {{name}}"
+  },
   "verdict": {
     "waiting": "Waiting for data from the core",
     "waitingHint": "The daemon stream has just opened: the numbers will appear in a couple of seconds.",

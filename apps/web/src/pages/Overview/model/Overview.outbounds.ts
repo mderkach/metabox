@@ -19,6 +19,7 @@ import {
   LATENCY_LEVEL,
   isLatencyServer,
   toLatencyReading,
+  toOutboundTargets,
   type OutboundMetadataMap,
   type ProxyGroup,
   type ProxyNode,
@@ -27,7 +28,7 @@ import {
   type ServerLatency,
 } from '@entities/Proxy';
 import { ROUTE_ORIGIN } from '@entities/Route';
-import { RULE_TARGET, toRuleRowsFromNodes, type RuleRow } from '@entities/Rule';
+import { RULE_TARGET, ruleSetReferencesOf, toRuleRowsFromNodes, type RuleRow } from '@entities/Rule';
 import { isRecord } from '@shared/lib/isRecord';
 
 export const OUTBOUND_KIND = {
@@ -64,6 +65,7 @@ export interface OverviewRulePreview {
   caption: string;
   named: boolean;
   mode: boolean;
+  ruleSets: string[];
 }
 
 interface OutboundName {
@@ -105,6 +107,7 @@ export function toOutboundRateTotal(rate: OutboundRate | null): number {
 
 export interface OverviewOutbound {
   name: OutboundName;
+  proxyAvailable: boolean;
   kind: (typeof OUTBOUND_KIND)[keyof typeof OUTBOUND_KIND];
   group: OutboundGroup | null;
   nested: OutboundGroup[];
@@ -244,6 +247,7 @@ export function toOverviewOutbounds({
   connections: ReturnType<typeof toOverviewOutboundConnections> | null;
   subject: (rule: RuleRow) => string;
 }): OverviewOutbound[] {
+  const proxyTags = new Set(toOutboundTargets(runtime));
   const groups = new Map(runtime?.groups.map((group) => [group.name, group]));
   const nodes = new Map(runtime?.standalone.map((node) => [node.name, node]));
   const volumes = new Map(traffic?.map((volume) => [volume.tag, volume]));
@@ -337,6 +341,7 @@ export function toOverviewOutbounds({
     const outer = group === undefined ? null : toGroup(group);
     return {
       name: toName(tag),
+      proxyAvailable: proxyTags.has(tag),
       kind: toOutboundKind(
         config.types.get(tag) ?? nodes.get(tag)?.type.toLowerCase(),
         group !== undefined,
@@ -350,6 +355,7 @@ export function toOverviewOutbounds({
         id: rule.id,
         caption: subject(rule),
         named: rule.name !== null,
+        ruleSets: ruleSetReferencesOf(rule),
         mode:
           rule.name === null &&
           rule.group === null &&

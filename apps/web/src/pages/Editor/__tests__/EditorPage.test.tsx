@@ -443,6 +443,38 @@ describe('rule list editing', () => {
     expect(ConfigDocumentState.getState().applied).toBe(text);
   });
 
+  it('opens only rules for the linked outbound when a standalone action has the same name', async () => {
+    const user = userEvent.setup();
+    serveConfig(editConfig([...EDIT_RULES, { domain_suffix: ['dns.example'], outbound: 'hijack-dns' }]));
+    const { router } = renderWithRouter(EditorPage, {
+      validateSearch: parseRuleSearch,
+      initialEntry: '/?target=hijack-dns&targetKind=outbound',
+    });
+
+    const facet = await screen.findByRole('button', { name: 'Действия правил: hijack-dns' });
+    expect(screen.getByRole('button', { name: 'dns.example → hijack-dns, правило 4' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '53 → перехватить DNS, правило 2' })).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Показано 1 из 4');
+
+    await user.click(facet);
+
+    const targets = await screen.findByRole('listbox', { name: 'Действия правил' });
+    expect(within(targets).getByRole('option', { name: /hijack-dns/ })).toHaveTextContent(/1$/);
+    expect(within(targets).queryByRole('option', { name: /перехватить DNS/ })).not.toBeInTheDocument();
+
+    await user.click(within(targets).getByRole('option', { name: /direct/ }));
+
+    expect(screen.getByRole('status')).toHaveTextContent('Показано 2 из 4');
+    expect(router.state.location.search).toEqual({ target: ['hijack-dns', 'direct'], targetKind: 'outbound' });
+
+    await user.click(screen.getByRole('button', { name: 'Сбросить' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent('4 правила');
+    expect(router.state.location.search).toEqual({});
+    expect(screen.getByRole('button', { name: '53 → перехватить DNS, правило 2' })).toBeInTheDocument();
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+  });
+
   it('an outbound from the address with no matching rules shows the empty filter state and reset clears the address', async () => {
     const user = userEvent.setup();
     const { router } = renderWithRouter(EditorPage, {

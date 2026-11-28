@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useRef, useState, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ConfigCacheNotice } from '@features/Config/ConfigCacheFile';
@@ -13,6 +13,7 @@ import { SimpleRoutesRuleList } from './SimpleRoutesRuleList';
 import { SimpleRoutesSection } from './SimpleRoutesSection';
 
 export function SimpleRoutesRules({
+  ref,
   links,
   referenceLink,
   onOutboundChange,
@@ -20,6 +21,7 @@ export function SimpleRoutesRules({
   text,
   outbound,
 }: SimpleRuleNavigation & {
+  ref?: Ref<HTMLElement> | undefined;
   model: ReturnType<typeof toSimpleRoutes>;
   text: string;
   outbound?: string;
@@ -45,6 +47,7 @@ export function SimpleRoutesRules({
       }}
     >
       <SimpleRoutesSection
+        ref={ref}
         section='rules'
         actions={
           <DialogTrigger ref={addButton} render={<Button variant='outline' />}>
