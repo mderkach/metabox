@@ -3,6 +3,7 @@ import i18next from 'i18next';
 
 import {
   DAEMON_QUERY,
+  dismissRecovery,
   getDaemonStatusOptions,
   getServiceStateOptions,
   restartDaemon,
@@ -11,6 +12,15 @@ import {
 import { isSessionLost } from '@shared/api';
 import { SHARED_NS } from '@shared/i18n';
 import { MS_IN_MINUTE, MS_IN_SECOND } from '@shared/lib/time';
+
+export function useDismissRecovery() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: dismissRecovery,
+    onSuccess: async () => queryClient.invalidateQueries({ queryKey: DAEMON_QUERY.status(), exact: true }),
+  });
+}
 
 const SERVICE_ACTION_MUTATION = [...DAEMON_QUERY.service(), 'action'] as const;
 

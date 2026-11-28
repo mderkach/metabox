@@ -1,5 +1,5 @@
 export { DAEMON_ENDPOINT } from './api/Daemon.endpoints';
-export { restartDaemon, runServiceAction, setClashMode } from './api/Daemon.api';
+export { dismissRecovery, restartDaemon, runServiceAction, setClashMode } from './api/Daemon.api';
 export { listenMemory, listenService, listenSystem, listenTraffic } from './api/Daemon.stream';
 export {
   DAEMON_QUERY,

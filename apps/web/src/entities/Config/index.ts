@@ -43,6 +43,7 @@ export {
   toFinalOutbound,
   toOutboundTags,
   toOutboundTypes,
+  toURLTestTolerances,
 } from './model/Config.model';
 export type {
   CheckFailure,

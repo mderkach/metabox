@@ -200,6 +200,7 @@
     "title": "Needs attention",
     "failedTitle_one": "Server <name>{{servers}}</name> did not answer",
     "failedTitle_other": "<name>{{servers}}</name> did not answer",
+    "failedMore": "<name>{{servers}}</name> <more>{{more}}</more> did not answer",
     "groupReplies": "Group <name>{{group}}</name>. {{available}} of {{total}} answered.",
     "groupFailed": "Group <name>{{group}}</name>. No servers answered.",
     "groupUnchecked": "Group <name>{{group}}</name>. Some servers have yet to be checked.",
@@ -209,12 +210,21 @@
     "slowWithNorm": "{{delay}} ms with a norm of {{usual}} ms.",
     "slowWithoutNorm": "{{delay}} ms latency.",
     "unmeasuredTitle": "No measurement for <name>{{server}}</name>",
-    "rules_one": "{{count}} rule uses this outbound.",
-    "rules_other": "{{count}} rules use this outbound.",
-    "checkServer": "Check server",
+    "rules_one": "{{count}} rule uses this outbound: {{names}}.",
+    "rules_other": "{{count}} rules use this outbound: {{names}}.",
+    "checkServer": "Check {{server}}",
     "checkPeers": "Check other servers in {{group}}",
     "showCheck": "View check",
-    "checkDetails": "Check result"
+    "checkDetails": "Check result",
+    "rulesBlocked_one": "{{count}} rule cannot route traffic: {{names}}.",
+    "rulesBlocked_other": "{{count}} rules cannot route traffic: {{names}}.",
+    "switch": "Switch {{group}} to {{outbound}}",
+    "manualGroupFailed": "No servers answered in <name>{{group}}</name>. This group does not switch automatically.",
+    "manualChoice": "Group <name>{{group}}</name> does not switch automatically.",
+    "withinTolerance": "The group kept this server because no other server was more than {{tolerance}} ms faster.",
+    "tolerance": "The group switches only when another server is more than {{tolerance}} ms faster.",
+    "delayUnknown": "Its latency is unknown until you check it.",
+    "recheck": "Recheck servers in {{group}}"
   },
   "modeBanner": {
     "override": "Routing mode changed to {{mode}}.",
@@ -237,5 +247,18 @@
     "startCurrent": "Start current version",
     "logs": "Open the core log",
     "dataplaneRollbackFailed": "The last rollback of interception settings failed."
+  },
+  "cacheNotice": {
+    "title": "Cache cleared for subscription <name>{{tag}}</name>",
+    "reason": "Core error:",
+    "dismiss": "Dismiss",
+    "failed": "Could not dismiss this notice. Try again."
+  },
+  "routingFailure": {
+    "title": "The last interception check failed",
+    "fwmark_rule_missing": "The check found no rule sending marked packets to the interception table.",
+    "local_route_missing": "The local route for intercepted traffic was missing.",
+    "dnsmasq_forwarding_missing": "DNS forwarding to the interception port was missing.",
+    "open": "Open diagnostics"
   }
 }

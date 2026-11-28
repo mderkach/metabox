@@ -13,12 +13,12 @@ const ENVELOPE_TYPE = 'application/vnd.metabox.apply+json';
 
 describe('mock subscription recovery', () => {
   it('returns the recorded event in status until dismissal', async () => {
-    server.use(...createStatefulDaemonHandlers());
+    server.use(...createStatefulDaemonHandlers(undefined, RECOVERY_FIXTURE));
 
     const status = await fetch(DAEMON_ENDPOINT.status());
     expect(DaemonStatusSchema.parse(await status.json()).recovery).toEqual(RECOVERY_FIXTURE);
 
-    const dismissed = await fetch(`${DAEMON_ENDPOINT.status()}/recovery`, { method: 'DELETE' });
+    const dismissed = await fetch(DAEMON_ENDPOINT.recovery(), { method: 'DELETE' });
     expect(dismissed.status).toBe(204);
     expect(await dismissed.text()).toBe('');
 

@@ -216,6 +216,7 @@
     "failedTitle_few": "Не ответили <name>{{servers}}</name>",
     "failedTitle_many": "Не ответили <name>{{servers}}</name>",
     "failedTitle_other": "Не ответили <name>{{servers}}</name>",
+    "failedMore": "Не ответили <name>{{servers}}</name> <more>{{more}}</more>",
     "groupReplies": "Группа <name>{{group}}</name>. Ответили {{available}} из {{total}}.",
     "groupFailed": "Группа <name>{{group}}</name>. Ни один сервер не ответил.",
     "groupUnchecked": "Группа <name>{{group}}</name>. Часть серверов ещё не проверена.",
@@ -225,14 +226,25 @@
     "slowWithNorm": "{{delay}} мс при норме {{usual}} мс.",
     "slowWithoutNorm": "Задержка {{delay}} мс.",
     "unmeasuredTitle": "Нет замера для <name>{{server}}</name>",
-    "rules_one": "Через этот выход идёт {{count}} правило.",
-    "rules_few": "Через этот выход идут {{count}} правила.",
-    "rules_many": "Через этот выход идут {{count}} правил.",
-    "rules_other": "Через этот выход идут {{count}} правила.",
-    "checkServer": "Проверить сервер",
+    "rules_one": "Через этот выход идёт {{count}} правило: {{names}}.",
+    "rules_few": "Через этот выход идут {{count}} правила: {{names}}.",
+    "rules_many": "Через этот выход идут {{count}} правил: {{names}}.",
+    "rules_other": "Через этот выход идут {{count}} правила: {{names}}.",
+    "checkServer": "Проверить {{server}}",
     "checkPeers": "Проверить остальные серверы {{group}}",
     "showCheck": "Посмотреть проверку",
-    "checkDetails": "Результат проверки"
+    "checkDetails": "Результат проверки",
+    "rulesBlocked_one": "Не работает {{count}} правило: {{names}}.",
+    "rulesBlocked_few": "Не работают {{count}} правила: {{names}}.",
+    "rulesBlocked_many": "Не работают {{count}} правил: {{names}}.",
+    "rulesBlocked_other": "Не работают {{count}} правила: {{names}}.",
+    "switch": "Переключить {{group}} на {{outbound}}",
+    "manualGroupFailed": "В группе <name>{{group}}</name> ни один сервер не ответил. Она не переключается автоматически.",
+    "manualChoice": "Группа <name>{{group}}</name> сама не переключается.",
+    "withinTolerance": "Группа оставила этот сервер, потому что ни один другой не оказался быстрее более чем на {{tolerance}} мс.",
+    "tolerance": "Группа переключается, только если другой сервер быстрее более чем на {{tolerance}} мс.",
+    "delayUnknown": "Задержка неизвестна, пока вы не проверите сервер.",
+    "recheck": "Проверить серверы {{group}} ещё раз"
   },
   "modeBanner": {
     "override": "Включён режим «{{mode}}».",
@@ -255,5 +267,18 @@
     "startCurrent": "Запустить текущую версию",
     "logs": "Открыть журнал ядра",
     "dataplaneRollbackFailed": "Последний откат настроек перехвата завершился ошибкой."
+  },
+  "cacheNotice": {
+    "title": "Сброшен кэш подписки <name>{{tag}}</name>",
+    "reason": "Ошибка ядра:",
+    "dismiss": "Закрыть",
+    "failed": "Не удалось закрыть уведомление. Попробуйте ещё раз."
+  },
+  "routingFailure": {
+    "title": "Последняя проверка перехвата не прошла",
+    "fwmark_rule_missing": "При проверке не нашлось правила для отправки помеченных пакетов в таблицу перехвата.",
+    "local_route_missing": "При проверке не нашлось локального маршрута для передачи перехваченного трафика ядру.",
+    "dnsmasq_forwarding_missing": "Во время проверки DNS-запросы не перенаправлялись на порт перехвата.",
+    "open": "Открыть диагностику"
   }
 }

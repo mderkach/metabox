@@ -7,7 +7,8 @@ import { Button } from '@shared/ui';
 
 import { OVERVIEW_NS } from '../i18n/Overview.namespace.generated';
 import { OVERVIEW_ATTENTION, type OverviewAttentionItem } from '../model/Overview.attention';
-import { OverviewAttentionFailureCheck } from './OverviewAttentionFailureCheck';
+import { OverviewAttentionFailureAction } from './OverviewAttentionFailureAction';
+import { OverviewAttentionRules } from './OverviewAttentionRules';
 
 const MAX_VISIBLE_SERVERS = 4;
 
@@ -22,49 +23,54 @@ export function OverviewAttentionRow({
 }) {
   const { t, i18n } = useTranslation(OVERVIEW_NS);
   const titleId = useId();
-  const { kind, ruleCount } = item;
+  const { kind } = item;
   const markup = { name: <bdi className='font-mono' /> };
 
   if (kind === OVERVIEW_ATTENTION.Failed) {
     const examples = item.checks.slice(0, MAX_VISIBLE_SERVERS).map((check) => check.name);
-    const names = new Intl.ListFormat(i18n.resolvedLanguage).format(examples);
     const hidden = item.checks.length - examples.length;
+    const names = hidden > 0 ? examples.join(', ') : new Intl.ListFormat(i18n.resolvedLanguage).format(examples);
     const group = item.group;
     const allFailed = group !== undefined && item.checks.length === group.total;
+    const manualOutage = allFailed && item.selector === group.tag;
+    const outageKey = manualOutage ? 'attention.manualGroupFailed' : 'attention.groupFailed';
     const partialGroup = group?.available === 0 ? 'attention.groupUnchecked' : 'attention.groupReplies';
 
     return (
-      <li className='grid min-w-0 items-center gap-2.5 border-s border-s-signal-bad bg-signal-bad/5 px-4 py-2.5 sm:grid-cols-[minmax(0,1fr)_auto]'>
+      <li className='grid min-w-0 items-center gap-2.5 border-s border-s-signal-bad bg-signal-bad/5 px-4 py-2.5 sm:grid-cols-[minmax(0,1fr)_fit-content(45%)]'>
         <div className='min-w-0 space-y-1 wrap-anywhere'>
           <h3 id={titleId} className='text-sm font-semibold'>
             <Trans
               t={t}
-              i18nKey='attention.failedTitle'
+              i18nKey={hidden > 0 ? 'attention.failedMore' : 'attention.failedTitle'}
               count={item.checks.length}
-              values={{ servers: names }}
-              components={markup}
+              values={{ servers: names, more: t('list.andMore', { ns: SHARED_NS, count: hidden }) }}
+              components={{ ...markup, more: <span className='text-xs font-normal text-muted-foreground' /> }}
             />
-            {hidden > 0 && (
-              <span className='ms-2 text-xs font-normal text-muted-foreground'>
-                {t('list.andMore', { ns: SHARED_NS, count: hidden })}
-              </span>
-            )}
           </h3>
           {group !== undefined && (
             <p className='text-xs text-muted-foreground'>
               <Trans
                 t={t}
-                i18nKey={allFailed ? 'attention.groupFailed' : partialGroup}
+                i18nKey={allFailed ? outageKey : partialGroup}
                 values={{ group: group.name, available: group.available, total: group.total }}
                 components={markup}
               />
             </p>
           )}
-          {ruleCount > 0 && (
-            <p className='text-xs text-muted-foreground'>{t('attention.rules', { count: ruleCount })}</p>
+          {item.selector !== undefined && !manualOutage && (
+            <p className='text-xs text-muted-foreground'>
+              <Trans t={t} i18nKey='attention.manualChoice' values={{ group: item.selector }} components={markup} />
+            </p>
           )}
+          <OverviewAttentionRules rules={item.rules} blocked={item.blocked} />
         </div>
-        <OverviewAttentionFailureCheck checks={item.checks} descriptionId={titleId} />
+        <OverviewAttentionFailureAction
+          item={item}
+          descriptionId={titleId}
+          probesPending={probesPending}
+          onTest={onTest}
+        />
       </li>
     );
   }
@@ -99,7 +105,17 @@ export function OverviewAttentionRow({
               : t('attention.slowWithNorm', { delay: item.delay, usual: item.usual })}
           </p>
         )}
-        {ruleCount > 0 && <p className='text-xs text-muted-foreground'>{t('attention.rules', { count: ruleCount })}</p>}
+        {kind === OVERVIEW_ATTENTION.Slow && item.tolerance !== undefined && peers.length > 0 && (
+          <p className='max-w-sm text-xs text-muted-foreground'>
+            {t(item.withinTolerance ? 'attention.withinTolerance' : 'attention.tolerance', {
+              tolerance: item.tolerance,
+            })}
+          </p>
+        )}
+        {kind === OVERVIEW_ATTENTION.Unmeasured && (
+          <p className='text-xs text-muted-foreground'>{t('attention.delayUnknown')}</p>
+        )}
+        <OverviewAttentionRules rules={item.rules} />
       </div>
       <Button
         type='button'
@@ -112,7 +128,7 @@ export function OverviewAttentionRow({
           if (!probesPending) void onTest(peers.length > 0 ? peers : [item.serverTag]);
         }}
       >
-        {peers.length > 0 ? t('attention.checkPeers', { group }) : t('attention.checkServer')}
+        {peers.length > 0 ? t('attention.checkPeers', { group }) : t('attention.checkServer', { server: item.server })}
       </Button>
     </li>
   );

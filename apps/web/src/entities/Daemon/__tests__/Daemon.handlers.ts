@@ -8,7 +8,6 @@ import type { ApplyTransactionWire, DaemonStatusWire } from '../api/Daemon.schem
 import {
   CLASH_CONFIGS_FIXTURE,
   DAEMON_STATUS_FIXTURE,
-  RECOVERY_FIXTURE,
   SERVICE_RUNNING_FIXTURE,
   TRAFFIC_HISTORY_FIXTURE,
 } from './Daemon.fixture';
@@ -65,9 +64,12 @@ async function readApplyConfig(request: Request): Promise<string | null> {
  * `extraStatus` appends fields of a foreign mock to the status: a dataplane model change:
  * the status address is one, and this mock holds it.
  */
-export function createStatefulDaemonHandlers(extraStatus: () => Partial<DaemonStatusWire> = () => ({})) {
+export function createStatefulDaemonHandlers(
+  extraStatus: () => Partial<DaemonStatusWire> = () => ({}),
+  initialRecovery?: DaemonStatusWire['recovery']
+) {
   let transaction: ApplyTransactionWire | null = null;
-  let recovery: DaemonStatusWire['recovery'] = RECOVERY_FIXTURE;
+  let recovery = initialRecovery;
   let clashConfigs = CLASH_CONFIGS_FIXTURE;
   // A restart answers at once and the next status carries a new process.
   let instance = DAEMON_STATUS_FIXTURE.instance;
@@ -94,7 +96,7 @@ export function createStatefulDaemonHandlers(extraStatus: () => Partial<DaemonSt
         recovery,
       })
     ),
-    http.delete(`${DAEMON_ENDPOINT.status()}/recovery`, () => {
+    http.delete(DAEMON_ENDPOINT.recovery(), () => {
       recovery = undefined;
 
       return new HttpResponse(null, { status: 204 });

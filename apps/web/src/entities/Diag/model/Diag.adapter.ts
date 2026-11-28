@@ -5,7 +5,7 @@ import { DIAG_STATUS, isCheckStatus, type DiagCheck } from './Diag.model';
  * An unfamiliar status is read as a failure: a check whose outcome the panel
  * did not understand cannot be shown as passed.
  */
-function toDiagCheck(wire: CheckWire): DiagCheck {
+export function toDiagCheck(wire: CheckWire): DiagCheck {
   return {
     name: wire.name,
     status: isCheckStatus(wire.status) ? wire.status : DIAG_STATUS.Fail,

@@ -674,6 +674,23 @@ A `manual` row in the table below is a check still owed. A part that cannot be a
 | AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.browser.test.tsx` | `keeps long rule previews and large readings inside the card at 320 px and 200% text size` |
 | AC-96  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.browser.test.tsx` | `shows separate group failure and above-norm warnings at`                                  |
 
+### Overview attention items
+
+| ID    | Kind   | File                                                               | Check                                                                                                  |
+| ----- | ------ | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| AC-96 | vitest | `apps/web/src/pages/Overview/__tests__/Overview.attention.test.ts` | `walks out to the first manual parent that can switch, ahead of partial failures on a busier outbound` |
+| AC-96 | vitest | `apps/web/src/entities/Daemon/__tests__/Daemon.adapter.test.ts`    | `exposes the recorded subscription recovery and accepts status from a daemon without the field`        |
+| AC-96 | vitest | `apps/web/src/entities/Diag/__tests__/Diag.query.test.tsx`         | `clears the previous failure when the next routing check is`                                           |
+| AC-96 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`      | `shows the recovery alone when no latency data is available, including in direct mode`                 |
+| AC-96 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`      | `keeps the cache notice out of the no-data and stopped states`                                         |
+| AC-96 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`      | `replaces the row dash with a fresh delay after a check from Needs attention`                          |
+| AC-96 | vitest | `apps/web/src/pages/Overview/__tests__/Overview.attention.test.ts` | `only attributes the URLTest choice to the margin when every peer reading supports it`                 |
+| AC-96 | e2e    | `apps/web/e2e/overviewAttention.e2e.test.ts`                       | `resolves the selected group and checks only requested servers`                                        |
+| AC-96 | e2e    | `apps/web/e2e/overviewAttention.e2e.test.ts`                       | `keeps the sole recovery notice on DELETE failure and returns focus after retry`                       |
+| AC-96 | e2e    | `apps/web/e2e/overviewAttention.e2e.test.ts`                       | `reopens Overview with the dismissed recovery still cleared`                                           |
+| AC-96 | e2e    | `apps/web/e2e/overviewAttention.e2e.test.ts`                       | `clears the notice in an independent client on its next status poll`                                   |
+| AC-96 | e2e    | `apps/web/e2e/overviewAttention.e2e.test.ts`                       | `shows the explicit interception check last and opens diagnostics without rerunning it`                |
+
 ### Overview current activity
 
 The mock stand and an independent Impeccable review checked the AC-10 cards at 1440 px and 375 px. The browser check covered both languages and themes, long names, large volumes, an empty snapshot, a stopped core and a lost daemon connection. It also followed the Connections link and ran a latency check from Needs attention, observing the row update and the result announcement. The narrower layout kept both cards readable at 200% text size.
