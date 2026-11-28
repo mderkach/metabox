@@ -1,5 +1,6 @@
 import { parse } from 'jsonc-parser';
 
+import { StatusSchema } from '../src/shared/api/daemon.generated.ts';
 import { E2E_TAG, expect, test } from './fixtures/index.ts';
 
 test(
@@ -16,9 +17,18 @@ test(
     });
 
     await test.step('the overview reads the runtime', async () => {
+      const status = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/status');
       await overviewPage.goto();
+      const { recovery } = StatusSchema.parse(await (await status).json());
 
-      await expect(overviewPage.allWorks).toBeVisible();
+      await expect(overviewPage.verdict(recovery === undefined ? 'verdict.ok' : 'verdict.running')).toBeVisible();
+      await expect(overviewPage.rates).toContainText(/\d[\d.,]*\s*[kMGT]?B\/\u2060?s/);
+      if (recovery !== undefined) {
+        await expect(
+          overviewPage.attention.getByRole('heading', { level: 3 }).filter({ hasText: recovery.tag })
+        ).toBeVisible();
+        await expect(overviewPage.attention).toContainText(recovery.reason);
+      }
     });
 
     await test.step('the connection list shows a connection through sing-box', async () => {

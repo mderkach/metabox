@@ -690,6 +690,7 @@ A `manual` row in the table below is a check still owed. A part that cannot be a
 | AC-96 | e2e    | `apps/web/e2e/overviewAttention.e2e.test.ts`                       | `reopens Overview with the dismissed recovery still cleared`                                           |
 | AC-96 | e2e    | `apps/web/e2e/overviewAttention.e2e.test.ts`                       | `clears the notice in an independent client on its next status poll`                                   |
 | AC-96 | e2e    | `apps/web/e2e/overviewAttention.e2e.test.ts`                       | `shows the explicit interception check last and opens diagnostics without rerunning it`                |
+| AC-96 | e2e    | `apps/web/e2e/withoutServices.e2e.test.ts`                         | `the overview reads the runtime`                                                                       |
 
 ### Overview current activity
 
