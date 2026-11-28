@@ -273,7 +273,7 @@ Tables are full-width cards: a toolbar row (search field with a `/` shortcut hin
 
 On narrow screens the sidebar becomes a bottom tab bar with five items and "More", and cards stack into one column. Controls provide a 44px touch target under a coarse pointer.
 
-Spacing follows the 4px grid at the default text size. Containers set gutters and gaps, and the content grows within the available space. See the [responsive layout rules](./docs/guides/Architecture&Style.md#responsive-layout).
+Spacing follows the 4px grid at the default text size. Containers set gutters and gaps. Rows, cells, and charts fill their allotted width unless the mockup specifies a limit. Keep related labels and values on one line when they fit and let them wrap together on smaller screens. See the [responsive layout rules](./docs/guides/Architecture&Style.md#responsive-layout).
 
 ## Elevation & Depth
 
@@ -343,6 +343,10 @@ Every screen header can carry one status sentence with a state icon ("Everything
 ### Meter and Sparkline
 
 Thin 4px meters on Track Graphite colored by series or route; stacked meters for shares (TCP/UDP, received/sent). Line charts use 1.5px azure and amber strokes on a dotted grid with mono axis labels.
+
+### Live readings
+
+Use an em dash (—) in the value slot for a missing reading. Show a known zero as 0 or the empty-state label specified by the mockup. For example, “No connections” can sit above a nonzero period total when the last connection has closed. For an idle rate, use the empty treatment in the mockup. Explain a shared cause such as a stopped core once beside the affected readings. Show a tooltip when it provides additional information, such as the measured upload and download behind a sparkline. A dash has no tooltip.
 
 ## Do's and Don'ts
 
