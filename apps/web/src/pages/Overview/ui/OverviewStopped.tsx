@@ -17,7 +17,7 @@ export function OverviewStopped({ logsTo, recovery }: { logsTo: OverviewLinks['l
   const { version, cause, check, network } = recovery;
 
   return (
-    <section aria-labelledby={titleId}>
+    <section data-slot='panel-notice' aria-labelledby={titleId}>
       <Card className={cn(CARD_FLUSH, 'border border-signal-bad/45')}>
         <h2
           id={titleId}
@@ -34,7 +34,7 @@ export function OverviewStopped({ logsTo, recovery }: { logsTo: OverviewLinks['l
               <p className='text-sm tabular-nums'>{t('stopped.version', { version: version.id })}</p>
             )}
             {cause.error !== undefined && cause.error !== '' && (
-              <details className='text-sm'>
+              <details data-slot='panel-disclosure' className='text-sm'>
                 <summary className='w-fit cursor-pointer rounded-sm py-1 text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:min-h-11'>
                   {t('stopped.error')}
                 </summary>

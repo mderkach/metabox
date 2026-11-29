@@ -32,7 +32,7 @@ export function App() {
       scriptProps={THEME_SCRIPT_PROPS}
     >
       <QueryClientProvider client={QueryClientInstance}>
-        <div className='h-svh overflow-hidden'>
+        <div className='h-svh overflow-clip'>
           <AuthGate onLogin={reloadRoutes}>
             <Suspense fallback={null}>
               <Panel />

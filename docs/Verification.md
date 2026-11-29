@@ -973,6 +973,21 @@ An independent Impeccable review on the mock stand at 1280 × 800 and 375 × 812
 | ------ | ---- | --------------------------------------------------- | ---------------------------------------------------------------------- |
 | AC-104 | e2e  | `apps/web/e2e/secondaryActionsGeometry.e2e.test.ts` | `keeps proxy group controls aligned while editing a label at`          |
 | AC-13  | e2e  | `apps/web/e2e/secondaryActionsGeometry.e2e.test.ts` | `keeps draft controls aligned before Apply and during confirmation at` |
+| AC-100 | e2e  | `apps/web/e2e/secondaryActionsGeometry.e2e.test.ts` | `keeps draft controls aligned before Apply and during confirmation at` |
+
+### Overview states and panel motion
+
+| ID     | Kind | File                                      | Check                                                                                                             |
+| ------ | ---- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| AC-95  | e2e  | `apps/web/e2e/overviewStates.e2e.test.ts` | `renders the normal state with shares, outbound rows and deep links`                                              |
+| AC-96  | e2e  | `apps/web/e2e/overviewStates.e2e.test.ts` | `updates the Overview latency warning when a custom norm is saved and reset on Proxies`                           |
+| AC-97  | e2e  | `apps/web/e2e/overviewStates.e2e.test.ts` | `renders the normal state with shares, outbound rows and deep links`                                              |
+| AC-98  | e2e  | `apps/web/e2e/overviewStates.e2e.test.ts` | `renders the normal state with shares, outbound rows and deep links`                                              |
+| AC-99  | e2e  | `apps/web/e2e/overviewStates.e2e.test.ts` | `renders the normal state with shares, outbound rows and deep links`                                              |
+| AC-100 | e2e  | `apps/web/e2e/overviewStates.e2e.test.ts` | `renders the core stopped state with restore action, folded error, history and daemon readings`                   |
+| AC-114 | e2e  | `apps/web/e2e/panelMotion.e2e.test.ts`    | `animates route transitions in both directions including browser history and keeps popover geometry stable`       |
+| AC-114 | e2e  | `apps/web/e2e/panelMotion.e2e.test.ts`    | `removes non-essential animation under prefers-reduced-motion while preserving state, focus and popover geometry` |
+| AC-114 | e2e  | `apps/web/e2e/panelMotion.e2e.test.ts`    | `navigates in both directions and keeps controls usable without the View Transition API`                          |
 
 ### Server latency
 

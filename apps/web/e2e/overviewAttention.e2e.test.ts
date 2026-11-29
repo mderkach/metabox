@@ -154,7 +154,7 @@ test(
     await dismiss.evaluate((button: { scrollIntoView: (options: { block: 'start' }) => void }) => {
       button.scrollIntoView({ block: 'start' });
     });
-    await expect(heading).not.toBeInViewport();
+    await expect(heading).toBeInViewport();
     const rejected = page.waitForResponse((res) => res.url().endsWith(RECOVERY));
     await dismiss.press('Enter');
     expect((await rejected).status()).toBe(SERVICE_UNAVAILABLE);

@@ -42,7 +42,7 @@ export function ConfigApplyDiscard({
           >
             <Ellipsis />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align='end' className='w-auto'>
+          <DropdownMenuContent align='end' side='top' className='w-auto'>
             <DropdownMenuItem
               variant='destructive'
               onClick={() => {

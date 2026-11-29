@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, CircleHelp } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { cn } from '@shared/lib/utils';
@@ -43,21 +43,13 @@ export function ProxyNodeDiagnostic({
       aria-controls={panelId}
       onClick={onToggle}
     >
-      <svg
-        aria-hidden='true'
-        viewBox='0 0 24 24'
-        fill='none'
-        stroke='currentColor'
-        strokeWidth='2.4'
-        strokeLinecap='round'
-        strokeLinejoin='round'
-        className='size-4'
-      >
-        <path d='M8 8.7a4.2 4.2 0 1 1 7.1 3c-1.7 1.3-3.1 1.9-3.1 3.9m0 3.4h.01' />
-      </svg>
+      <CircleHelp aria-hidden='true' className='size-4' />
       <ChevronDown
         aria-hidden='true'
-        className={cn('size-3 transition-transform motion-reduce:transition-none', open && 'rotate-180')}
+        className={cn(
+          'size-3 transition-transform duration-(--motion-exit) ease-(--motion-ease-out) motion-reduce:transition-none',
+          open && 'rotate-180'
+        )}
       />
     </Button>
   );
