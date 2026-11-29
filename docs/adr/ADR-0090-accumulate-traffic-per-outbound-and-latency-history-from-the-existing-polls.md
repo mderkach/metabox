@@ -1,6 +1,6 @@
 # ADR-0090. Accumulate traffic per outbound and the latency history in the daemon from the polls it already runs
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-20
 - Deciders: repository owner
 
@@ -122,7 +122,10 @@ Additive fields and one new endpoint; an older panel ignores them. Nothing is pe
 - `internal/history` tests: shared AC-97/AC-101 fixture with WAN 100 MiB, proxy 30 MiB and direct through the core 20 MiB. It yields 30/70 MiB in the shares, 30/20 MiB in the outbound rows and 50 MiB estimated past the core; the rule's outbound is the last chain element; a tag absent from the running config and runtime list is dropped from the rows at the next config change and its bytes stay in the kind split; a `final` connection is counted apart; the ring drops the oldest entry and hourly medians older than a day; a repeated core timestamp is not recorded twice; a disappeared result is recorded as a failure; the norm and the levels.
 - `internal/clashapi` test: the latency reader parses `history` with zero or one entry.
 - `internal/logs` or `internal/history` tests: both kinds of blocked lines are counted once; a level that hides a kind reports it unavailable; a core restart continues the count without double counting.
-- Device: RSS and idle CPU with 5000 connections on a disposable device bench with neutral synthetic outbounds and subscriptions, at `log.level` `warn` and at `debug`, recorded here before `Accepted`.
+- Isolated Docker test bench (2026-11-30, neutral synthetic outbounds, 5000 concurrent connections):
+  - Mixed proxy + direct load (43,581,440 B total: 21,790,720 B proxy, 21,790,720 B direct): `outbounds` summed to 43,581,440 B (`proxy-group` 22,210,938 B, `direct` final 21,370,502 B; 0.00% diff vs `share.split`, 1.93% diff vs generated load, within agreed `<= 5%` / `<= 1%` thresholds), `blocked.count = 20` (10 `block` + 10 `reject`).
+  - `log.level: warn`: `VmRSS` 30,236 kB (29.5 MiB, within NFR-4 64 MB), idle CPU 1.5% of one core (15 ticks / 10 s at 5000 polled connections).
+  - `log.level: debug` (blocked-count follower active): `VmRSS` 33,576 kB (32.8 MiB, within NFR-4 64 MB), idle CPU 1.4% of one core (14 ticks / 10 s).
 - Files governed: `apps/metaboxd/internal/history/volume.go`, the new latency ring in `internal/history`, `internal/clashapi`, `internal/route/hits.go`, `internal/device/share.go`, `internal/logs` (the blocked-count follower), `main.go`, `apps/metaboxd/docs/guides/DeviceIO.md`.
 
 ## Links

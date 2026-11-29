@@ -119,6 +119,7 @@ export function ProxyNormField({
     if (!editing || save.isPending) return;
     const next = event.relatedTarget;
     if (next instanceof Node && formRef.current?.contains(next) === true) return;
+    form.reset({ norm: displayValue });
     setEditing(false);
   }
 

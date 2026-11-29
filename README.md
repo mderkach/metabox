@@ -44,7 +44,7 @@ metabox installs on the router as one apk package. It contains the `metaboxd` da
 - Import a VLESS server from a link. The form lists skipped parameters before the server goes into the draft.
 - Devices from DHCP leases, with a per-device switch to route traffic through the core
 - How metabox works walks through one live connection and explains the panel terms. Open it from Help in the desktop sidebar footer or from More on a phone.
-- Overview: core status and controls, quick check, traffic shares, outbounds with their rules, connections, top devices and nodes, and router load, temperature and memory
+- Overview: core status and controls, Needs attention block, traffic shares (proxy, direct, and blocked connections from the core log), outbounds with their rules and usual latency, open connections, top devices, and router load, temperature and memory
 - Core logs and traffic interception diagnostics with named failures for the policy routing rule, local route, and DNS forwarding
 - Read-only MCP endpoint for AI agents such as Claude Code
 - Light and dark theme, English and Russian, desktop and phone layouts
@@ -65,6 +65,10 @@ If the core rejects the config, the panel shows the error and keeps the draft fo
 ### Set a server's usual latency
 
 In **Proxies**, select the displayed norm or its pencil to set a server’s usual latency in milliseconds. Save with Enter or the check mark. **Return to auto** removes the override and uses the computed norm when available. These changes save immediately and do not require Apply.
+
+### Blocked connections on Overview
+
+Overview reads the count of blocked connections from the core log: it requires `log.level` set to `debug` (or `trace`, the default when omitted) for `reject` rules and `info` (or lower) for `block` outbounds, with `log.disabled` off.
 
 ### Check an existing REALITY server
 

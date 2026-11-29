@@ -48,16 +48,17 @@ export function OverviewOutboundRate({
                 type='button'
                 variant='ghost'
                 size='sm'
-                className='h-auto min-h-6 w-full min-w-0 items-start justify-start px-0 py-0 text-start leading-5 whitespace-normal pointer-coarse:min-h-11'
+                className='h-auto min-h-6 w-full min-w-0 flex-col items-start justify-start gap-0.5 px-0 py-0 text-start leading-5 whitespace-normal pointer-coarse:min-h-11'
               />
             }
           >
+            <span className='min-w-0 font-mono text-xs leading-4 wrap-anywhere tabular-nums'>{formatRate(total)}</span>
             {chart !== null && (
               <svg
                 aria-hidden
                 viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
                 preserveAspectRatio='none'
-                className={cn('hidden size-full h-7.5 shrink-0 lg:block', tone)}
+                className={cn('hidden size-full h-5 shrink-0 lg:block', tone)}
               >
                 <polyline
                   points={chart.line}
@@ -69,9 +70,6 @@ export function OverviewOutboundRate({
                 />
               </svg>
             )}
-            <span className={cn('min-w-0 font-mono wrap-anywhere tabular-nums', chart !== null && 'lg:sr-only')}>
-              {formatRate(total)}
-            </span>
           </PopoverTrigger>
           <PopoverContent
             align='start'

@@ -93,12 +93,15 @@ function ProxyNodeTileProto({
       )}
     >
       {compact ? (
-        <div data-slot='proxy-node-row' className={layout.row}>
+        <div
+          data-slot='proxy-node-row'
+          className={cn(layout.row, node.selected && !highlighted && 'rounded-md bg-selected')}
+        >
           <div data-slot='proxy-node-identity' className={cn(layout.identity, 'flex min-w-0 items-center gap-2')}>
             {selectable ? (
               <button
                 type='button'
-                className='min-w-0 cursor-pointer rounded-sm py-1 text-left text-xs font-medium hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11'
+                className='min-w-0 cursor-pointer rounded-sm py-1 text-left text-xs font-medium hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:min-h-11'
                 aria-pressed={node.selected}
                 aria-label={label}
                 onClick={() => {
