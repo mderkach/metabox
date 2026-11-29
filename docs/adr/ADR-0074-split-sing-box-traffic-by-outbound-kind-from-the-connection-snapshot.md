@@ -67,7 +67,9 @@ The problem: a per-connection sum over snapshots misses the bytes a connection s
 
 - `go test -race ./internal/history ./internal/route ./internal/device` from `apps/metaboxd`: the split of live connections, a connection that appears between snapshots, bytes of a connection that opened and closed between snapshots, the tail of a closed connection, a carried remainder, a baseline on the daemon start and a rebase on a sing-box restart, classification by outbound type and the reread of `/proxies` on an unknown tag.
 - `pnpm --filter web exec vitest run src/pages/Overview`: the tiles show the proxy and direct volumes, the share is counted over the proxied part, the rejected volume is named.
-- On the device: compare `share.split` with the Connections screen summary under mixed proxy and direct load, and measure daemon RSS with 5000 connections. Not done.
+- On the isolated Docker test bench (2026-11-30):
+  - Mixed paced + short-lived proxy/direct/block/reject load (21,790,720 B proxy + 21,790,720 B direct = 43,581,440 B generated; Clash totals 43,581,440 B): `share.split` recorded 22,210,938 B proxy (+1.93%), 21,370,502 B direct (-1.93%), 0 B block (total 43,581,440 B, 0.00% diff vs Clash total; agreed threshold `<= 5%`), `blocked.count = 20` (10 block + 10 reject).
+  - At 5000 concurrent connections with synthetic outbounds: daemon `VmRSS` 30,236 kB (29.5 MiB) at `log.level: warn` and 33,576 kB (32.8 MiB) at `log.level: debug`.
 
 ## Links
 

@@ -1085,14 +1085,25 @@ The mock browser run covers Chromium and simulated API responses. Live intercept
 
 ### Subscription cache tags
 
-| ID     | Kind    | File                                                                            | Check                                                                    |
-| ------ | ------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| AC-126 | go-test | `apps/metaboxd/internal/clashapi/cache_tags_test.go`                            | `TestCheckSubscriptionTags`                                              |
-| AC-126 | go-test | `apps/metaboxd/internal/apply/apply_test.go`                                    | `TestSubscriptionTagConflictStopsApply`                                  |
-| AC-126 | go-test | `apps/metaboxd/internal/httpapi/httpapi_test.go`                                | `TestApplyReturnsSubscriptionTagConflict`                                |
-| AC-126 | vitest  | `apps/web/src/entities/Config/__tests__/Config.subscriptionTags.test.ts`        | `collects tags from JSONC, including numeric defaults`                   |
-| AC-126 | vitest  | `apps/web/src/features/Config/ConfigNodeForm/__tests__/ConfigNodeForm.test.tsx` | `preserves the draft when a subscription is renamed to a rule set tag`   |
-| AC-126 | vitest  | `apps/web/src/pages/Section/__tests__/SectionPage.browser.test.tsx`             | `keeps subscription fields and rejects a tag already used by a rule set` |
+| ID     | Kind    | File                                                                            | Check                                                                                                                                                                |
+| ------ | ------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-126 | go-test | `apps/metaboxd/internal/clashapi/cache_tags_test.go`                            | `TestCheckSubscriptionTags`                                                                                                                                          |
+| AC-126 | go-test | `apps/metaboxd/internal/apply/apply_test.go`                                    | `TestSubscriptionTagConflictStopsApply`                                                                                                                              |
+| AC-126 | go-test | `apps/metaboxd/internal/httpapi/httpapi_test.go`                                | `TestApplyReturnsSubscriptionTagConflict`                                                                                                                            |
+| AC-126 | vitest  | `apps/web/src/entities/Config/__tests__/Config.subscriptionTags.test.ts`        | `collects tags from JSONC, including numeric defaults`                                                                                                               |
+| AC-126 | vitest  | `apps/web/src/features/Config/ConfigNodeForm/__tests__/ConfigNodeForm.test.tsx` | `preserves the draft when a subscription is renamed to a rule set tag`                                                                                               |
+| AC-126 | vitest  | `apps/web/src/pages/Section/__tests__/SectionPage.browser.test.tsx`             | `keeps subscription fields and rejects a tag already used by a rule set`                                                                                             |
+| AC-97  | manual  |                                                                                 | `on the isolated Docker bench under mixed proxy/direct load, compare share.split and blocked.count against generated/Clash totals (1.93% diff, within 5% threshold)` |
+| AC-101 | manual  |                                                                                 | `on the isolated Docker bench under mixed proxy/direct load, compare per-outbound totals against share.split (0.00% diff, within 1% threshold)`                      |
+| NFR-4  | manual  |                                                                                 | `on the isolated Docker bench with 5000 connections and synthetic outbounds: VmRSS 30,236 kB (warn) / 33,576 kB (debug), idle CPU 1.5% / 1.4%`                       |
+| AC-95  | e2e     | `apps/web/e2e/overviewStatesAndLatency.e2e.test.ts`                             | `renders normal Overview state without attention items or horizontal overflow`                                                                                       |
+| AC-96  | e2e     | `apps/web/e2e/overviewStatesAndLatency.e2e.test.ts`                             | `reflects custom and automatic usual latency changes from Proxies on Overview`                                                                                       |
+| AC-97  | e2e     | `apps/web/e2e/overviewStatesAndLatency.e2e.test.ts`                             | `renders normal Overview state without attention items or horizontal overflow`                                                                                       |
+| AC-98  | e2e     | `apps/web/e2e/overviewStatesAndLatency.e2e.test.ts`                             | `reflects custom and automatic usual latency changes from Proxies on Overview`                                                                                       |
+| AC-102 | e2e     | `apps/web/e2e/overviewStatesAndLatency.e2e.test.ts`                             | `reflects custom and automatic usual latency changes from Proxies on Overview`                                                                                       |
+| AC-114 | e2e     | `apps/web/e2e/panelTransitions.e2e.test.ts`                                     | `animates navigation in both directions and browser history, and keeps popover geometry and focus stable`                                                            |
+| AC-114 | e2e     | `apps/web/e2e/panelTransitions.e2e.test.ts`                                     | `completes navigation and contextual disclosures under reduced motion`                                                                                               |
+| AC-114 | e2e     | `apps/web/e2e/panelTransitions.e2e.test.ts`                                     | `navigates cleanly when View Transition API is unavailable`                                                                                                          |
 
 ## Checked by hand on purpose
 

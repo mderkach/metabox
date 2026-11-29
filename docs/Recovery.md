@@ -27,7 +27,7 @@ After a passed check the panel asks to confirm the change within a confirmation 
 
 Changes of interception settings and of the device list on the Devices screen go through the same window and roll back to the previous settings.
 
-After a rollback the daemon checks that sing-box really started on the previous config: a new process that answers on its control API (Clash API). If it does not, the panel shows the rollback as failed and quotes the last error from the sing-box log. In that case use "Getting back without the panel" below.
+After a rollback the daemon checks that sing-box really started on the previous config: a new process that answers on its control API (Clash API). If it does not, the panel shows the rollback as failed and quotes the last error from the sing-box log. When the core is stopped, the **Core stopped** block on Overview also shows the last config version the core ran on so you can restore it directly when available. Otherwise use "Getting back without the panel" below.
 
 The transaction is kept in `apply.json` in the daemon state directory (`/etc/metabox` by default) on persistent storage. If the router reboots or the daemon restarts during an Apply, the daemon finishes the transaction on start: an unfinished Apply is rolled back, and an open window starts again in full.
 
@@ -150,4 +150,5 @@ LAN traffic then goes out directly. apk keeps `/etc/config/metabox` if it was ch
 - **IPv4 only.** Interception, its device list and exclusions work with IPv4. IPv6 traffic is not intercepted.
 - **One interceptor.** Another service that intercepts LAN traffic must be stopped before interception is turned on; otherwise both capture the same traffic.
 - **LAN only, password optional.** The panel listens on the LAN networks only. Without a password, any LAN device can change routing.
+- **Rule names are not secret.** Rule names are returned in MCP tool results with only URLs masked and invisible or control characters removed; do not put credentials or tokens in rule names.
 - **Tested hardware.** The project is a pre-release, tested on the Banana Pi BPI-R4 Pro.
