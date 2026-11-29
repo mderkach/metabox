@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CONFIG_ENDPOINT, CONFIG_QUERY } from '@entities/Config';
+import { CONFIG_ENDPOINT, CONFIG_QUERY, ConfigDocumentState } from '@entities/Config';
 import { ConnectionStore } from '@entities/Connection';
 import { CONNECTIONS_FIXTURE, makeConnectionsSnapshot } from '@entities/Connection/__tests__/Connection.fixture';
 import { DAEMON_ENDPOINT, DAEMON_QUERY, RuntimeStore, SCHEMA_VERSION, SERVICE_ACTION } from '@entities/Daemon';
@@ -14,6 +14,7 @@ import {
   CLASH_CONFIGS_FIXTURE,
   DAEMON_STATUS_FIXTURE,
   OUTBOUND_SYSTEM_FIXTURE,
+  RECOVERY_FIXTURE,
   SERVICE_FAILED_FIXTURE,
   SERVICE_RUNNING_FIXTURE,
   SERVICE_UNMANAGED_FIXTURE,
@@ -34,6 +35,7 @@ import { OverviewScreen } from './OverviewScreen';
 
 function serveStatus(configPath?: string, singboxVersion = SCHEMA_VERSION) {
   server.use(
+    http.get(CONFIG_ENDPOINT.versions(), () => HttpResponse.json({ versions: [] })),
     http.get(DAEMON_ENDPOINT.status(), () =>
       HttpResponse.json({
         ...DAEMON_STATUS_FIXTURE,
@@ -79,6 +81,41 @@ describe('overview screen', () => {
     serveStatus();
   });
 
+  it('links the applied rule count to Simple or the outbound-only Editor based on the current draft', async () => {
+    const applied = JSON.stringify({
+      outbounds: [{ type: 'direct', tag: 'direct' }],
+      route: {
+        rule_set: [{ type: 'inline', tag: 'ai-services', rules: [{ domain: ['ai.example'] }] }],
+        rules: [{ rule_set: ['ai-services'], outbound: 'direct' }],
+      },
+    });
+    server.use(http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(applied)));
+    RuntimeStore.getState().pushSystem({ ...OUTBOUND_SYSTEM_FIXTURE, thermal: [] });
+
+    renderWithRouter(OverviewScreen);
+
+    const name = 'Всего 1 правило для выхода direct';
+    expect(await screen.findByRole('link', { name })).toHaveAttribute('href', '/config/simple?outbound=direct#rules');
+    expect(screen.queryByRole('link', { name: 'Прокси: direct' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Сет правил: ai-services' })).toHaveAttribute(
+      'href',
+      '/config/rule-set?set=ai-services'
+    );
+
+    act(() => {
+      ConfigDocumentState.getState().replace('{ malformed draft');
+    });
+    expect(screen.getByRole('link', { name })).toHaveAttribute('href', '/config?target=direct&targetKind=outbound');
+
+    act(() => {
+      ConfigDocumentState.getState().replace('{"outbounds":[]}');
+    });
+    expect(screen.getByRole('link', { name })).toHaveAttribute('href', '/config/simple?outbound=direct#rules');
+    act(() => {
+      ConfigDocumentState.getState().discard();
+    });
+  });
+
   it('shows the core verdict and restart in the header and keeps stop in the service card', async () => {
     RuntimeStore.getState().pushTraffic({ up: 8500, down: 43_400 });
 
@@ -91,6 +128,50 @@ describe('overview screen', () => {
     expect(service.getByRole('button', { name: 'Остановить' })).toBeEnabled();
     expect(service.queryByText('работает')).not.toBeInTheDocument();
   });
+
+  it('shows the recovery alone when no latency data is available, including in direct mode', async () => {
+    RuntimeStore.getState().pushTraffic({ up: 0, down: 0 });
+    server.use(
+      http.get(DAEMON_ENDPOINT.status(), () =>
+        HttpResponse.json({ ...DAEMON_STATUS_FIXTURE, recovery: RECOVERY_FIXTURE })
+      ),
+      http.get(DAEMON_ENDPOINT.clashConfigs(), () => HttpResponse.json({ ...CLASH_CONFIGS_FIXTURE, mode: 'Direct' })),
+      http.get(PROXY_ENDPOINT.latency(), () => HttpResponse.json({ available: false, servers: [] }))
+    );
+
+    renderWithRouter(OverviewScreen);
+
+    const notice = within(await screen.findByRole('region', { name: /Требует внимания/ }));
+    expect(notice.getAllByRole('listitem')).toHaveLength(1);
+    expect(within(notice.getByRole('heading', { level: 2 })).getByText('1')).toBeInTheDocument();
+    expect(notice.getByRole('heading', { name: /Сброшен кэш подписки provider-one/ })).toBeInTheDocument();
+    expect(notice.getByText(RECOVERY_FIXTURE.reason)).toBeInTheDocument();
+    expect(notice.getByRole('button', { name: 'Закрыть' })).toBeEnabled();
+    expect(within(screen.getByRole('banner')).getByRole('status')).toHaveTextContent(/^Ядро работает$/);
+  });
+
+  it.each([false, true])(
+    'keeps the cache notice out of the no-data and stopped states (stopped: %s)',
+    async (stopped) => {
+      server.use(
+        http.get(DAEMON_ENDPOINT.status(), () =>
+          HttpResponse.json({ ...DAEMON_STATUS_FIXTURE, recovery: RECOVERY_FIXTURE })
+        ),
+        http.get(DAEMON_ENDPOINT.service(), () =>
+          HttpResponse.json(stopped ? SERVICE_FAILED_FIXTURE : SERVICE_RUNNING_FIXTURE)
+        )
+      );
+      if (stopped) RuntimeStore.getState().pushTraffic({ up: 5, down: 9 });
+
+      renderWithRouter(OverviewScreen);
+
+      const expected = stopped
+        ? await screen.findByRole('region', { name: /Ядро остановлено/ })
+        : await screen.findByText('Ждём данные от ядра');
+      expect(expected).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: /Требует внимания/ })).not.toBeInTheDocument();
+    }
+  );
 
   it('shows a core started elsewhere in the header without offering service commands', async () => {
     server.use(http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json(SERVICE_UNMANAGED_FIXTURE)));
@@ -106,18 +187,65 @@ describe('overview screen', () => {
     expect(service.queryByText('поднято другой службой')).not.toBeInTheDocument();
   });
 
-  it('highlights core restart in the header and explains interrupted connections', async () => {
+  it('highlights core restart in the header, explains interrupted connections, and returns focus on cancel', async () => {
     const user = userEvent.setup();
     renderWithRouter(OverviewScreen);
 
     const restart = await screen.findByRole('button', { name: 'Перезапустить ядро' });
     expect(restart).toHaveClass('text-destructive');
+    expect(restart).toHaveClass('h-8');
 
     await user.click(restart);
 
-    expect(screen.getByRole('alertdialog', { name: 'Перезапустить ядро?' })).toHaveAccessibleDescription(
-      /Соединения через ядро могут прерваться/
+    const dialog = screen.getByRole('alertdialog', { name: 'Перезапустить ядро?' });
+    expect(dialog).toHaveAccessibleDescription(/Соединения через ядро могут прерваться/);
+
+    await user.click(within(dialog).getByRole('button', { name: 'Отмена' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('alertdialog', { name: 'Перезапустить ядро?' })).not.toBeInTheDocument();
+    });
+    expect(restart).toHaveFocus();
+  });
+
+  it('shows Core running in the header when an in-use server has never been checked', async () => {
+    server.use(
+      http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(OVERVIEW_ROUTED_CONFIG)),
+      http.get(PROXY_ENDPOINT.proxies(), () => HttpResponse.json(CLASH_PROXIES_FIXTURE)),
+      http.get(PROXY_ENDPOINT.latency(), () =>
+        HttpResponse.json({
+          servers: [
+            {
+              tag: 'sub-eu/eu-reality',
+              recent: [{ at: CHECKED_AT, delay_ms: 120 }],
+              hourly: [],
+              current: { at: CHECKED_AT, delay_ms: 120 },
+              usual_ms: 140,
+              computed_usual_ms: 140,
+              origin: 'computed',
+              level: 'within_norm',
+            },
+            {
+              tag: OVERVIEW_ACTIVE_SERVER,
+              recent: [],
+              hourly: [],
+              origin: 'computed',
+              level: 'no_measurement',
+            },
+          ],
+        })
+      )
     );
+    RuntimeStore.getState().pushTraffic({ up: 8500, down: 43_400 });
+    RuntimeStore.getState().pushSystem({ ...OUTBOUND_SYSTEM_FIXTURE, thermal: [] });
+
+    renderWithRouter(OverviewScreen);
+
+    const attention = within(await screen.findByRole('region', { name: /Требует внимания/ }));
+    expect(within(attention.getByRole('heading', { level: 2 })).getByText('1')).toBeInTheDocument();
+    expect(
+      attention.getByRole('heading', { name: new RegExp(`Нет замера для ${OVERVIEW_ACTIVE_SERVER}`) })
+    ).toBeVisible();
+    expect(within(screen.getByRole('banner')).getByRole('status')).toHaveTextContent(/^Ядро работает$/);
   });
 
   it.each([
@@ -642,13 +770,17 @@ describe('overview screen', () => {
     const section = within(await screen.findByRole('region', { name: OPEN_NOW }));
     expect(section.getByText('По объёму · Вычислено по текущему снимку')).toBeInTheDocument();
     const devices = within(section.getByRole('region', { name: OPEN_DEVICES }));
-    await devices.findByText('Ноутбук');
+    expect(await devices.findByRole('link', { name: 'Устройство: Ноутбук' })).toHaveAttribute(
+      'href',
+      '/devices?device=192.168.1.60'
+    );
     const deviceRows = devices.getAllByRole('listitem');
     expect(deviceRows).toHaveLength(5);
     expect(deviceRows[0]).toHaveTextContent('Ноутбук');
     expect(deviceRows[0]).toHaveTextContent('2 соединения');
     expect(within(deviceRows[0]).getByText('9.0 МБ')).toBeInTheDocument();
     expect(deviceRows[4]).toHaveTextContent('192.168.1.13');
+    expect(within(deviceRows[4]).queryByRole('link')).not.toBeInTheDocument();
     expect(devices.getByText('и ещё 3 устройства')).toBeInTheDocument();
 
     const destinations = within(section.getByRole('region', { name: OPEN_DESTINATIONS }));
@@ -782,7 +914,7 @@ describe('overview screen', () => {
 
     const table = within(await screen.findByRole('table', { name: OUTBOUND_TABLE }));
     const row = within(await table.findByRole('row', { name: /standalone\.example/ }));
-    const check = await screen.findByRole('button', { name: 'Проверить сервер', description: /standalone/ });
+    const check = await screen.findByRole('button', { name: 'Проверить standalone', description: /standalone/ });
     expect(row.getByText('Нет замера')).toBeInTheDocument();
     expect(row.queryByText('70 мс')).not.toBeInTheDocument();
     expect(requested).not.toHaveBeenCalled();
@@ -810,7 +942,7 @@ describe('overview screen', () => {
 
     expect(await row.findByRole('cell', { name: /Задержка.*Нет данных/ })).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Проверить сервер', description: /standalone/ })
+      screen.queryByRole('button', { name: 'Проверить standalone', description: /standalone/ })
     ).not.toBeInTheDocument();
     expect(requested).toHaveBeenCalledTimes(1);
   });
@@ -1033,13 +1165,18 @@ describe('overview screen', () => {
 
     const table = within(await screen.findByRole('table', { name: OUTBOUND_TABLE }));
     const row = within(await table.findByRole('row', { name: /Work traffic/ }));
-    const path = row.getByRole('cell', { name: /Work traffic/ });
+    const path = row.getByRole('cell', { name: /^Прокси: Work traffic/ });
     const details = within(path);
     expect(path).toHaveTextContent(/Work traffic\s*us-fallback/);
     expect(details.getByText('us-fallback', { exact: true })).toHaveClass('font-mono');
     expect(details.getByText(/выбор вручную/i)).toBeInTheDocument();
     expect(details.getByText(/Выбрана/i)).toBeInTheDocument();
     expect(details.getByText('America', { exact: true })).toBeInTheDocument();
+    expect(details.getByRole('link', { name: 'Прокси: America' })).toHaveAttribute('href', '/proxies?highlight=us');
+    expect(details.getByRole('link', { name: 'Прокси: Home server' })).toHaveAttribute(
+      'href',
+      '/proxies?highlight=sub-us%2Fus-reality'
+    );
     expect(details.getByText(/В работе/i)).toBeInTheDocument();
     expect(path).toHaveTextContent(/Home server\s*sub-us\/us-reality/);
     expect(details.getByText(OVERVIEW_ACTIVE_SERVER, { exact: true })).toHaveClass('font-mono');
@@ -1081,7 +1218,7 @@ describe('overview screen', () => {
     const needsAttention = within(await screen.findByRole('region', { name: /Требует внимания/ }));
     expect(within(screen.getByRole('banner')).getByRole('status')).toHaveTextContent(/^Ядро работает$/);
     const check = await needsAttention.findByRole('button', {
-      name: 'Проверить сервер',
+      name: `Проверить ${OVERVIEW_ACTIVE_SERVER}`,
       description: /sub-us\/us-reality/,
     });
     const latency = within(row.getByRole('cell', { name: /Задержка.*Нет замера/ }));
@@ -1250,8 +1387,104 @@ describe('overview screen', () => {
     renderWithRouter(OverviewScreen);
 
     await screen.findByRole('heading', { name: 'Ядро остановлено. Правила маршрутизации не применяются.' });
-    const status = within(screen.getByRole('region', { name: 'Состояние системы' }));
-    expect(status.getByRole('link', { name: 'Открыть логи' })).toHaveAttribute('href', '/logs');
+    const stopped = within(screen.getByRole('region', { name: /Ядро остановлено/ }));
+    expect(stopped.getByRole('link', { name: 'Открыть журнал ядра' })).toHaveAttribute('href', '/logs');
+  });
+
+  it('keeps the sole Start in the service card when history becomes unavailable', async () => {
+    const working = 'a'.repeat(64);
+    let available = true;
+    server.use(
+      http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json(SERVICE_FAILED_FIXTURE)),
+      http.get(CONFIG_ENDPOINT.versions(), () =>
+        available
+          ? HttpResponse.json({
+              current_sum: 'b'.repeat(64),
+              last_running_sum: working,
+              versions: [{ id: 6, size: 419, saved_at: 0, sum: working }],
+            })
+          : new HttpResponse(null, { status: 503 })
+      )
+    );
+    const { queryClient } = renderWithRouter(OverviewScreen);
+    expect(await screen.findByRole('button', { name: 'Вернуть версию 6 и запустить' })).toBeVisible();
+
+    available = false;
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: CONFIG_QUERY.history() });
+    });
+
+    const start = await screen.findByRole('button', { name: 'Запустить' });
+    expect(start).toHaveClass('bg-primary');
+    expect(screen.getByRole('region', { name: 'Состояние системы' })).toContainElement(start);
+    expect(screen.queryByText(/Последняя рабочая версия/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Вернуть версию/ })).not.toBeInTheDocument();
+  });
+
+  it('shows a rejected restore and lets the user retry from Overview', async () => {
+    const working = 'd'.repeat(64);
+    const restore = vi
+      .fn<() => Response>()
+      .mockReturnValueOnce(
+        HttpResponse.json(
+          {
+            code: 'check_failed',
+            message: 'Rejected',
+            details: { stderr: 'unknown outbound', stdout: '', exit_code: 1 },
+          },
+          { status: 422 }
+        )
+      )
+      .mockReturnValueOnce(HttpResponse.json({ id: 'retry', phase: 'applying', window: 0 }, { status: 202 }));
+    server.use(
+      http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json(SERVICE_FAILED_FIXTURE)),
+      http.get(CONFIG_ENDPOINT.versions(), () =>
+        HttpResponse.json({
+          current_sum: 'c'.repeat(64),
+          last_running_sum: working,
+          versions: [{ id: 4, sum: working, saved_at: 0, size: 32 }],
+        })
+      ),
+      http.post(CONFIG_ENDPOINT.versionRestore(4), restore)
+    );
+    renderWithRouter(OverviewScreen);
+
+    const button = await screen.findByRole('button', { name: 'Вернуть версию 4 и запустить' });
+    await userEvent.click(button);
+    expect(await screen.findByText('unknown outbound')).toBeVisible();
+    expect(restore).toHaveBeenCalledOnce();
+
+    await userEvent.click(button);
+    await waitFor(() => {
+      expect(restore).toHaveBeenCalledTimes(2);
+      expect(screen.queryByText('unknown outbound')).not.toBeInTheDocument();
+      expect(button).toHaveAttribute('aria-disabled', 'true');
+    });
+  });
+
+  it.each([
+    ['transaction', 'Последний откат конфигурации завершился ошибкой.'],
+    ['dataplane_transaction', 'Последний откат настроек перехвата завершился ошибкой.'],
+  ])('shows the rollback transaction reason verbatim inside closed error details for %s', async (field, label) => {
+    const reason = 'restore config: cannot start\n  details: router output';
+    server.use(
+      http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json({ ...SERVICE_FAILED_FIXTURE, status: 'stopped' })),
+      http.get(DAEMON_ENDPOINT.status(), () =>
+        HttpResponse.json({
+          ...DAEMON_STATUS_FIXTURE,
+          [field]: { id: 'apply-9', phase: 'failed', window: 0, reason_code: 'rollback_failed', reason },
+        })
+      )
+    );
+    renderWithRouter(OverviewScreen);
+
+    expect(await screen.findByText(label)).toBeVisible();
+    const error = screen.getByText(reason, { normalizer: (text) => text });
+    expect(error).not.toBeVisible();
+    await userEvent.click(screen.getByText('Текст ошибки'));
+    expect(error).toBeVisible();
+    expect(error).toHaveTextContent(reason, { normalizeWhitespace: false });
+    expect(screen.queryByText(/provider sub-nl not found/)).not.toBeInTheDocument();
   });
 
   describe('without core data', () => {
@@ -1291,7 +1524,9 @@ describe('overview screen', () => {
       expect(await (await card('Всего передано')).findByText(STOPPED)).toBeInTheDocument();
 
       for (const title of CORE_CARDS) {
-        expect((await card(title)).getByText(STOPPED)).toBeInTheDocument();
+        const readings = await card(title);
+        expect(readings.getByText('—')).toHaveAttribute('aria-hidden', 'true');
+        expect(readings.getByText(STOPPED)).toHaveClass('sr-only');
       }
       expect(screen.getByRole('region', { name: OPEN_DEVICES, busy: false })).not.toHaveTextContent('Ноутбук');
 
@@ -1480,21 +1715,57 @@ describe('overview screen', () => {
     expect(await screen.findByText('закрыто с открытия вкладки: 0')).toBeInTheDocument();
   });
 
-  it('shows the Clash API mode in words, not as a response field: the clash_mode rule in the config is checked against it', async () => {
+  it('shows the routing mode labelled by where its rules lead when the config has clash_mode rules', async () => {
+    const modeConfig = JSON.stringify({
+      outbounds: [
+        { type: 'direct', tag: 'direct' },
+        { type: 'selector', tag: 'proxy' },
+      ],
+      route: {
+        rules: [
+          { clash_mode: 'Direct', outbound: 'direct' },
+          { clash_mode: 'Global', outbound: 'proxy' },
+        ],
+      },
+    });
+    server.use(http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(modeConfig)));
     renderWithRouter(OverviewScreen);
 
-    expect(await screen.findByText('по правилам')).toBeInTheDocument();
+    expect(await screen.findByRole('combobox', { name: 'Режим маршрутизации: по правилам' })).toBeInTheDocument();
     expect(screen.queryByText('Rule')).not.toBeInTheDocument();
   });
 
-  it('translates other mode values too, not only Rule', async () => {
+  it('labels non-Rule modes by their outbound target', async () => {
+    const modeConfig = JSON.stringify({
+      outbounds: [
+        { type: 'direct', tag: 'direct' },
+        { type: 'selector', tag: 'proxy' },
+      ],
+      route: {
+        rules: [
+          { clash_mode: 'Direct', outbound: 'direct' },
+          { clash_mode: 'Global', outbound: 'proxy' },
+        ],
+      },
+    });
     server.use(
+      http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(modeConfig)),
       http.get(DAEMON_ENDPOINT.clashConfigs(), () => HttpResponse.json({ ...CLASH_CONFIGS_FIXTURE, mode: 'Global' }))
     );
 
     renderWithRouter(OverviewScreen);
 
-    expect(await screen.findByText('глобально')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('combobox', { name: 'Режим маршрутизации: весь трафик через прокси «proxy»' })
+    ).toBeInTheDocument();
+  });
+
+  it('hides the mode switch in the Overview header when the config has no clash_mode rules', async () => {
+    RuntimeStore.getState().pushTraffic({ up: 8500, down: 43_400 });
+    renderWithRouter(OverviewScreen);
+
+    expect(await screen.findByRole('button', { name: 'Перезапустить ядро' })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: /Режим маршрутизации/ })).not.toBeInTheDocument();
   });
 
   it('the config path is taken from the daemon: it is set by launch flags, not by the panel', async () => {

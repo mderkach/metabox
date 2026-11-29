@@ -64,8 +64,12 @@ async function readApplyConfig(request: Request): Promise<string | null> {
  * `extraStatus` appends fields of a foreign mock to the status: a dataplane model change:
  * the status address is one, and this mock holds it.
  */
-export function createStatefulDaemonHandlers(extraStatus: () => Partial<DaemonStatusWire> = () => ({})) {
+export function createStatefulDaemonHandlers(
+  extraStatus: () => Partial<DaemonStatusWire> = () => ({}),
+  initialRecovery?: DaemonStatusWire['recovery']
+) {
   let transaction: ApplyTransactionWire | null = null;
+  let recovery = initialRecovery;
   let clashConfigs = CLASH_CONFIGS_FIXTURE;
   // A restart answers at once and the next status carries a new process.
   let instance = DAEMON_STATUS_FIXTURE.instance;
@@ -89,8 +93,14 @@ export function createStatefulDaemonHandlers(extraStatus: () => Partial<DaemonSt
           : { ...DAEMON_STATUS_FIXTURE, transaction, transaction_href: `/api/apply/${transaction.id}` }),
         instance,
         ...extraStatus(),
+        recovery,
       })
     ),
+    http.delete(DAEMON_ENDPOINT.recovery(), () => {
+      recovery = undefined;
+
+      return new HttpResponse(null, { status: 204 });
+    }),
 
     // Like the daemon, a body that is not a config object is rejected: a mock that takes
     // anything hides a request the panel built wrongly.

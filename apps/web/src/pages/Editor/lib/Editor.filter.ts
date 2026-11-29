@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 
 import {
   filterRules,
+  RULE_TARGET,
   toTargetFilter,
   toTargetGroups,
   toTargetParam,
@@ -44,12 +45,13 @@ export function useRuleFilter(rules: RuleRow[]): RuleFilterState {
   // The address serves values with structural sharing: the reference stands while the selection does not
   // change, and the filter is not recomputed on every render.
   const targetParam = search.target;
+  const targetKind = search.targetKind;
   const target = useMemo(() => toTargetFilter(targetParam), [targetParam]);
 
   // A changed filter replaces the address instead of adding a history entry: "back"
   // would bring back the filter the user just cleared.
   const patchSearch = useCallback(
-    (patch: Pick<RuleSearch, 'rule_set' | 'target'>) => {
+    (patch: Pick<RuleSearch, 'rule_set' | 'target' | 'targetKind'>) => {
       void navigate({
         to: '.',
         search: (previous) => ({ ...previous, ...patch }),
@@ -68,21 +70,27 @@ export function useRuleFilter(rules: RuleRow[]): RuleFilterState {
 
   const setTarget = useCallback(
     (next: RuleTargetFilter) => {
-      patchSearch({ target: toTargetParam(next) });
+      const targetParam = toTargetParam(next);
+      patchSearch({ target: targetParam, targetKind: targetParam === undefined ? undefined : targetKind });
     },
-    [patchSearch]
+    [patchSearch, targetKind]
   );
 
   const reset = useCallback(() => {
     setQuery('');
 
-    if (ruleSet !== null || target.length > 0) {
-      patchSearch({ rule_set: undefined, target: undefined });
+    if (ruleSet !== null || target.length > 0 || targetKind !== undefined) {
+      patchSearch({ rule_set: undefined, target: undefined, targetKind: undefined });
     }
-  }, [patchSearch, ruleSet, target]);
+  }, [patchSearch, ruleSet, target, targetKind]);
 
-  const unselected = useMemo(() => filterRules(rules, query, [], ruleSet), [rules, query, ruleSet]);
-  const targets = useMemo(() => toTargetGroups(rules, unselected), [rules, unselected]);
+  const outboundOnly = targetKind === RULE_TARGET.Outbound && target.length > 0;
+  const scopedRules = useMemo(
+    () => (outboundOnly ? rules.filter((rule) => rule.targetKind === RULE_TARGET.Outbound) : rules),
+    [outboundOnly, rules]
+  );
+  const unselected = useMemo(() => filterRules(scopedRules, query, [], ruleSet), [query, ruleSet, scopedRules]);
+  const targets = useMemo(() => toTargetGroups(scopedRules, unselected), [scopedRules, unselected]);
   const shown = useMemo(() => filterRules(unselected, '', target), [unselected, target]);
 
   return {

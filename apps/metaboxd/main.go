@@ -254,8 +254,9 @@ func run(log *slog.Logger, s settings) error {
 	})
 	serviceState := httpapi.ServiceStream(service, singboxVersion, sysinfo.Alive, s.lang)
 
+	runtimeController := clashapi.ConfigResolver(outboundTags.Read)
 	source := events.NewClashSource(
-		events.ClashSettings(clashapi.ConfigResolver(outboundTags.Read)),
+		events.ClashSettings(runtimeController),
 		serviceState,
 		sysinfo.Encoded(log),
 		healthRequestTimeout,
@@ -301,7 +302,8 @@ func run(log *slog.Logger, s settings) error {
 	// the accounting does not wait for a subscriber: increments not taken in time are lost.
 	traffic := history.New(historyTrafficStep, historyStepSeconds, historyPoints)
 
-	accounting := events.NewAccounting(source, sysinfo, traffic, log, events.Options{
+	stream := events.NewTrafficStream(source, runtimeController, service.LoadedRevision, sysinfo.ControllerListener, store.RecordLastRunningSum, log)
+	accounting := events.NewAccounting(stream, sysinfo, traffic, log, events.Options{
 		SystemInterval: systemInterval,
 		RetryInterval:  streamRetryInterval,
 	})
@@ -425,6 +427,7 @@ func run(log *slog.Logger, s settings) error {
 		SPA:            spa,
 		Service:        service,
 		Recovery:       manager,
+		Notices:        store,
 		Restart:        self,
 		Events:         hub,
 		Clash:          clashHandler,

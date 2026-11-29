@@ -11,11 +11,13 @@ export function DaemonServiceRestart({
   disabled,
   emphasize,
   fullLabel = false,
+  size = 'sm',
   onConfirm,
 }: {
   disabled: boolean;
   emphasize: boolean;
   fullLabel?: boolean;
+  size?: 'sm' | 'default';
   onConfirm: () => void;
 }) {
   const { t } = useTranslation(DAEMON_SERVICE_NS);
@@ -23,12 +25,7 @@ export function DaemonServiceRestart({
   return (
     <ConfirmDialog
       trigger={
-        <Button
-          variant='outline'
-          size='sm'
-          disabled={disabled}
-          className={cn(emphasize && [DESTRUCTIVE_OUTLINE, 'dark:border-destructive/40'])}
-        >
+        <Button variant='outline' size={size} disabled={disabled} className={cn(emphasize && DESTRUCTIVE_OUTLINE)}>
           {emphasize && <RotateCw aria-hidden='true' />}
           {t(fullLabel ? 'restart.confirm' : 'action.restart')}
         </Button>
@@ -37,6 +34,7 @@ export function DaemonServiceRestart({
       description={t('restart.description')}
       cancelLabel={t('action.cancel', { ns: SHARED_NS })}
       confirmLabel={t('restart.confirm')}
+      destructive={emphasize}
       onConfirm={onConfirm}
     />
   );

@@ -51,6 +51,7 @@ export interface DaemonStatus {
   confirmWindowSeconds: number;
   transaction?: ApplyTransaction;
   transactionHref?: string;
+  recovery?: { tag: string; reason: string; at: string };
   /** Last dataplane model change: the same protocol as config apply, and not run at the same time as it. */
   dataplaneTransaction?: ApplyTransaction;
 }

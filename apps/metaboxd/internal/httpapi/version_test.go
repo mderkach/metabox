@@ -206,6 +206,57 @@ func TestConfigVersionsCurrentSum(t *testing.T) {
 	})
 }
 
+func TestConfigVersionsLastRunningSum(t *testing.T) {
+	store, err := config.NewStore(t.TempDir(), "config.json", t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx := t.Context()
+	current := []byte(`{"log":{"level":"warn"}}`)
+	if err := store.Write(ctx, current); err != nil {
+		t.Fatal(err)
+	}
+
+	srv := httptest.NewServer(httpapi.NewServer(&fakeApplier{}, store, testLogger(t), httpapi.Options{Service: &fakeService{}}))
+	t.Cleanup(srv.Close)
+	const path = "/api/config/versions"
+	got := request(t, srv, http.MethodGet, path, "", nil)
+	if got.status != http.StatusOK {
+		t.Fatalf("response code: %d", got.status)
+	}
+	var unknown map[string]json.RawMessage
+	got.decode(t, &unknown)
+	if _, ok := unknown["last_running_sum"]; ok {
+		t.Errorf("unconfirmed sum in response: %s", got.body)
+	}
+
+	previous := []byte(`{"log":{"level":"info"}}`)
+	if err := store.SaveVersion(ctx, previous); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.RecordLastRunningSum(ctx, config.Sum(previous)); err != nil {
+		t.Fatal(err)
+	}
+	started := request(t, srv, http.MethodPost, "/api/service/start", srv.URL, nil)
+	if started.status != http.StatusOK {
+		t.Fatalf("start: %d %s", started.status, started.body)
+	}
+
+	got = request(t, srv, http.MethodGet, path, "", nil)
+	if got.status != http.StatusOK {
+		t.Fatalf("response code: %d", got.status)
+	}
+	var versions contract.Versions
+	got.decode(t, &versions)
+	if versions.CurrentSum != config.Sum(current) || versions.LastRunningSum != config.Sum(previous) {
+		t.Errorf("unexpected config sums: %s", got.body)
+	}
+	if len(versions.Versions) != 1 || versions.Versions[0].Sum != versions.LastRunningSum {
+		t.Errorf("last running config does not match history: %s", got.body)
+	}
+}
+
 // A version with a snapshot is restored together with the lists: snapshot files
 // are written, current ones beyond the snapshot are deleted. The list base is the set
 // the deletions were computed from: a file added before Apply starts is refused,

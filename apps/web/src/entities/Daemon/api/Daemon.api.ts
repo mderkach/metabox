@@ -10,6 +10,10 @@ export async function getDaemonStatus(config?: AxiosRequestConfig): Promise<Daem
   return ApiClientInstance.get<DaemonStatusWire>(DAEMON_ENDPOINT.status(), config);
 }
 
+export async function dismissRecovery(): Promise<void> {
+  return ApiClientInstance.delete<void>(DAEMON_ENDPOINT.recovery());
+}
+
 export async function getTrafficHistory(config?: AxiosRequestConfig): Promise<TrafficHistoryWire> {
   return ApiClientInstance.get<TrafficHistoryWire>(DAEMON_ENDPOINT.history(), config);
 }

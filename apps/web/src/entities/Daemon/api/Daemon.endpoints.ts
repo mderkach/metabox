@@ -9,6 +9,7 @@
  */
 export const DAEMON_ENDPOINT = {
   status: () => '/api/status',
+  recovery: () => '/api/status/recovery',
   events: () => '/api/events',
   history: () => '/api/history',
   service: () => '/api/service',

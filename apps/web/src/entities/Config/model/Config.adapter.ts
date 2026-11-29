@@ -39,10 +39,16 @@ function toConfigVersion(wire: ConfigVersionWire, versions: ConfigVersionsWire):
  * oldest one.
  */
 export function toConfigVersions(wire: ConfigVersionsWire): ConfigVersions {
+  const versions = [...wire.versions]
+    .sort((left, right) => right.id - left.id)
+    .map((version) => toConfigVersion(version, wire));
+  const lastRunning = versions.find(({ sum }) => sum.length > 0 && sum === wire.last_running_sum);
+
   return {
-    versions: [...wire.versions]
-      .sort((left, right) => right.id - left.id)
-      .map((version) => toConfigVersion(version, wire)),
+    versions,
+    lastRunningVersion: lastRunning
+      ? { id: lastRunning.id, canRestore: Boolean(wire.current_sum) && lastRunning.sum !== wire.current_sum }
+      : null,
     currentListsUnavailable: wire.current_lists_unavailable === true,
   };
 }

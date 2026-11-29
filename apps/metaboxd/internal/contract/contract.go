@@ -53,6 +53,8 @@ type Status struct {
 	// DataplaneTransactionHref is the address of the dataplane change, by the same rule as
 	// TransactionHref.
 	DataplaneTransactionHref string `json:"dataplane_transaction_href,omitempty"`
+	// Recovery is kept across core and daemon restarts until dismissed.
+	Recovery *Recovery `json:"recovery,omitempty"`
 }
 
 // Core describes the runtime the daemon manages. Clients tell cores apart by these values,
@@ -107,6 +109,9 @@ type Versions struct {
 	// in a secure context, and the panel is opened over http. No field means there is no config on the
 	// device.
 	CurrentSum string `json:"current_sum,omitempty"`
+	// LastRunningSum matches Version.Sum for the last config confirmed by a traffic sample.
+	// It is absent until a running config is known.
+	LastRunningSum string `json:"last_running_sum,omitempty"`
 	// CurrentListsSum is the fingerprint of the current list file set in the same
 	// notation as `Version.ListsSum`: a version matches the device only
 	// when both the config and the lists match. The field is absent from a daemon that does not

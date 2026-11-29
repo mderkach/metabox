@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -6,24 +7,29 @@ import { cn } from '@shared/lib/utils';
 import { Button, Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@shared/ui';
 
 import { OVERVIEW_NS } from '../i18n/Overview.namespace.generated';
-import type { OverviewOutbound, OverviewRulePreview } from '../model/Overview.outbounds';
+import type { OverviewLinks } from '../model/Overview.links';
+import type { OverviewOutbound } from '../model/Overview.outbounds';
+import { OverviewRuleLabel } from './OverviewRuleLabel';
 
 const PREVIEW_RULES = 3;
 
 export function OverviewOutboundRules({
   row,
   quiet,
+  links,
+  simpleAvailable,
 }: {
-  row: Pick<OverviewOutbound, 'final' | 'rules'>;
+  row: Pick<OverviewOutbound, 'final' | 'name' | 'rules'>;
   quiet: boolean;
+  links: Pick<OverviewLinks, 'rules' | 'ruleSet'>;
+  simpleAvailable: boolean;
 }) {
   const { t } = useTranslation(OVERVIEW_NS);
   const remaining = row.rules.slice(PREVIEW_RULES);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const fallbackRule = row.final ? row.rules.at(0) : undefined;
   const more = t('outbounds.moreRules', { count: remaining.length });
-  const label = (rule: OverviewRulePreview) =>
-    rule.mode ? t('outbounds.modeRule', { mode: rule.caption }) : rule.caption;
+  const total = t('outbounds.ruleCount', { count: row.rules.length });
 
   return (
     <div role='cell' className='col-span-full min-w-0 space-y-1 lg:col-span-1'>
@@ -47,7 +53,7 @@ export function OverviewOutboundRules({
                   (!rule.named || quiet) && 'text-muted-foreground'
                 )}
               >
-                {label(rule)}
+                <OverviewRuleLabel rule={rule} ruleSetLink={links.ruleSet} />
               </li>
             ))}
             {remaining.length > 0 && (
@@ -76,7 +82,7 @@ export function OverviewOutboundRules({
                     <ul className='space-y-1 text-xs wrap-anywhere'>
                       {remaining.map((rule) => (
                         <li key={rule.id} className={cn(!rule.named && 'font-mono')}>
-                          {label(rule)}
+                          <OverviewRuleLabel rule={rule} ruleSetLink={links.ruleSet} />
                         </li>
                       ))}
                     </ul>
@@ -85,7 +91,15 @@ export function OverviewOutboundRules({
               </li>
             )}
           </ul>
-          <p className='text-xs text-muted-foreground'>{t('outbounds.ruleCount', { count: row.rules.length })}</p>
+          <p className='text-xs text-muted-foreground'>
+            <Link
+              {...links.rules(row.name.tag, simpleAvailable)}
+              aria-label={t('links.rules', { total, outbound: row.name.label ?? row.name.tag })}
+              className='inline-flex items-center underline underline-offset-2 pointer-coarse:min-h-11'
+            >
+              {total}
+            </Link>
+          </p>
         </>
       )}
     </div>

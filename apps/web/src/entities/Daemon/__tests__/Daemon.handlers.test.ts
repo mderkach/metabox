@@ -4,10 +4,28 @@ import { describe, expect, it } from 'vitest';
 import { applyConfig } from '@entities/Config';
 
 import { DAEMON_ENDPOINT } from '../api/Daemon.endpoints';
+import { DaemonStatusSchema } from '../api/Daemon.schema';
+import { RECOVERY_FIXTURE } from './Daemon.fixture';
 import { createStatefulDaemonHandlers } from './Daemon.handlers';
 
 const COMMENTED = '{\n  // TV through VPN\n  "log": {},\n}\n';
 const ENVELOPE_TYPE = 'application/vnd.metabox.apply+json';
+
+describe('mock subscription recovery', () => {
+  it('returns the recorded event in status until dismissal', async () => {
+    server.use(...createStatefulDaemonHandlers(undefined, RECOVERY_FIXTURE));
+
+    const status = await fetch(DAEMON_ENDPOINT.status());
+    expect(DaemonStatusSchema.parse(await status.json()).recovery).toEqual(RECOVERY_FIXTURE);
+
+    const dismissed = await fetch(DAEMON_ENDPOINT.recovery(), { method: 'DELETE' });
+    expect(dismissed.status).toBe(204);
+    expect(await dismissed.text()).toBe('');
+
+    const next = await fetch(DAEMON_ENDPOINT.status());
+    expect(DaemonStatusSchema.parse(await next.json())).not.toHaveProperty('recovery');
+  });
+});
 
 async function post(body: string, contentType = 'application/json'): Promise<Response> {
   return fetch(new URL(DAEMON_ENDPOINT.apply(), window.location.origin).href, {

@@ -17,6 +17,7 @@ import {
 
 import { OVERVIEW_NS } from '../i18n/Overview.namespace.generated';
 import { CORE_GAP, type CoreGap } from '../lib/Overview.lib';
+import type { OverviewLinks } from '../model/Overview.links';
 import { outboundRowKey, type OverviewOutbound } from '../model/Overview.outbounds';
 import { OUTBOUND_LEADING_COLUMNS, OUTBOUND_ROW_GRID } from './Overview.outboundStyles';
 import { OverviewCoreGap } from './OverviewCoreGap';
@@ -26,6 +27,8 @@ import { OverviewSection } from './OverviewSection';
 export function OverviewOutbounds({
   readingsRef,
   rows,
+  links,
+  simpleAvailable,
   history,
   periodSeconds,
   reachable,
@@ -36,6 +39,8 @@ export function OverviewOutbounds({
 }: {
   readingsRef: RefObject<HTMLDivElement | null>;
   rows: readonly OverviewOutbound[];
+  links: Pick<OverviewLinks, 'rules' | 'ruleSet' | 'proxy'>;
+  simpleAvailable: boolean;
   history: ReadonlyMap<string, number[]>;
   periodSeconds: number | undefined;
   reachable: boolean;
@@ -72,6 +77,8 @@ export function OverviewOutbounds({
                 key={outboundRowKey(row)}
                 history={history.get(outboundRowKey(row))}
                 row={row}
+                links={links}
+                simpleAvailable={simpleAvailable}
                 periodSeconds={periodSeconds}
                 latencyAvailable={latencyAvailable}
                 leadingColumns={leadingColumns}

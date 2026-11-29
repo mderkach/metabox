@@ -1,6 +1,7 @@
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { renderWithQuery } from '@test/renderWithQuery';
 import { server } from '@test/server';
+import { mockVirtualSizes } from '@test/virtualSizes';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import i18next from 'i18next';
@@ -8,10 +9,11 @@ import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CONFIG_ENDPOINT, CONFIG_SECTION, ConfigDocumentState } from '@entities/Config';
-import { DAEMON_ENDPOINT } from '@entities/Daemon';
+import { DAEMON_ENDPOINT, RuntimeStore } from '@entities/Daemon';
 import {
   CLASH_CONFIGS_FIXTURE,
   DAEMON_STATUS_FIXTURE,
+  OUTBOUND_SYSTEM_FIXTURE,
   SERVICE_FAILED_FIXTURE,
   SERVICE_RUNNING_FIXTURE,
   TRAFFIC_HISTORY_FIXTURE,
@@ -133,6 +135,48 @@ describe('panel routes', () => {
     const nav = screen.getByRole('navigation', { name: 'Разделы панели' });
 
     expect(within(nav).getByRole('link', { current: 'page' })).toHaveAttribute('href', '/overview');
+  });
+
+  it('opens current outbound rules from the applied Overview count', async () => {
+    const user = userEvent.setup();
+    serveDaemon();
+    vi.stubGlobal('EventSource', SilentEventSource);
+    server.use(
+      http.get(DAEMON_ENDPOINT.clashConfigs(), () => HttpResponse.json(CLASH_CONFIGS_FIXTURE)),
+      http.get(PROXY_ENDPOINT.proxies(), () => HttpResponse.json({ proxies: {} })),
+      http.get(DAEMON_ENDPOINT.history(), () => HttpResponse.json(TRAFFIC_HISTORY_FIXTURE)),
+      http.get(CONFIG_ENDPOINT.config(), () =>
+        HttpResponse.text(
+          JSON.stringify({
+            outbounds: [
+              { type: 'direct', tag: 'first' },
+              { type: 'direct', tag: 'default' },
+            ],
+            route: {
+              rules: [
+                { domain: ['before.example'], outbound: 'first' },
+                { outbound: 'default' },
+                { domain: ['after.example'], outbound: 'first' },
+              ],
+            },
+          })
+        )
+      )
+    );
+    RuntimeStore.getState().pushSystem({ ...OUTBOUND_SYSTEM_FIXTURE, thermal: [] });
+    try {
+      const router = renderRouter('/overview');
+      await user.click(await screen.findByRole('link', { name: 'Всего 1 правило для выхода first' }));
+
+      const rules = within(await screen.findByRole('region', { name: 'Правила' }));
+      expect(router.state.location.pathname).toBe('/config/simple');
+      expect(router.state.location.search).toMatchObject({ outbound: 'first' });
+      expect(router.state.location.hash).toBe('rules');
+      expect(rules.getByText('before.example')).toBeInTheDocument();
+      expect(rules.getByText('after.example')).toBeInTheDocument();
+    } finally {
+      RuntimeStore.getState().reset();
+    }
   });
 
   it('opens How metabox works at its own address', async () => {
@@ -352,5 +396,99 @@ describe('panel routes', () => {
     expect(current).toHaveLength(1);
     expect(current[0]).toHaveAccessibleName('Маршруты');
     expect(current[0]).toHaveAttribute('href', '/config/simple');
+  });
+
+  it('opens the Editor rules list filtered by an outbound from /config?target and clears the address on reset', async () => {
+    const user = userEvent.setup();
+    const config = JSON.stringify(
+      {
+        outbounds: [
+          { type: 'direct', tag: 'direct' },
+          { type: 'selector', tag: 'germany', outbounds: ['direct'] },
+        ],
+        route: {
+          rules: [
+            { domain: ['video.example'], outbound: 'germany' },
+            { domain: ['home.example'], outbound: 'direct' },
+            { port: 53, action: 'hijack-dns' },
+          ],
+        },
+      },
+      null,
+      2
+    );
+
+    mockVirtualSizes();
+    serveDaemon();
+    server.use(http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(config)));
+
+    const router = renderRouter('/config?target=germany');
+
+    expect(await screen.findByRole('button', { name: 'Действия правил: germany' })).toBeInTheDocument();
+    const main = within(screen.getByRole('main'));
+
+    expect(main.getByRole('button', { name: 'video.example → germany, правило 1' })).toBeInTheDocument();
+    expect(main.queryByRole('button', { name: /, правило 2(,|$)/ })).not.toBeInTheDocument();
+    expect(main.getByRole('status')).toHaveTextContent('Показано 1 из 3');
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+
+    await user.click(main.getByRole('button', { name: 'Действия правил: germany' }));
+    await user.click(await screen.findByRole('button', { name: 'Сбросить' }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/config');
+      expect(router.state.location.search).toEqual({});
+    });
+    expect(main.getByRole('status')).toHaveTextContent('3 правила');
+    expect(main.getByRole('button', { name: 'home.example → direct, правило 2' })).toBeInTheDocument();
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+  });
+
+  it.each([
+    { query: '100', tag: '100' },
+    { query: '1e2', tag: '1e2' },
+    { query: 'true', tag: 'true' },
+    { query: '%221e2%22', tag: '1e2' },
+  ])('opens Simple Routes for outbound=$query and clears the filter on reset', async ({ query, tag }) => {
+    const user = userEvent.setup();
+    const config = JSON.stringify(
+      {
+        outbounds: [
+          { type: 'direct', tag: 'direct' },
+          { type: 'selector', tag, outbounds: ['direct'] },
+        ],
+        route: {
+          rules: [
+            { domain: ['video.example'], outbound: tag },
+            { domain: ['home.example'], outbound: 'direct' },
+          ],
+        },
+      },
+      null,
+      2
+    );
+
+    serveDaemon();
+    server.use(http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(config)));
+
+    const router = renderRouter(`/config/simple?outbound=${query}`);
+
+    const rules = await screen.findByRole('region', { name: 'Правила' });
+    const outbounds = screen.getByRole('region', { name: 'Выходы' });
+
+    expect(within(outbounds).getByRole('button', { name: new RegExp(tag) })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(rules).getByText(`Выход · ${tag}`)).toBeInTheDocument();
+    expect(within(rules).getByText('video.example')).toBeInTheDocument();
+    expect(within(rules).queryByText('home.example')).not.toBeInTheDocument();
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+
+    await user.click(within(rules).getByRole('link', { name: 'Показать все правила' }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/config/simple');
+      expect(router.state.location.search).toEqual({});
+    });
+    expect(within(rules).getByText('home.example')).toBeInTheDocument();
+    expect(ConfigDocumentState.getState().draft).toBeNull();
   });
 });

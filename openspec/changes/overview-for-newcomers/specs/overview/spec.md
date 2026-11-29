@@ -367,13 +367,31 @@ Overview SHALL list one row per outbound that `route.rules` lead to, plus "every
 
 ### Requirement: AC-99 Every name on Overview leads to where it is configured
 
-On Overview, "N rules" SHALL open the rules list filtered by that outbound (AC-38). A service name opens the rule sets screen with its set expanded, an outbound or server name opens Proxies with it highlighted, and a device label opens its row in Devices. A link names its target for assistive technology.
+On Overview, "N rules" SHALL open Simple mode filtered by that outbound, with the Editor target facet (AC-38) as a fallback. A service opens its expanded rule set, an outbound or server opens Proxies with it highlighted, and a device opens its row in Devices. Each link names its target for assistive technology.
 
-#### Scenario: N rules opens the filtered list
+#### Scenario: N rules opens Simple mode with the outbound selected
 
-- **GIVEN** an outbound row with eight rules
+- **GIVEN** an outbound row with eight rules in the applied summary and a current document that Simple mode can show
 - **WHEN** the user follows "8 rules"
-- **THEN** the rules list opens with the outbound facet set to that outbound and shows eight rules
+- **THEN** Simple mode opens with that outbound selected and shows its matching rules from the current document
+
+#### Scenario: N rules opens the Editor when Simple mode is unavailable
+
+- **GIVEN** an outbound row with rules and a current document that Simple mode cannot show
+- **WHEN** the user follows the rule count
+- **THEN** the Editor opens with its target facet set to that outbound, excluding standalone actions with the same name
+
+#### Scenario: The rule count describes applied routing
+
+- **GIVEN** the current document has a draft that changes the rules for the selected outbound
+- **WHEN** the user follows the rule count
+- **THEN** the count on Overview still describes the applied summary (AC-98), and the destination filters the current rules
+
+#### Scenario: The rule count excludes rules outside the applied summary
+
+- **GIVEN** two rules for the same outbound, one before and one after a catch-all for another outbound, with no draft
+- **WHEN** the user follows the count of one rule on Overview
+- **THEN** the destination lists both ordinary rules for that outbound
 
 #### Scenario: A server opens Proxies
 
@@ -386,6 +404,12 @@ On Overview, "N rules" SHALL open the rules list filtered by that outbound (AC-3
 - **GIVEN** a device label in the summary
 - **WHEN** the user follows it
 - **THEN** Devices opens with that device's row focused
+
+#### Scenario: A destination row is unavailable
+
+- **GIVEN** an outbound or device label has no corresponding row in the runtime inventory
+- **WHEN** Overview shows the label
+- **THEN** the label is plain text
 
 #### Scenario: A service opens its rule set
 

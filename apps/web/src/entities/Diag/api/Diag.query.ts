@@ -1,10 +1,11 @@
-import { queryOptions, useQuery } from '@tanstack/react-query';
+import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 
 import { CACHE_TIME, decodeResponse } from '@shared/api';
 
-import { toDiagChecks } from '../model/Diag.adapter';
+import { toDiagCheck, toDiagChecks } from '../model/Diag.adapter';
+import { DIAG_STATUS } from '../model/Diag.model';
 import { getDiagReport } from './Diag.api';
-import { ReportSchema } from './Diag.schema';
+import { ReportSchema, type CheckWire } from './Diag.schema';
 
 /** A run the user asked for: the node and the mark of the "Check" press. */
 export interface DiagRun {
@@ -15,8 +16,27 @@ export interface DiagRun {
 
 export const DIAG_QUERY = {
   all: ['diag'] as const,
+  lastRouting: () => [...DIAG_QUERY.all, 'last-routing'] as const,
   report: (target: DiagRun) => [...DIAG_QUERY.all, 'report', target.proxy, target.run] as const,
 } as const;
+
+function lastRoutingOptions() {
+  return queryOptions<CheckWire | null>({
+    queryKey: DIAG_QUERY.lastRouting(),
+    queryFn: skipToken,
+    gcTime: CACHE_TIME.Minute,
+    staleTime: Infinity,
+  });
+}
+
+function toRoutingFailure(check: CheckWire | null) {
+  return check?.status === DIAG_STATUS.Fail ? toDiagCheck(check) : undefined;
+}
+
+/** Reads the last completed check in this client without sending probe traffic. */
+export function useLastRoutingFailure() {
+  return useQuery({ ...lastRoutingOptions(), select: toRoutingFailure }).data;
+}
 
 /**
  * The press mark in the key: every "Check" is a new run, not a cache read.
@@ -26,7 +46,14 @@ export const DIAG_QUERY = {
 export function getDiagOptions(target: DiagRun) {
   return queryOptions({
     queryKey: DIAG_QUERY.report(target),
-    queryFn: async (context) => decodeResponse(ReportSchema, await getDiagReport(target.proxy, context), 'diag'),
+    queryFn: async (context) => {
+      const report = decodeResponse(ReportSchema, await getDiagReport(target.proxy, context), 'diag');
+      const last = lastRoutingOptions();
+      context.client.setQueryDefaults(last.queryKey, last);
+      context.client.setQueryData(last.queryKey, report.checks.find((check) => check.name === 'routing_setup') ?? null);
+
+      return report;
+    },
     staleTime: CACHE_TIME.Minute,
     gcTime: CACHE_TIME.Minute,
     retry: false,

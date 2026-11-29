@@ -4,15 +4,18 @@ import { cn } from '@shared/lib/utils';
 import { Badge } from '@shared/ui';
 
 import { OVERVIEW_NS } from '../i18n/Overview.namespace.generated';
+import type { OverviewLinks } from '../model/Overview.links';
 import { OUTBOUND_KIND, type OverviewOutbound } from '../model/Overview.outbounds';
 import { OverviewOutboundName } from './OverviewOutboundName';
 
 export function OverviewOutboundIdentity({
   row,
   quiet,
+  proxyLink,
 }: {
-  row: Pick<OverviewOutbound, 'name' | 'kind' | 'group' | 'nested' | 'latency'>;
+  row: Pick<OverviewOutbound, 'name' | 'proxyAvailable' | 'kind' | 'group' | 'nested' | 'latency'>;
   quiet: boolean;
+  proxyLink: OverviewLinks['proxy'];
 }) {
   const { t } = useTranslation(OVERVIEW_NS);
 
@@ -28,7 +31,13 @@ export function OverviewOutboundIdentity({
           !quiet && (row.kind === OUTBOUND_KIND.Group || row.kind === OUTBOUND_KIND.Server) && 'text-route-proxy'
         )}
       >
-        <OverviewOutboundName tag={row.name.tag} label={row.name.label} stacked={row.name.label !== undefined} />
+        <OverviewOutboundName
+          tag={row.name.tag}
+          label={row.name.label}
+          stacked={row.name.label !== undefined}
+          link={row.proxyAvailable ? proxyLink(row.name.tag) : undefined}
+          linkLabel={t('links.proxy', { name: row.name.label ?? row.name.tag })}
+        />
       </div>
       <div className='space-y-1 text-xs text-muted-foreground'>
         {row.kind === OUTBOUND_KIND.Group && (
@@ -52,6 +61,8 @@ export function OverviewOutboundIdentity({
                   <OverviewOutboundName
                     tag={group.tag}
                     label={group.label}
+                    link={proxyLink(group.tag)}
+                    linkLabel={t('links.proxy', { name: group.label ?? group.tag })}
                     className={cn(!quiet && 'text-route-proxy')}
                   />
                 ),
@@ -73,6 +84,8 @@ export function OverviewOutboundIdentity({
                   <OverviewOutboundName
                     tag={row.latency.server.tag}
                     label={row.latency.server.label}
+                    link={proxyLink(row.latency.server.tag)}
+                    linkLabel={t('links.proxy', { name: row.latency.server.label ?? row.latency.server.tag })}
                     className={cn(quiet ? 'text-foreground' : 'text-route-proxy')}
                   />
                 ),

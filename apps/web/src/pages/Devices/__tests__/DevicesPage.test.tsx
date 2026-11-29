@@ -52,19 +52,22 @@ async function readySwitchChecked(device: string): Promise<HTMLElement> {
 }
 
 /** The confirmation bar lives in the shell: the screen is rendered next to it, as the shell does. */
-function DevicesWithRouteBar() {
+function DevicesWithRouteBar({ focusedAddress }: { focusedAddress?: string | undefined }) {
   const route = useDeviceRouteTransaction();
 
   return (
     <>
-      <DevicesPage connectionLink={(source) => linkOptions({ to: '/connections', search: { source } })} />
+      <DevicesPage
+        connectionLink={(source) => linkOptions({ to: '/connections', search: { source } })}
+        focusedAddress={focusedAddress}
+      />
       <DeviceRouteBar transaction={route.transaction} isConfirming={route.isConfirming} onConfirm={route.confirm} />
     </>
   );
 }
 
-function renderScreen() {
-  return renderWithRouter(DevicesWithRouteBar, { path: '/devices' });
+function renderScreen(focusedAddress?: string) {
+  return renderWithRouter(() => <DevicesWithRouteBar focusedAddress={focusedAddress} />, { path: '/devices' });
 }
 
 function rowOf(label: string): HTMLElement {
@@ -108,6 +111,16 @@ describe('devices screen', () => {
     expect(within(rowOf('aa:bb:cc:00:00:40')).getAllByText('192.168.1.36')).toHaveLength(2);
     expect(within(rowOf('Принтер')).getByText('без адреса')).toBeInTheDocument();
     expect(screen.getByText('5 устройств')).toBeInTheDocument();
+  });
+
+  it('focuses the linked device row by address after the list loads', async () => {
+    server.use(...createDeviceHandlers());
+
+    renderScreen('192.168.1.60');
+
+    const row = await screen.findByRole('row', { current: 'location' });
+    expect(within(row).getByText('Ноутбук')).toBeInTheDocument();
+    expect(row).toHaveFocus();
   });
 
   it('names the name source at the name itself, not in a separate column', async () => {

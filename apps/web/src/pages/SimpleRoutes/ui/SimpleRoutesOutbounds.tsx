@@ -62,7 +62,7 @@ export function SimpleRoutesOutbounds({
                   variant='outline'
                   disabled={!hasTag}
                   aria-pressed={hasTag ? selected : undefined}
-                  className='h-auto max-w-full min-w-0 flex-col items-start gap-0.5 px-3 py-2 text-left wrap-anywhere whitespace-normal disabled:opacity-100 aria-pressed:border-primary aria-pressed:bg-selected max-sm:w-full dark:aria-pressed:bg-selected'
+                  className='h-auto max-w-full min-w-0 flex-col items-start gap-0.5 px-3 py-2 text-left wrap-anywhere whitespace-normal disabled:opacity-100 aria-pressed:border-primary aria-pressed:bg-selected max-sm:w-full dark:aria-pressed:border-primary dark:aria-pressed:bg-selected'
                   onClick={() => {
                     onOutboundChange(selected ? undefined : tag);
                   }}

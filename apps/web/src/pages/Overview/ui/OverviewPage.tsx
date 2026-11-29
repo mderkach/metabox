@@ -2,8 +2,10 @@ import { useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useConnectionStream } from '@entities/Connection';
-import { useClashConfigs, useDaemonInstance, useRuntimeStream } from '@entities/Daemon';
+import { useClashConfigs, useDaemonStatus, useRuntimeStream } from '@entities/Daemon';
+import { useLastRoutingFailure } from '@entities/Diag';
 import { useProxies, useProxyLatency } from '@entities/Proxy';
+import { hasClashModeRules, resolveDefaultClashMode } from '@features/Daemon/DaemonMode';
 import { useTestProxyDelays } from '@features/Proxy/ProxyDelay';
 import { SHARED_NS } from '@shared/i18n';
 import { useLiveRegion } from '@shared/lib/useLiveRegion';
@@ -13,12 +15,12 @@ import { PageHeader } from '@widgets/PageHeader';
 import { OVERVIEW_NS } from '../i18n/Overview.namespace.generated';
 import { useOverviewOutbounds, useOverviewRuntime, useOverviewVerdict } from '../lib';
 import { useOverviewRateHistory } from '../lib/Overview.rateHistory';
+import { useOverviewRecovery } from '../lib/Overview.recovery';
 import { toOverviewAttention } from '../model/Overview.attention';
 import type { OverviewLinks } from '../model/Overview.links';
 import { OverviewAttention } from './OverviewAttention';
 import { OverviewConnections } from './OverviewConnections';
 import { OverviewHeaderActions } from './OverviewHeaderActions';
-import { OverviewModeBanner } from './OverviewModeBanner';
 import { OverviewOutbounds } from './OverviewOutbounds';
 import { OverviewReadings } from './OverviewReadings';
 import { OverviewStatus } from './OverviewStatus';
@@ -32,34 +34,58 @@ export function OverviewPage({ links }: { links: OverviewLinks }) {
   useRuntimeStream();
 
   const runtime = useOverviewRuntime();
-  const daemon = useDaemonInstance();
+  const status = useDaemonStatus();
+  const lastRoutingFailure = useLastRoutingFailure();
   const proxies = useProxies();
   const clash = useClashConfigs();
   const latency = useProxyLatency(
-    { daemon, pid: runtime.system?.singbox?.pid, startedAt: runtime.startedAt },
+    { daemon: status.data?.instance, pid: runtime.system?.singbox?.pid, startedAt: runtime.startedAt },
     !runtime.stopped
   );
-  const { rows, config, fallback } = useOverviewOutbounds(runtime, proxies.data, latency.data?.servers);
+  const { rows, config, fallback, simpleAvailable } = useOverviewOutbounds(
+    runtime,
+    proxies.data,
+    latency.data?.servers
+  );
   const rateHistory = useOverviewRateHistory(
     runtime.coreGap === null && runtime.reachable ? runtime.system : null,
     rows
   );
   const mode = clash.data?.mode.toLowerCase();
   const running = runtime.reachable && !runtime.stopped;
+  const defaultMode =
+    running &&
+    clash.data !== undefined &&
+    clash.data.modeList.length > 1 &&
+    config.data !== undefined &&
+    hasClashModeRules(config.data.text)
+      ? resolveDefaultClashMode(config.data.text, clash.data.modeList)
+      : null;
+  const nonDefaultMode = defaultMode !== null && mode !== undefined && mode !== defaultMode.toLowerCase();
   const latencyAvailable = latency.data?.available ?? !latency.isLoadingError;
+  const showAttention = running && runtime.live;
+  const cacheNotice = showAttention ? status.data?.recovery : undefined;
+  const routingFailure = showAttention ? lastRoutingFailure : undefined;
   const attention =
-    running && runtime.live && latencyAvailable && mode !== 'direct' && mode !== 'global'
+    showAttention && latencyAvailable && mode !== 'direct'
       ? toOverviewAttention(rows, latency.data?.servers, proxies.data?.groups)
       : [];
-  const verdict = useOverviewVerdict(runtime, latency.data?.servers, proxies.data, links, attention.length > 0);
+  const verdict = useOverviewVerdict(
+    runtime,
+    latency.data?.servers,
+    proxies.data,
+    links,
+    attention.length > 0 || cacheNotice !== undefined || routingFailure !== undefined || nonDefaultMode
+  );
   const headline = runtime.stopped ? { ...verdict, hint: '', action: null } : verdict;
   const { test, isPending: probesPending } = useTestProxyDelays();
 
   // A measurement changes numbers in place: visible to the eye, but for a screen reader
   // the result is announced by one region per screen.
   const { message, announce } = useLiveRegion();
-  const modeTriggerRef = useRef<HTMLButtonElement>(null);
   const overviewHeadingRef = useRef<HTMLHeadingElement>(null);
+  const recovery = useOverviewRecovery(runtime.stopped, overviewHeadingRef);
+  const primaryStart = runtime.stopped && recovery.version?.canRestore !== true;
   const readingsRef = useRef<HTMLDivElement>(null);
 
   const onLatencyTested = useCallback(() => {
@@ -69,7 +95,6 @@ export function OverviewPage({ links }: { links: OverviewLinks }) {
   const onTestServers = useCallback(
     async function testServers(servers: readonly string[]) {
       if (await test(servers)) {
-        if (document.activeElement === document.body) readingsRef.current?.focus({ preventScroll: true });
         onLatencyTested();
       }
     },
@@ -82,7 +107,7 @@ export function OverviewPage({ links }: { links: OverviewLinks }) {
         title={t('section.overview', { ns: SHARED_NS })}
         headingRef={overviewHeadingRef}
         className='items-center'
-        actions={running ? <OverviewHeaderActions modeTriggerRef={modeTriggerRef} /> : undefined}
+        actions={running ? <OverviewHeaderActions /> : undefined}
       >
         <OverviewVerdict verdict={headline} />
       </PageHeader>
@@ -90,13 +115,23 @@ export function OverviewPage({ links }: { links: OverviewLinks }) {
       <LiveRegion message={message} />
 
       <div className='flex min-h-0 grow flex-col gap-6 overflow-y-auto px-4 py-5 *:shrink-0 sm:px-6'>
-        <OverviewModeBanner configText={config.data?.text} active={running} modeTriggerRef={modeTriggerRef} />
-        {runtime.stopped && <OverviewStopped logsTo={links.logs} startFocusRef={overviewHeadingRef} />}
-        <OverviewAttention items={attention} probesPending={probesPending} onTest={onTestServers} />
+        {runtime.stopped && <OverviewStopped logsTo={links.logs} recovery={recovery} />}
+        {primaryStart && <OverviewStatus recovery={recovery} />}
+        <OverviewAttention
+          items={attention}
+          cacheNotice={cacheNotice}
+          routingFailure={routingFailure}
+          diagnosticsTo={links.diagnostics}
+          pageHeading={overviewHeadingRef}
+          probesPending={probesPending}
+          onTest={onTestServers}
+        />
         <OverviewTraffic runtime={runtime} connectionsTo={links.connections} />
         <OverviewOutbounds
           readingsRef={readingsRef}
           rows={rows}
+          links={links}
+          simpleAvailable={simpleAvailable}
           history={rateHistory}
           periodSeconds={runtime.system?.share.seconds}
           reachable={runtime.reachable}
@@ -105,9 +140,9 @@ export function OverviewPage({ links }: { links: OverviewLinks }) {
           failure={config.isLoadingError ? config : undefined}
           latencyAvailable={latencyAvailable}
         />
-        <OverviewConnections runtime={runtime} fallback={fallback} />
+        <OverviewConnections runtime={runtime} fallback={fallback} deviceLink={links.device} />
         <OverviewReadings runtime={runtime} />
-        {running && <OverviewStatus />}
+        {runtime.reachable && !primaryStart && <OverviewStatus recovery={runtime.stopped ? recovery : undefined} />}
       </div>
     </>
   );

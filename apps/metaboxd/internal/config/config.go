@@ -660,6 +660,10 @@ func (s *Store) readState(ctx context.Context, name string) ([]byte, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	return s.readStateFile(name)
+}
+
+func (s *Store) readStateFile(name string) ([]byte, error) {
 	root, err := openRoot(s.serviceDir)
 	if errors.Is(err, fs.ErrNotExist) {
 		// The service directory appears with the first write: a daemon that never
@@ -704,6 +708,10 @@ func (s *Store) writeState(ctx context.Context, name string, data []byte) error 
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	return s.writeStateFile(name, data)
+}
+
+func (s *Store) writeStateFile(name string, data []byte) error {
 	if err := ensureDir(s.serviceDir); err != nil {
 		return fmt.Errorf("service directory: %w", err)
 	}

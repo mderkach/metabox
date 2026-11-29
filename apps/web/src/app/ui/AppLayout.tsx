@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ConfigApplyBar } from '@features/Config/ConfigApply';
+import { DaemonModeBanner } from '@features/Daemon/DaemonMode';
 import { useNarrowScreen } from '@shared/lib/media';
 import { useShortcuts } from '@shared/lib/shortcuts';
 import { cn } from '@shared/lib/utils';
@@ -56,6 +57,7 @@ export function AppLayout() {
       {!narrow && <AppSidebar navigation={navigation} />}
       <div className='flex min-h-0 min-w-0 grow flex-col'>
         <DaemonBanner />
+        <DaemonModeBanner />
         <div className='relative flex min-h-0 grow flex-col'>
           {/* The screen is its own View Transitions group for the router
               transition; a `<ViewTransition>` boundary around `Outlet` would

@@ -186,11 +186,25 @@ A `manual` row in the table below is a check still owed. A part that cannot be a
 | AC-9  | script  | `.devcontainer/target/files/usr/bin/apply-cycle-check`                                            | `the service came up, the rule set metabox-check is in the runtime`                                                                                                                                                                                    |
 | AC-44 | vitest  | `apps/web/src/pages/RuleSets/__tests__/RuleSetsPage.test.tsx`                                     | `a remote rule set without experimental.cache_file: the button enables the cache in the draft, and the warning disappears`                                                                                                                             |
 | AC-44 | vitest  | `apps/web/src/pages/RuleSets/__tests__/RuleSetsPage.test.tsx`                                     | `a document without remote rule sets shows no warning`                                                                                                                                                                                                 |
+| AC-45 | vitest  | `apps/web/src/features/Daemon/DaemonMode/__tests__/DaemonMode.model.test.ts`                      | `detects clash_mode rules in route rules, DNS rules, and nested logical rules`                                                                                                                                                                         |
+| AC-45 | vitest  | `apps/web/src/features/Daemon/DaemonMode/__tests__/DaemonMode.model.test.ts`                      | `resolves the default mode from experimental.clash_api.default_mode or falls back to Rule`                                                                                                                                                             |
+| AC-45 | vitest  | `apps/web/src/features/Daemon/DaemonMode/__tests__/DaemonMode.model.test.ts`                      | `labels each mode by where its rules lead and keeps the name when no single outbound applies`                                                                                                                                                          |
 | AC-45 | vitest  | `apps/web/src/features/Daemon/DaemonMode/__tests__/DaemonModeSwitch.test.tsx`                     | `shows the current runtime mode`                                                                                                                                                                                                                       |
-| AC-45 | vitest  | `apps/web/src/features/Daemon/DaemonMode/__tests__/DaemonModeSwitch.browser.test.tsx`             | `switches the mode with a runtime request`                                                                                                                                                                                                             |
-| AC-45 | vitest  | `apps/web/src/pages/Overview/__tests__/OverviewPage.browser.test.tsx`                             | `describes direct mode and restores rules with header focus`                                                                                                                                                                                           |
+| AC-45 | vitest  | `apps/web/src/features/Daemon/DaemonMode/__tests__/DaemonModeSwitch.test.tsx`                     | `labels the mode by where its config rules lead`                                                                                                                                                                                                       |
+| AC-45 | vitest  | `apps/web/src/features/Daemon/DaemonMode/__tests__/DaemonModeSwitch.test.tsx`                     | `omits the header switch when the running config has no clash_mode rules`                                                                                                                                                                              |
+| AC-45 | vitest  | `apps/web/src/features/Daemon/DaemonMode/__tests__/DaemonModeSwitch.test.tsx`                     | `omits the header switch when the runtime offers only one mode`                                                                                                                                                                                        |
+| AC-45 | vitest  | `apps/web/src/features/Daemon/DaemonMode/__tests__/DaemonModeSwitch.browser.test.tsx`             | `switches the mode with a runtime request and offers a 10 s undo returning the previous mode`                                                                                                                                                          |
 | AC-45 | vitest  | `apps/web/src/features/Daemon/DaemonMode/__tests__/DaemonModeSwitch.browser.test.tsx`             | `a failed switch returns the previous mode and shows a toast`                                                                                                                                                                                          |
+| AC-45 | vitest  | `apps/web/src/features/Daemon/DaemonMode/__tests__/DaemonModeBanner.test.tsx`                     | `stays hidden in the default mode and appears when another mode is active`                                                                                                                                                                             |
+| AC-45 | vitest  | `apps/web/src/features/Daemon/DaemonMode/__tests__/DaemonModeBanner.test.tsx`                     | `respects a custom experimental.clash_api.default_mode and restores it`                                                                                                                                                                                |
+| AC-45 | vitest  | `apps/web/src/app/ui/__tests__/AppLayout.test.tsx`                                                | `shows the non-default routing mode banner in the shell on any screen and restores the default`                                                                                                                                                        |
+| AC-45 | vitest  | `apps/web/src/pages/Overview/__tests__/OverviewPage.browser.test.tsx`                             | `aligns header controls, describes direct mode, and restores rules with header focus`                                                                                                                                                                  |
 | AC-45 | e2e     | `apps/web/e2e/simpleRoutes.e2e.test.ts`                                                           | `Routes keeps common controls across Simple, Editor and JSON at`                                                                                                                                                                                       |
+| AC-45 | e2e     | `apps/web/e2e/overviewHeaderMode.e2e.test.ts`                                                     | `Overview header mode switch, undo toast, and shell banner stay consistent across Overview, Routes and Connections`                                                                                                                                    |
+| AC-45 | e2e     | `apps/web/e2e/overviewHeaderMode.e2e.test.ts`                                                     | `Routes switches mode without touching a draft and updates Overview`                                                                                                                                                                                   |
+| AC-45 | e2e     | `apps/web/e2e/overviewHeaderMode.e2e.test.ts`                                                     | `reverts to the previous mode and shows an error toast when the runtime rejects a switch`                                                                                                                                                              |
+| AC-45 | e2e     | `apps/web/e2e/overviewHeaderMode.e2e.test.ts`                                                     | `hides the mode switch on Overview and Routes when the running config has no clash_mode rules`                                                                                                                                                         |
+| AC-45 | e2e     | `apps/web/e2e/overviewHeaderMode.e2e.test.ts`                                                     | `honours a custom experimental.clash_api.default_mode in the shell banner`                                                                                                                                                                             |
 | AC-46 | go-test | `apps/metaboxd/internal/route/hits_test.go`                                                       | `TestCounterCountsEachConnectionOnce`                                                                                                                                                                                                                  |
 | AC-46 | go-test | `apps/metaboxd/internal/route/hits_test.go`                                                       | `TestCounterMarksUnobservableRules`                                                                                                                                                                                                                    |
 | AC-46 | go-test | `apps/metaboxd/internal/httpapi/hits_test.go`                                                     | `TestRuleHits`                                                                                                                                                                                                                                         |
@@ -319,6 +333,8 @@ A `manual` row in the table below is a check still owed. A part that cannot be a
 | AC-38 | vitest  | `apps/web/src/pages/Connections/__tests__/ConnectionsPage.test.tsx`                               | `several values of one facet are added, not narrowed`                                                                                                                                                                                                  |
 | AC-38 | vitest  | `apps/web/src/shared/ui/__tests__/FacetFilter.test.tsx`                                           | `opens the value list with counters, search in focus and multiple selection`                                                                                                                                                                           |
 | AC-38 | vitest  | `apps/web/src/pages/Editor/__tests__/EditorPage.test.tsx`                                         | `filtering down to nothing and back keeps the draft clean`                                                                                                                                                                                             |
+| AC-38 | vitest  | `apps/web/src/pages/Editor/__tests__/EditorPage.test.tsx`                                         | `opens filtered by an outbound from the address, lets the user add and reset filters, and keeps the draft clean`                                                                                                                                       |
+| AC-38 | vitest  | `apps/web/src/app/router/__tests__/Router.test.tsx`                                               | `opens the Editor rules list filtered by an outbound from /config?target and clears the address on reset`                                                                                                                                              |
 | AC-39 | vitest  | `apps/web/src/features/Connection/ConnectionExport/__tests__/ConnectionExport.serialize.test.ts`  | `CSV starts with the column header`                                                                                                                                                                                                                    |
 | AC-39 | vitest  | `apps/web/src/features/Connection/ConnectionExport/__tests__/ConnectionExport.serialize.test.ts`  | `CSV writes a data row under the header`                                                                                                                                                                                                               |
 | AC-39 | vitest  | `apps/web/src/features/Connection/ConnectionExport/__tests__/ConnectionExport.serialize.test.ts`  | `JSON returns the screen columns with the device label and does not export the search index`                                                                                                                                                           |
@@ -657,22 +673,49 @@ A `manual` row in the table below is a check still owed. A part that cannot be a
 
 ### Overview outbound rows
 
-| ID     | Kind   | File                                                                  | Check                                                                                      |
-| ------ | ------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `sorts ordinary outbounds by volume and places direct outbounds before the final row`      |
-| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `shows the outbound label and each step of a nested choice on separate lines`              |
-| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `replaces outbound rows with the stopped core status`                                      |
-| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.browser.test.tsx` | `stacks the outbound, rules and readings without horizontal overflow at 375 px`            |
-| AC-101 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `reconciles internet shares with the outbound totals for the same period`                  |
-| AC-101 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `keeps default traffic separate from explicit rules to the same outbound`                  |
-| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `uses an unconditional outbound rule as the effective fallback before route.final`         |
-| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `uses the first configured outbound for the default rule when route.final is absent`       |
-| AC-102 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `replaces the row dash with a fresh delay after a check from Needs attention`              |
-| AC-102 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `reports no answer in the outbound row without showing a stale norm`                       |
-| AC-104 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `shows the outbound label and each step of a nested choice on separate lines`              |
-| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.browser.test.tsx` | `keeps outbound readings aligned as live measurements change at`                           |
-| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.browser.test.tsx` | `keeps long rule previews and large readings inside the card at 320 px and 200% text size` |
-| AC-96  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.browser.test.tsx` | `shows separate group failure and above-norm warnings at`                                  |
+| ID     | Kind   | File                                                                  | Check                                                                                           |
+| ------ | ------ | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `sorts ordinary outbounds by volume and places direct outbounds before the final row`           |
+| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `shows the outbound label and each step of a nested choice on separate lines`                   |
+| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `replaces outbound rows with the stopped core status`                                           |
+| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.browser.test.tsx` | `stacks the outbound, rules and readings without horizontal overflow at 375 px`                 |
+| AC-101 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `reconciles internet shares with the outbound totals for the same period`                       |
+| AC-101 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `keeps default traffic separate from explicit rules to the same outbound`                       |
+| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `uses an unconditional outbound rule as the effective fallback before route.final`              |
+| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `uses the first configured outbound for the default rule when route.final is absent`            |
+| AC-102 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `replaces the row dash with a fresh delay after a check from Needs attention`                   |
+| AC-102 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `reports no answer in the outbound row without showing a stale norm`                            |
+| AC-104 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `shows the outbound label and each step of a nested choice on separate lines`                   |
+| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.browser.test.tsx` | `keeps outbound readings aligned as live measurements change at`                                |
+| AC-98  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.browser.test.tsx` | `keeps long rule previews and large readings inside the card at 320 px and 200% text size`      |
+| AC-96  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.browser.test.tsx` | `shows separate group failure and above-norm warnings at`                                       |
+| AC-99  | vitest | `apps/web/src/app/router/__tests__/Router.test.tsx`                   | `opens current outbound rules from the applied Overview count`                                  |
+| AC-99  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `links the applied rule count to Simple or the outbound-only Editor based on the current draft` |
+| AC-99  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `shows the outbound label and each step of a nested choice on separate lines`                   |
+| AC-99  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `ranks open devices and default destinations by volume and limits both lists`                   |
+| AC-99  | vitest | `apps/web/src/pages/Editor/__tests__/EditorPage.test.tsx`             | `opens only rules for the linked outbound when a standalone action has the same name`           |
+| AC-99  | vitest | `apps/web/src/pages/Devices/__tests__/DevicesPage.test.tsx`           | `focuses the linked device row by address after the list loads`                                 |
+| AC-99  | vitest | `apps/web/src/pages/Proxies/__tests__/ProxiesPage.test.tsx`           | `highlights a linked proxy group instead of its entries in other groups`                        |
+| AC-99  | vitest | `apps/web/src/pages/Proxies/__tests__/ProxiesPage.test.tsx`           | `highlights the linked server in its primary group`                                             |
+| AC-99  | vitest | `apps/web/src/pages/Proxies/__tests__/ProxiesPage.test.tsx`           | `reveals a linked standalone outbound when metadata is unavailable`                             |
+
+### Overview attention items
+
+| ID    | Kind   | File                                                               | Check                                                                                                  |
+| ----- | ------ | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| AC-96 | vitest | `apps/web/src/pages/Overview/__tests__/Overview.attention.test.ts` | `walks out to the first manual parent that can switch, ahead of partial failures on a busier outbound` |
+| AC-96 | vitest | `apps/web/src/entities/Daemon/__tests__/Daemon.adapter.test.ts`    | `exposes the recorded subscription recovery and accepts status from a daemon without the field`        |
+| AC-96 | vitest | `apps/web/src/entities/Diag/__tests__/Diag.query.test.tsx`         | `clears the previous failure when the next routing check is`                                           |
+| AC-96 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`      | `shows the recovery alone when no latency data is available, including in direct mode`                 |
+| AC-96 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`      | `keeps the cache notice out of the no-data and stopped states`                                         |
+| AC-96 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`      | `replaces the row dash with a fresh delay after a check from Needs attention`                          |
+| AC-96 | vitest | `apps/web/src/pages/Overview/__tests__/Overview.attention.test.ts` | `only attributes the URLTest choice to the margin when every peer reading supports it`                 |
+| AC-96 | e2e    | `apps/web/e2e/overviewAttention.e2e.test.ts`                       | `resolves the selected group and checks only requested servers`                                        |
+| AC-96 | e2e    | `apps/web/e2e/overviewAttention.e2e.test.ts`                       | `keeps the sole recovery notice on DELETE failure and returns focus after retry`                       |
+| AC-96 | e2e    | `apps/web/e2e/overviewAttention.e2e.test.ts`                       | `reopens Overview with the dismissed recovery still cleared`                                           |
+| AC-96 | e2e    | `apps/web/e2e/overviewAttention.e2e.test.ts`                       | `clears the notice in an independent client on its next status poll`                                   |
+| AC-96 | e2e    | `apps/web/e2e/overviewAttention.e2e.test.ts`                       | `shows the explicit interception check last and opens diagnostics without rerunning it`                |
+| AC-96 | e2e    | `apps/web/e2e/withoutServices.e2e.test.ts`                         | `the overview reads the runtime`                                                                       |
 
 ### Overview current activity
 
@@ -680,13 +723,68 @@ The mock stand and an independent Impeccable review checked the AC-10 cards at 1
 
 ### Overview service controls
 
-| ID     | Kind   | File                                                                  | Check                                                                                 |
-| ------ | ------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `only sends the corresponding restart after confirmation (%s)`                        |
-| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `highlights core restart in the header and explains interrupted connections`          |
-| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `shows the core verdict and restart in the header and keeps stop in the service card` |
-| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`         | `shows a core started elsewhere in the header without offering service commands`      |
-| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.browser.test.tsx` | `shows the stopped core actions and restores focus after starting at`                 |
+| ID     | Kind   | File                                                                     | Check                                                                                                  |
+| ------ | ------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `only sends the corresponding restart after confirmation (%s)`                                         |
+| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `highlights core restart in the header, explains interrupted connections, and returns focus on cancel` |
+| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `shows the core verdict and restart in the header and keeps stop in the service card`                  |
+| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `shows a core started elsewhere in the header without offering service commands`                       |
+| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `shows Core running in the header when an in-use server has never been checked`                        |
+| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `before the first runtime data says it is waiting for it`                                              |
+| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `traffic stalled while device snapshots go: an alarm about sing-box and a link to the logs`            |
+| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `both streams stalled: neutrally says there is no link to the daemon`                                  |
+| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `shows the stopped verdict in the header and one start action in the card`                             |
+| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `keeps the sole Start in the service card when history becomes unavailable`                            |
+| AC-95  | vitest | `apps/web/src/widgets/AppSidebar/__tests__/AppSidebar.test.tsx`          | `shows the full core version in the expanded footer and in the collapsed indicator`                    |
+| AC-95  | vitest | `apps/web/src/widgets/AppSidebar/__tests__/AppSidebarBottomNav.test.tsx` | `marks the "More" button with an amber dot and accessible name when the core is older than the forms`  |
+| AC-95  | e2e    | `apps/web/e2e/overviewHeaderMode.e2e.test.ts`                            | `shows full core version in expanded and collapsed sidebar on desktop`                                 |
+| AC-95  | e2e    | `apps/web/e2e/overviewHeaderMode.e2e.test.ts`                            | `shows amber More dot on phone for an older core and aligns Overview header controls at 375 px`        |
+| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.browser.test.tsx`    | `shows the stopped core actions and restores focus after starting at`                                  |
+| AC-100 | vitest | `apps/web/src/entities/Config/__tests__/Config.adapter.test.ts`          | `selects the newest saved entry matching the confirmed running fingerprint`                            |
+| AC-100 | vitest | `apps/web/src/entities/Config/__tests__/Config.adapter.test.ts`          | `keeps the known version without offering an unproven config change`                                   |
+| AC-100 | vitest | `apps/web/src/entities/Config/__tests__/Config.adapter.test.ts`          | `omits the last running version without a saved match`                                                 |
+| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `keeps the sole Start in the service card when history becomes unavailable`                            |
+| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `shows a rejected restore and lets the user retry from Overview`                                       |
+| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `shows the rollback transaction reason verbatim inside closed error details`                           |
+| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `with the core stopped says there is no data instead of loading, daemon readings stay`                 |
+| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `keeps router and daemon readings live when the core is stopped`                                       |
+| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `replaces outbound rows with the stopped core status`                                                  |
+| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewStopped.test.tsx`         | `selects the network message independently of recovery`                                                |
+| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/Overview.stopped.test.ts`         | `warns about external access and DNS only when a crash left both kinds of interception installed`      |
+| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/Overview.stopped.test.ts`         | `allows a direct-access message only after explicit Stop and observed removal of both`                 |
+| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/Overview.stopped.test.ts`         | `ignores old crash output on an ordinary stop`                                                         |
+
+The three network messages are tested with explicit observations. The passive Overview sources report the presence of firewall chains but do not observe the dnsmasq upstream. Overview therefore reports inactive routing rules without inferring network or DNS reachability from a service response, the configured DNS mode or absent chains.
+
+On the mock stand, keyboard checks at 1440 and 375 px in both themes exercised restore, confirmation and Start. A disposable OpenWrt stand with procd and the pinned core also exercised a single version restore from a stopped service. The restored file matched its saved bytes, the managed core was running at the confirmation window, and confirming completed the transaction. Interception was disabled on that stand.
+
+### Subscription cache recovery notice
+
+| ID    | Kind    | File                                                             | Check                                                   |
+| ----- | ------- | ---------------------------------------------------------------- | ------------------------------------------------------- |
+| AC-96 | go-test | `apps/metaboxd/internal/apply/recover_test.go`                   | `TestRecoverAtStartPersistsDroppedCacheEntry`           |
+| AC-96 | go-test | `apps/metaboxd/internal/apply/recover_test.go`                   | `TestRollbackDropsPoisonedSubscription`                 |
+| AC-96 | go-test | `apps/metaboxd/internal/apply/recover_test.go`                   | `TestRecoveryKeepsNoticeWhenStartFails`                 |
+| AC-96 | go-test | `apps/metaboxd/internal/apply/recover_test.go`                   | `TestRecoveryStartsTheCoreWhenTheEntryStays`            |
+| AC-96 | go-test | `apps/metaboxd/internal/apply/recover_test.go`                   | `TestRecoveryMovesAnUnreadableFileAside`                |
+| AC-96 | go-test | `apps/metaboxd/internal/apply/recover_test.go`                   | `TestRecoveryFollowsTheNextPoisonedSubscription`        |
+| AC-96 | go-test | `apps/metaboxd/internal/config/last_running_test.go`             | `TestLastRunningSumSurvivesRestartAndWritesOnlyChanges` |
+| AC-96 | go-test | `apps/metaboxd/internal/config/last_running_test.go`             | `TestLastRunningFieldsSurviveCorruptionIndependently`   |
+| AC-96 | go-test | `apps/metaboxd/internal/config/last_running_test.go`             | `TestRecoveryUpdatesAndDismissalKeepLegacySum`          |
+| AC-96 | go-test | `apps/metaboxd/internal/httpapi/recovery_test.go`                | `TestStatusRecoverySurvivesRestartAndDismissal`         |
+| AC-96 | vitest  | `apps/web/src/entities/Daemon/__tests__/Daemon.handlers.test.ts` | `returns the recorded event in status until dismissal`  |
+
+### Last running configuration
+
+| ID     | Kind    | File                                                 | Check                                                   |
+| ------ | ------- | ---------------------------------------------------- | ------------------------------------------------------- |
+| AC-100 | go-test | `apps/metaboxd/internal/events/traffic_test.go`      | `TestTrafficConfirmsFirstValidSamplePerRun`             |
+| AC-100 | go-test | `apps/metaboxd/internal/events/traffic_test.go`      | `TestTrafficDisconnectBeforeSampleKeepsLastRunningSum`  |
+| AC-100 | go-test | `apps/metaboxd/internal/events/traffic_test.go`      | `TestTrafficRejectsStaleRunAcrossApply`                 |
+| AC-100 | go-test | `apps/metaboxd/internal/events/traffic_test.go`      | `TestTrafficKeepsCountingAfterStateWriteFailure`        |
+| AC-100 | go-test | `apps/metaboxd/internal/config/last_running_test.go` | `TestLastRunningSumSurvivesRestartAndWritesOnlyChanges` |
+| AC-100 | go-test | `apps/metaboxd/internal/config/last_running_test.go` | `TestLastRunningSumReplacesBrokenState`                 |
+| AC-100 | go-test | `apps/metaboxd/internal/httpapi/version_test.go`     | `TestConfigVersionsLastRunningSum`                      |
 
 ### Outbound metadata
 

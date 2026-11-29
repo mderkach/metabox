@@ -8,6 +8,7 @@ import { RULE_TARGET, useRuleTitle } from '@entities/Rule';
 import { toRuleSetRowsFromNodes, useRuleSetCatalog, type RuleSetRow } from '@entities/RuleSet';
 import { RuleCustomAddButton } from '@features/Rule/RuleCustomAdd';
 import { moveRouteRule } from '@features/Rule/RuleReorder';
+import { SHARED_NS } from '@shared/i18n';
 import { Button, Card, CardContent } from '@shared/ui';
 
 import { SIMPLE_ROUTES_NS } from '../i18n/SimpleRoutes.namespace.generated';
@@ -51,6 +52,8 @@ export function SimpleRoutesRuleList({
     return byTag;
   }, [model.setNodes, model.usage, catalog.data]);
   const [ordered, setOrdered] = useState(false);
+  const filterTrigger = useRef<HTMLButtonElement>(null);
+  const filterStatus = useRef<HTMLParagraphElement>(null);
   const drag = useRef<{ from: number; text: string } | null>(null);
   const [hover, setHover] = useState<{ index: number; limit: SimpleMoveLimit | null } | null>(null);
   const [notice, setNotice] = useState<{ from: number; text: string; message: string } | null>(null);
@@ -147,6 +150,7 @@ export function SimpleRoutesRuleList({
             <div role='group' aria-label={t('list.view')} className='flex flex-wrap gap-1'>
               <Button
                 size='sm'
+                className='max-md:min-h-11 pointer-coarse:min-h-11'
                 variant={ordered ? 'outline' : 'secondary'}
                 aria-pressed={!ordered}
                 onClick={() => {
@@ -158,6 +162,7 @@ export function SimpleRoutesRuleList({
               </Button>
               <Button
                 size='sm'
+                className='max-md:min-h-11 pointer-coarse:min-h-11'
                 variant={ordered ? 'secondary' : 'outline'}
                 aria-pressed={ordered}
                 onClick={() => {
@@ -168,24 +173,50 @@ export function SimpleRoutesRuleList({
                 {t('list.byOrder')}
               </Button>
             </div>
-            <SimpleRoutesRuleFilter onOutboundChange={onOutboundChange} tags={tags} outbound={outbound} />
+            <SimpleRoutesRuleFilter
+              triggerRef={filterTrigger}
+              onOutboundChange={onOutboundChange}
+              tags={tags}
+              outbound={outbound}
+            />
           </div>
         </>
       )}
-      {outbound !== undefined && (
-        <div className='flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm wrap-anywhere'>
-          <p>{t('rules.filtered', { outbound })}</p>
+      <div className='flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm wrap-anywhere'>
+        <p ref={filterStatus} role='status' tabIndex={-1} className='flex flex-wrap items-baseline gap-x-2'>
+          {outbound !== undefined && <span>{t('rules.filtered', { outbound })}</span>}
+          <span className='text-xs text-muted-foreground'>
+            {outbound === undefined
+              ? t('count.rule', { ns: SHARED_NS, count: rules.length })
+              : t('list.shown', { ns: SHARED_NS, shown: shown.length, total: rules.length })}
+          </span>
+        </p>
+        {outbound !== undefined && (
           <Link
             to={links.self}
             search={{ outbound: undefined }}
             resetScroll={false}
-            className='text-primary underline underline-offset-4'
+            className='inline-flex items-center text-primary underline underline-offset-4 max-md:min-h-11 pointer-coarse:min-h-11'
+            onClick={(event) => {
+              if (
+                event.button === 0 &&
+                !event.defaultPrevented &&
+                !event.altKey &&
+                !event.ctrlKey &&
+                !event.metaKey &&
+                !event.shiftKey
+              ) {
+                (filterTrigger.current ?? filterStatus.current)?.focus();
+              }
+            }}
           >
             {t('rules.clear')}
           </Link>
-          {ordered && <p className='basis-full text-muted-foreground'>{t('list.filteredOrder')}</p>}
-        </div>
-      )}
+        )}
+        {outbound !== undefined && ordered && (
+          <p className='basis-full text-muted-foreground'>{t('list.filteredOrder')}</p>
+        )}
+      </div>
       {ordered && model.duplicateKeys && <p className='text-sm text-muted-foreground'>{t('list.unsafe')}</p>}
       {groups.map(({ key, entries: rows }) => {
         if (rows.length === 0) return null;

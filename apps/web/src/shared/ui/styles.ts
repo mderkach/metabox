@@ -35,7 +35,7 @@ export const SEARCH_FIELD = 'relative w-full max-w-80';
  * changes" — everything that cannot be undone with a button nearby.
  */
 export const DESTRUCTIVE_OUTLINE =
-  'border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive';
+  'border-destructive/40 bg-transparent text-destructive hover:bg-destructive/10 hover:text-destructive dark:border-destructive/40 dark:bg-transparent dark:hover:bg-destructive/10';
 
 /**
  * Surface edge: of cards, lists, panels.

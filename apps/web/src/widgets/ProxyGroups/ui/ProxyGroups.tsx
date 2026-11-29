@@ -44,6 +44,7 @@ const NO_OP = () => undefined;
 export function ProxyGroups({
   groups,
   nodes,
+  highlightedTag,
   onSelected,
   onTested,
   onTestedOutbounds,
@@ -56,6 +57,7 @@ export function ProxyGroups({
 }: {
   groups: ProxyGroup[];
   nodes: ProxyNode[];
+  highlightedTag?: string | undefined;
   /** The runtime accepted the node selection: the screen announces the result with its live region. */
   onSelected: (group: string, node: string) => void;
   /** The group latency measurement passed. */
@@ -76,8 +78,14 @@ export function ProxyGroups({
       if (!primaryGroup.has(node.name)) primaryGroup.set(node.name, group.name);
     }
   }
-  const ungrouped =
-    metadata === undefined ? (standaloneDiagnostics ?? []) : nodes.filter((node) => !primaryGroup.has(node.name));
+  const highlightedGroup = groups.find(({ name }) => name === highlightedTag)?.name;
+  const highlightedNode = highlightedGroup === undefined ? highlightedTag : undefined;
+  const highlightedNodeGroup = highlightedNode === undefined ? undefined : primaryGroup.get(highlightedNode);
+  const diagnosticNames = new Set(standaloneDiagnostics?.map(({ name }) => name));
+  const ungrouped = nodes.filter(
+    ({ name }) =>
+      !primaryGroup.has(name) && (metadata !== undefined || name === highlightedNode || diagnosticNames.has(name))
+  );
 
   const outbounds = groups.length > 0 ? ungrouped : nodes;
   const showNorms = metadata !== undefined && outbounds.some(isLatencyServer);
@@ -91,6 +99,8 @@ export function ProxyGroups({
             <li key={group.name}>
               <ProxyGroupCard
                 group={group}
+                highlighted={group.name === highlightedGroup}
+                highlightedNode={group.name === highlightedNodeGroup ? highlightedNode : undefined}
                 onSelected={onSelected}
                 onTested={onTested}
                 onGroupTestStart={onGroupTestStart}
@@ -117,6 +127,7 @@ export function ProxyGroups({
                   <ProxyNodeTile
                     key={node.name}
                     node={node}
+                    highlighted={node.name === highlightedNode}
                     selectable={false}
                     onSelect={NO_OP}
                     diagnostic={diagnosticForNode?.(node.name)}
@@ -165,6 +176,7 @@ export function ProxyGroups({
               <ProxyNodeTile
                 key={node.name}
                 node={node}
+                highlighted={node.name === highlightedNode}
                 selectable={false}
                 onSelect={NO_OP}
                 diagnostic={diagnosticForNode?.(node.name)}

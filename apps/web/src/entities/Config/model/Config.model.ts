@@ -384,13 +384,27 @@ export function toOutboundTypes(config: ConfigDocument | null): ReadonlyMap<stri
   return types;
 }
 
+const DEFAULT_URLTEST_TOLERANCE_MS = 50;
+
+/** A zero tolerance uses the core default, just like an omitted value. */
+export function toURLTestTolerances(config: ConfigDocument | null): ReadonlyMap<string, number> {
+  const tolerances = new Map<string, number>();
+  for (const { tag, node } of toTaggedOutbounds(config)) {
+    if (Reflect.get(node, 'type') !== 'urltest') continue;
+
+    const value: unknown = Reflect.get(node, 'tolerance');
+    if (value === undefined || value === 0) tolerances.set(tag, DEFAULT_URLTEST_TOLERANCE_MS);
+    else if (typeof value === 'number' && Number.isInteger(value) && value > 0) tolerances.set(tag, value);
+  }
+  return tolerances;
+}
+
 export interface ConfigVersion {
   id: number;
   size: number;
   sum: string;
   /**
-   * The version matches the file on the device byte for byte. There may be
-   * several: the daemon drops a repeat only relative to the newest entry.
+   * The config and any saved list snapshot match the device. An unreadable list set cannot confirm a match.
    */
   current: boolean;
   /**
@@ -409,6 +423,8 @@ export interface ConfigVersion {
 export interface ConfigVersions {
   versions: ConfigVersion[];
   currentListsUnavailable: boolean;
+  /** Newest history entry with the confirmed config sum. Restore requires a known, different current config sum. */
+  lastRunningVersion: { id: number; canRestore: boolean } | null;
 }
 
 export interface ConfigListStat {

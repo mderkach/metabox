@@ -446,6 +446,27 @@
   backdrop-filter: none;
 }
 
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-button] {
+  height: 2rem;
+  padding: 0 0.625rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-button]:hover {
+  background: var(--muted);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-button]:focus-visible {
+  outline: none;
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent);
+}
+
 /* Under a finger the touch target is at least 44px, density under a mouse does
  * not change. Buttons, tabs and dropdowns grow themselves, not through a
  * pseudo-element hit area: it is clipped by a scrollable container (tab strip,
@@ -461,7 +482,8 @@
   [data-slot='select-trigger'],
   [data-slot='tabs-trigger'],
   [data-slot='input'],
-  [data-slot='input-group'] {
+  [data-slot='input-group'],
+  [data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-button] {
     min-height: 2.75rem;
     min-width: 2.75rem;
   }
