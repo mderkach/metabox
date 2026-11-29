@@ -232,7 +232,7 @@ A transition between screens does not blink with a skeleton thanks to the route 
 
 ## What bypasses Query
 
-Dashboard runtime data (traffic, memory, board readings, connections and service state) arrives through one SSE stream, `GET /api/events`. It is **not wrapped** in Query: topics write directly into the stores of their slices. The reason: a cache on top of a high-frequency stream gives stale data and extra renders at 5000 connections.
+High-frequency dashboard runtime data (traffic, memory, board readings and connections) arrives through one SSE stream, `GET /api/events`. It is **not wrapped** in Query: those topics write directly into the stores of their slices. The reason: a cache on top of a high-frequency stream gives stale data and extra renders at 5000 connections. Service state is the exception on the same stream: its payload matches the HTTP endpoint, so `listenService` writes it into the Query cache under `getServiceStateOptions().queryKey` (see "Polling and timers" above).
 
 The panel has no WebSocket: the daemon returns the stream as a regular HTTP response and rejects the upgrade on the `/api/clash/*` proxy branch. Everything the panel changes, it changes with regular requests.
 

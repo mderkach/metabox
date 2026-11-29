@@ -99,7 +99,7 @@ Only what a human checks. Layer boundaries, file and folder naming, `any`, unsaf
 - [ ] Conditional classes are built with `cn()`
 - [ ] Component variants are defined with `cva`
 - [ ] Images are responsive
-- [ ] No new `.css` files appeared
+- [ ] No new `.css` files appeared (existing exception: `ProxyNodeLayout.module.css`)
 
 ## Design
 

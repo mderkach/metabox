@@ -24,7 +24,7 @@ make dev-mock
 | Навыки         | `.agents/skills/`                                | ссылки в `.claude/skills/`                                                          | читает сам                                                     | читает сам                                                      |
 | MCP-серверы    | [`.mcp.json`](../.mcp.json)                      | читает сам                                                                          | `[mcp_servers.*]` в `.codex/config.toml`, пишет `make harness` | `.agents/plugins/metabox/mcp_config.json`, пишет `make harness` |
 
-Чтобы изменить MCP-сервер, правьте `.mcp.json`, запустите `make harness` и закоммитьте три файла вместе. `make harness-check` выполняется на pre-push и в CI: проверка падает, если сгенерированная копия отличается от `.mcp.json` или у навыка из `.agents/skills/` нет рабочей ссылки в `.claude/skills/`. Навыки, которым нужен Claude, лежат только в `.claude/skills/`.
+Чтобы изменить MCP-сервер, правьте `.mcp.json`, запустите `make harness` и закоммитьте три файла вместе. `make harness-check` выполняется на pre-push и в CI: он прогоняет тесты генератора и падает при расхождении с `.mcp.json`, отсутствии `SKILL.md` или рабочей ссылки в `.claude/skills/` у навыка из `.agents/skills/`, а также при битой ссылке или якоре из проектного `AGENTS.md`. Навыки в `.agents/skills/` делятся на три группы: собственные (`create-adr`, `frontend-lint`), сгенерированные (`openspec-*`, обновляются через `pnpm openspec update`) и импортированные/адаптированные, чьё происхождение зафиксировано в [`skills-lock.json`](../skills-lock.json) (`skills-lock.json` хранит происхождение, а не идентичность после локальных правок). Навыки, которым нужен Claude, лежат только в `.claude/skills/`.
 
 Перед работой с интерфейсом используйте таблицу в [`apps/web/AGENTS.md`](../apps/web/AGENTS.md): она ведёт к дизайн-системе и нужным гайдам. Проверки линтерных правил выполняются в Node-проекте `tooling`; обычный `pnpm --filter web test` уже включает его. Для работы только с этими правилами: `pnpm --filter web exec vitest run --project tooling`.
 
@@ -59,7 +59,7 @@ codex mcp list
 codex mcp get context7
 ```
 
-Чтобы проверить соединение в новом чате, вызовите `resolve-library-id` в Context7 для React, `browser_tabs` в Playwright с `action: list` и `list_pages` в Chrome DevTools. Проверьте, что в списке навыков есть `create-adr`, `vercel-react-view-transitions` и шесть навыков `openspec-*`.
+Чтобы проверить соединение в новом чате, вызовите `resolve-library-id` в Context7 для React, `browser_tabs` в Playwright с `action: list` и `list_pages` в Chrome DevTools. Проверьте, что список навыков совпадает с каталогами общих навыков в `.agents/skills/`.
 
 По умолчанию Codex использует `workspace-write` и запрашивает разрешения по необходимости. Список разрешённых команд и запреты Claude на отдельные инструменты не переносятся в Codex: эта конфигурация не обеспечивает эквивалентный запрет чтения секретных файлов или редактирования сгенерированных файлов. Соблюдайте [правила репозитория](../AGENTS.md), храните учётные данные вне worktree и используйте генераторы. Существующие Git-хуки продолжают проверять подготовленные изменения. Управляемые политики разрешений и явные настройки клиента могут дополнительно ограничивать доступ.
 
@@ -74,7 +74,7 @@ codex mcp get context7
 1. Скопируйте API-ключ из [личного кабинета Context7](https://context7.com/dashboard).
 2. Включите плагин рабочего пространства `metabox` в интерактивном CLI (`/plugin` → **Installed** → `metabox`) или в Antigravity App (**Customizations → Installed**, если отображаются плагины рабочего пространства).
 3. Вставьте сырой ключ в поле `CONTEXT7_API_KEY` и сохраните — Antigravity хранит его вне репозитория.
-4. В новой сессии проверьте `metabox_context7` (`resolve-library-id` для React), `metabox_playwright` (`browser_tabs` с `action: list`), `metabox_chrome-devtools` (`list_pages`) и восемь общих навыков (`create-adr`, `vercel-react-view-transitions` и шесть `openspec-*`).
+4. В новой сессии проверьте `metabox_context7` (`resolve-library-id` для React), `metabox_playwright` (`browser_tabs` с `action: list`), `metabox_chrome-devtools` (`list_pages`) и совпадение списка навыков с каталогами в `.agents/skills/`.
 
 Ключ нужен для включения MCP-серверов плагина. [Настройка учётных данных MCP в Antigravity](https://antigravity.google/docs/plugins/#mcp-tools-and-credential-setup)
 

@@ -24,7 +24,7 @@ Rules and requirements are shared across clients: root and project `AGENTS.md` f
 | Skills         | `.agents/skills/`                               | links in `.claude/skills/`                                                           | reads it                                                             | reads it                                                             |
 | MCP servers    | [`.mcp.json`](../.mcp.json)                     | reads it                                                                             | `[mcp_servers.*]` in `.codex/config.toml`, written by `make harness` | `.agents/plugins/metabox/mcp_config.json`, written by `make harness` |
 
-To change an MCP server, edit `.mcp.json`, run `make harness` and commit the three files together. `make harness-check` runs on pre-push and in CI: it fails when a generated copy differs from `.mcp.json` or a skill in `.agents/skills/` has no working link in `.claude/skills/`. Skills that need Claude live in `.claude/skills/` only.
+To change an MCP server, edit `.mcp.json`, run `make harness` and commit the three files together. `make harness-check` runs on pre-push and in CI: it runs the harness tests and fails on MCP drift, a skill in `.agents/skills/` missing `SKILL.md` or a working link in `.claude/skills/`, or a broken link or anchor in a project `AGENTS.md`. Skills in `.agents/skills/` come from three sources: repo-authored (`create-adr`, `frontend-lint`), generated (`openspec-*`, rebuilt by `pnpm openspec update`) and imported/adapted skills whose provenance is recorded in [`skills-lock.json`](../skills-lock.json) (`skills-lock.json` records provenance, not identity after local edits). Skills that need Claude live in `.claude/skills/` only.
 
 For frontend work, use the condition table in [`apps/web/AGENTS.md`](../apps/web/AGENTS.md), which routes to the design system and relevant guides. Lint-rule tests run in the Node `tooling` project; ordinary `pnpm --filter web test` already includes it. For work on those rules alone, run `pnpm --filter web exec vitest run --project tooling`.
 
@@ -59,7 +59,7 @@ codex mcp list
 codex mcp get context7
 ```
 
-To verify connectivity in the new chat, call Context7's `resolve-library-id` for React, Playwright's `browser_tabs` with `action: list`, and Chrome DevTools' `list_pages`. Check that the skills list includes `create-adr`, `vercel-react-view-transitions` and the six `openspec-*` skills.
+To verify connectivity in the new chat, call Context7's `resolve-library-id` for React, Playwright's `browser_tabs` with `action: list`, and Chrome DevTools' `list_pages`. Check that the skills list matches the shared skill directories in `.agents/skills/`.
 
 Codex defaults to `workspace-write` with approvals on request. Claude's command allowlist and per-tool file denials do not transfer to Codex: this config does not enforce equivalent secret-file read denials or generated-file edit denials. Follow [the repository rules](../AGENTS.md), keep credentials outside the worktree and use the generators for generated files. Existing Git hooks still check staged changes. Managed permission policies and explicit client overrides can further constrain access.
 
@@ -74,7 +74,7 @@ Open the repository or its worktree in Antigravity. It discovers the root and pr
 1. Copy an API key from the [Context7 dashboard](https://context7.com/dashboard).
 2. Enable the workspace plugin `metabox` in the interactive CLI (`/plugin` → **Installed** → `metabox`) or in Antigravity App (**Customizations → Installed**, when workspace plugins are listed).
 3. Paste the raw key in the `CONTEXT7_API_KEY` field and save; Antigravity stores it outside the repository.
-4. In a fresh session, verify `metabox_context7` (`resolve-library-id` for React), `metabox_playwright` (`browser_tabs` with `action: list`), `metabox_chrome-devtools` (`list_pages`), and the eight shared skills (`create-adr`, `vercel-react-view-transitions` and the six `openspec-*` skills).
+4. In a fresh session, verify `metabox_context7` (`resolve-library-id` for React), `metabox_playwright` (`browser_tabs` with `action: list`), `metabox_chrome-devtools` (`list_pages`), and that the skills list matches the shared skill directories in `.agents/skills/`.
 
 The workspace plugin needs the key before enabling its MCP servers. [MCP credential setup in Antigravity](https://antigravity.google/docs/plugins/#mcp-tools-and-credential-setup)
 

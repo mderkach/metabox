@@ -19,8 +19,10 @@ context: |
   product document; `make trace-check` enforces this.
   Decisions that outlive a change are architecture decision records in docs/adr/ (the
   create-adr skill); design.md links to them instead of repeating them.
-  Panel work: read the UI workflow and applicable sections in apps/web/docs/guides/Design.md, plus the
-  product context in apps/web/PRODUCT.md, before writing a proposal or design that touches apps/web.
+  Panel UI work (visible or interactive UI, including its behaviour and copy): read the UI workflow
+  and applicable sections in apps/web/docs/guides/Design.md, plus the product context in
+  apps/web/PRODUCT.md, before writing a proposal or design. Frontend tooling and config changes do
+  not need the design context.
 
 rules:
   proposal:

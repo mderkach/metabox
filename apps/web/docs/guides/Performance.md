@@ -2,7 +2,7 @@
 
 How to check a performance claim about the panel. The thresholds are in `openspec/specs/non-functional/spec.md`, NFR-2 (responsiveness under load): up to 5000 live connections and 500 rules, no main thread block longer than 100 ms.
 
-Use [React best practices](../../../../.agents/skills/vercel-react-best-practices/SKILL.md) for optimization candidates and apply the measurement procedure below. For a source-level guard, use [frontend-lint](../../../../.agents/skills/frontend-lint/SKILL.md).
+Use [React best practices](../../../../.agents/skills/vercel-react-best-practices/SKILL.md) for optimization candidates (read only the applicable `rules/*.md` files — skip Next.js, RSC and Server Action rules because `apps/web` is a Vite SPA, do not read the full compiled `AGENTS.md`, and keep Metabox's barrel Public API rules from [Architecture&Style.md](./Architecture&Style.md#public-api)) and apply the measurement procedure below. For a source-level guard, use [frontend-lint](../../../../.agents/skills/frontend-lint/SKILL.md).
 
 ## Measure before naming a cause
 

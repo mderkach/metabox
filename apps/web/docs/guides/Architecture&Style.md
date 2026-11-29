@@ -301,7 +301,7 @@ export const RuleRow = memo(RuleRowProto)
 
 ## Styles
 
-Tailwind v4, the entry is `src/app/styles/index.css`: global styles live in the `app` layer. Theme tokens are declared in `@theme inline`.
+Tailwind v4, the entry is `src/app/styles/index.css`: global styles live in the `app` layer. Theme tokens are declared in `@theme inline`. Component styles use Tailwind classes; `src/widgets/ProxyGroups/ui/ProxyNodeLayout.module.css` is the one narrow exception for container-query grid rules, not a precedent for adding new CSS Modules.
 
 - Classes are written in `className`; sorting is done by `oxfmt` (`sortTailwindcss`).
 - Conditional classes go through `cn()` from `@shared/lib/utils`, no manual string concatenation.

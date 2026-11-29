@@ -16,6 +16,8 @@ Each project owns its folder: code, manifest, `AGENTS.md` and guides. A project'
 | Frontend          | `apps/web/`        | [AGENTS.md](./apps/web/AGENTS.md)        | [docs/](./apps/web/docs/README.md)                    |
 | Schema generator  | `tools/schemagen/` | [AGENTS.md](./tools/schemagen/AGENTS.md) | the daemon guides, sections "Style" and "Tools"       |
 
+Shared infrastructure outside project folders: test bench (`.devcontainer/`) and `install.sh` → [`docs/Development.md`](./docs/Development.md); packaging (`apps/metaboxd/package/`), releases and fork updates → [`docs/Maintaining.md`](./docs/Maintaining.md); Git hooks, commit format and PR checks → [`CONTRIBUTING.md`](./CONTRIBUTING.md).
+
 ## Rule sources and their priority
 
 The canonical sources are this file, the projects' `AGENTS.md`, `docs/PRD.md` and the project guides. `CLAUDE.md`, `.claude/*`, `.codex/*`, `.agents/plugins/*`, `.cursor/*`, `.vscode/*` and files of other AI products are **adapters only**: tool settings, access permissions, entry points. Do not put separate development rules in them and do not duplicate the text of the canonical sources.
@@ -32,7 +34,7 @@ Client-specific plugins and orchestration adapters apply only when their runtime
 ## Order of studying the project
 
 1. At session start, read this file and the root `AGENTS.local.md` if present. Then read the parts of `docs/PRD.md` relevant to the task.
-2. Before editing files, running checks or accessing devices for a project, read its `AGENTS.md`, its `AGENTS.local.md` if present, and the guides its condition table requires. Read each required guide **in full**.
+2. Before editing files, running checks or accessing devices for a project, read its `AGENTS.md`, its `AGENTS.local.md` if present, and the guides or sections its condition table requires. Read the scope named in the table row (in full unless the row names specific sections).
 3. Check the conclusions against the source code, manifests, build configs, linter rules and the actual directory structure.
 
 Conclusions about architecture, commands and rules come from the repository files, not from knowledge of the stack. Not sure: open the file.
