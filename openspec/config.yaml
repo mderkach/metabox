@@ -34,12 +34,12 @@ rules:
     - 'A requirement moved from the product document keeps its text word for word, except that the main verb of its first sentence takes SHALL; only scenarios are added.'
     - 'Write a scenario for each case a check in docs/Verification.md confirms, named after the case.'
   design:
-    - 'For panel work, follow the design brief step in apps/web/docs/guides/Design.md#работа-над-интерфейсом.'
+    - 'For panel work, follow the design brief step in apps/web/docs/guides/Design.md#ui-workflow.'
     - 'Link the decision records the change relies on or creates.'
   tasks:
     - 'Each task names the requirement IDs it delivers and the command that verifies it.'
     - 'A task that delivers a requirement adds its rows to docs/Verification.md in the same task.'
-    - 'For panel work, name the applicable verification from apps/web/docs/guides/Design.md#работа-над-интерфейсом in the tasks.'
+    - 'For panel work, name the applicable verification from apps/web/docs/guides/Design.md#ui-workflow in the tasks.'
     - 'When the change alters behaviour a user sees, the last group updates the user documentation in English and Russian and the derived Russian translation of every spec the change touches.'
     - 'Keep one change per session; unfinished work is handed over in a draft pull request.'
 

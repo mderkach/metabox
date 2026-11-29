@@ -349,7 +349,7 @@ Rules:
 
 ### Responsive layout
 
-Follow the [responsive layout rules in the design guide](./Design.md#адаптивная-раскладка). Font size follows the type scale at every viewport width.
+Follow the [responsive layout rules in the design guide](./Design.md#responsive-layout). Font size follows the type scale at every viewport width.
 
 - Tailwind responsive variants start from the narrow layout. Use a container query when a reusable block must adapt to the space allotted by its parent. [Tailwind responsive design](https://tailwindcss.com/docs/responsive-design)
 - Compose using flexible tracks and intrinsic sizing. Use `min-w-0` or `minmax(0, 1fr)` where a track must shrink.
@@ -361,7 +361,7 @@ Follow the [responsive layout rules in the design guide](./Design.md#адапт�
 
 ### Transition animation
 
-Use the [View Transitions skill](../../../../.agents/skills/vercel-react-view-transitions/SKILL.md) for the transition type described here. The router owns URL navigation and React owns eligible local state transitions. For the performance policy and browser check, see the [design guide](./Design.md#стоимость-анимации).
+Use the [View Transitions skill](../../../../.agents/skills/vercel-react-view-transitions/SKILL.md) for the transition type described here. The router owns URL navigation and React owns eligible local state transitions. For the performance policy and browser check, see the [design guide](./Design.md#animation-cost).
 
 Animate each change of screen, tab or visible interface state, including opening and closing disclosures and floating layers. Match the motion to what enters, leaves or moves. Keep it short and interruptible, apply it to explicit properties, and prefer `transform` and `opacity` for floating layers. Keep frequent telemetry and text input immediate. Reduced motion and unavailable View Transition support take the user to the same end state without waiting for animation. [Vercel Web Interface Guidelines](https://vercel.com/design/guidelines), [WCAG animation from interactions](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html)
 
@@ -379,7 +379,7 @@ Each kind of change has one mechanism. Screen changes and stateful tabs go throu
 
 ### Layout stability across states
 
-See [layout stability across states in the design guide](./Design.md#стабильность-компоновки-при-смене-состояния).
+See [layout stability across states in the design guide](./Design.md#layout-stability-across-states).
 
 ## Tools
 

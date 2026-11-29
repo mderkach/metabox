@@ -165,212 +165,220 @@ components:
     padding: '8px 10px'
 ---
 
-# Дизайн панели metabox
+# Metabox panel design
 
-Черновик для утверждения.
+Before changing the interface, read the [UI workflow](#ui-workflow) and the sections relevant to the task. [PRODUCT.md](../../PRODUCT.md) describes the product and its users. [OpenSpec](../../../../openspec/) defines screen behavior. The [architecture and style guide](./Architecture&Style.md) covers implementation.
 
-Это общий гайд для людей и агентов, работающих над панелью. Перед изменением интерфейса прочитайте [порядок работы](#работа-над-интерфейсом) и разделы, относящиеся к задаче. [PRODUCT.md](../../PRODUCT.md) описывает продукт и пользователей. Поведение отдельных экранов и сценариев зафиксировано в [OpenSpec](../../../../openspec/), а реализация на React и CSS — в [гайде по архитектуре и стилю](./Architecture&Style.md).
+## UI workflow
 
-## Работа над интерфейсом
+1. **Brief with `impeccable shape`.** For a new screen, block, or redesign, add a `## Design brief` section to the OpenSpec change's `design.md`. Describe the user's task, the content, and the states. Start implementation after the owner approves the brief with the proposal.
+2. **Source review.** Run `pnpm --filter web check:design`. Record detector exceptions in `.impeccable/config.json` with `impeccable ignores` and `--reason`. Use [web-design-guidelines](../../../../.agents/skills/web-design-guidelines/SKILL.md) to review accessibility, copy, and interactions.
+3. **Browser verification.** In addition to tests, exercise the affected scenario on the mock stand with `pnpm --filter web test:e2e` or manually through Playwright MCP. Record completed and skipped checks in the PR. [Browser testing decision](../../../../docs/adr/ADR-0075-run-end-to-end-scenarios-with-playwright-test-on-the-mock-stand-and-the-live-daemon.md)
+4. **Stress-test with [break-ui](../../../../.agents/skills/break-ui/SKILL.md).** Test components whose layout or behavior depends on data length, volume, or availability. Feed realistic values through existing mocks. Add a dataset switch to the mock stand or prototype when comparison helps. Record the data, viewport width, failure, and proposed fix.
+5. **Independent review with `impeccable critique`.** Have someone other than the author review new or changed forms, components, and interactions on the mock stand at desktop width and 375 px. Post findings in the PR and file issues for deferred fixes. [Design review decision](../../../../docs/adr/ADR-0078-gate-panel-design-with-the-impeccable-detector-a-brief-and-an-independent-critique.md)
+6. **Capture rules with [learn-taste](../../../../.agents/skills/learn-taste/SKILL.md).** On request, turn the owner's review feedback into candidate rules for other screens. After approval, record general rules here, product behavior in OpenSpec, and technical decisions in ADRs. Propose an automated check where feasible.
 
-1. **Согласуйте дизайн.** Новый экран, новый блок или переработка существующего интерфейса начинаются с раздела `## Design brief` в `design.md` соответствующего изменения OpenSpec. Подготовьте бриф с помощью Impeccable `shape`. Опишите, на какой вопрос пользователя отвечает дизайн, какой контент нужен и какие состояния предусмотрены. Начинайте реализацию после того, как владелец утвердит бриф вместе с предложением.
-2. **Проверьте исходники.** Выполните `pnpm --filter web check:design`. Эту же проверку запускают pre-push и CI. Обоснованные исключения записывайте в `.impeccable/config.json` через `impeccable ignores` с параметром `--reason`.
-3. **Пройдите пользовательский сценарий в браузере.** До PR проверьте его на мок-стенде через `pnpm --filter web test:e2e` или вручную через Playwright MCP. Это дополняет юнит- и компонентные тесты. В описании PR укажите, что проверили в браузере и какие проверки пропустили, например узкий экран или работу с реальным демоном. [Решение о браузерных тестах](../../../../docs/adr/ADR-0075-run-end-to-end-scenarios-with-playwright-test-on-the-mock-stand-and-the-live-daemon.md)
-4. **Испытайте интерфейс на сложных данных через [break-ui](../../../../.agents/skills/break-ui/SKILL.md).** Применяйте навык к таблицам, спискам, формам и показаниям, когда изменение может зависеть от длины, объёма или наличия данных. Сложные значения можно сразу подать через существующие моки. Зафиксируйте точное значение, ширину экрана, сломанное действие или элемент и предлагаемый способ исправления. Если нужен переключатель наборов данных, держите его на мок-стенде или в прототипе.
-5. **Получите независимое ревью.** Новую или изменённую форму, компонент или взаимодействие проверяет через Impeccable `critique` человек или агент, который их не реализовывал. Проверка проходит на мок-стенде при десктопной ширине и на 375 px. Ревьюер оставляет находки в комментарии к PR. Решения опираются на конкретные замечания. Для отложенных исправлений заведите задачи. [Решение о дизайн-ревью](../../../../docs/adr/ADR-0078-gate-panel-design-with-the-impeccable-detector-a-brief-and-an-independent-critique.md)
-6. **Предложите закрепить повторяемые правки через [learn-taste](../../../../.agents/skills/learn-taste/SKILL.md).** По явному запросу поднимите замечания владельца из дизайн-сессий. Для каждого кандидата покажите исходное замечание, область применения, причину и место для правила. Записывайте обобщения после утверждения. Общие правила проектирования живут в этом гайде, продуктовое поведение — в OpenSpec, технические решения с обоснованием — в ADR. Если правило можно проверить по коду, предложите проверку.
+## Owner requirements
 
-Для ревью исходников на доступность, тексты и взаимодействие используйте [web-design-guidelines](../../../../.agents/skills/web-design-guidelines/SKILL.md). Проверку пользовательского сценария выполняйте в браузере.
+- Show where an action takes effect and what it changes. Anchor popovers and help to their triggers. Group related actions consistently and reuse patterns for equivalent dialogs and panels.
+- Use links for navigation and buttons for actions. Make both recognizable before hover. Make the relationship between expanded content and its trigger clear.
+- Exercise the whole affected scenario after changing a block. When a defect comes from a shared pattern, check its other uses.
 
-## Требования владельца
+### Prototype comparison
 
-- **Объясняйте действия в терминах продукта.** Мы управляем трафиком, маршрутами, устройствами и серверами. Вместо «весь дом» напишите «трафик всех устройств», только если это действительно так. В предупреждении, диалоге и сообщении о правиле отвечайте на два вопроса — что случилось и что сделать. Показывайте понятное название вместо сырого ключа. Убирайте справочный текст, который повторяет экран или не помогает выполнить задачу. Для постоянной справки подбирайте нейтральные примеры, которые подходят разным конфигурациям.
-- **Показывайте то, что известно.** Строка «Всё работает» уместна только при наличии данных, которые это подтверждают и дополняют уже показанные статусы. Пока экран ожидает первый ответ, показывайте ожидание. При возврате на экран проверяйте, что ожидание не отображается как остановка ядра. Для счётчиков называйте их смысл. Например, «Всего 15 правил» и «Ещё 12 правил» объясняют отношение чисел без отдельного пояснения. Подсказка даёт новую информацию, например скорости в обоих направлениях, и исчезает вместе с показанием, если сообщить больше нечего.
-- **Держите действие там, где его ищут.** Всплывающую форму добавления привязывайте к кнопке и явно показывайте, куда попадёт объект. У однотипных диалогов и панелей используйте одинаковые шаблоны. Связанные действия, например сохранение и подтверждение, должны быть предсказуемы по расположению и последовательности. Для помощи новичку объясняйте конкретный следующий шаг и его результат. Вводный блок помощи должен сворачиваться и повторно открываться.
-- **Делайте действия различимыми.** Ссылку на другой экран оформляйте как ссылку. Кнопка вроде «История версий» должна быть видна среди обычного текста ещё до наведения. Если в ревью заметили такую проблему в одном месте, проверьте остальные экраны с тем же шаблоном. Выносите короткую подсказку к строке во всплывающий слой рядом с её иконкой. Раскрытая информация должна явно относиться к своей строке.
-- **Проверяйте целый экран.** При правке отдельного блока пройдите весь затронутый сценарий и убедитесь, что согласованные соседние блоки, действия и режимы по-прежнему доступны. Сначала сопоставьте все соответствующие состояния макета и реализации, затем соберите общий список замечаний. После исправлений повторите проверку на десктопе и при 375 px.
-- **Подставляйте реалистичную конфигурацию.** В одной проверке используйте длинный домен или тег без пробелов, длинный перевод, отсутствующее поле и список привычного для пользователя размера. Отдельно пройдите пустое состояние, один элемент и большой список. Следите, чтобы запятая или другой разделитель не оставались на строке в одиночку, фильтр и действия оставались доступны, а предупреждения и смена показаний не сдвигали соседние блоки.
+Make the interactions needed for review work in the prototype. Document the expected behavior and verification of any remaining logic in the implementation note. Link both at handoff.
 
-### Сверка с прототипом
+Compare the agreed prototype states and implementation with the same data and viewport widths. Exercise the scenario with a pointer and keyboard. Collect findings and repeat the comparison after fixes. Present read-only values as text or in a preview beside the form.
 
-В макете должны работать действия, которые нужны для дизайн-ревью. Сложную логику, которой нет в макете, опишите в заметке для реализации. Зафиксируйте ожидаемое поведение, что можно проверить в макете и что предстоит проверить после реализации. При сдаче дайте ссылки на макет и заметку.
+## Design principles
 
-Перед сравнением с реализацией просмотрите все применимые состояния утверждённого прототипа. Используйте сопоставимые исходные данные, включая типичный объём конфигурации и длину значений. Повторите одинаковые действия на целевых ширинах. Где применимо, проверьте отсутствие данных, ожидание, успешный замер, предупреждение и ошибку. Следите за соседними ячейками, следующей строкой и элементом в фокусе до и после каждого обновления.
+The Night Console uses a cool dark background, flat surfaces, and thin edges. Azure marks actions and selection. Other colors convey routing, state, or data. Both themes use the same semantic roles.
 
-Пройдите сценарий указателем и клавиатурой. Запишите расхождения в действиях, доступных пользователю. Значения, которые нельзя редактировать, показывайте как пояснение или в предварительном просмотре рядом с формой. Соберите один список замечаний, проверьте весь затронутый экран и повторите сравнение после исправлений.
+## Interface copy
 
-## Общие принципы
+- Use plain language and precise domain terms. Explain unfamiliar terms where they are used. Include help that supports a decision or action. Let users close and reopen introductory help. [English and Russian glossary](./Glossary.md)
+- Say what happened and what the user can do. Base statuses on available data. Summaries add to the statuses already shown. Name what each count measures. Use tooltips when they add information.
+- Use sentence case for headings, buttons, and labels. Preserve names and acronyms. Keep plural forms in i18next dictionaries and pass `count`. Use `metabox`, `sing-box`, and the term for the core as defined in the glossary.
 
-Визуальный ориентир панели — «Ночная консоль» (The Night Console). У тёмной темы холодный почти чёрный фон и плоские поверхности с тонкими границами. Цвет показывает действие маршрута, состояние, ряд графика, уровень лога или синтаксис. Лазурный выделяет основное действие и выбор. Светлая тема использует те же смысловые роли и собственные значения токенов.
+## Color
 
-Используйте компактный ритм рабочего интерфейса. Основной текст имеет размер 14 px, второстепенный — 12 px, обычный элемент управления — 32 px. Geist отвечает за объяснения, а Fira Code без лигатур — за значения из конфигурации и показания. На десктопе навигация находится в боковой панели, на узких экранах — в нижней панели вкладок.
+### Accent and focus
 
-## Тексты интерфейса
+- `primary` marks the primary button, selection edge, active tab underline, selected node checkmark, and input caret. Use `light-primary` in the light theme.
+- `ring` provides the focus color for each theme. The standard ring is 3 px at 50% opacity and needs at least 3:1 contrast against the adjacent surface. Forced colors use a 2 px inset outline in the system highlight color.
 
-Применяйте [требования владельца к текстам и статусам](#требования-владельца). Незнакомый термин объясняйте рядом с местом, где он встретился. Для терминов используйте [глоссарий RU и EN](./Glossary.md).
+### Routing actions
 
-В заголовках, кнопках и подписях используйте регистр обычного предложения, например `Version history`. Сохраняйте написание имён и аббревиатур. Формы счётчиков хранятся в переводах. Передавайте число как `count` в i18next, который выбирает форму через `Intl.PluralRules`.
+Color the action text in rules and connections by the traffic outcome.
 
-## Цвет
+| Token           | Meaning                                       |
+| --------------- | --------------------------------------------- |
+| `route-direct`  | Teal. Traffic goes directly.                  |
+| `route-proxy`   | Azure. Traffic goes through a node or group.  |
+| `route-block`   | Coral. Traffic is rejected.                   |
+| `route-dns`     | Violet. DNS is intercepted.                   |
+| `route-neutral` | Gray. The action does not select an outbound. |
 
-### Акцент и фокус
+### Status, charts, and code
 
-- `primary` — лазурный акцент для основной кнопки, границы выбранного элемента, подчёркивания активной вкладки, галочки выбранного узла и курсора ввода. У светлой темы свой акцент `light-primary`.
-- `ring` — отдельный оттенок фокуса для каждой темы. Стандартное кольцо имеет ширину 3 px и прозрачность 50%. Контраст с прилегающей поверхностью должен быть не ниже 3:1. В режиме принудительных цветов используется внутренний контур 2 px системным цветом выделения.
+- `signal-ok` is teal for healthy states, success, or latency below 300 ms.
+- `signal-warn` is amber for degraded states or latency above 300 ms.
+- `signal-bad` is coral for stopped states, no response, or failure.
+- `signal-idle` is graphite for unknown states or pending measurements.
+- `series-down` and `series-up` use azure for download and amber for upload. Distinguish series by hue.
+- `code-string`, `code-number`, `code-literal`, and `code-comment` are reserved for JSON syntax.
 
-### Действия маршрутизации
+### Surfaces and edges
 
-Цвет текста действия в правиле или соединении обозначает судьбу трафика.
+- `background` is the screen background. `sidebar` is one shade darker.
+- `card` is the surface for cards, tables, and lists. `popover` is the surface for menus, tooltips, and dialogs.
+- `secondary` and `muted` fill secondary buttons, chips, and hovered elements.
+- `selected` is an opaque surface for selected rows and tiles. Use an azure edge or checkmark as a second cue. Selection must be distinguishable from hover. Keep hovered rows and table headers opaque when cells scroll beneath them.
+- `meter-track` fills the unused part of a meter.
+- `foreground` is primary text. `muted-foreground` is secondary text, column headings, and units.
+- `border` and `input` outline surfaces and fields. In the dark theme they are white at 10% and 16% opacity.
+- `destructive` marks destructive actions and errors.
 
-| Токен           | Значение                                                                      |
-| --------------- | ----------------------------------------------------------------------------- |
-| `route-direct`  | Бирюзовый. Трафик идёт напрямую.                                              |
-| `route-proxy`   | Лазурный. Трафик идёт через узел или группу.                                  |
-| `route-block`   | Коралловый. Трафик отклонён.                                                  |
-| `route-dns`     | Фиолетовый. DNS перехвачен.                                                   |
-| `route-neutral` | Серый. Действие само по себе не задаёт выход, например определение протокола. |
+Use the neutral palette elsewhere. Avoid decorative gradients, glows, and additional accents.
 
-### Состояния, графики и код
+## Typography
 
-- `signal-ok` — бирюзовый для рабочего состояния, успешного результата или задержки ниже 300 мс.
-- `signal-warn` — янтарный для ухудшенного состояния или задержки выше 300 мс.
-- `signal-bad` — коралловый для остановки, отсутствия ответа или ошибки.
-- `signal-idle` — графитовый для неизвестного состояния или ожидания первого замера.
-- `series-down` и `series-up` — лазурный для входящего трафика и янтарный для исходящего. Ряды различаются оттенком.
-- `code-string`, `code-number`, `code-literal`, `code-comment` — отдельная группа цветов синтаксиса JSON.
+Use Geist Variable for labels, headings, and explanations. Use Fira Code Variable for configuration values and readings from the core. Disable ligatures so character sequences match the source text.
 
-### Поверхности и границы
+| Role     | Size / line height                      | Use                               |
+| -------- | --------------------------------------- | --------------------------------- |
+| Display  | 28/32 px, 600, −0.02 em tracking        | One screen title                  |
+| Headline | 18/26 px, 600                           | Section heading                   |
+| Title    | 14/20 px, 600                           | Card heading                      |
+| Metric   | 22/28 px, 600, tabular figures          | Large reading                     |
+| Body     | 14/20 px, 400                           | Descriptions, rows, statuses      |
+| Label    | 12 px, 500, 0.06 em tracking, uppercase | Column headings only              |
+| Mono     | 12–14 px, 400 or 500                    | Configuration values and readings |
 
-- `background` — фон экрана. `sidebar` — фон навигации на тон темнее.
-- `card` — поверхность карточек, таблиц и списков. `popover` — поверхность меню, всплывающих подсказок и диалогов.
-- `secondary` и `muted` — заливка вторичных кнопок, чипов и состояний наведения.
-- `selected` — отдельная непрозрачная поверхность выбранной строки или плитки. Добавьте лазурную границу или галочку, чтобы выбор был различим и без цвета. Он должен отличаться от наведения. Наведение строки и шапка таблицы также непрозрачны, поскольку под ними могут прокручиваться ячейки.
-- `meter-track` — фон незаполненной части индикатора.
-- `foreground` — основной текст. `muted-foreground` — второстепенный текст, заголовки столбцов и единицы измерения.
-- `border` и `input` — границы поверхностей и полей. В тёмной теме это белый цвет с прозрачностью 10% и 16% соответственно.
-- `destructive` — опасные действия и ошибки.
+The type scale is 10/12/14/16/18/22/28/36 px. Secondary text uses 12 px and `muted-foreground`.
 
-Для остальных элементов используйте нейтральную палитру. Избегайте декоративных градиентов, свечения и дополнительных акцентных цветов.
+## Layout
 
-## Типографика
+| Parameter                        | Size           |
+| -------------------------------- | -------------- |
+| Sidebar, expanded / collapsed    | 232 / 56 px    |
+| Content padding, desktop / phone | 24 / 16 px     |
+| Gap between cards                | 12–16 px       |
+| Space above a section heading    | 24–32 px       |
+| Full-width table row height      | 48 px          |
+| Touch target                     | At least 44 px |
 
-Используйте Geist Variable для подписей, заголовков и объяснений. Fira Code Variable предназначен для тегов, доменов, IP-адресов, портов, размеров, задержек и других значений из конфигурации или ядра. Лигатуры отключены, чтобы последовательности вроде `->` и `!=` выглядели как в исходном тексте.
+The sidebar footer holds core status, daemon version, theme, and language. The screen header shows the title, configuration path when relevant, and actions on the right. A thin edge separates it from the content.
 
-| Роль     | Размер и интерлиньяж                         | Где использовать                     |
-| -------- | -------------------------------------------- | ------------------------------------ |
-| Display  | 28/32 px, 600, трекинг −0,02 em              | Заголовок экрана, один на экран      |
-| Headline | 18/26 px, 600                                | Заголовок раздела                    |
-| Title    | 14/20 px, 600                                | Заголовок карточки                   |
-| Metric   | 22/28 px, 600, табличные цифры               | Крупное показание                    |
-| Body     | 14/20 px, 400                                | Описания, строки, статусы            |
-| Label    | 12 px, 500, трекинг 0,06 em, верхний регистр | Только заголовки столбцов            |
-| Mono     | 12–14 px, 400 или 500                        | Значения из конфигурации и показания |
+At wide widths, summaries can use three columns and tables can span the content area. Search, filters, actions, and column headings sit above the rows. The count sits below. Separate rows with borders and virtualize long lists. At narrow widths, cards stack in one column and navigation moves to a bottom bar with five items and a More menu.
 
-Размеры шрифта используют шкалу 10/12/14/16/18/22/28/36 px. Второстепенный текст имеет размер 12 px и цвет `muted-foreground`.
+### Responsive layout
 
-## Компоновка
+- The container owns padding, gutters, gaps, and any meaningful maximum width. Tables, lists, and charts fill the allocated width. Blocks grow with their content. Regions with their own scroller use the available remaining space.
+- Use CSS Grid for shared tracks and Flexbox for rows, stacks, and wrapping groups. Keep ordinary text and semantic tables in normal flow. Use the relative spacing scale with a 4 px step at the default text size. Fixed sizes serve control and icon dimensions, stable overlay geometry, and table column alignment.
+- Adapt the layout to the available space while keeping the type scale. Keep related labels, values, and actions together where they fit. When they need to wrap, move or rearrange the group consistently across states. Let wide two-dimensional content scroll within its own container while the page fits the viewport.
+- Check narrow, intermediate, and wide layouts, including 320 CSS px and 200% text resize. Use long names and translations. Confirm that important text remains readable, actions remain reachable, and horizontal scrolling stays within the regions that need it. [Responsive implementation](./Architecture&Style.md#responsive-layout)
 
-На десктопе боковая панель имеет ширину 232 px и сворачивается до 56 px. Внизу находятся состояние ядра, версия демона и переключатели темы и языка. Полоса заголовка экрана содержит заголовок, путь к конфигурации там, где он нужен, и действия справа. От контента её отделяет тонкая граница. Отступы контента составляют 24 px на десктопе и 16 px на телефоне.
+### Layout stability across states
 
-На широких экранах сводки могут занимать три столбца, а таблицы — всю ширину. Между карточками оставляйте 12–16 px, над заголовками секций — 24–32 px. Полноширинная таблица состоит из панели поиска, фильтров и действий, шапки столбцов, строк высотой 48 px с разделителями и счётчика внизу. Длинные списки виртуализируются.
+At a fixed width and text size, data updates should preserve the position of neighboring blocks, rows, buttons, and the focused element. Check loading, missing values, zero, measured values, and warnings. Reserve space for the longest supported status, loading feedback, and conditional actions. Use shared column tracks in tables and reserve an action slot when its control is absent. Keep each status next to its action. Allocate spare width to the containing cell.
 
-На узких экранах карточки складываются в один столбец, а боковая навигация становится нижней панелью с пятью пунктами и меню «Ещё». Для сенсорного указателя размер области нажатия — 44 px.
+Anchor help popovers to their triggers above the content. A disclosure the user opens in normal flow may move the content below it. Compare the size and position of nearby elements before and after changes at both target widths, including long labels.
 
-### Адаптивная раскладка
+## Depth, motion, and shape
 
-- **Контейнер задаёт границы.** Контейнер определяет внутренние и внешние отступы, зазоры и обоснованную максимальную ширину. Таблица, список или график заполняют выделенную им ширину внутри этих границ. По высоте блоки растут по содержимому. Область с собственной прокруткой, например список соединений, занимает оставшееся для неё место.
-- **Выбирайте раскладку по структуре контента.** CSS Grid задаёт общие колонки для карточек и согласованную ширину ячеек. Flexbox подходит для строк, вертикальных групп и групп действий с переносом. Обычный текст и семантические таблицы остаются в естественном потоке. Используйте относительную шкалу отступов с шагом 4 px при стандартном размере текста. Фиксированные размеры нужны для иконок и элементов управления с заданным размером, всплывающих слоёв со стабильной геометрией и столбцов, которые должны сохранять выравнивание.
-- **Раскладка подстраивается под доступное место.** При уменьшении ширины меняется число колонок, боковая панель переходит в нижнюю навигацию, а группы переносятся. Размер текста следует шкале типографики. Связанные подписи, значения и действия держите вместе, пока они помещаются. При нехватке места переносите группу целиком или перестраивайте её во всех состояниях. Контент с двумерной структурой, например широкая таблица, может прокручиваться внутри собственного контейнера. Остальная страница остаётся в пределах окна.
-- **Проверяйте ширину контейнера и окна.** Меняйте ширину плавно, проверяя также промежуточные размеры. На 320 CSS px и при увеличении текста до 200% убедитесь, что важные подписи читаются, действия доступны, а вложенные блоки и страница не приобретают лишнюю горизонтальную прокрутку. Используйте длинные названия и переводы. [Правила реализации адаптивной компоновки](./Architecture&Style.md#responsive-layout)
+Use tone and edges to distinguish surfaces. Cards are lighter than the background, and overlays are lighter than cards. Cards use a 1 px foreground edge at 10% opacity. Shadows are reserved for dialogs, menus, sheets, and the floating Apply bar.
 
-### Стабильность компоновки при смене состояния
+Keep the shell stable during navigation and move content in the direction of the transition. Check both directions of side panel motion. It slides over the list and exits toward the edge while the list keeps its width and row positions. With reduced motion, show the next state immediately. [Motion implementation](./Architecture&Style.md#transition-animation)
 
-При неизменной ширине и масштабе текста обновление данных не должно сдвигать соседние блоки, строки, кнопки и элемент в фокусе. Проверяйте переходы между загрузкой, отсутствием данных, нулём, значением и предупреждением. Резервируйте место под самый длинный поддерживаемый статус, индикатор загрузки и условные действия. В таблице используйте общую сетку столбцов и сохраняйте место для действия, даже если его сейчас нет. Держите статус рядом с его действием. Свободное место принадлежит ячейке и не должно раздвигать связанные элементы.
+### Animation cost
 
-Привязывайте всплывающую помощь к элементу, который её открывает, и показывайте поверх контента. Блок, который пользователь намеренно раскрывает в потоке, может раздвинуть содержимое ниже. У формы добавления обозначайте, куда попадёт новый объект. Проверяйте позиции и размеры соседних элементов до и после смены данных, появления и исчезновения действий. Используйте длинные подписи и обе целевые ширины.
+Use `transform`, its individual properties, and `opacity` for movement, scale, and fades. List transition properties explicitly. When an action changes the size of in-flow content, commit the final layout once. For motion over stable geometry, use DevTools to check for per-frame layout. [Performance measurement](./Performance.md) · [Source checks](../../../../.agents/skills/frontend-lint/SKILL.md)
 
-## Глубина, движение и форма
+Use rounded rectangles. Circles are reserved for status dots and the logo mark. Filters have a 1 px border, dashed when inactive and solid when active.
 
-Поверхности различаются тоном и тонкой границей. Карточка светлее фона, а всплывающий слой светлее карточки. У карточек используется граница 1 px цветом основного текста с прозрачностью 10%. Тень нужна только элементам над контентом: диалогам, меню, нижним панелям и плавающей полосе применения изменений.
+## Components
 
-При навигации оболочка остаётся стабильной, а контент движется в направлении перехода. Проверяйте боковую панель в обе стороны. При открытии она плавно появляется поверх списка, при закрытии возвращается за край. Ширина списка и положение его строк сохраняются в обеих фазах. Если пользователь выбрал уменьшенное движение, новое состояние появляется сразу. [Правила реализации переходов](./Architecture&Style.md#transition-animation)
+Measurements assume the default text scale. Shared tokens are in the frontmatter.
 
-### Стоимость анимации
+| Component             | Dimensions, px                                  | Radius, px          |
+| --------------------- | ----------------------------------------------- | ------------------- |
+| Button                | Height 32 / 28 / 24, medium 14 px text, icon 16 | 14 for regular size |
+| Input and select      | Input height 32                                 | 14                  |
+| Card and table        | Card padding 16 / 12, border 1                  | 16                  |
+| Condition chip        | Height 24                                       | 10                  |
+| Node tile             |                                                 | 10                  |
+| Key hint              |                                                 | 8                   |
+| Badge and status pill | Badge height 20, medium 12 px text              | Fully rounded       |
+| Sidebar item          | Icon 16, label 14                               |                     |
+| Meter and chart       | Meter height 4, chart stroke 1.5                |                     |
 
-Для перемещения, масштабирования и появления используйте `transform` или его отдельные свойства и `opacity`. Перечисляйте свойства перехода явно. Когда действие меняет размеры блоков в потоке, сразу применяйте конечную раскладку. При сворачивании боковой панели, появлении полосы недоступности демона и раскрытии диагностики узла размер меняется один раз. Для движения поверх стабильной раскладки проверяйте в DevTools, что браузер не пересчитывает геометрию на каждом кадре. [Измерение производительности](./Performance.md) · [Проверка исходников](../../../../.agents/skills/frontend-lint/SKILL.md)
+### Buttons
 
-Используйте прямоугольники со скруглением. Радиусы: 14 px у кнопок, полей и селектов, 16 px у карточек и таблиц, 10 px у чипов условий и плиток узлов, 8 px у коротких клавиатурных подсказок. Бейджи и статусы полностью скруглены. Круглые формы используются для точки состояния и знака в логотипе. Неактивный фильтр обозначается пунктирной границей 1 px, активный — сплошной.
+- Use Lucide icons.
+- Highlight at most one primary action per screen with an azure fill and near-black text.
+- Secondary buttons use a thin border and a translucent white fill in the dark theme.
+- Destructive buttons use coral text and a coral border at 40% opacity, with no fill.
+- Ghost buttons use a muted fill on hover, a 3 px focus ring, and a 1 px downward shift when pressed.
 
-## Компоненты
+### Chips, badges, and counts
 
-### Кнопки
+Condition chips use `muted`. The key uses secondary sans-serif text, and the value uses primary monospace text. Group hidden chips under a remaining count. A tab count is a monospace number after the label.
 
-- Обычная кнопка имеет высоту 32 px, малая — 28 px, самая компактная — 24 px. Радиус обычной кнопки 14 px, текст 14 px средней насыщенности, необязательная иконка Lucide — 16 px.
-- Основное действие занимает одну акцентную кнопку на экран, часто это «Применить». Используйте лазурную заливку и почти чёрный текст.
-- У вторичной кнопки есть тонкая граница и в тёмной теме полупрозрачная белая заливка. Примеры — «Перезапустить», «Проверить», «История версий».
-- Для опасного действия используйте коралловый текст и коралловую границу с прозрачностью 40% без заливки. Это относится к остановке ядра, закрытию всех соединений и сбросу изменений.
-- Кнопка Ghost без заливки в покое. При наведении используйте приглушённую заливку, при фокусе — кольцо 3 px, при нажатии — смещение вниз на 1 px.
+### Cards and fields
 
-### Чипы, бейджи и счётчики
+Cards use `card`. A separate header has a thin divider and the content can span the card's width.
 
-Чип условия имеет высоту 24 px, радиус 10 px и фон `muted`. Ключ набран обычным шрифтом второстепенного цвета, значение — моноширинным шрифтом основного цвета. Скрытые чипы сворачиваются в счётчик оставшихся. Бейдж группы имеет высоту 20 px и текст 12 px средней насыщенности. Счётчик на вкладке — моноширинное число после подписи.
+Fields use an `input` border and a translucent fill in dark mode or transparent fill in light mode. Search has a leading search icon and a trailing `/` hint. Focus adds a border and a 3 px ring. Errors use a coral border and a ring at 20–40% opacity. Disabled fields use 50% opacity.
 
-### Карточки и поля
+### Navigation
 
-Карточка имеет фон `card`, радиус 16 px, границу 1 px и внутренний отступ 16 px или 12 px в компактном варианте. Если есть отдельная шапка, она отделена тонкой границей, а содержимое может занимать всю ширину.
+Sidebar labels use the secondary text color and lighten on hover. The active item uses `accent`, primary text, and a 2 px azure edge on the left. Active text tabs use primary text and a 2 px underline. On phones, icons sit above short labels and azure marks the active tab.
 
-Поле имеет высоту 32 px, радиус 14 px и границу `input`. В тёмной теме фон полупрозрачен, в светлой — прозрачен. У поиска слева иконка лупы, справа клавиатурная подсказка `/`. Фокус добавляет границу и кольцо 3 px. При ошибке используйте коралловую границу и кольцо с прозрачностью 20–40%. Отключённое поле имеет прозрачность 50%.
+### Rule row
 
-### Навигация
+Use monospace for the row index, condition values, and node tag. Show conditions as chips and separate them from the result with an arrow. Color the action by route outcome and set action verbs in sans-serif. Put the hit count on the right. Selected rows use an opaque `selected` fill and a 2 px azure edge on the left.
 
-Пункт боковой панели состоит из иконки 16 px и подписи 14 px второстепенного цвета. При наведении он светлеет. Активный пункт имеет фон `accent`, основной цвет текста и лазурную полосу 2 px слева. Активная текстовая вкладка получает основной цвет и подчёркивание 2 px. На телефоне иконка находится над короткой подписью, активная вкладка выделена лазурным.
+### Node tile
 
-### Строка правила
+Show the tag in monospace, the protocol below in secondary text, and latency on the right in monospace with a status color. The selected tile uses an opaque `selected` fill, a 1 px azure edge, and a checkmark before the name.
 
-В редакторе номер строки, значения условий и тег узла отображаются моноширинным шрифтом. Условия показаны чипами, ориентир между условиями и результатом — стрелка. Действие окрашено по типу маршрута. Глагол вроде «Перехватить DNS» набран обычным шрифтом. Счётчик срабатываний расположен справа. У выбранной строки есть непрозрачный фон `selected` и лазурная полоса 2 px слева.
+### Status
 
-### Плитка узла
+A screen header can show one status line with an icon, the current state, and a short explanation in secondary text. Follow the [data state rules](#empty-states-and-data-freshness).
 
-Покажите моноширинный тег узла, протокол второстепенным цветом ниже и моноширинную задержку справа. Цвет задержки берите из токенов состояния. У выбранного узла непрозрачный фон `selected`, лазурная граница 1 px и галочка перед названием.
+### Meters and readings
 
-### Статус
+Meters use `meter-track` and segments show shares. Charts use `series-down` and `series-up`, a dotted grid, and monospace axis labels.
 
-В заголовке экрана можно показать одну строку с иконкой, текущим состоянием и коротким пояснением второстепенного цвета. Ожидание первых данных, остановка ядра и недоступность панели — разные состояния.
+Use a dash for an unavailable reading. Show a known zero as a number or as the text defined for that state. Keep zero samples in the chart. Explain a common cause of missing values once beside the readings.
 
-### Индикаторы и показания
+## Interaction behavior
 
-Индикатор имеет высоту 4 px и фон `meter-track`. Сегменты показывают доли категорий, например TCP и UDP или входящего и исходящего трафика. Графики используют линии 1,5 px цветов `series-down` и `series-up`, точечную сетку и моноширинные подписи осей.
+### Error recovery
 
-Для отсутствующего показания используйте длинное тире (—) без всплывающей подсказки. Известный ноль показывайте как 0 или как состояние, заданное утверждённым макетом. Например, «Нет соединений» может соседствовать с ненулевым периодическим итогом, если последнее соединение уже закрылось. При нулевой скорости и открытых соединениях сохраняйте график и нулевые точки. Общую причину отсутствия данных, например остановленное ядро, объясняйте один раз рядом с затронутыми показаниями. Под графиком может быть полезна подсказка с отдельно измеренными скоростями загрузки и отдачи.
+Keep entered values and the draft after an error. Explain known corrections next to the relevant field. When Apply fails, show which configuration is running, what happened to the draft, and what the user can do next. If a connection failure leaves the outcome unknown, say so. [Apply specification](../../../../openspec/specs/apply/spec.md)
 
-## Поведение во время работы
+**Check.** On the mock stand, edit a rule and simulate a config validation failure during Apply. Confirm that the panel reports the rejection and the running config stays as it was. Return to the editor and correct the error. Verify that the original edit and other entered values are still present.
 
-### Восстановление после ошибки
+### Live updates
 
-После ошибки сохраняйте введённые значения и черновик. Рядом с неверным полем объясните, как исправить значение, если причина известна. При ошибке применения покажите, какая конфигурация сейчас работает, что произошло с черновиком и какой шаг доступен пользователю. Если связь потеряна и результат неизвестен, обозначьте это явно. [Спецификация применения конфигурации](../../../../openspec/specs/apply/spec.md)
+Preserve the selected item, open details, focus, and scroll position while they still serve the user's task. If a selected item disappears, explain it in the details. When users need time to read a continuously changing list, offer a pause or refresh frequency appropriate to the scenario.
 
-**Проверка.** На мок-стенде измените правило и смоделируйте отказ проверки конфигурации при Apply. Панель сообщает, что изменения не применены и рабочая конфигурация не поменялась. Вернитесь в редактор, исправьте ошибку и убедитесь, что исходная правка и остальные введённые значения сохранились.
+**Check.** Open a connection in the middle of the list and focus a control in its details. Add other connections on the mock stand, then close the selected connection. The first update preserves the details, focus, and list position. The second tells the user that the connection ended.
 
-### Обновление живых данных
+### Dialog focus
 
-Фоновое обновление сохраняет выбранный объект, открытые детали, фокус и позицию прокрутки, пока они относятся к текущей задаче. Если объект исчез, объясните это в его деталях. Для непрерывно меняющегося списка, который нужно успеть прочитать, предусмотрите управление частотой обновления или паузу по условиям сценария.
+Move focus inside a modal when it opens and keep `Tab` and `Shift+Tab` within the dialog. On close, return focus to the trigger or the next logical control if it disappeared. Sticky headers and the Apply bar must keep focused controls visible. [W3C modal dialog guidance](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)
 
-**Проверка.** Откройте детали соединения в середине списка и сфокусируйте элемент внутри панели. На мок-стенде добавьте другие соединения, затем закройте выбранное. После первого обновления остаются те же детали, фокус и позиция списка. После закрытия детали сообщают, что соединение завершилось.
+**Check.** At a narrow width with the Apply bar visible, open the discard dialog with `Enter`. Move through the controls with `Tab` and `Shift+Tab`, then close with `Escape`. Focus returns to the discard button, and both the button and its focus ring are fully visible.
 
-### Фокус в диалогах
+### Empty states and data freshness
 
-При открытии модального диалога перемещайте фокус внутрь, чтобы `Tab` и `Shift+Tab` обходили его элементы. После закрытия возвращайте фокус на открывший элемент или на логичное следующее действие, если элемент исчез. Закреплённая шапка и панель применения должны оставлять элемент в фокусе видимым. [Рекомендации W3C для модальных диалогов](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)
+Distinguish an empty list, no filter results, loading, a stopped core, and an unavailable source. Offer an appropriate action where one exists. Mark readings retained after a failure as stale. Announce important status changes to screen readers without moving focus. [W3C status message guidance](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html)
 
-**Проверка.** На узком экране с видимой панелью применения откройте диалог сброса изменений клавишей `Enter`. Пройдите элементы через `Tab` и `Shift+Tab`, затем закройте диалог через `Escape`. Фокус возвращается на кнопку сброса. Кнопка и кольцо фокуса видны целиком.
+**Check.** On the mock stand, wait for a nonzero traffic reading and interrupt the stream. If the last value stays visible, it is marked as stale. The screen explains the connection loss and the screen reader announces the change. After the stream recovers, new readings are shown as current.
 
-### Пустые состояния и актуальность показаний
+## Themes and accessibility
 
-Различайте отсутствие объектов, отсутствие результатов после фильтрации, ожидание первых данных и недоступность источника. Для каждого состояния показывайте подходящее действие, если оно есть. Если после сбоя остаётся последнее показание, обозначьте его как устаревшее. Сообщайте скринридеру о важных изменениях статуса без переноса фокуса. [Рекомендации W3C для сообщений о состоянии](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html)
-
-**Проверка.** На мок-стенде дождитесь ненулевого показания трафика и прервите поток. Если последнее значение остаётся на экране, рядом появляется пометка об устаревании. Экран объясняет потерю связи, а скринридер сообщает о смене состояния. После восстановления потока новое показание снова отображается как актуальное.
-
-## Темы и доступность
-
-Проверяйте обе темы. Светлая использует свои токены для тех же значений и состояний. При смене состояния одного цвета недостаточно. Проверяйте фокус, клавиатурные действия и доступность элементов при увеличении текста до 200%. На узких, промежуточных и широких экранах проверяйте переносы длинных названий и переводов, вложенные области прокрутки и доступность действий. Требования к доступности и контекст пользователей описаны в [PRODUCT.md](../../PRODUCT.md).
-
-В тексте используйте написание `metabox` и `sing-box`. Для управляемой службы используйте термин «ядро» согласно [глоссарию](./Glossary.md).
+Check both themes. Make state understandable without relying on color. Check focus and keyboard operation. For layout changes, run the [responsive checks](#responsive-layout). [PRODUCT.md](../../PRODUCT.md) points to the accessibility requirements.

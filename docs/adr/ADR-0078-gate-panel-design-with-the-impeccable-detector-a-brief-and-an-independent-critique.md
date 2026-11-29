@@ -41,7 +41,7 @@ In scope: what is mandatory for a change visible in the panel, and which Impecca
 
 - `impeccable` 4.8.0 is a development dependency of `apps/web`, pinned exactly. `pnpm --filter web check:design` runs `impeccable detect src`; exit code 2 on a finding fails the pre-push job `design` and the CI job `web`.
 - Detector exceptions live in `apps/web/.impeccable/config.json`, written by `impeccable ignores` with a `--reason`. Two are recorded: vendor shadcn files, and the Geist typeface until it is replaced. Critique history, live-mode sessions, the generated `design.json` and `config.local.json` stay out of git.
-- [`apps/web/AGENTS.md`](../../apps/web/AGENTS.md) and the review checklist point to the [UI workflow](../../apps/web/docs/guides/Design.md#работа-над-интерфейсом), which states the rules.
+- [`apps/web/AGENTS.md`](../../apps/web/AGENTS.md) and the review checklist point to the [UI workflow](../../apps/web/docs/guides/Design.md#ui-workflow), which states the rules.
 - The brief is produced with `/impeccable shape`, posted in the issue, and names the question of the user the block answers. The owner approves it there.
 - The critique is run with `/impeccable critique` on the mock stand at desktop width and 375 px by someone other than the author. Its findings are a pull request comment; a finding that is not fixed becomes an issue.
 

@@ -13,7 +13,7 @@ When this skill is first invoked without a specific question, respond only with:
 
 Do not provide any other information until the user asks a question.
 
-Stress-test the interface with realistic worst-case values and report what fails. Follow the [Metabox UI workflow](../../../apps/web/docs/guides/Design.md#работа-над-интерфейсом) for browser validation and independent review.
+Stress-test the interface with realistic worst-case values and report what fails. Follow the [Metabox UI workflow](../../../apps/web/docs/guides/Design.md#ui-workflow) for browser validation and independent review.
 
 ## Operating Posture
 

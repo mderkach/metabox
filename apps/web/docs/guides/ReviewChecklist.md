@@ -90,7 +90,7 @@ Only what a human checks. Layer boundaries, file and folder naming, `any`, unsaf
 - [ ] Toast text lives in the `shared` namespace, not in the slice dictionary
 - [ ] A new namespace is loaded by the route loader or the app entry
 - [ ] A numeral is built with i18next pluralization, not by choosing the form in code
-- [ ] Headings, buttons and labels use [sentence case](./Design.md#тексты-интерфейса)
+- [ ] Headings, buttons and labels use [sentence case](./Design.md#interface-copy)
 - [ ] A phrase with markup is built with `<Trans>`, not by gluing several `t()` together
 - [ ] New text is added to all languages: a key mismatch fails the build
 
@@ -103,10 +103,10 @@ Only what a human checks. Layer boundaries, file and folder naming, `any`, unsaf
 
 ## Design
 
-- [ ] The applicable steps in the [UI workflow](./Design.md#работа-над-интерфейсом) are complete, including browser verification and the prototype comparison when a prototype was used.
-- [ ] [Layout stability](./Design.md#стабильность-компоновки-при-смене-состояния) was checked across changes in status, temporary controls and help popovers.
-- [ ] [Responsive layout](./Design.md#адаптивная-раскладка) fills the space allocated by the container. Controls stay reachable and text wraps without clipping at narrow, intermediate and wide widths and at 200% text resize. Check nested overflow as well as the document, with long names and translations.
-- [ ] Each navigation or in-screen transition has one owner. Verify opening and closing, keyboard focus, and the immediate end state with reduced motion. Changes in normal-flow size commit once. Check [animation cost](./Design.md#стоимость-анимации) on representative data when motion affects a large area. [Implementation](./Architecture&Style.md#transition-animation)
+- [ ] The applicable steps in the [UI workflow](./Design.md#ui-workflow) are complete, including browser verification and the prototype comparison when a prototype was used.
+- [ ] [Layout stability](./Design.md#layout-stability-across-states) was checked across changes in status, temporary controls and help popovers.
+- [ ] [Responsive layout](./Design.md#responsive-layout) fills the space allocated by the container. Controls stay reachable and text wraps without clipping at narrow, intermediate and wide widths and at 200% text resize. Check nested overflow as well as the document, with long names and translations.
+- [ ] Each navigation or in-screen transition has one owner. Verify opening and closing, keyboard focus, and the immediate end state with reduced motion. Changes in normal-flow size commit once. Check [animation cost](./Design.md#animation-cost) on representative data when motion affects a large area. [Implementation](./Architecture&Style.md#transition-animation)
 
 ## Tests
 
