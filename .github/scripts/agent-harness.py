@@ -1,14 +1,18 @@
-"""Writes the Codex and Antigravity MCP configs from .mcp.json and checks the shared skill links.
+"""Writes the Codex and Antigravity MCP configs from .mcp.json and checks harness integrity.
 
 Claude Code reads .mcp.json itself; the other clients cannot, so they get generated copies.
-With --check nothing is written: the script fails when a copy differs from .mcp.json
-or a skill in .agents/skills has no working link in .claude/skills.
+With --check nothing is written: the script fails on MCP drift, broken or incomplete shared
+skills, or broken relative links and anchors from project AGENTS.md routers. Size budgets for
+AGENTS.md chains (24 KiB) and editable SKILL.md files (12 KiB) emit warnings without failing.
 """
 
 import argparse
 import json
 import re
+import subprocess
+import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 root = Path(__file__).resolve().parents[2]
 SOURCE = ".mcp.json"
@@ -19,6 +23,14 @@ PRINT_WIDTH = 120
 KNOWN_KEYS = {"type", "command", "args", "env", "url", "headers"}
 VARIABLE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
 BARE_KEY = re.compile(r"^[A-Za-z0-9_-]+$")
+
+AGENTS_CHAIN_WARN_BYTES = 24 * 1024
+SKILL_WARN_BYTES = 12 * 1024
+EXCLUDED_ROUTER_DIRS = {".agents", ".claude", ".codex", ".omc", ".omx", "node_modules", "dist", "vendor"}
+FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
+LINK_RE = re.compile(r"!?\[[^\]]*\]\((<[^>]+>|[^)\s]+)(?:\s+\"[^\"]*\")?\)")
+HEADING_RE = re.compile(r"^#{1,6}\s+(.+?)\s*$")
+EXTERNAL_SCHEMES = ("http://", "https://", "mailto:", "file://", "customization://")
 
 
 def read_servers(problems):
@@ -126,18 +138,187 @@ def codex_config(servers, problems):
     return "\n".join(head) + f"\n\n{CODEX_MARKER}\n\n" + "\n\n".join(tables) + "\n"
 
 
-def check_skill_links(problems):
+def is_inside_root(path: Path) -> bool:
+    try:
+        path.resolve().relative_to(root.resolve())
+        return True
+    except ValueError:
+        return False
+
+
+def is_restricted_path(rel: Path) -> bool:
+    name = rel.name
+    if name == ".env" or name.startswith(".env.") or ".local." in name or name.endswith(".local"):
+        return True
+    return rel.as_posix() == ".claude/settings.local.json"
+
+
+def check_skill_links(problems, warnings, notes):
     shared = root / ".agents/skills"
     links = root / ".claude/skills"
+    openspec_sizes = []
     for skill in sorted(shared.iterdir()):
         if not skill.is_dir() or skill.name.startswith("."):
             continue
+        skill_md = skill / "SKILL.md"
+        if not skill_md.is_file() or not is_inside_root(skill_md):
+            problems.append(f".agents/skills/{skill.name}: missing readable SKILL.md")
+        else:
+            try:
+                size = skill_md.stat().st_size
+                skill_md.read_bytes()
+            except OSError as exc:
+                problems.append(f".agents/skills/{skill.name}/SKILL.md: cannot read ({exc})")
+            else:
+                if skill.name.startswith("openspec-"):
+                    openspec_sizes.append((skill.name, size))
+                elif size > SKILL_WARN_BYTES:
+                    warnings.append(
+                        f".agents/skills/{skill.name}/SKILL.md: {size} B exceeds {SKILL_WARN_BYTES} B editable skill budget"
+                    )
         link = links / skill.name
-        if not link.is_symlink() or link.resolve() != skill.resolve():
-            problems.append(f".claude/skills/{skill.name}: link it to ../../.agents/skills/{skill.name}, Claude Code reads only .claude/skills")
+        if not link.is_symlink() or not is_inside_root(link) or link.resolve() != skill.resolve():
+            problems.append(
+                f".claude/skills/{skill.name}: link it to ../../.agents/skills/{skill.name}, Claude Code reads only .claude/skills"
+            )
     for link in sorted(links.iterdir()):
-        if link.is_symlink() and not link.exists():
-            problems.append(f".claude/skills/{link.name}: the link points nowhere")
+        if link.is_symlink() and (not link.exists() or not is_inside_root(link)):
+            problems.append(f".claude/skills/{link.name}: the link points nowhere or outside the repository")
+    if openspec_sizes:
+        total = sum(size for _, size in openspec_sizes)
+        max_name, max_size = max(openspec_sizes, key=lambda item: item[1])
+        notes.append(f"generated OpenSpec skills ({len(openspec_sizes)}): total {total} B, max {max_name} ({max_size} B)")
+
+
+def discover_routers():
+    resolved_root = root.resolve()
+    candidates = []
+    if (root / ".git").exists():
+        raw = subprocess.check_output(
+            ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "AGENTS.md", "**/AGENTS.md"],
+            cwd=root,
+        )
+        candidates = [Path(item.decode()) for item in raw.split(b"\0") if item]
+    else:
+        for path in root.rglob("AGENTS.md"):
+            candidates.append(path.relative_to(root))
+
+    seen = set()
+    routers = []
+    for rel in sorted(candidates):
+        if any(part in EXCLUDED_ROUTER_DIRS for part in rel.parts[:-1]):
+            continue
+        full = root / rel
+        if not full.is_file() or not is_inside_root(full):
+            continue
+        key = full.resolve()
+        if key in seen or key.parent != (resolved_root / rel).parent:
+            continue
+        seen.add(key)
+        routers.append(rel)
+    return routers
+
+
+def slugify_heading(text: str) -> str:
+    text = re.sub(r"`([^`]*)`", r"\1", text)
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
+    text = text.strip().lower()
+    text = re.sub(r"[^\w\s-]", "", text, flags=re.UNICODE)
+    return re.sub(r"\s+", "-", text)
+
+
+def markdown_headings(path: Path, cache: dict) -> set:
+    if path not in cache:
+        slugs = set()
+        seen = {}
+        in_fence = None
+        for line in path.read_text(encoding="utf-8").splitlines():
+            fence = FENCE_RE.match(line)
+            if fence:
+                marker = fence.group(1)[0]
+                if in_fence is None:
+                    in_fence = marker
+                elif in_fence == marker:
+                    in_fence = None
+                continue
+            if in_fence is not None:
+                continue
+            heading = HEADING_RE.match(line)
+            if not heading:
+                continue
+            slug = slugify_heading(heading.group(1))
+            count = seen.get(slug, 0)
+            slugs.add(f"{slug}-{count}" if count else slug)
+            seen[slug] = count + 1
+        cache[path] = slugs
+    return cache[path]
+
+
+def check_router_links_and_budgets(problems, warnings):
+    routers = discover_routers()
+    router_map = {rel.parent: rel for rel in routers}
+    headings_cache = {}
+    resolved_root = root.resolve()
+
+    for rel in routers:
+        chain = []
+        current = rel.parent
+        while True:
+            if current in router_map:
+                chain.append(router_map[current])
+            if current == Path("."):
+                break
+            current = current.parent
+        chain_bytes = sum((root / item).stat().st_size for item in chain)
+        if chain_bytes > AGENTS_CHAIN_WARN_BYTES:
+            warnings.append(
+                f"{rel.as_posix()}: AGENTS.md chain is {chain_bytes} B (exceeds {AGENTS_CHAIN_WARN_BYTES} B budget)"
+            )
+
+        full = root / rel
+        in_fence = None
+        for lineno, line in enumerate(full.read_text(encoding="utf-8").splitlines(), 1):
+            fence = FENCE_RE.match(line)
+            if fence:
+                marker = fence.group(1)[0]
+                if in_fence is None:
+                    in_fence = marker
+                elif in_fence == marker:
+                    in_fence = None
+                continue
+            if in_fence is not None:
+                continue
+
+            for match in LINK_RE.finditer(line):
+                raw_target = match.group(1)
+                if raw_target.startswith("<") and raw_target.endswith(">"):
+                    raw_target = raw_target[1:-1]
+                if raw_target.startswith(EXTERNAL_SCHEMES):
+                    continue
+                if "#" in raw_target:
+                    rel_part, anchor = raw_target.split("#", 1)
+                else:
+                    rel_part, anchor = raw_target, None
+                rel_part = unquote(rel_part)
+                anchor = unquote(anchor) if anchor is not None else None
+
+                candidate = full if rel_part == "" else (full.parent / rel_part)
+                try:
+                    resolved = candidate.resolve()
+                    target_rel = resolved.relative_to(resolved_root)
+                except ValueError:
+                    problems.append(f"{rel.as_posix()}:{lineno}: link escapes repository: {raw_target}")
+                    continue
+
+                if is_restricted_path(target_rel):
+                    problems.append(f"{rel.as_posix()}:{lineno}: link targets personal or secret file: {raw_target}")
+                    continue
+                if not resolved.exists():
+                    problems.append(f"{rel.as_posix()}:{lineno}: broken link target: {raw_target}")
+                    continue
+                if anchor and resolved.is_file() and resolved.suffix.lower() == ".md":
+                    if anchor.lower() not in markdown_headings(resolved, headings_cache):
+                        problems.append(f"{rel.as_posix()}:{lineno}: broken anchor #{anchor} in {target_rel.as_posix()}")
 
 
 def main():
@@ -146,12 +327,15 @@ def main():
     args = parser.parse_args()
 
     problems = []
+    warnings = []
+    notes = []
     servers = read_servers(problems)
     expected = {
         ANTIGRAVITY: antigravity_config(servers),
         CODEX: codex_config(servers, problems),
     }
-    check_skill_links(problems)
+    check_skill_links(problems, warnings, notes)
+    check_router_links_and_budgets(problems, warnings)
 
     for path, content in expected.items():
         target = root / path
@@ -163,9 +347,14 @@ def main():
             target.write_text(content)
             print(f"wrote {path}")
 
+    for note in notes:
+        print(f"info: {note}")
+    for warning in warnings:
+        print(f"warning: {warning}", file=sys.stderr)
+
     if problems:
         raise SystemExit("\n".join(problems))
-    print("Agent configs match .mcp.json; shared skills are linked for Claude Code.")
+    print("Agent configs match .mcp.json; shared skills and router links are valid.")
 
 
 main()
