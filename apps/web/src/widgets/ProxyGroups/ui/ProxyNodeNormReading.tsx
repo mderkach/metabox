@@ -1,10 +1,18 @@
-import { DELAY_STATE, LATENCY_CEILING_MS, type toLatencyReading } from '@entities/Proxy';
+import { DELAY_STATE, LATENCY_CEILING_MS, type DelayState, type toLatencyReading } from '@entities/Proxy';
+import { cn } from '@shared/lib/utils';
 
 import type { ProxyNodeDiagnosticInfo } from './ProxyNodeDiagnostic';
 
 import layout from './ProxyNodeLayout.module.css';
 
 const PERCENT = 100;
+
+const FILL_TONE: Record<DelayState, string> = {
+  [DELAY_STATE.Fast]: 'bg-signal-ok/35',
+  [DELAY_STATE.Slow]: 'bg-signal-warn/45',
+  [DELAY_STATE.Failed]: 'bg-signal-bad/45',
+  [DELAY_STATE.Unknown]: 'bg-signal-idle/35',
+};
 
 export function ProxyNodeNormReading({
   reading,
@@ -29,7 +37,7 @@ export function ProxyNodeNormReading({
         {delay !== null && (
           <span
             data-slot='proxy-node-meter-fill'
-            className='absolute inset-y-0 left-0 rounded-full bg-signal-ok/35'
+            className={cn('absolute inset-y-0 inset-s-0 rounded-full', FILL_TONE[state])}
             style={{ width: `${String((delay / scale) * PERCENT)}%` }}
           />
         )}
@@ -38,7 +46,7 @@ export function ProxyNodeNormReading({
             data-slot='proxy-node-norm-marker'
             data-value={reading.usual}
             className='absolute inset-y-[-0.125rem] border-s border-foreground'
-            style={{ left: `${String((reading.usual / scale) * PERCENT)}%` }}
+            style={{ insetInlineStart: `${String((reading.usual / scale) * PERCENT)}%` }}
           />
         )}
       </div>

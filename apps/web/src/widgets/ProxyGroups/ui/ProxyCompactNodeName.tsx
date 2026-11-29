@@ -1,3 +1,5 @@
+import { Check } from 'lucide-react';
+
 import { cn } from '@shared/lib/utils';
 
 export function ProxyCompactNodeName({
@@ -11,7 +13,11 @@ export function ProxyCompactNodeName({
 }) {
   return (
     <span className='flex min-w-0 items-center gap-2'>
-      <span aria-hidden='true' className={cn('size-1.5 shrink-0 rounded-full', selected && 'bg-primary')} />
+      {selected ? (
+        <Check aria-hidden='true' className='size-3.5 shrink-0 text-primary' />
+      ) : (
+        <span aria-hidden='true' className='size-3.5 shrink-0' />
+      )}
       <span className='flex min-w-0 flex-wrap items-baseline gap-x-1.5 wrap-anywhere'>
         {label !== undefined && <span>{label}</span>}
         <span className={cn('font-mono', label !== undefined && 'text-muted-foreground')}>{tag}</span>
