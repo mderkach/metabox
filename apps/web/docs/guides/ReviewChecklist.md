@@ -15,6 +15,7 @@ Only what a human checks. Layer boundaries, file and folder naming, `any`, unsaf
 - [ ] The model is created by the owning slice, not by a form or a component
 - [ ] Branching by node type is a "type → component" table, not an `if` chain
 - [ ] A module with no counterpart in the domain lives in `shared`, not in `entities`
+- [ ] Parts of one cohesive UI use the [composition conventions](./Architecture&Style.md#components). Shape and visual variants reuse a base. The compound API stays in the owning scope, and shared state has the narrowest owner it needs.
 
 ## Style
 
@@ -50,6 +51,7 @@ Only what a human checks. Layer boundaries, file and folder naming, `any`, unsaf
 - [ ] An unrecognized node is kept without normalization
 - [ ] The diff is computed by a selector, not stored in a field
 - [ ] Stream snapshots are applied in a batch, not on every message
+- [ ] [Route parameters and slice state](./StateManagement.md#the-applications-three-stores) each own their values. React Context does not carry frequently changing domain data to a whole compound tree.
 
 ## Requests
 
@@ -88,6 +90,7 @@ Only what a human checks. Layer boundaries, file and folder naming, `any`, unsaf
 - [ ] Toast text lives in the `shared` namespace, not in the slice dictionary
 - [ ] A new namespace is loaded by the route loader or the app entry
 - [ ] A numeral is built with i18next pluralization, not by choosing the form in code
+- [ ] Headings, buttons and labels use [sentence case](./Design.md#тексты-интерфейса)
 - [ ] A phrase with markup is built with `<Trans>`, not by gluing several `t()` together
 - [ ] New text is added to all languages: a key mismatch fails the build
 
@@ -97,17 +100,13 @@ Only what a human checks. Layer boundaries, file and folder naming, `any`, unsaf
 - [ ] Component variants are defined with `cva`
 - [ ] Images are responsive
 - [ ] No new `.css` files appeared
-- [ ] Status changes, temporary controls and help popovers preserve the positions and sizes of surrounding content. Compare the bounds before and after the change ([layout stability](./Architecture&Style.md#layout-stability-across-states)).
 
 ## Design
 
-- [ ] A new screen, block or redesign follows a brief the repository owner approved ([`AGENTS.md`](../../AGENTS.md))
-- [ ] A new or changed form, component or interaction was critiqued by someone who did not write it, and the findings are in the PR
-- [ ] For a prototype-based change, compare equivalent starting data and user actions at the target widths. Exercise the same row through missing, idle, measured, warning and failure states where applicable. Compare the placement of neighbouring cells, the next row and focused controls before and after each update. Check what each control can do with a pointer and with the keyboard. Record differences in capability and show fixed values as explanatory text or in the preview, apart from editable fields.
-- [ ] A detector exception has a reason in `.impeccable/config.json`
-- [ ] Grid and flex layouts allocate the available space, containers own gutters and limits, and spacing uses the relative token scale ([responsive layout](./Architecture&Style.md#responsive-layout))
-- [ ] At narrow, intermediate and wide widths and at 200% text resize, controls stay reachable and text wraps without clipping. Check nested overflow as well as the document, with long names and translations.
-- [ ] Screen changes and state transitions animate through the existing mechanisms. Verify opening and closing, keyboard focus, and the immediate end state with reduced motion ([transition animation](./Architecture&Style.md#transition-animation)).
+- [ ] The applicable steps in the [UI workflow](./Design.md#работа-над-интерфейсом) are complete, including browser verification and the prototype comparison when a prototype was used.
+- [ ] [Layout stability](./Design.md#стабильность-компоновки-при-смене-состояния) was checked across changes in status, temporary controls and help popovers.
+- [ ] [Responsive layout](./Design.md#адаптивная-раскладка) fills the space allocated by the container. Controls stay reachable and text wraps without clipping at narrow, intermediate and wide widths and at 200% text resize. Check nested overflow as well as the document, with long names and translations.
+- [ ] Each navigation or in-screen transition has one owner. Verify opening and closing, keyboard focus, and the immediate end state with reduced motion. Changes in normal-flow size commit once. Check [animation cost](./Design.md#стоимость-анимации) on representative data when motion affects a large area. [Implementation](./Architecture&Style.md#transition-animation)
 
 ## Tests
 
@@ -117,4 +116,3 @@ Only what a human checks. Layer boundaries, file and folder naming, `any`, unsaf
 - [ ] A change in adapters comes with a golden round-trip fixture
 - [ ] Timers in tests are fake, there are no real delays
 - [ ] A virtualized list is tested with a size mock
-- [ ] A change visible in the panel was checked in a browser on the mock stand, by an e2e scenario or by hand, and the PR description says what was checked there and what was not ([`AGENTS.md`](../../AGENTS.md))

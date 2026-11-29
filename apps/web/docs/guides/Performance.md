@@ -2,6 +2,8 @@
 
 How to check a performance claim about the panel. The thresholds are in `openspec/specs/non-functional/spec.md`, NFR-2 (responsiveness under load): up to 5000 live connections and 500 rules, no main thread block longer than 100 ms.
 
+Use [React best practices](../../../../.agents/skills/vercel-react-best-practices/SKILL.md) for optimization candidates and apply the measurement procedure below. For a source-level guard, use [frontend-lint](../../../../.agents/skills/frontend-lint/SKILL.md).
+
 ## Measure before naming a cause
 
 A cause is named after a measurement, not from reading the code. A report separates what a measurement confirmed from what it did not.

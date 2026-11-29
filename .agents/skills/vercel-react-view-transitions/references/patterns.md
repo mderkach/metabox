@@ -1,6 +1,6 @@
 # Patterns and Guidelines
 
-Use the official [React `<ViewTransition>` reference](https://react.dev/reference/react/ViewTransition) for API mechanics. This file collects reusable implementation patterns and failure modes from production apps.
+Use the official [React `<ViewTransition>` reference](https://react.dev/reference/react/ViewTransition) for API mechanics. Select only the recipe that fits the interaction. The deferred search example illustrates a React trigger. Metabox typing and live updates remain immediate.
 
 ## Searchable Grid with `useDeferredValue`
 
