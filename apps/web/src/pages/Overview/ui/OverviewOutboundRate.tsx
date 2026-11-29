@@ -58,7 +58,7 @@ export function OverviewOutboundRate({
                 aria-hidden
                 viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
                 preserveAspectRatio='none'
-                className={cn('hidden h-5 w-full shrink-0 lg:block', tone)}
+                className={cn('hidden size-full h-5 shrink-0 lg:block', tone)}
               >
                 <polyline
                   points={chart.line}
