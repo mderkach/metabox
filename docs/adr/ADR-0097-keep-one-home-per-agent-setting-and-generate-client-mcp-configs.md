@@ -1,49 +1,55 @@
 # ADR-0097. Keep one home per agent setting and generate the client MCP configs from `.mcp.json`
 
 - Status: Accepted
-- Date: 2026-11-28
+- Date: 2026-11-29
 - Deciders: repository owner
 
 ## Context and problem statement
 
 The repository is worked on from three agent clients: Claude Code, Codex and Antigravity. Rules live in `AGENTS.md`, skills in `.agents/skills/`. The development MCP servers (Playwright, Context7, Chrome DevTools) were declared by hand in each client's own format: `.mcp.json` for Claude Code, `.codex/config.toml` for Codex and, since Antigravity was added, `.agents/plugins/metabox/mcp_config.json`. The only guard against the copies drifting was a manual "check MCP launch settings" step in the development guide. The Antigravity plugin also carried its own rule file that restated parts of `AGENTS.md` and was the only place telling an agent to read the personal `AGENTS.local.md`, so Codex and Antigravity followed different instructions.
 
-There is no cross-client standard for MCP declarations, permissions or hooks. Antigravity reads project MCP servers only from a workspace plugin, and its schema has no HTTP headers. Codex has no import of another instruction file.
+There is no cross-client standard for MCP declarations, permissions or hooks. Antigravity reads project MCP servers only from a workspace plugin and prompts for secret variables declared in `variables`. Codex expands bearer tokens via `bearer_token_env_var` and has no import of another instruction file.
 
 Out of scope: permissions and hooks, which stay client-specific.
 
 ## Decision drivers
 
 - Every client sees the same rules, personal rules, skills and MCP servers.
-- One file to edit per setting; a drifted copy fails a check instead of being found by hand.
+- One file to edit per setting; a drifted copy, broken skill link or broken `AGENTS.md` route fails a check instead of being found by hand.
+- Personal API keys never enter committed configs.
 - No new dependency and no new abstraction beyond what the clients force.
 
 ## Considered options
 
 1. **Keep hand-written copies and a manual check.** Nothing to build. The three MCP copies drift silently, and client-specific rule files keep growing. **Rejected.**
 2. **A third-party rules and config synchroniser that renders every client's files from its own manifest.** Covers more clients. Adds a dependency, a manifest format in its own syntax and a fourth place to learn, for three clients and three servers. **Rejected.**
-3. **`.mcp.json` as the source, a stdlib Python script that writes the other two configs and checks them, and every rule in `AGENTS.md`.** `.mcp.json` is already read by Claude Code unchanged. The script follows the existing `.github/scripts` pattern of pin and link checks. **Chosen.**
+3. **`.mcp.json` as the source, a stdlib Python script that writes the other two configs and checks harness integrity, and every rule in `AGENTS.md`.** `.mcp.json` is already read by Claude Code unchanged. The script follows the existing `.github/scripts` pattern of pin and link checks. **Chosen.**
 
 ## Decision outcome
 
 - `.mcp.json` is the only hand-edited MCP declaration. `make harness` writes `.agents/plugins/metabox/mcp_config.json` and the `[mcp_servers.*]` tables at the end of `.codex/config.toml`; settings above those tables stay hand-written.
-- The generator fails instead of guessing on what a client cannot express: an unknown server key, a transport other than stdio or Streamable HTTP, a variable inside `env`, a header that Codex cannot take from a variable, a literal header for Antigravity. A header whose whole value is a variable is dropped for Antigravity, because it carries a personal key and the server answers without it.
-- `make harness-check` fails when a generated copy differs from `.mcp.json` or a skill in `.agents/skills/` has no working link in `.claude/skills/`. It runs on pre-push and in CI.
-- The Antigravity plugin holds only `plugin.json` and the generated MCP config. Rules that applied to every client but sat in the plugin rule move to `AGENTS.md`: read `AGENTS.local.md` at the start of a session, do not read or edit `.env*` and `.claude/settings.local.json`, the name of the OpenSpec skill in clients without `/os:` or `$openspec-` commands.
-- Automatic loading of `AGENTS.local.md` stays a personal choice: `@AGENTS.local.md` in `CLAUDE.local.md` for Claude Code, a link in `.agents/rules/` for Antigravity. The rule in `AGENTS.md` covers clients without either.
+- For Streamable HTTP headers containing `${VAR}` placeholders (such as `Authorization: Bearer ${CONTEXT7_API_KEY}`):
+  - Codex receives `bearer_token_env_var = "CONTEXT7_API_KEY"` (or `env_http_headers` for non-Bearer whole-variable headers).
+  - Antigravity receives the `headers` map unchanged plus a generated `variables` list (`[{ "name": "CONTEXT7_API_KEY" }]`), so Antigravity prompts for the key and stores it outside the repository.
+- The generator fails instead of guessing on what a client cannot express: an unknown server key, a transport other than stdio or Streamable HTTP, a variable inside `env`, or a header pattern Codex cannot express.
+- `make harness-check` runs the unit tests (`.github/tests/test_agent_harness.py`) and fails on MCP drift, a skill in `.agents/skills/` missing `SKILL.md` or a working symlink in `.claude/skills/`, or a broken relative link or anchor in a project `AGENTS.md` router. It also emits non-blocking size-budget warnings when a project `AGENTS.md` chain exceeds 24 KiB or an editable `SKILL.md` exceeds 12 KiB (generated `openspec-*` skills are reported separately). It runs on pre-push and in CI.
+- `make prepare` (invoked by `pnpm install` locally and skipped when `CI` is set) installs Git hooks and syncs the MCP configs.
+- The Antigravity plugin holds only `plugin.json` and the generated MCP config. Shared rules live in `AGENTS.md`: read the root and project `AGENTS.local.md` if present, read the guide sections named in the project's condition table, do not read or edit `.env*` and `.claude/settings.local.json`, and use the `openspec-propose` skill in clients without `/os:` or `$openspec-` commands.
+- Neither Codex nor Antigravity loads `AGENTS.local.md` automatically; the rule in root `AGENTS.md` covers both root and project `AGENTS.local.md` files. Claude Code can additionally load them eagerly via `@AGENTS.local.md` in a matching personal `CLAUDE.local.md`.
 
 ## Consequences
 
 ### Positive
 
-- An MCP version bump is one edit plus `make harness`; a forgotten regeneration fails pre-push.
-- Codex and Antigravity read the same instructions as Claude Code; there is no client-only rule file.
+- An MCP change is one edit in `.mcp.json` plus `make harness`; forgotten regeneration, broken skill links and broken `AGENTS.md` routes fail `make harness-check`.
+- All three clients authenticate to Context7 with the same `${CONTEXT7_API_KEY}` placeholder without committing any secret.
+- Claude Code, Codex and Antigravity read the same rules and section-scoped guide routes; there is no client-only rule file.
 
 ### Negative
 
 - `.codex/config.toml` is partly generated: its MCP tables must stay at the end, which the script enforces.
-- Context7 in Antigravity runs without a key, with anonymous rate limits.
-- Reading `AGENTS.local.md` in Codex depends on the agent following a rule, not on the client loading the file.
+- Reading `AGENTS.local.md` in Codex and Antigravity depends on the agent following the rule in `AGENTS.md`, not on the client loading the file.
+- Antigravity workspace plugins must be enabled per workspace (with `CONTEXT7_API_KEY` supplied on enable).
 
 ### Neutral or deferred
 
@@ -52,13 +58,13 @@ Out of scope: permissions and hooks, which stay client-specific.
 
 ## Compatibility, migration and rollback
 
-The generated files match the previous hand-written ones byte for byte, apart from a marker line in `.codex/config.toml`. Rollback: remove the `harness` targets, the pre-push job and the CI step; the files stay valid hand-written configs.
+Rollback: remove the `harness`, `harness-check` and `prepare` targets, the pre-push job and the CI step; `.mcp.json`, `.codex/config.toml` and `.agents/plugins/metabox/mcp_config.json` stay valid hand-written configs.
 
 ## Validation
 
-- `make harness-check` passes on a clean tree and fails after editing a version in `.mcp.json` without `make harness`.
-- The governed files: [the generator](../../.github/scripts/agent-harness.py), [`.mcp.json`](../../.mcp.json), [the Codex config](../../.codex/config.toml), [the Antigravity plugin config](../../.agents/plugins/metabox/mcp_config.json), the `harness` and `harness-check` targets in the [`Makefile`](../../Makefile), the `harness` job in [`lefthook.yml`](../../lefthook.yml) and the step in [CI](../../.github/workflows/ci.yml).
-- In each client, a fresh session lists the three MCP servers and the shared skills.
+- `make harness-check` runs `.github/tests/test_agent_harness.py` and passes on a clean tree; it fails on MCP drift, missing `SKILL.md`, broken `.claude/skills/` symlinks or broken links/anchors in project `AGENTS.md` routers.
+- The governed files: [the generator](../../.github/scripts/agent-harness.py), [its tests](../../.github/tests/test_agent_harness.py), [`.mcp.json`](../../.mcp.json), [the Codex config](../../.codex/config.toml), [the Antigravity plugin config](../../.agents/plugins/metabox/mcp_config.json), the `harness`, `harness-check` and `prepare` targets in the [`Makefile`](../../Makefile), the `harness` job in [`lefthook.yml`](../../lefthook.yml) and the step in [CI](../../.github/workflows/ci.yml).
+- Verified live in Codex and Antigravity: all three MCP servers (`context7` with `CONTEXT7_API_KEY`, `playwright`, `chrome-devtools`) answer read-only calls and the shared skills in `.agents/skills/` are discovered.
 
 ## Links
 
