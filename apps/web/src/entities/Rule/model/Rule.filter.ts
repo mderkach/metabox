@@ -29,6 +29,7 @@ export const RuleSearchSchema = z.object({
   ruleEtag: z.string().min(1).optional(),
   rule_set: z.coerce.string().min(1).optional(),
   target: TargetParamSchema.optional(),
+  targetKind: z.literal(RULE_TARGET.Outbound).optional().catch(undefined),
 });
 
 export type RuleSearch = z.infer<typeof RuleSearchSchema>;

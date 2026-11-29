@@ -15,6 +15,7 @@ import { SHARED_NS } from '@shared/i18n';
 import { cn } from '@shared/lib/utils';
 
 import { PROXY_GROUPS_NS } from '../i18n/ProxyGroups.namespace.generated';
+import { scrollToLinkedProxy } from '../lib/ProxyGroups.link';
 import { useProxyMetadataEditor } from '../lib/ProxyMetadata.editor';
 import { ProxyCompactNodeName } from './ProxyCompactNodeName';
 import { toMemberLabel } from './ProxyGroupLabel';
@@ -35,6 +36,7 @@ import layout from './ProxyNodeLayout.module.css';
  */
 function ProxyNodeTileProto({
   node,
+  highlighted,
   selectable,
   onSelect,
   diagnostic,
@@ -45,6 +47,7 @@ function ProxyNodeTileProto({
   onMetadataSaved,
 }: {
   node: ProxyNode;
+  highlighted: boolean;
   selectable: boolean;
   onSelect: (name: string) => void;
   diagnostic?: ProxyNodeDiagnosticInfo | undefined;
@@ -81,7 +84,14 @@ function ProxyNodeTileProto({
   );
 
   return (
-    <li className='min-w-0'>
+    <li
+      ref={highlighted ? scrollToLinkedProxy : undefined}
+      aria-current={highlighted ? 'location' : undefined}
+      className={cn(
+        'min-w-0',
+        highlighted && 'rounded-md bg-selected outline-1 -outline-offset-1 outline-selected-edge'
+      )}
+    >
       {compact ? (
         <div data-slot='proxy-node-row' className={layout.row}>
           <div data-slot='proxy-node-identity' className={cn(layout.identity, 'flex min-w-0 items-center gap-2')}>

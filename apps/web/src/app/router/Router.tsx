@@ -2,10 +2,12 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  defaultParseSearch,
   lazyRouteComponent,
   linkOptions,
   notFound,
   redirect,
+  useLocation,
   type RouterHistory,
 } from '@tanstack/react-router';
 
@@ -99,6 +101,7 @@ function keepFailureForScreen(): undefined {
 
 /** Screen skeleton threshold: a response faster than this reads as instant, and the skeleton would only flash. */
 const PENDING_MS = 300;
+const SIMPLE_RULES_HASH = 'rules';
 
 const rootRoute = createRootRoute({ component: AppLayout, notFoundComponent: NotFoundPage });
 
@@ -241,7 +244,9 @@ export const proxiesRoute = createRoute({
       QueryClientInstance.query(getProxyProvidersOptions()).catch(keepFailureForScreen),
     ]),
   path: PROXIES_PATH,
-  component: lazyRouteComponent(loadProxiesPage, 'ProxiesPage'),
+  validateSearch: (search: Record<string, unknown>): { highlight?: string } => ({
+    highlight: typeof search.highlight === 'string' && search.highlight !== '' ? search.highlight : undefined,
+  }),
 });
 
 export const connectionsRoute = createRoute({
@@ -261,6 +266,9 @@ export const devicesRoute = createRoute({
       QueryClientInstance.query(getDataplaneOptions()).catch(keepFailureForScreen),
     ]),
   path: DEVICES_PATH,
+  validateSearch: (search: Record<string, unknown>): { device?: string } => ({
+    device: typeof search.device === 'string' && search.device !== '' ? search.device : undefined,
+  }),
 });
 
 export const logsRoute = createRoute({
@@ -330,8 +338,10 @@ simpleRoutesRoute.update({
   component: bindPage(lazyRouteComponent(loadSimpleRoutesPage, 'SimpleRoutesPage'), function useSimpleRoutesProps() {
     const { outbound } = simpleRoutesRoute.useSearch();
     const navigate = simpleRoutesRoute.useNavigate();
+    const revealRules = useLocation({ select: (location) => location.hash === SIMPLE_RULES_HASH });
     return {
       outbound,
+      revealRules,
       onOutboundChange: (value: string | undefined) => {
         void navigate({ search: { outbound: value }, resetScroll: false });
       },
@@ -379,8 +389,15 @@ connectionsRoute.update({
   })),
 });
 
+proxiesRoute.update({
+  component: bindPage(lazyRouteComponent(loadProxiesPage, 'ProxiesPage'), () => ({
+    highlightedTag: proxiesRoute.useSearch().highlight,
+  })),
+});
+
 devicesRoute.update({
   component: bindPage(lazyRouteComponent(loadDevicesPage, 'DevicesPage'), () => ({
+    focusedAddress: devicesRoute.useSearch().device,
     connectionLink: (source: string) => linkOptions({ to: connectionsRoute.to, search: { source } }),
   })),
 });
@@ -392,6 +409,18 @@ overviewRoute.update({
       connections: connectionsRoute.to,
       diagnostics: diagnosticsRoute.to,
       logs: logsRoute.to,
+      rules: (outbound: string, simple: boolean) =>
+        simple
+          ? linkOptions({
+              to: simpleRoutesRoute.to,
+              search: { outbound },
+              hash: SIMPLE_RULES_HASH,
+              hashScrollIntoView: false,
+            })
+          : linkOptions({ to: routeEditorRoute.to, search: { target: outbound, targetKind: 'outbound' } }),
+      ruleSet: (set: string) => linkOptions({ to: ruleSetsRoute.to, search: { set } }),
+      proxy: (highlight: string) => linkOptions({ to: proxiesRoute.to, search: { highlight } }),
+      device: (device: string) => linkOptions({ to: devicesRoute.to, search: { device } }),
     },
   })),
 });
@@ -419,6 +448,15 @@ const routeTree = rootRoute.addChildren([
   settingsRoute,
 ]);
 
+function parsePanelSearch(searchString: string): Record<string, unknown> {
+  const search: Record<string, unknown> = defaultParseSearch(searchString);
+  if (search.outbound === undefined || typeof search.outbound === 'string') return search;
+
+  // Bare links can contain tags like `1e2`, which the default parser turns into `100`.
+  const outbound = new URLSearchParams(searchString).getAll('outbound');
+  return outbound.length === 1 ? { ...search, outbound: outbound[0] } : search;
+}
+
 /**
  * Tests replace `history`: each needs its own router with its own address,
  * while a shared instance keeps the address where the previous test stopped.
@@ -427,6 +465,7 @@ export function createPanelRouter(history?: RouterHistory) {
   return createRouter({
     routeTree,
     history,
+    parseSearch: parsePanelSearch,
     defaultViewTransition: { types: toPageTransitionTypes },
     defaultPendingMs: PENDING_MS,
     defaultPendingComponent: PendingPage,

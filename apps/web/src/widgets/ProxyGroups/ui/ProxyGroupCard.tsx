@@ -22,6 +22,7 @@ import {
 } from '@shared/ui';
 
 import { PROXY_GROUPS_NS } from '../i18n/ProxyGroups.namespace.generated';
+import { scrollToLinkedProxy } from '../lib/ProxyGroups.link';
 import { useProxyMetadataEditor } from '../lib/ProxyMetadata.editor';
 import { toGroupLabel } from './ProxyGroupLabel';
 import { ProxyGroupManualChoice } from './ProxyGroupManualChoice';
@@ -35,6 +36,8 @@ import { ProxyNormHeading } from './ProxyNormHeading';
 
 export function ProxyGroupCard({
   group,
+  highlighted,
+  highlightedNode,
   onSelected,
   onTested,
   onGroupTestStart,
@@ -45,6 +48,8 @@ export function ProxyGroupCard({
   onMetadataSaved,
 }: {
   group: ProxyGroup;
+  highlighted: boolean;
+  highlightedNode: string | undefined;
   onSelected: (group: string, node: string) => void;
   onTested: (group: string) => void;
   onGroupTestStart?: ((group: string, nodes: readonly string[]) => void) | undefined;
@@ -81,11 +86,18 @@ export function ProxyGroupCard({
   );
 
   return (
-    <Card role='group' aria-labelledby={groupTitleId} className={showNorms ? 'gap-0 py-0' : undefined}>
+    <Card
+      role='group'
+      aria-labelledby={groupTitleId}
+      aria-current={highlighted ? 'location' : undefined}
+      className={cn(showNorms && 'gap-0 py-0', highlighted && 'ring-selected-edge')}
+    >
       <CardHeader
+        ref={highlighted ? scrollToLinkedProxy : undefined}
         className={cn(
           'min-w-0 border-b has-data-[slot=card-action]:grid-cols-[minmax(0,1fr)_auto]',
-          showNorms && 'flex flex-wrap items-center gap-x-2 gap-y-1 py-2'
+          showNorms && 'flex flex-wrap items-center gap-x-2 gap-y-1 py-2',
+          highlighted && 'bg-selected'
         )}
       >
         <CardTitle className={cn('flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1', SECTION_HEADING)}>
@@ -143,6 +155,7 @@ export function ProxyGroupCard({
             <ProxyNodeTile
               key={node.name}
               node={node}
+              highlighted={node.name === highlightedNode}
               selectable={group.selectable}
               onSelect={onSelect}
               diagnostic={diagnosticForNode?.(node.name, group.name)}

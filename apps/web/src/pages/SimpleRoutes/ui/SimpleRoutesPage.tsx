@@ -1,4 +1,4 @@
-import { use, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { use, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useConfigDocument } from '@entities/Config';
@@ -31,9 +31,14 @@ import { SimpleRoutesRules } from './SimpleRoutesRules';
 export function SimpleRoutesPage({
   links,
   outbound,
+  revealRules,
   referenceLink,
   onOutboundChange,
-}: Omit<SimpleRuleNavigation, 'links'> & { links: SimpleRoutesLinks; outbound?: string }) {
+}: Omit<SimpleRuleNavigation, 'links'> & {
+  links: SimpleRoutesLinks;
+  outbound?: string;
+  revealRules?: boolean | undefined;
+}) {
   const { t } = useTranslation(SIMPLE_ROUTES_NS);
   const document = useConfigDocument();
   const addDialog = use(ConfigNodeAddDialogContext);
@@ -41,24 +46,39 @@ export function SimpleRoutesPage({
   const starterTrigger = useRef<HTMLButtonElement>(null);
   const outboundsTrigger = useRef<HTMLButtonElement>(null);
   const opener = useRef<Element | undefined>(undefined);
+  const content = useRef<HTMLDivElement>(null);
+  const rulesSection = useRef<HTMLElement>(null);
+  const revealInitialRules = useRef(revealRules === true && outbound !== undefined);
   const [open, setOpen] = useState(false);
   const { config, text, appliedText } = document;
   const model = useMemo(
     () => (config === null || text === null ? null : toSimpleRoutes(config, text, appliedText)),
     [config, text, appliedText]
   );
-  const canMountAddDialog = model !== null;
+  const modelReady = model !== null;
   const setDialogReady = addDialog?.setReady;
+
+  useLayoutEffect(
+    function revealLinkedRules() {
+      const scroller = content.current;
+      const section = rulesSection.current;
+      if (!modelReady || !revealInitialRules.current || scroller === null || section === null) return;
+
+      revealInitialRules.current = false;
+      scroller.scrollTop += section.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    },
+    [modelReady]
+  );
 
   useEffect(
     function registerAddDialog() {
-      if (!canMountAddDialog || !setDialogReady) return;
+      if (!modelReady || !setDialogReady) return;
       setDialogReady(true);
       return function unregisterAddDialog() {
         setDialogReady(false);
       };
     },
-    [canMountAddDialog, setDialogReady]
+    [modelReady, setDialogReady]
   );
 
   function closeAddDialog() {
@@ -72,7 +92,7 @@ export function SimpleRoutesPage({
   }
 
   return (
-    <div className='min-h-0 grow overflow-y-auto px-4 py-5 sm:px-6'>
+    <div ref={content} className='min-h-0 grow overflow-y-auto px-4 py-5 sm:px-6'>
       <div className='flex min-w-0 flex-col gap-6'>
         {document.isPending && <SkeletonRows className={SURFACE} />}
 
@@ -136,6 +156,7 @@ export function SimpleRoutesPage({
             </Dialog>
             {text !== null && (
               <SimpleRoutesRules
+                ref={rulesSection}
                 links={links}
                 onOutboundChange={onOutboundChange}
                 referenceLink={referenceLink}

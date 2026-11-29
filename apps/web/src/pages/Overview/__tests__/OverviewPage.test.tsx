@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CONFIG_ENDPOINT, CONFIG_QUERY } from '@entities/Config';
+import { CONFIG_ENDPOINT, CONFIG_QUERY, ConfigDocumentState } from '@entities/Config';
 import { ConnectionStore } from '@entities/Connection';
 import { CONNECTIONS_FIXTURE, makeConnectionsSnapshot } from '@entities/Connection/__tests__/Connection.fixture';
 import { DAEMON_ENDPOINT, DAEMON_QUERY, RuntimeStore, SCHEMA_VERSION, SERVICE_ACTION } from '@entities/Daemon';
@@ -79,6 +79,41 @@ describe('overview screen', () => {
     ConnectionStore.getState().reset();
     RuntimeStore.getState().reset();
     serveStatus();
+  });
+
+  it('links the applied rule count to Simple or the outbound-only Editor based on the current draft', async () => {
+    const applied = JSON.stringify({
+      outbounds: [{ type: 'direct', tag: 'direct' }],
+      route: {
+        rule_set: [{ type: 'inline', tag: 'ai-services', rules: [{ domain: ['ai.example'] }] }],
+        rules: [{ rule_set: ['ai-services'], outbound: 'direct' }],
+      },
+    });
+    server.use(http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(applied)));
+    RuntimeStore.getState().pushSystem({ ...OUTBOUND_SYSTEM_FIXTURE, thermal: [] });
+
+    renderWithRouter(OverviewScreen);
+
+    const name = 'Всего 1 правило для выхода direct';
+    expect(await screen.findByRole('link', { name })).toHaveAttribute('href', '/config/simple?outbound=direct#rules');
+    expect(screen.queryByRole('link', { name: 'Прокси: direct' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Сет правил: ai-services' })).toHaveAttribute(
+      'href',
+      '/config/rule-set?set=ai-services'
+    );
+
+    act(() => {
+      ConfigDocumentState.getState().replace('{ malformed draft');
+    });
+    expect(screen.getByRole('link', { name })).toHaveAttribute('href', '/config?target=direct&targetKind=outbound');
+
+    act(() => {
+      ConfigDocumentState.getState().replace('{"outbounds":[]}');
+    });
+    expect(screen.getByRole('link', { name })).toHaveAttribute('href', '/config/simple?outbound=direct#rules');
+    act(() => {
+      ConfigDocumentState.getState().discard();
+    });
   });
 
   it('shows the core verdict and restart in the header and keeps stop in the service card', async () => {
@@ -735,13 +770,17 @@ describe('overview screen', () => {
     const section = within(await screen.findByRole('region', { name: OPEN_NOW }));
     expect(section.getByText('По объёму · Вычислено по текущему снимку')).toBeInTheDocument();
     const devices = within(section.getByRole('region', { name: OPEN_DEVICES }));
-    await devices.findByText('Ноутбук');
+    expect(await devices.findByRole('link', { name: 'Устройство: Ноутбук' })).toHaveAttribute(
+      'href',
+      '/devices?device=192.168.1.60'
+    );
     const deviceRows = devices.getAllByRole('listitem');
     expect(deviceRows).toHaveLength(5);
     expect(deviceRows[0]).toHaveTextContent('Ноутбук');
     expect(deviceRows[0]).toHaveTextContent('2 соединения');
     expect(within(deviceRows[0]).getByText('9.0 МБ')).toBeInTheDocument();
     expect(deviceRows[4]).toHaveTextContent('192.168.1.13');
+    expect(within(deviceRows[4]).queryByRole('link')).not.toBeInTheDocument();
     expect(devices.getByText('и ещё 3 устройства')).toBeInTheDocument();
 
     const destinations = within(section.getByRole('region', { name: OPEN_DESTINATIONS }));
@@ -1126,13 +1165,18 @@ describe('overview screen', () => {
 
     const table = within(await screen.findByRole('table', { name: OUTBOUND_TABLE }));
     const row = within(await table.findByRole('row', { name: /Work traffic/ }));
-    const path = row.getByRole('cell', { name: /Work traffic/ });
+    const path = row.getByRole('cell', { name: /^Прокси: Work traffic/ });
     const details = within(path);
     expect(path).toHaveTextContent(/Work traffic\s*us-fallback/);
     expect(details.getByText('us-fallback', { exact: true })).toHaveClass('font-mono');
     expect(details.getByText(/выбор вручную/i)).toBeInTheDocument();
     expect(details.getByText(/Выбрана/i)).toBeInTheDocument();
     expect(details.getByText('America', { exact: true })).toBeInTheDocument();
+    expect(details.getByRole('link', { name: 'Прокси: America' })).toHaveAttribute('href', '/proxies?highlight=us');
+    expect(details.getByRole('link', { name: 'Прокси: Home server' })).toHaveAttribute(
+      'href',
+      '/proxies?highlight=sub-us%2Fus-reality'
+    );
     expect(details.getByText(/В работе/i)).toBeInTheDocument();
     expect(path).toHaveTextContent(/Home server\s*sub-us\/us-reality/);
     expect(details.getByText(OVERVIEW_ACTIVE_SERVER, { exact: true })).toHaveClass('font-mono');

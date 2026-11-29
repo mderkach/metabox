@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import { useConfig } from '@entities/Config';
+import { ConfigDocumentState, parseConfig, useConfig } from '@entities/Config';
 import { useOutboundMetadata, type ProxyRuntime, type ServerLatencies } from '@entities/Proxy';
 import { useRuleTitle } from '@entities/Rule';
 
@@ -17,6 +17,11 @@ export function useOverviewOutbounds(
   latencies: ServerLatencies | undefined
 ) {
   const config = useConfig();
+  const draft = ConfigDocumentState.use.draft();
+  const simpleAvailable = useMemo(
+    () => (draft === null ? config.data?.config : parseConfig(draft).config) != null,
+    [draft, config.data?.config]
+  );
   const metadata = useOutboundMetadata();
   const { subject } = useRuleTitle();
   const { connections: active, system } = runtime;
@@ -49,5 +54,5 @@ export function useOverviewOutbounds(
     [outboundConfig, proxies, metadata.data, metadata.isError, latencies, traffic, connections, subject]
   );
 
-  return { rows, config, fallback: outboundConfig?.fallback };
+  return { rows, config, fallback: outboundConfig?.fallback, simpleAvailable };
 }

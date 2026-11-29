@@ -67,6 +67,10 @@ describe('FacetFilter', () => {
     await user.type(await screen.findByRole('textbox', { name: 'Найти значение: Устройство' }), 'ноут');
 
     expect(screen.getAllByRole('option')).toHaveLength(1);
+    expect(screen.getByRole('textbox', { name: 'Найти значение: Устройство' })).toHaveAttribute(
+      'aria-controls',
+      screen.getByRole('listbox').id
+    );
 
     await user.clear(screen.getByRole('textbox', { name: 'Найти значение: Устройство' }));
     await user.type(screen.getByRole('textbox', { name: 'Найти значение: Устройство' }), '.120');
@@ -76,6 +80,7 @@ describe('FacetFilter', () => {
     await user.type(screen.getByRole('textbox', { name: 'Найти значение: Устройство' }), 'zzz');
 
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Найти значение: Устройство' })).not.toHaveAttribute('aria-controls');
     expect(screen.getByText('Ничего не нашлось')).toBeInTheDocument();
   });
 

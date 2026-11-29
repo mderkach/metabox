@@ -1,5 +1,5 @@
 import { Info } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button, Popover, PopoverContent, PopoverDescription, PopoverTrigger, SECTION_HEADING } from '@shared/ui';
@@ -7,10 +7,12 @@ import { Button, Popover, PopoverContent, PopoverDescription, PopoverTrigger, SE
 import { SIMPLE_ROUTES_NS } from '../i18n/SimpleRoutes.namespace.generated';
 
 export function SimpleRoutesSection({
+  ref,
   section,
   actions,
   children,
 }: {
+  ref?: Ref<HTMLElement> | undefined;
   section: 'interception' | 'dns' | 'outbounds' | 'rules';
   actions?: ReactNode;
   children: ReactNode;
@@ -47,7 +49,7 @@ export function SimpleRoutesSection({
   }
 
   return (
-    <section aria-labelledby={id} className='flex min-w-0 flex-col gap-3'>
+    <section ref={ref} aria-labelledby={id} className='flex min-w-0 flex-col gap-3'>
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <div className='flex min-w-0 items-center gap-1'>
           <h2 id={id} className={SECTION_HEADING}>

@@ -37,13 +37,20 @@ const HEADER_ROWS = 1;
  * The list is not virtualized for the same reason, but it is built with roles anyway: the header
  * must name the columns, not only mark them up with styles.
  */
-export function DevicesPage({ connectionLink }: { connectionLink: (source: string) => PageLink }) {
+export function DevicesPage({
+  connectionLink,
+  focusedAddress,
+}: {
+  connectionLink: (source: string) => PageLink;
+  focusedAddress?: string | undefined;
+}) {
   const { t } = useTranslation(DEVICES_NS);
   const devices = useDevices();
   const route = useDeviceRoute();
   const [editing, setEditing] = useState<string | null>(null);
   const { message, announce } = useLiveRegion();
   const list = devices.data ?? [];
+  const focusedMac = list.find(({ ip }) => ip !== '' && ip === focusedAddress)?.mac;
 
   const onDone = useCallback(
     (label: string | null) => {
@@ -95,6 +102,7 @@ export function DevicesPage({ connectionLink }: { connectionLink: (source: strin
                     device={device}
                     rowIndex={position + 1 + HEADER_ROWS}
                     editing={editing === device.mac}
+                    linked={focusedMac === device.mac}
                     onEdit={setEditing}
                     onDone={onDone}
                     routeModel={route.model}

@@ -1,6 +1,7 @@
 import { LATENCY_LEVEL } from '@entities/Proxy';
 import { cn } from '@shared/lib/utils';
 
+import type { OverviewLinks } from '../model/Overview.links';
 import { OUTBOUND_KIND, type OverviewOutbound } from '../model/Overview.outbounds';
 import { OUTBOUND_ROW_GRID, type OUTBOUND_LEADING_COLUMNS } from './Overview.outboundStyles';
 import { OverviewOutboundConnections } from './OverviewOutboundConnections';
@@ -11,12 +12,16 @@ import { OverviewOutboundRules } from './OverviewOutboundRules';
 
 export function OverviewOutboundRow({
   row,
+  links,
+  simpleAvailable,
   periodSeconds,
   history,
   latencyAvailable,
   leadingColumns,
 }: {
   row: OverviewOutbound;
+  links: Pick<OverviewLinks, 'rules' | 'ruleSet' | 'proxy'>;
+  simpleAvailable: boolean;
   periodSeconds: number | undefined;
   history: number[] | undefined;
   latencyAvailable: boolean;
@@ -43,9 +48,9 @@ export function OverviewOutboundRow({
     >
       {leadingColumns.map((column) =>
         column === 'rules' ? (
-          <OverviewOutboundRules key={column} row={row} quiet={idle} />
+          <OverviewOutboundRules key={column} row={row} quiet={idle} links={links} simpleAvailable={simpleAvailable} />
         ) : (
-          <OverviewOutboundIdentity key={column} row={row} quiet={idle} />
+          <OverviewOutboundIdentity key={column} row={row} quiet={idle} proxyLink={links.proxy} />
         )
       )}
       <OverviewOutboundLatency
