@@ -9,7 +9,7 @@ LDFLAGS    := -s -w -X metabox/internal/version.Version=$(VERSION) -X metabox/in
 # Pins the version down: the `go` directive in go.mod raises it but does not lower it.
 export GOTOOLCHAIN := go$(shell cat .go-version)
 
-.PHONY: all help schema schema-daemon rule-set-snapshot web embed daemon daemon-device daemon-target ldflags dev dev-mock test test-schemagen cache-fixture singbox-pin-check trace-check harness harness-check lint hooks clean up up-dev down sh target-sh apply-check reach-check dataplane-check package stand-base stand-reset prepare
+.PHONY: all help schema schema-daemon rule-set-snapshot web embed daemon daemon-device daemon-target ldflags dev dev-mock test test-schemagen cache-fixture singbox-pin-check trace-check harness harness-check vet lint hooks clean up up-dev down sh target-sh apply-check reach-check dataplane-check package stand-base stand-reset prepare
 
 all: daemon ## Build the panel and daemon for this machine (default)
 
@@ -108,8 +108,13 @@ trace-check: ## Check links between requirements, decisions and their verificati
 harness: ## Write the Codex and Antigravity MCP configs from .mcp.json
 	python3 -I .github/scripts/agent-harness.py
 
-harness-check: ## Check the agent MCP configs against .mcp.json and the shared skill links
+harness-check: ## Check the agent MCP configs, skill links, routes and harness tests
+	python3 -I .github/tests/test_agent_harness.py
 	python3 -I .github/scripts/agent-harness.py --check
+
+vet: ## Run go vet on the daemon and schema generator
+	cd apps/metaboxd && go vet ./...
+	cd tools/schemagen && go vet -tags "$(SCHEMA_TAGS)" ./...
 
 GOLANGCI = go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0
 

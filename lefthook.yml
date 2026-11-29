@@ -3,12 +3,17 @@ pre-commit:
   jobs:
     - name: go-fmt
       glob: '*.go'
-      run: gofmt -l {staged_files}
+      run: >-
+        python3 -I -c 'import subprocess, sys;
+        files = [f for f in subprocess.check_output(["git", "diff", "--cached", "--name-only", "--diff-filter=ACM", "-z", "--", "*.go"]).split(b"\0") if f];
+        bad = [f.decode() for f in files if subprocess.run(["gofmt", "-l"], input=subprocess.check_output(["git", "show", b":" + f]), capture_output=True, check=True).stdout];
+        print("\n".join(bad)) if bad else None;
+        sys.exit(1 if bad else 0)'
       fail_text: Not formatted, run gofmt -w
 
     - name: go-vet
       glob: '*.go'
-      run: cd apps/metaboxd && go vet ./... && cd ../../tools/schemagen && go vet ./...
+      run: make vet
 
     - name: generated-schema
       glob: 'apps/web/src/shared/api/generated.ts'
