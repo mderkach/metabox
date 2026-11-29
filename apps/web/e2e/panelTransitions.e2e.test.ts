@@ -16,7 +16,7 @@ function saveTheme(theme: string) {
 
 for (const viewport of VIEWPORTS) {
   for (const theme of THEMES) {
-    test.describe(`AC-114 transitions at ${String(viewport.width)} px in ${theme}`, () => {
+    test.describe(`panel transitions at ${String(viewport.width)} px in ${theme}`, () => {
       test.use({ viewport, colorScheme: theme });
 
       test(
