@@ -41,7 +41,7 @@ In scope: what is mandatory for a change visible in the panel, and which Impecca
 
 - `impeccable` 4.8.0 is a development dependency of `apps/web`, pinned exactly. `pnpm --filter web check:design` runs `impeccable detect src`; exit code 2 on a finding fails the pre-push job `design` and the CI job `web`.
 - Detector exceptions live in `apps/web/.impeccable/config.json`, written by `impeccable ignores` with a `--reason`. Two are recorded: vendor shadcn files, and the Geist typeface until it is replaced. Critique history, live-mode sessions, the generated `design.json` and `config.local.json` stay out of git.
-- [`apps/web/AGENTS.md`](../../apps/web/AGENTS.md) states the three rules; the review checklist repeats the two that a person checks.
+- [`apps/web/AGENTS.md`](../../apps/web/AGENTS.md) and the review checklist point to the [UI workflow](../../apps/web/docs/guides/Design.md#ui-workflow), which states the rules.
 - The brief is produced with `/impeccable shape`, posted in the issue, and names the question of the user the block answers. The owner approves it there.
 - The critique is run with `/impeccable critique` on the mock stand at desktop width and 375 px by someone other than the author. Its findings are a pull request comment; a finding that is not fixed becomes an issue.
 
@@ -76,14 +76,14 @@ In scope: what is mandatory for a change visible in the panel, and which Impecca
 
 ## Compatibility, migration and rollback
 
-No product behaviour changes. Rollback: remove the `design` pre-push job, the CI step, the `check:design` script and the dependency; the rules in `AGENTS.md` can stay without the detector.
+No product behaviour changes. Rollback: remove the `design` pre-push job, the CI step, the `check:design` script, the dependency and the detector step in the UI workflow. Keep the brief and critique steps.
 
 ## Validation
 
 - `pnpm --filter web check:design` exits 0 on `main`; with a gradient text class added to a component it reports a finding.
 - `.github/workflows/ci.yml`, job `web`, and `lefthook.yml`, job `design`, run that script.
 - `git check-ignore apps/web/.impeccable/config.json` prints nothing; `git check-ignore apps/web/.impeccable/design.json` prints the path.
-- Governed files: `apps/web/AGENTS.md`, `apps/web/docs/guides/ReviewChecklist.md`, `apps/web/.impeccable/config.json`, `apps/web/package.json`, `lefthook.yml`, `.github/workflows/ci.yml`, `.gitignore`.
+- Governed files: `apps/web/AGENTS.md`, `apps/web/docs/guides/Design.md`, `apps/web/DESIGN.md`, `apps/web/docs/guides/ReviewChecklist.md`, `apps/web/.impeccable/config.json`, `apps/web/package.json`, `lefthook.yml`, `.github/workflows/ci.yml`, `.gitignore`.
 
 ## Links
 

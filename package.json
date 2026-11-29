@@ -4,7 +4,7 @@
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
-    "prepare": "lefthook install",
+    "prepare": "make prepare",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",

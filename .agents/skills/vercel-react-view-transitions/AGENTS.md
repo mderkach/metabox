@@ -12,11 +12,20 @@ Vercel Engineering
 
 Animate between UI states using the browser's native `document.startViewTransition`. Declare _what_ with `<ViewTransition>`, trigger _when_ with `startTransition` / `useDeferredValue` / `Suspense`, control _how_ with CSS classes. Unsupported browsers skip animations gracefully.
 
+## Metabox integration
+
+Read the project's [transition animation rules](../../../apps/web/docs/guides/Styles.md#transition-animation) before selecting a recipe.
+
+- **Route changes.** TanStack Router owns navigation via `defaultViewTransition` and the existing `page-*` types. Use the router and shared CSS. Do not add a React boundary around `Outlet` or individual route pages for navigation, tag router navigation with `addTransitionType`, or call `document.startViewTransition` from application code.
+- **Local interactions.** Use React `<ViewTransition>` for eligible React-owned updates such as stateful tab switches. Pair it with `startTransition` and, where the tabs must preserve state, `Activity`. Set `default="none"` and opt into the needed enter and exit behavior. Keep telemetry, text input, and background revalidation immediate.
+- **CSS motion.** Follow the established CSS approach for side panels, sheets, and bars. Prefer `transform` and `opacity` for new motion. Check explicit transition properties, reduced motion, and the unchanged functional end state. Profile any proposed layout- or paint-triggering animation and follow the [performance guide](../../../apps/web/docs/guides/Performance.md).
+- React-managed route recipes, shared elements, Suspense reveals, and list morphs below are reference examples. They do not expand the scope of a Metabox change.
+
 ## When to Animate
 
 Every `<ViewTransition>` should communicate a spatial relationship or continuity. If you can't articulate what it communicates, don't add it.
 
-Implement **all** applicable patterns from this list, in this order:
+Choose the pattern that serves the interaction:
 
 | Priority | Pattern                            | What it communicates             |
 | -------- | ---------------------------------- | -------------------------------- |
@@ -25,8 +34,6 @@ Implement **all** applicable patterns from this list, in this order:
 | 3        | **List identity** (per-item `key`) | "Same items, new arrangement"    |
 | 4        | **State change** (`enter`/`exit`)  | "Something appeared/disappeared" |
 | 5        | **Route change** (page-level)      | "Going to a new place"           |
-
-This is an implementation order, not a "pick one" list. Implement every pattern that fits the app. Only skip a pattern if the app has no use case for it.
 
 ### Choosing Animation Style
 
@@ -44,14 +51,14 @@ Reserve directional slides for hierarchical navigation (list → detail) and ord
 ## Availability
 
 - **Next.js:** Do **not** install `react@canary` — the App Router already bundles React canary internally. `ViewTransition` works out of the box. `npm ls react` may show a stable-looking version; this is expected.
-- **Without Next.js:** Install `react@canary react-dom@canary` (`ViewTransition` is not in stable React).
+- **Without Next.js:** Use stable `react` and `react-dom` 19.3 or newer (`ViewTransition` and `addTransitionType` became stable in React 19.3). Earlier stable React versions do not include these APIs.
 - Browser support: Chromium 125+ (React needs the v2 object form of `startViewTransition`), Firefox 144+, Safari 18.2+. Graceful degradation on unsupported browsers.
 
 ---
 
 ## Implementation Workflow
 
-When adding view transitions to an existing app, **follow [references/implementation.md](references/implementation.md) step by step.** Start with the audit — do not skip it. Use [references/css-recipes.md](references/css-recipes.md) for the applicable CSS and adapt it to the app.
+For a Metabox change, follow [the scoped Metabox workflow](references/implementation.md#metabox-workflow). The rest of that reference covers React-managed navigation. Use [references/css-recipes.md](references/css-recipes.md) for relevant CSS patterns.
 
 ---
 
@@ -125,7 +132,7 @@ See [references/css-recipes.md](references/css-recipes.md) for ready-to-use anim
 
 ## Transition Types
 
-Tag transitions with `addTransitionType` so VTs can pick different animations based on context. Call it multiple times to stack types — different VTs in the tree react to different types:
+In a React-managed transition, `addTransitionType` selects an animation by context. This example assumes React owns the route commit. For Metabox navigation, TanStack Router supplies the existing `page-*` types directly:
 
 ```jsx
 startTransition(() => {
@@ -311,7 +318,7 @@ For more patterns, see [references/patterns.md](references/patterns.md).
 
 ---
 
-## How Multiple VTs Interact
+## How Multiple React-Managed VTs Interact
 
 Every VT matching the trigger fires simultaneously in a single `document.startViewTransition`. VTs in **different** transitions (navigation vs later Suspense resolve) don't compete.
 
@@ -358,7 +365,17 @@ Always add the reduced motion CSS from [references/css-recipes.md](references/cs
 
 # Implementation Workflow
 
-Follow these steps in order when adding view transitions to an app. Each step builds on the previous one.
+## Metabox workflow
+
+For the interaction being changed, identify which code commits the update.
+
+1. For URL navigation, trace the route through TanStack Router and its `defaultViewTransition` types. Keep the shell stable, use the existing named groups and shared CSS, and leave the native call to the router.
+2. For a React-owned interaction, such as stateful tabs, verify that the update is a React Transition. Use the established `Activity` and local `<ViewTransition default="none">` pattern where it fits. Keep focus, scroll, and retained state working.
+3. For overlays and disclosures with established CSS motion, reuse the existing primitive and timing tokens. Check the affected interaction with reduced motion and verify that background updates leave it unaffected.
+
+## React-managed router workflow
+
+The steps below are examples for an app where React owns route transitions. In Metabox, use the scoped workflow above.
 
 Use the official [React `<ViewTransition>` reference](https://react.dev/reference/react/ViewTransition) and [Next.js guide](https://nextjs.org/docs/app/guides/view-transitions) for API behavior. This file focuses on audit order, integration decisions, and verification.
 
@@ -465,7 +482,7 @@ This also becomes the single place to adjust if you add new transition types lat
 
 ## Step 5: Add Suspense Reveals
 
-For every `<Suspense>` boundary identified in Step 1, wrap the fallback and content in separate `<ViewTransition>`s:
+For an intentional Suspense reveal selected during the audit, wrap the fallback and content in separate `<ViewTransition>`s:
 
 ```jsx
 <Suspense
@@ -492,7 +509,7 @@ This example uses `slide-down` / `slide-up` for directional vertical motion. For
 
 ## Step 6: Add Shared Element Transitions
 
-For every shared visual element identified in Step 1, add matching named `<ViewTransition>` wrappers on both the source and target views:
+For a shared-element animation selected during the audit, add matching named `<ViewTransition>` wrappers on both the source and target views:
 
 ```jsx
 // On the source view (e.g., list/grid page)
@@ -534,7 +551,7 @@ For Next.js-specific implementation steps (`transitionTypes` on `<Link>`, prefet
 
 # Patterns and Guidelines
 
-Use the official [React `<ViewTransition>` reference](https://react.dev/reference/react/ViewTransition) for API mechanics. This file collects reusable implementation patterns and failure modes from production apps.
+Use the official [React `<ViewTransition>` reference](https://react.dev/reference/react/ViewTransition) for API mechanics. Select only the recipe that fits the interaction. The deferred search example illustrates a React trigger. Metabox typing and live updates remain immediate.
 
 ## Searchable Grid with `useDeferredValue`
 
@@ -883,7 +900,7 @@ The `types` array (second argument) lets you vary animation based on transition 
 
 Ready-to-use CSS for `<ViewTransition>` props. Copy into your global stylesheet.
 
-This file contains the complete CSS recipe set for the patterns in this skill. Copy only what the app needs.
+These recipes are examples. In Metabox, extend the existing CSS groups and motion tokens. Prefer transform and opacity for new animations. Profile any proposed layout- or paint-triggering recipe before adopting it.
 
 ---
 

@@ -8,7 +8,7 @@ The generator is a separate Go module: it pulls the sing-box fork with its whole
 
 The guides live with the daemon. Only two sections of [Architecture&Style.md](../../apps/metaboxd/docs/guides/Architecture&Style.md) are mandatory here: "Style" and "Tools". The rest applies to the daemon and does not extend to the generator.
 
-Before editing tests: [Testing.md](../../apps/metaboxd/docs/guides/Testing.md).
+Before editing tests: [Testing.md](../../apps/metaboxd/docs/guides/Testing.md#layout) (`Layout`, `Golden files`, `Commands`, plus the section matching the test type).
 
 ## Changes in `tools/schemagen/`
 

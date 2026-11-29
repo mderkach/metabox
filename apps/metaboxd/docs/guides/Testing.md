@@ -142,9 +142,9 @@ An end-to-end check through `httptest.NewServer` is used when the middleware cha
 
 ## Golden files
 
-For the config round trip and the schema generator: the result is compared with a reference from `testdata/`. The reference is updated with a separate flag (`-update`), not by hand, otherwise the reference gets fitted to a bug.
+For the schema generator, committed artifacts (`apps/web/src/shared/api/generated.ts` and `apps/metaboxd/internal/mcp/fields.generated.go`) are checked against fresh output by `TestSchemaIsCommitted` and `TestFieldReferenceIsCommitted` and regenerated via `make schema`, not edited by hand. The separate cache file fixture in `tools/schemagen` is regenerated via `make cache-fixture` (`-update-cache-fixture` on `TestCacheFileFixture`).
 
-Determinism is checked separately: two runs must give the same result ([`generate_test.go:39`](../../../../tools/schemagen/generate_test.go)).
+Determinism is checked separately: two runs must give the same result (`TestGenerateIsStable` in [`generate_test.go`](../../../../tools/schemagen/generate_test.go)).
 
 ## Integration tests
 

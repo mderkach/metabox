@@ -1,6 +1,6 @@
 ---
 name: vercel-react-view-transitions
-description: Guide for implementing smooth, native-feeling animations using React's View Transition API (`<ViewTransition>` component, `addTransitionType`, and CSS view transition pseudo-elements). Use this skill whenever the user wants to add page transitions, animate route changes, create shared element animations, animate enter/exit of components, animate list reorder, implement directional (forward/back) navigation animations, or integrate view transitions in Next.js. Also use when the user mentions view transitions, `startViewTransition`, `ViewTransition`, transition types, or asks about animating between UI states in React without third-party animation libraries.
+description: Implement or review View Transitions for route navigation and local React UI changes. Use for ViewTransition, addTransitionType, startViewTransition, enter and exit animations, shared elements, or transition styling. Includes the boundary between TanStack Router navigation in Metabox and React-owned interactions.
 license: MIT
 metadata:
   author: vercel
@@ -11,11 +11,20 @@ metadata:
 
 Animate between UI states using the browser's native `document.startViewTransition`. Declare _what_ with `<ViewTransition>`, trigger _when_ with `startTransition` / `useDeferredValue` / `Suspense`, control _how_ with CSS classes. Unsupported browsers skip animations gracefully.
 
+## Metabox integration
+
+Read the project's [transition animation rules](../../../apps/web/docs/guides/Styles.md#transition-animation) before selecting a recipe.
+
+- **Route changes.** TanStack Router owns navigation via `defaultViewTransition` and the existing `page-*` types. Use the router and shared CSS. Do not add a React boundary around `Outlet` or individual route pages for navigation, tag router navigation with `addTransitionType`, or call `document.startViewTransition` from application code.
+- **Local interactions.** Use React `<ViewTransition>` for eligible React-owned updates such as stateful tab switches. Pair it with `startTransition` and, where the tabs must preserve state, `Activity`. Set `default="none"` and opt into the needed enter and exit behavior. Keep telemetry, text input, and background revalidation immediate.
+- **CSS motion.** Follow the established CSS approach for side panels, sheets, and bars. Prefer `transform` and `opacity` for new motion. Check explicit transition properties, reduced motion, and the unchanged functional end state. Profile any proposed layout- or paint-triggering animation and follow the [performance guide](../../../apps/web/docs/guides/Performance.md).
+- React-managed route recipes, shared elements, Suspense reveals, and list morphs below are reference examples. They do not expand the scope of a Metabox change.
+
 ## When to Animate
 
 Every `<ViewTransition>` should communicate a spatial relationship or continuity. If you can't articulate what it communicates, don't add it.
 
-Implement **all** applicable patterns from this list, in this order:
+Choose the pattern that serves the interaction:
 
 | Priority | Pattern                            | What it communicates             |
 | -------- | ---------------------------------- | -------------------------------- |
@@ -24,8 +33,6 @@ Implement **all** applicable patterns from this list, in this order:
 | 3        | **List identity** (per-item `key`) | "Same items, new arrangement"    |
 | 4        | **State change** (`enter`/`exit`)  | "Something appeared/disappeared" |
 | 5        | **Route change** (page-level)      | "Going to a new place"           |
-
-This is an implementation order, not a "pick one" list. Implement every pattern that fits the app. Only skip a pattern if the app has no use case for it.
 
 ### Choosing Animation Style
 
@@ -43,14 +50,14 @@ Reserve directional slides for hierarchical navigation (list → detail) and ord
 ## Availability
 
 - **Next.js:** Do **not** install `react@canary` — the App Router already bundles React canary internally. `ViewTransition` works out of the box. `npm ls react` may show a stable-looking version; this is expected.
-- **Without Next.js:** Install `react@canary react-dom@canary` (`ViewTransition` is not in stable React).
+- **Without Next.js:** Use stable `react` and `react-dom` 19.3 or newer (`ViewTransition` and `addTransitionType` became stable in React 19.3). Earlier stable React versions do not include these APIs.
 - Browser support: Chromium 125+ (React needs the v2 object form of `startViewTransition`), Firefox 144+, Safari 18.2+. Graceful degradation on unsupported browsers.
 
 ---
 
 ## Implementation Workflow
 
-When adding view transitions to an existing app, **follow [references/implementation.md](references/implementation.md) step by step.** Start with the audit — do not skip it. Use [references/css-recipes.md](references/css-recipes.md) for the applicable CSS and adapt it to the app.
+For a Metabox change, follow [the scoped Metabox workflow](references/implementation.md#metabox-workflow). The rest of that reference covers React-managed navigation. Use [references/css-recipes.md](references/css-recipes.md) for relevant CSS patterns.
 
 ---
 
@@ -124,7 +131,7 @@ See [references/css-recipes.md](references/css-recipes.md) for ready-to-use anim
 
 ## Transition Types
 
-Tag transitions with `addTransitionType` so VTs can pick different animations based on context. Call it multiple times to stack types — different VTs in the tree react to different types:
+In a React-managed transition, `addTransitionType` selects an animation by context. This example assumes React owns the route commit. For Metabox navigation, TanStack Router supplies the existing `page-*` types directly:
 
 ```jsx
 startTransition(() => {
@@ -310,7 +317,7 @@ For more patterns, see [references/patterns.md](references/patterns.md).
 
 ---
 
-## How Multiple VTs Interact
+## How Multiple React-Managed VTs Interact
 
 Every VT matching the trigger fires simultaneously in a single `document.startViewTransition`. VTs in **different** transitions (navigation vs later Suspense resolve) don't compete.
 

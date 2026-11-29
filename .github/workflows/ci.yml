@@ -47,6 +47,9 @@ jobs:
       - name: Requirement link check
         run: python3 .github/tests/test_trace_check.py && make trace-check
 
+      - name: Agent configs match .mcp.json
+        run: make harness-check
+
       # govet is part of the golangci-lint set, a separate step is not needed. The generator
       # is checked with the fork's tags, which `go vet` did not do here.
       - name: Go lint
@@ -105,6 +108,7 @@ jobs:
           --to ${{ github.event.pull_request.head.sha }}
 
       - run: pnpm lint
+      - run: pnpm --filter web lint:css
       - run: pnpm format:check
       - run: pnpm spec:check
       - run: pnpm --filter web check:design

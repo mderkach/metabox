@@ -33,7 +33,7 @@ export function AppSidebar({ navigation }: { navigation: SidebarNavigation }) {
     <aside
       aria-label={t('label')}
       className={cn(
-        'flex h-full shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width]',
+        'flex h-full shrink-0 flex-col border-r border-sidebar-border bg-sidebar',
         sidebar.collapsed ? 'w-14' : 'w-58'
       )}
     >

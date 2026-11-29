@@ -19,6 +19,7 @@
     "test:e2e": "playwright test",
     "check:bundle": "node tools/bundleBudget.js",
     "check:design": "impeccable detect src",
+    "lint:css": "stylelint \"src/**/*.css\"",
     "lint:react": "react-doctor --no-telemetry --no-supply-chain"
   },
   "dependencies": {
@@ -73,8 +74,10 @@
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
     "playwright": "1.65.1",
+    "postcss-value-parser": "4.2.0",
     "react-doctor": "0.9.23",
     "react-scan": "0.5.7",
+    "stylelint": "18.1.0",
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
     "vite": "8.3.8",

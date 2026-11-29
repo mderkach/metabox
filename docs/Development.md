@@ -15,33 +15,72 @@ make dev-mock
 
 ## Shared agent harness
 
-Rules and requirements are shared across clients: root and project `AGENTS.md` files, `docs/PRD.md`, the behaviour specs in `openspec/specs/` and project guides. Portable skills live in `.agents/skills/`; `.claude/skills/` contains links to shared skills and workflows that require Claude. `CLAUDE.md` imports the adjacent `AGENTS.md`, while Codex reads it directly.
+Rules and requirements are shared across clients: root and project `AGENTS.md` files, `docs/PRD.md`, the behaviour specs in `openspec/specs/` and project guides. Claude Code, Codex and Antigravity get the same rules, skills and MCP servers. Each of them has one home; a client that cannot read it there gets a link or a generated copy:
+
+| What           | Home                                            | Claude Code                                                                          | Codex                                                                | Antigravity                                                          |
+| -------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Rules          | `AGENTS.md`, root and project                   | `CLAUDE.md` imports it                                                               | reads it                                                             | reads it                                                             |
+| Personal rules | `AGENTS.local.md`, root and project, not in git | the rule in `AGENTS.md`; `@AGENTS.local.md` in a matching `CLAUDE.local.md` loads it | the rule in `AGENTS.md` makes the agent read it                      | the rule in `AGENTS.md` makes the agent read it                      |
+| Skills         | `.agents/skills/`                               | links in `.claude/skills/`                                                           | reads it                                                             | reads it                                                             |
+| MCP servers    | [`.mcp.json`](../.mcp.json)                     | reads it                                                                             | `[mcp_servers.*]` in `.codex/config.toml`, written by `make harness` | `.agents/plugins/metabox/mcp_config.json`, written by `make harness` |
+
+To change an MCP server, edit `.mcp.json`, run `make harness` and commit the three files together. `make harness-check` runs on pre-push and in CI: it runs the harness tests and fails on MCP drift, a skill in `.agents/skills/` missing `SKILL.md` or a working link in `.claude/skills/`, or a broken link or anchor in a project `AGENTS.md`. Skills in `.agents/skills/` come from three sources: repo-authored (`create-adr`, `frontend-lint`), generated (`openspec-*`, rebuilt by `pnpm openspec update`) and imported/adapted skills whose provenance is recorded in [`skills-lock.json`](../skills-lock.json) (`skills-lock.json` records provenance, not identity after local edits). Skills that need Claude live in `.claude/skills/` only.
 
 For frontend work, use the condition table in [`apps/web/AGENTS.md`](../apps/web/AGENTS.md), which routes to the design system and relevant guides. Lint-rule tests run in the Node `tooling` project; ordinary `pnpm --filter web test` already includes it. For work on those rules alone, run `pnpm --filter web exec vitest run --project tooling`.
 
-After updating a branch, check ADR number uniqueness, skill link resolution and MCP launch settings in both adapters. Permissions, authentication and hooks remain client-specific; matching MCP declarations do not prove server connectivity. Plugin installation and personal configuration changes are outside the shared harness.
+After updating a branch, check ADR number uniqueness. Permissions, authentication and hooks remain client-specific; matching MCP declarations do not prove server connectivity. Plugin installation and personal configuration changes are outside the shared harness.
 
 OpenSpec, the tool that keeps the specs and the changes in progress, is a dev dependency: run it as `pnpm --silent openspec <command>`. The script turns off its anonymous usage telemetry, which is on by default; CI turns it off by itself. To turn it off for calls that bypass the script, run `pnpm --silent openspec config set telemetry.enabled false` once: the setting is stored in the user's OpenSpec config, not in the repository.
+
+## Claude Code
+
+Claude Code reads [`CLAUDE.md`](../CLAUDE.md) (which imports `AGENTS.md`), [`.mcp.json`](../.mcp.json) directly and the shared skills through symlinks in `.claude/skills/`. Tool permissions and generated-file edit denials live in [`.claude/settings.json`](../.claude/settings.json).
+
+Set `CONTEXT7_API_KEY` in your ignored `.claude/settings.local.json`:
+
+```json
+{ "env": { "CONTEXT7_API_KEY": "your-key" } }
+```
+
+To load a root or project `AGENTS.local.md` eagerly, put `@AGENTS.local.md` in a matching `CLAUDE.local.md` (ignored by `*.local.*` in `.gitignore`).
 
 ## Codex
 
 Open the repository or its worktree in Codex, or run `codex` from its root. Codex reads the root and project `AGENTS.md` files directly. Trust the project to load [`.codex/config.toml`](../.codex/config.toml); personal model and plugin choices remain in your user configuration.
 
-The project config registers the same development MCP servers as [`.mcp.json`](../.mcp.json): Playwright, Context7 and Chrome DevTools. It preserves their launch arguments; the npx packages are pinned to exact versions. Node.js and `npx` must be available. Chrome DevTools expects a browser with remote debugging already listening on `127.0.0.1:9222`.
+`make harness` generates the `[mcp_servers.*]` tables from [`.mcp.json`](../.mcp.json). Edit settings above those tables by hand. Playwright and Chrome DevTools use `pnpx` with `@latest`, so Node.js and `pnpx` must be on the Codex process's PATH. Chrome DevTools launches an installed Chrome when the first browser tool needs it.
 
-Provide `CONTEXT7_API_KEY` through the environment of the Codex process, using a local secret manager or an interactive shell before launching `codex`. For the desktop app, the variable must be available to the app process; a terminal export does not update an already running app. Codex does not read Claude's `settings.local.json`. Never put the key in a committed file.
+Give the Codex process the raw Context7 key as `CONTEXT7_API_KEY`. The generated `bearer_token_env_var` setting adds the `Bearer` prefix. Set the variable before launching `codex` or the desktop app. A terminal export only reaches processes launched from that shell.
 
-From the repository root, check that Codex discovers the servers:
+After `make harness` changes the config, start a fresh Codex chat in the same trusted worktree. From that worktree, check the registered servers and the Context7 authentication setting:
 
 ```sh
 codex mcp list
+codex mcp get context7
 ```
 
-This checks registration, not connectivity. In a fresh chat, call a read-only tool from each server and check that `create-adr` and `vercel-react-view-transitions` appear in the skills list. The [ADR skill](../.agents/skills/create-adr/SKILL.md) lives in the shared directory; Claude links to it so the procedure and reference stay in one place.
+To verify connectivity in the new chat, call Context7's `resolve-library-id` for React, Playwright's `browser_tabs` with `action: list`, and Chrome DevTools' `list_pages`. Check that the skills list matches the shared skill directories in `.agents/skills/`.
 
 Codex defaults to `workspace-write` with approvals on request. Claude's command allowlist and per-tool file denials do not transfer to Codex: this config does not enforce equivalent secret-file read denials or generated-file edit denials. Follow [the repository rules](../AGENTS.md), keep credentials outside the worktree and use the generators for generated files. Existing Git hooks still check staged changes. Managed permission policies and explicit client overrides can further constrain access.
 
-Claude's OMC session hook and wiki require its own plugin runtime. They are not installed by this config. OMX is optional user tooling, and its CLI/tmux workflows require that runtime; the project setup also works with native Codex tools. Personal `AGENTS.local.md` is not loaded automatically by Codex; use a user-level instruction or explicitly ask Codex to read it. Configuration and discovery details: [Codex configuration](https://learn.chatgpt.com/docs/config-file/config-basic), [MCP](https://learn.chatgpt.com/docs/extend/mcp?surface=cli) and [skills](https://learn.chatgpt.com/docs/build-skills).
+Claude's OMC session hook and wiki require its own plugin runtime. They are not installed by this config. OMX is optional user tooling, and its CLI/tmux workflows require that runtime; the project setup also works with native Codex tools. Codex does not load `AGENTS.local.md` by itself; the root `AGENTS.md` tells the agent to read the root file at the start of a session and a project's file when working in its folder. Configuration and discovery details: [Codex configuration](https://learn.chatgpt.com/docs/config-file/config-basic), [MCP](https://learn.chatgpt.com/docs/extend/mcp?surface=cli) and [skills](https://learn.chatgpt.com/docs/build-skills).
+
+## Antigravity
+
+Open the repository or its worktree in Antigravity. It discovers the root and project `AGENTS.md` files, the shared skills in `.agents/skills/` and the workspace plugin in [`.agents/plugins/metabox/`](../.agents/plugins/metabox/plugin.json). The plugin provides the shared MCP servers for this worktree.
+
+[`mcp_config.json`](../.agents/plugins/metabox/mcp_config.json) is written from [`.mcp.json`](../.mcp.json) by `make harness`. Playwright and Chrome DevTools use `pnpx` with `@latest`, so Node.js and `pnpx` must be on the Antigravity process's PATH; Chrome DevTools launches an installed Chrome when the first browser tool needs it. Antigravity asks for `CONTEXT7_API_KEY` when enabling the plugin and adds the `Bearer` prefix from the generated header.
+
+1. Copy an API key from the [Context7 dashboard](https://context7.com/dashboard).
+2. Enable the workspace plugin `metabox` in the interactive CLI (`/plugin` → **Installed** → `metabox`) or in Antigravity App (**Customizations → Installed**, when workspace plugins are listed).
+3. Paste the raw key in the `CONTEXT7_API_KEY` field and save; Antigravity stores it outside the repository.
+4. In a fresh session, verify `metabox_context7` (`resolve-library-id` for React), `metabox_playwright` (`browser_tabs` with `action: list`), `metabox_chrome-devtools` (`list_pages`), and that the skills list matches the shared skill directories in `.agents/skills/`.
+
+The workspace plugin needs the key before enabling its MCP servers. [MCP credential setup in Antigravity](https://antigravity.google/docs/plugins/#mcp-tools-and-credential-setup)
+
+Antigravity does not load `AGENTS.local.md` by itself; the root `AGENTS.md` tells the agent to read the root file at the start of a session and a project's file when working in its folder.
+
+Claude's `.claude/settings.json` command allowlist and file read/edit denials do not transfer to Antigravity: follow [the repository rules](../AGENTS.md), keep credentials outside the worktree and use the generators for generated files. Existing Git hooks still check staged and pushed changes. Instructions that name Claude or Codex slash commands (`/os:*`, `$openspec-*`, `/impeccable *`) map to the corresponding skills; run independent panel critiques through a subagent.
 
 ## Repository layout
 

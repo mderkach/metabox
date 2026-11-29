@@ -2,7 +2,7 @@
 
 Ready-to-use CSS for `<ViewTransition>` props. Copy into your global stylesheet.
 
-This file contains the complete CSS recipe set for the patterns in this skill. Copy only what the app needs.
+These recipes are examples. In Metabox, extend the existing CSS groups and motion tokens. Prefer transform and opacity for new animations. Profile any proposed layout- or paint-triggering recipe before adopting it.
 
 ---
 

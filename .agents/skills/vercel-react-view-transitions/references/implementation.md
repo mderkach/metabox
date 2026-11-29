@@ -1,6 +1,16 @@
 # Implementation Workflow
 
-Follow these steps in order when adding view transitions to an app. Each step builds on the previous one.
+## Metabox workflow
+
+For the interaction being changed, identify which code commits the update.
+
+1. For URL navigation, trace the route through TanStack Router and its `defaultViewTransition` types. Keep the shell stable, use the existing named groups and shared CSS, and leave the native call to the router.
+2. For a React-owned interaction, such as stateful tabs, verify that the update is a React Transition. Use the established `Activity` and local `<ViewTransition default="none">` pattern where it fits. Keep focus, scroll, and retained state working.
+3. For overlays and disclosures with established CSS motion, reuse the existing primitive and timing tokens. Check the affected interaction with reduced motion and verify that background updates leave it unaffected.
+
+## React-managed router workflow
+
+The steps below are examples for an app where React owns route transitions. In Metabox, use the scoped workflow above.
 
 Use the official [React `<ViewTransition>` reference](https://react.dev/reference/react/ViewTransition) and [Next.js guide](https://nextjs.org/docs/app/guides/view-transitions) for API behavior. This file focuses on audit order, integration decisions, and verification.
 
@@ -107,7 +117,7 @@ This also becomes the single place to adjust if you add new transition types lat
 
 ## Step 5: Add Suspense Reveals
 
-For every `<Suspense>` boundary identified in Step 1, wrap the fallback and content in separate `<ViewTransition>`s:
+For an intentional Suspense reveal selected during the audit, wrap the fallback and content in separate `<ViewTransition>`s:
 
 ```jsx
 <Suspense
@@ -134,7 +144,7 @@ This example uses `slide-down` / `slide-up` for directional vertical motion. For
 
 ## Step 6: Add Shared Element Transitions
 
-For every shared visual element identified in Step 1, add matching named `<ViewTransition>` wrappers on both the source and target views:
+For a shared-element animation selected during the audit, add matching named `<ViewTransition>` wrappers on both the source and target views:
 
 ```jsx
 // On the source view (e.g., list/grid page)

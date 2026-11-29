@@ -16,7 +16,7 @@ The first PR from a fork waits until the maintainer approves its CI run. This is
 
 ## Working by specs
 
-Behaviour is specified before code. The tool is OpenSpec ([ADR-0081](./docs/adr/ADR-0081-keep-behaviour-specs-and-changes-in-openspec.md)); the rules for its artifacts are in [`openspec/config.yaml`](./openspec/config.yaml). In Claude Code the commands are `/os:<name>`, in Codex the skills are `$openspec-<name>`.
+Behaviour is specified before code. The tool is OpenSpec ([ADR-0081](./docs/adr/ADR-0081-keep-behaviour-specs-and-changes-in-openspec.md)); the rules for its artifacts are in [`openspec/config.yaml`](./openspec/config.yaml). In Claude Code the commands are `/os:<name>`, in Codex the skills are `$openspec-<name>`, in Antigravity and other clients they are the `openspec-<name>` skills.
 
 | What you do                                    | Path                                                                                                                                                                                                                                                                              |
 | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -109,6 +109,7 @@ If a commit mixes unrelated changes, split it. Moving or renaming files and chan
 | Go: generator tests      | `make test-schemagen`               |
 | Go: lint                 | `make lint`                         |
 | Lint (whole repo)        | `pnpm lint`                         |
+| Frontend CSS lint        | `pnpm --filter web lint:css`        |
 | Format (whole repo)      | `pnpm format:check`                 |
 | Frontend types and build | `pnpm --filter web build`           |
 | Frontend browser tests   | `pnpm --filter web test:browser`    |
@@ -127,11 +128,11 @@ The browser tests need Chromium (`pnpm --filter web exec playwright install --on
 
 `pnpm install` installs the git hooks (lefthook, config in `lefthook.yml`); `make hooks` reinstalls them.
 
-| Hook         | What it does                                                                                                                                                                                         |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pre-commit` | gofmt, lint and format of the staged files; `go vet` if there are Go files; generated files only with their source                                                                                   |
-| `commit-msg` | commitlint                                                                                                                                                                                           |
-| `pre-push`   | the whole repository: `pnpm lint`, `make lint`, `pnpm format:check`, the design detector on the panel sources, `make test`, frontend build with type checking, `make trace-check`, `pnpm spec:check` |
+| Hook         | What it does                                                                                                                                                                                                                       |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pre-commit` | gofmt, lint and format of the staged files; `go vet` if there are Go files; generated files only with their source                                                                                                                 |
+| `commit-msg` | commitlint                                                                                                                                                                                                                         |
+| `pre-push`   | the whole repository: `pnpm lint`, `pnpm --filter web lint:css`, `make lint`, `pnpm format:check`, the design detector on the panel sources, `make test`, frontend build with type checking, `make trace-check`, `pnpm spec:check` |
 
 A commit checks only what went into it and is fast. A push checks everything, because a change in one file can break types in another.
 

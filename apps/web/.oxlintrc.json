@@ -122,6 +122,10 @@
       {
         "restrict": [
           {
+            "pattern": "(?:^|:)!?(?:transition(?:-all|-shadow)?|transition-\\([^)]*\\)|\\[transition:[^\\]]*\\]|(?:transition-\\[|\\[transition-property:)(?!(?:_*(?:opacity|rotate|scale|transform|translate|background-color|border-color|color|fill|outline-color|stroke|text-decoration-color)_*(?:,(?=[^\\]])|(?=\\])))+\\]!?$)[^\\]]*\\])!?$",
+            "message": "List safe transition properties explicitly, such as transform, opacity or color."
+          },
+          {
             "pattern": "^-?[wh]-\\[.*\\]$",
             "message": "Do not set fixed sizes: the component takes its place from the grid."
           },
@@ -287,6 +291,10 @@
           "error",
           {
             "restrict": [
+              {
+                "pattern": "(?:^|:)!?(?:transition(?:-all|-shadow)?|transition-\\([^)]*\\)|\\[transition:[^\\]]*\\]|(?:transition-\\[|\\[transition-property:)(?!(?:_*(?:opacity|rotate|scale|transform|translate|background-color|border-color|color|fill|outline-color|stroke|text-decoration-color)_*(?:,(?=[^\\]])|(?=\\])))+\\]!?$)[^\\]]*\\])!?$",
+                "message": "List safe transition properties explicitly, such as transform, opacity or color."
+              },
               {
                 "pattern": "^-?[wh]-\\[.*\\]$",
                 "message": "Do not set fixed sizes: the component takes its place from the grid."
