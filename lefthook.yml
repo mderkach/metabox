@@ -51,6 +51,9 @@ pre-push:
     - name: lint-js
       run: pnpm lint
 
+    - name: lint-css
+      run: pnpm --filter web lint:css
+
     - name: lint-go
       run: make lint
 

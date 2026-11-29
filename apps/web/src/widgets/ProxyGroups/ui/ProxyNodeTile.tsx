@@ -214,18 +214,8 @@ function ProxyNodeTileProto({
       {editing && (
         <ProxyMetadataForm id={editorId} tag={node.name} entry={entry} onClose={close} onSaved={onMetadataSaved} />
       )}
-      <div
-        id={panelId}
-        inert={!open}
-        aria-hidden={!open}
-        className={cn(
-          'grid transition-[grid-template-rows,opacity] ease-(--motion-ease-out) motion-reduce:transition-none',
-          open
-            ? 'grid-rows-[1fr] opacity-100 duration-(--motion-enter)'
-            : 'grid-rows-[0fr] opacity-0 duration-(--motion-exit)'
-        )}
-      >
-        <div className='min-h-0 overflow-hidden'>{diagnostic?.content}</div>
+      <div id={panelId} hidden={!open}>
+        {diagnostic?.content}
       </div>
     </li>
   );

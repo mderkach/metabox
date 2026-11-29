@@ -1,12 +1,10 @@
 import { CircleAlert, LoaderCircle, Unplug } from 'lucide-react';
-import { useState, type TransitionEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useDaemonReachable, useDaemonStatus } from '@entities/Daemon';
 import { useDaemonRestarting } from '@features/Daemon/DaemonControl';
 import { API_FAILURE, ApiError } from '@shared/api';
 import { SHARED_NS } from '@shared/i18n';
-import { useReducedMotion } from '@shared/lib/media';
 import { cn } from '@shared/lib/utils';
 import { Button } from '@shared/ui';
 
@@ -52,7 +50,6 @@ export function DaemonBanner() {
   const status = useDaemonStatus();
   const reachable = useDaemonReachable();
   const restarting = useDaemonRestarting();
-  const reducedMotion = useReducedMotion();
   const unreachable = status.error instanceof ApiError && status.error.kind === API_FAILURE.Unreachable;
   let message: BannerMessage = unreachable ? 'banner.unreachable' : 'banner.schema';
 
@@ -60,67 +57,32 @@ export function DaemonBanner() {
     message = 'banner.restarting';
   }
 
-  // The leaving strip collapses with the text it was seen with: after the
-  // daemon responds there is no error, and the schema would flash instead of
-  // "not responding".
-  const [held, setHeld] = useState<typeof message | null>(null);
+  const Icon = BANNER_ICON[message];
 
-  if (!reachable && held !== message) {
-    setHeld(message);
-  }
-
-  // The text is cleared once the strip has collapsed: the next failure inserts
-  // it into the live region again. Not all screen readers announce removal of
-  // `aria-hidden` from a ready node, while all announce an insertion. Without
-  // animation `transitionend` will not arrive.
-  if (reachable && reducedMotion && held !== null) {
-    setHeld(null);
-  }
-
-  const HeldIcon = BANNER_ICON[held ?? message];
-
-  function dropHeld(event: TransitionEvent<HTMLDivElement>) {
-    if (reachable && event.target === event.currentTarget) {
-      setHeld(null);
-    }
-  }
-
-  // Height is animated by CSS: the screen under the strip is the named group
-  // `page`, outside a router transition it is not animated, and a
-  // `<ViewTransition>` boundary would leave it jumping. The live region stays
-  // in the DOM permanently, otherwise its first message would not be announced.
+  // Keep the live region mounted so the first failure inserts an announcement.
   return (
-    <div
-      role='status'
-      onTransitionEnd={dropHeld}
-      className={cn(
-        'grid shrink-0 transition-[grid-template-rows] duration-(--view-transition-panel) ease-(--view-transition-ease) motion-reduce:transition-none',
-        reachable ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]'
-      )}
-    >
-      <div inert={reachable} aria-hidden={reachable} className='min-h-0 overflow-hidden'>
-        {held !== null && (
-          <div className={cn('border-b px-4 py-2.5 sm:px-6', BANNER_TONE[held].strip)}>
-            <div className={cn('flex min-h-7 items-center gap-2.5 text-sm', BANNER_TONE[held].text)}>
-              <HeldIcon className={cn('size-4 shrink-0', BANNER_TONE[held].icon)} />
-              <p className='min-w-0 flex-1'>{t(held)}</p>
-              {held !== 'banner.restarting' && (
-                <Button
-                  variant='ghost'
-                  size='sm'
-                  disabled={status.isFetching}
-                  className='shrink-0 text-destructive hover:text-destructive'
-                  onClick={() => {
-                    void status.refetch();
-                  }}
-                >
-                  {t(status.isFetching ? 'source.retrying' : 'source.retry', { ns: SHARED_NS })}
-                </Button>
-              )}
-            </div>
+    <div role='status' className='shrink-0'>
+      {!reachable && (
+        <div className={cn('border-b px-4 py-2.5 sm:px-6', BANNER_TONE[message].strip)}>
+          <div className={cn('flex min-h-7 items-center gap-2.5 text-sm', BANNER_TONE[message].text)}>
+            <Icon className={cn('size-4 shrink-0', BANNER_TONE[message].icon)} />
+            <p className='min-w-0 flex-1'>{t(message)}</p>
+            {message !== 'banner.restarting' && (
+              <Button
+                variant='ghost'
+                size='sm'
+                disabled={status.isFetching}
+                className='shrink-0 text-destructive hover:text-destructive'
+                onClick={() => {
+                  void status.refetch();
+                }}
+              >
+                {t(status.isFetching ? 'source.retrying' : 'source.retry', { ns: SHARED_NS })}
+              </Button>
+            )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

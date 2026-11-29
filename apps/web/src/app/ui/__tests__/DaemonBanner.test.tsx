@@ -1,10 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderWithQuery } from '@test/renderWithQuery';
 import { server } from '@test/server';
-import { act, fireEvent, isInaccessible, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { DAEMON_ENDPOINT } from '@entities/Daemon';
 import { DAEMON_STATUS_FIXTURE } from '@entities/Daemon/__tests__/Daemon.fixture';
@@ -26,8 +26,7 @@ function renderBanner() {
     </QueryClientProvider>
   );
 
-  return async function recover() {
-    server.use(http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.json(DAEMON_STATUS_FIXTURE)));
+  return async function refetch() {
     await act(async () => queryClient.refetchQueries());
   };
 }
@@ -37,10 +36,6 @@ function serveSilence() {
 }
 
 describe('DaemonBanner', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it('asks the daemon again by the retry button', async () => {
     const asked = vi.fn<() => void>();
     const user = userEvent.setup();
@@ -89,43 +84,22 @@ describe('DaemonBanner', () => {
     });
   });
 
-  it('the daemon answered: the strip collapses with the same text, hidden from the screen reader', async () => {
+  it('clears the live region on recovery and announces a later failure in the same region', async () => {
     serveSilence();
-    const recover = renderBanner();
+    const refetch = renderBanner();
 
-    expect(isInaccessible(await screen.findByText(UNREACHABLE))).toBe(false);
-
-    await recover();
-
-    await waitFor(() => {
-      expect(isInaccessible(screen.getByText(UNREACHABLE))).toBe(true);
-    });
-    expect(screen.queryByText(SCHEMA)).not.toBeInTheDocument();
-
-    fireEvent.transitionEnd(screen.getByRole('status'));
-
-    expect(screen.getByRole('status')).toHaveTextContent(/^$/);
-  });
-
-  // Without animation `transitionend` never fires, and the text would stay.
-  it('with animation disabled the text is removed immediately', async () => {
-    vi.stubGlobal('matchMedia', function matchReducedMotion(media: string) {
-      return {
-        matches: media === '(prefers-reduced-motion: reduce)',
-        media,
-        addEventListener: vi.fn<() => void>(),
-        removeEventListener: vi.fn<() => void>(),
-      };
-    });
-    serveSilence();
-    const recover = renderBanner();
-
+    const status = screen.getByRole('status');
     await screen.findByText(UNREACHABLE);
-    await recover();
+    server.use(http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.json(DAEMON_STATUS_FIXTURE)));
+    await refetch();
 
-    await waitFor(() => {
-      expect(screen.getByRole('status')).toHaveTextContent(/^$/);
-    });
+    await waitFor(() => expect(status).toHaveTextContent(/^$/));
+    expect(screen.getByRole('status')).toBe(status);
+
+    serveSilence();
+    await refetch();
+
+    await waitFor(() => expect(status).toHaveTextContent(UNREACHABLE));
   });
 
   // Silence after a restart from this tab is expected: the panel already waits for the daemon.

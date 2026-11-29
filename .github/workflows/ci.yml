@@ -108,6 +108,7 @@ jobs:
           --to ${{ github.event.pull_request.head.sha }}
 
       - run: pnpm lint
+      - run: pnpm --filter web lint:css
       - run: pnpm format:check
       - run: pnpm spec:check
       - run: pnpm --filter web check:design

@@ -426,9 +426,6 @@
   --view-transition-ease: cubic-bezier(0.2, 0, 0, 1);
   --view-transition-ease-in: cubic-bezier(0.4, 0, 1, 1);
 
-  /* CSS transitions of the layout: the sidebar column, the apply bar, the
-   * bottom sheet. Leaving is faster than arriving: the eye no longer needs what
-   * disappears. */
   --motion-enter: 240ms;
   --motion-exit: 180ms;
   --motion-sheet-enter: 280ms;
@@ -436,21 +433,9 @@
   --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@supports (interpolate-size: allow-keywords) {
-  @media (prefers-reduced-motion: no-preference) {
-    [data-slot='route-help']::details-content {
-      block-size: 0;
-      overflow: clip;
-      interpolate-size: allow-keywords;
-      transition:
-        block-size var(--motion-exit) var(--motion-ease-out),
-        content-visibility var(--motion-exit) allow-discrete;
-    }
-
-    [data-slot='route-help'][open]::details-content {
-      block-size: auto;
-      transition-duration: var(--motion-enter);
-    }
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot='route-help'][open]::details-content {
+    animation: fade-in var(--motion-enter) var(--motion-ease-out);
   }
 }
 
