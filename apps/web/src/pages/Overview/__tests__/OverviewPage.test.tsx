@@ -95,7 +95,7 @@ describe('overview screen', () => {
     renderWithRouter(OverviewScreen);
 
     const name = 'Всего 1 правило для выхода direct';
-    expect(await screen.findByRole('link', { name })).toHaveAttribute('href', '/config/simple?outbound=direct');
+    expect(await screen.findByRole('link', { name })).toHaveAttribute('href', '/config/simple?outbound=direct#rules');
     expect(screen.queryByRole('link', { name: 'Прокси: direct' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Сет правил: ai-services' })).toHaveAttribute(
       'href',
@@ -110,7 +110,7 @@ describe('overview screen', () => {
     act(() => {
       ConfigDocumentState.getState().replace('{"outbounds":[]}');
     });
-    expect(screen.getByRole('link', { name })).toHaveAttribute('href', '/config/simple?outbound=direct');
+    expect(screen.getByRole('link', { name })).toHaveAttribute('href', '/config/simple?outbound=direct#rules');
     act(() => {
       ConfigDocumentState.getState().discard();
     });

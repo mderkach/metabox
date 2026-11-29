@@ -73,12 +73,14 @@ describe('SimpleRoutesRules', () => {
 
     const rules = within(await screen.findByRole('region', { name: 'Правила' }));
     expect(rules.getByRole('status')).toHaveTextContent('Показано 1 из 3');
-    expect(rules.getByRole('combobox', { name: 'Фильтр по выходу office' })).toBeInTheDocument();
+    const filter = rules.getByRole('combobox', { name: 'Фильтр по выходу' });
+    expect(filter).toHaveAccessibleDescription('office');
 
     await user.click(rules.getByRole('link', { name: 'Показать все правила' }));
 
-    expect(await rules.findByRole('combobox', { name: 'Фильтр по выходу Все выходы' })).toHaveFocus();
-    expect(rules.getByRole('status')).toHaveTextContent('3 правила');
+    expect(await rules.findByText('3 правила')).toBeInTheDocument();
+    expect(filter).toHaveFocus();
+    expect(filter).toHaveAccessibleDescription('Все выходы');
   });
 
   it('shows references outside the outbound filter and counts a nested rule only once', async () => {

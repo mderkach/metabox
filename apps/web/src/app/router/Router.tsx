@@ -7,6 +7,7 @@ import {
   linkOptions,
   notFound,
   redirect,
+  useLocation,
   type RouterHistory,
 } from '@tanstack/react-router';
 
@@ -100,6 +101,7 @@ function keepFailureForScreen(): undefined {
 
 /** Screen skeleton threshold: a response faster than this reads as instant, and the skeleton would only flash. */
 const PENDING_MS = 300;
+const SIMPLE_RULES_HASH = 'rules';
 
 const rootRoute = createRootRoute({ component: AppLayout, notFoundComponent: NotFoundPage });
 
@@ -336,8 +338,10 @@ simpleRoutesRoute.update({
   component: bindPage(lazyRouteComponent(loadSimpleRoutesPage, 'SimpleRoutesPage'), function useSimpleRoutesProps() {
     const { outbound } = simpleRoutesRoute.useSearch();
     const navigate = simpleRoutesRoute.useNavigate();
+    const revealRules = useLocation({ select: (location) => location.hash === SIMPLE_RULES_HASH });
     return {
       outbound,
+      revealRules,
       onOutboundChange: (value: string | undefined) => {
         void navigate({ search: { outbound: value }, resetScroll: false });
       },
@@ -407,7 +411,12 @@ overviewRoute.update({
       logs: logsRoute.to,
       rules: (outbound: string, simple: boolean) =>
         simple
-          ? linkOptions({ to: simpleRoutesRoute.to, search: { outbound } })
+          ? linkOptions({
+              to: simpleRoutesRoute.to,
+              search: { outbound },
+              hash: SIMPLE_RULES_HASH,
+              hashScrollIntoView: false,
+            })
           : linkOptions({ to: routeEditorRoute.to, search: { target: outbound, targetKind: 'outbound' } }),
       ruleSet: (set: string) => linkOptions({ to: ruleSetsRoute.to, search: { set } }),
       proxy: (highlight: string) => linkOptions({ to: proxiesRoute.to, search: { highlight } }),

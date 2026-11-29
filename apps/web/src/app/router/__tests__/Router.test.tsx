@@ -171,6 +171,7 @@ describe('panel routes', () => {
       const rules = within(await screen.findByRole('region', { name: 'Правила' }));
       expect(router.state.location.pathname).toBe('/config/simple');
       expect(router.state.location.search).toMatchObject({ outbound: 'first' });
+      expect(router.state.location.hash).toBe('rules');
       expect(rules.getByText('before.example')).toBeInTheDocument();
       expect(rules.getByText('after.example')).toBeInTheDocument();
     } finally {

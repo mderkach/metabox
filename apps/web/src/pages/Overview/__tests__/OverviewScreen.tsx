@@ -8,7 +8,7 @@ const LINKS: OverviewLinks = {
   connections: '/connections',
   rules: (outbound, simple) =>
     simple
-      ? { to: '/config/simple', search: { outbound } }
+      ? { to: '/config/simple', search: { outbound }, hash: 'rules' }
       : { to: '/config', search: { target: outbound, targetKind: 'outbound' } },
   ruleSet: (set) => ({ to: '/config/rule-set', search: { set } }),
   proxy: (highlight) => ({ to: '/proxies', search: { highlight } }),

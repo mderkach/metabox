@@ -17,7 +17,6 @@ export function SimpleRoutesRuleFilter({
   triggerRef: Ref<HTMLButtonElement>;
 }) {
   const { t } = useTranslation(SIMPLE_ROUTES_NS);
-  const labelId = useId();
   const valueId = useId();
   const items = [{ value: '', label: t('list.all') }, ...tags.map((tag) => ({ value: tag, label: tag }))];
 
@@ -29,12 +28,10 @@ export function SimpleRoutesRuleFilter({
         onOutboundChange(value === '' ? undefined : (value ?? undefined));
       }}
     >
-      <span id={labelId} className='sr-only'>
-        {t('list.filter')}
-      </span>
       <SelectTrigger
         ref={triggerRef}
-        aria-labelledby={`${labelId} ${valueId}`}
+        aria-label={t('list.filter')}
+        aria-describedby={valueId}
         size='sm'
         className='max-w-full max-md:min-h-11 pointer-coarse:min-h-11'
       >
