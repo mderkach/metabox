@@ -54,6 +54,7 @@ function OverviewAttentionProto({
 
   return (
     <section
+      data-slot='panel-notice'
       aria-labelledby={headingId}
       onFocusCapture={(event) => {
         focused.current = event.target;

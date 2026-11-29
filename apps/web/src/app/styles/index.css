@@ -434,7 +434,9 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  [data-slot='route-help'][open]::details-content {
+  [data-slot='route-help'][open]::details-content,
+  [data-slot='panel-disclosure'][open]::details-content,
+  [data-slot='panel-notice'] {
     animation: fade-in var(--motion-enter) var(--motion-ease-out);
   }
 }
@@ -678,7 +680,15 @@
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),
-  ::view-transition-new(*) {
+  ::view-transition-new(*),
+  [data-slot='popover-content'],
+  [data-slot='dropdown-menu-content'],
+  [data-slot='dropdown-menu-sub-content'],
+  [data-slot='dialog-content'],
+  [data-slot='dialog-overlay'],
+  [data-slot='alert-dialog-content'],
+  [data-slot='alert-dialog-overlay'],
+  [data-slot='select-content'] {
     animation-duration: 0s !important;
     animation-delay: 0s !important;
   }

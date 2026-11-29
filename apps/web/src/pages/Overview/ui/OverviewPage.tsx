@@ -114,7 +114,7 @@ export function OverviewPage({ links }: { links: OverviewLinks }) {
 
       <LiveRegion message={message} />
 
-      <div className='flex min-h-0 grow flex-col gap-6 overflow-y-auto px-4 py-5 *:shrink-0 sm:px-6'>
+      <div className='relative flex min-h-0 grow flex-col gap-6 overflow-y-auto px-4 py-5 *:shrink-0 sm:px-6'>
         {runtime.stopped && <OverviewStopped logsTo={links.logs} recovery={recovery} />}
         {primaryStart && <OverviewStatus recovery={recovery} />}
         <OverviewAttention

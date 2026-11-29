@@ -108,6 +108,8 @@ for (const width of PHONE_WIDTHS) {
           const controls = [applyBar.more, ...neighbors];
           const atRest = await phoneLayout(page, width, applyBar.region, controls);
 
+          await applyBar.more.focus();
+          expect(await phoneLayout(page, width, applyBar.region, controls)).toEqual(atRest);
           await applyBar.more.press('Enter');
           await expect(applyBar.discard).toBeFocused();
           const expanded = await phoneLayout(page, width, applyBar.region, [...neighbors, applyBar.discard]);
@@ -127,6 +129,9 @@ for (const width of PHONE_WIDTHS) {
           await expect(applyBar.remainingSeconds(INITIAL_SECONDS)).toBeVisible();
           const controls = [applyBar.confirmPrompt, applyBar.keepButton];
           const awaiting = await phoneLayout(page, width, applyBar.region, controls);
+
+          await applyBar.keepButton.focus();
+          expect(await phoneLayout(page, width, applyBar.region, controls)).toEqual(awaiting);
 
           await page.clock.runFor((INITIAL_SECONDS - ONE_DIGIT_SECONDS) * MS_PER_SECOND);
           await expect(applyBar.remainingSeconds(ONE_DIGIT_SECONDS)).toBeVisible();

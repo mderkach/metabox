@@ -14,6 +14,7 @@ export class FakePlot {
   readonly options: uPlot.Options;
   data: uPlot.AlignedData;
   readonly scales: Record<string, Range> = {};
+  readonly bbox = { left: 0, top: 0, width: 0, height: 0 };
   readonly root = document.createElement('div');
   readonly over = document.createElement('div');
 

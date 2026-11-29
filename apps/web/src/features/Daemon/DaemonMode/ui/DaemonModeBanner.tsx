@@ -119,7 +119,7 @@ function DaemonModeBannerProto() {
   return (
     <div role='status' className='shrink-0'>
       {current !== null && (
-        <div className='border-b border-signal-warn/40 bg-signal-warn/10 px-4 py-2 sm:px-6'>
+        <div data-slot='panel-notice' className='border-b border-signal-warn/40 bg-signal-warn/10 px-4 py-2 sm:px-6'>
           <div className='flex flex-wrap items-center justify-between gap-x-3 gap-y-2'>
             <p className='flex min-w-0 flex-1 items-start gap-2 text-sm font-medium wrap-anywhere'>
               <RouteOff aria-hidden='true' className='mt-0.5 size-4 shrink-0 text-signal-warn' />

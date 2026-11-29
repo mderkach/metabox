@@ -25,6 +25,8 @@ function toRateLabel(t: TFunction<typeof DAEMON_TRAFFIC_NS>, value: number): str
 }
 
 const SERIES = { fillTo: 0, width: LINE_WIDTH, points: { show: false } };
+const NARROW_PLOT_WIDTH = 200;
+const NARROW_TIME_TICK_SECONDS = 30;
 
 export function buildOptions(t: TFunction<typeof DAEMON_TRAFFIC_NS>): PlotOptions {
   return {
@@ -36,8 +38,10 @@ export function buildOptions(t: TFunction<typeof DAEMON_TRAFFIC_NS>): PlotOption
         // on the bottom tick of the speed scale.
         splits: (chart) => {
           const min = chart.scales.x.min ?? 0;
+          const plotWidth = chart.bbox.width / (globalThis.devicePixelRatio || 1);
+          const step = plotWidth > 0 && plotWidth < NARROW_PLOT_WIDTH ? NARROW_TIME_TICK_SECONDS : TIME_TICK_SECONDS;
 
-          return toTimeTicks({ min, max: chart.scales.x.max ?? 0 }, TIME_TICK_SECONDS).filter((tick) => tick > min);
+          return toTimeTicks({ min, max: chart.scales.x.max ?? 0 }, step).filter((tick) => tick > min);
         },
         values: (chart, splits) => toTimeLabels(t, splits, chart.scales.x.max ?? 0),
       },

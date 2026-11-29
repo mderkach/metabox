@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Check, Pencil } from 'lucide-react';
-import { useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type FocusEvent, type FormEvent, type KeyboardEvent } from 'react';
 import { useController, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
@@ -25,6 +25,7 @@ export function ProxyNormField({
 }) {
   const { t } = useTranslation(PROXY_GROUPS_NS);
   const [editing, setEditing] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const action = useRef<HTMLButtonElement>(null);
   const errorId = useId();
@@ -114,8 +115,16 @@ export function ProxyNormField({
     handleEscape(event);
   }
 
+  function handleBlur(event: FocusEvent<HTMLInputElement | HTMLButtonElement>) {
+    if (!editing || save.isPending) return;
+    const next = event.relatedTarget;
+    if (next instanceof Node && formRef.current?.contains(next) === true) return;
+    setEditing(false);
+  }
+
   return (
     <form
+      ref={formRef}
       data-slot='proxy-node-norm'
       aria-busy={save.isPending}
       className='grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(5rem,max-content)] items-center gap-x-2'
@@ -141,14 +150,17 @@ export function ProxyNormField({
           value={editing ? field.value : displayValue}
           onClick={handleOpen}
           onKeyDown={handleFieldKey}
-          onBlur={field.onBlur}
+          onBlur={(event) => {
+            field.onBlur();
+            handleBlur(event);
+          }}
           onChange={field.onChange}
         />
         <InputGroupAddon align='inline-end' className='h-full shrink-0 border-s py-0 ps-0 pe-0 has-[>button]:mr-0'>
           <InputGroupButton
             ref={action}
             size='icon-sm'
-            className='rounded-s-none pointer-coarse:size-11'
+            className='rounded-s-none rounded-e-lg pointer-coarse:size-11'
             type='button'
             aria-label={t(editing ? 'metadata.saveNorm' : 'metadata.editNorm', { tag })}
             aria-describedby={editing ? undefined : normDescriptionId}
@@ -157,6 +169,7 @@ export function ProxyNormField({
               if (editing) commitNorm();
               else handleOpen();
             }}
+            onBlur={handleBlur}
             onKeyDown={handleActionKey}
           >
             {editing ? <Check aria-hidden='true' /> : <Pencil aria-hidden='true' />}

@@ -83,6 +83,7 @@ export function ProxyMetadataForm({
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- see above
     <form
       id={id}
+      data-slot='panel-notice'
       noValidate
       className='flex min-w-0 flex-col gap-3 rounded-md border border-border px-3 py-2.5'
       onKeyDown={handleEscape}
@@ -90,7 +91,7 @@ export function ProxyMetadataForm({
         void submit(event);
       }}
     >
-      <div className='grid min-w-0 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))]'>
+      <div className='grid max-w-md min-w-0 gap-3'>
         <div className='flex min-w-0 flex-col gap-1'>
           <label htmlFor={labelId} className='text-xs font-medium'>
             {t('metadata.label')}

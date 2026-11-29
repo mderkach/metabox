@@ -42,7 +42,10 @@ export function OverviewSection({
             >
               <ChevronRight
                 aria-hidden='true'
-                className={cn('transition-transform motion-reduce:transition-none', expanded && 'rotate-90')}
+                className={cn(
+                  'transition-transform duration-(--motion-exit) ease-(--motion-ease-out) motion-reduce:transition-none',
+                  expanded && 'rotate-90'
+                )}
               />
               {title}
             </Button>
@@ -53,7 +56,14 @@ export function OverviewSection({
         {note != null && <div className='min-w-0'>{note}</div>}
       </div>
       <div id={contentId} hidden={!expanded} className='flex flex-col gap-3'>
-        {expanded && children}
+        {expanded &&
+          (collapsible ? (
+            <div data-slot='panel-notice' className='flex flex-col gap-3'>
+              {children}
+            </div>
+          ) : (
+            children
+          ))}
       </div>
     </section>
   );

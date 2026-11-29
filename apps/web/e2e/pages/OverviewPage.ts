@@ -16,6 +16,11 @@ export class OverviewPage {
   readonly outbounds: Locator;
   readonly trafficShares: Locator;
   readonly trafficPeriod: Locator;
+  readonly stoppedRegion: Locator;
+  readonly serviceStatus: Locator;
+  readonly readings: Locator;
+  readonly internetHelpTrigger: Locator;
+  readonly internetHelpPopover: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -35,10 +40,24 @@ export class OverviewPage {
     this.trafficPeriod = page.getByText(
       translate(OVERVIEW_NS, 'traffic.uplinkSince', { age: translate(SHARED_NS, 'unit.minute', { value: 10 }) })
     );
+    this.stoppedRegion = page.getByRole('region', { name: translate(OVERVIEW_NS, 'stopped.title') });
+    this.serviceStatus = page.getByRole('region', { name: translate(OVERVIEW_NS, 'status.label') });
+    this.readings = page.getByRole('region', { name: translate(OVERVIEW_NS, 'readings.title') });
+    this.internetHelpTrigger = page.getByRole('button', {
+      name: translate(OVERVIEW_NS, 'traffic.internetHelpLabel'),
+      exact: true,
+    });
+    this.internetHelpPopover = page.getByRole('dialog', {
+      name: translate(OVERVIEW_NS, 'traffic.internetHelpLabel'),
+    });
   }
 
-  verdict(key: 'verdict.ok' | 'verdict.running') {
+  verdict(key: 'verdict.ok' | 'verdict.running' | 'verdict.stopped') {
     return this.page.getByRole('status').filter({ hasText: translate(OVERVIEW_NS, key) });
+  }
+
+  outboundRow(name: string | RegExp): Locator {
+    return this.outbounds.getByRole('row', { name });
   }
 
   async goto() {

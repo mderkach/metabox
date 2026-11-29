@@ -19,7 +19,7 @@ export function OverviewReadingsHistory({ coreHeap, cores }: { coreHeap?: string
   const stepSeconds = history.data?.deviceStepSeconds ?? 0;
 
   return (
-    <details className='min-w-0 border-t border-border px-4 py-2'>
+    <details data-slot='panel-disclosure' className='min-w-0 border-t border-border px-4 py-2'>
       <summary className='w-fit cursor-pointer rounded-sm py-1 text-sm text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:min-h-11'>
         {t('readings.history')}
       </summary>
