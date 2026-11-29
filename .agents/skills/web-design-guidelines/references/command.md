@@ -51,7 +51,7 @@ Read files, check against rules below. Output concise but comprehensive—sacrif
 ### Animation
 
 - Honor `prefers-reduced-motion` (provide reduced variant or disable)
-- Prefer `transform` or `opacity` for new animations. Follow the [Metabox motion rules](../../../../apps/web/docs/guides/Architecture&Style.md#transition-animation) and profile motion that changes layout or triggers expensive paint.
+- Prefer `transform` or `opacity` for new animations. Follow the [Metabox motion rules](../../../../apps/web/docs/guides/Styles.md#transition-animation) and profile motion that changes layout or triggers expensive paint.
 - Never `transition: all`—list properties explicitly
 - Set correct `transform-origin`
 - SVG: transforms on `<g>` wrapper with `transform-box: fill-box; transform-origin: center`

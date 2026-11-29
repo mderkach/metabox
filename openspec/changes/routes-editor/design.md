@@ -18,7 +18,7 @@ Keep the rule and its neighboring order discoverable while editing, retain filte
 
 - Use the existing Form and raw rule editor inside the rule expansion. Keep the same canonical draft identity in both views and resolve the whole-config link from the current document. Keep the current whole-config raw-text and secret behavior.
 - Integrate the expansion with row measurement, stable rule identity and focus return. Opening changes the selected row's height, while filter, ordering and list width remain independent of the disclosure. An unsupported rule keeps its existing raw-only path.
-- Record a new ADR before implementation that supersedes the rule-editor placement and its associated motion in ADR-0037 and ADR-0049 solely for this Routes interaction. Keep their remaining decisions and the floating Apply bar in effect. Use the existing [panel transition guidance](../../../apps/web/docs/guides/Architecture&Style.md#transition-animation) for disclosure motion.
+- Record a new ADR before implementation that supersedes the rule-editor placement and its associated motion in ADR-0037 and ADR-0049 solely for this Routes interaction. Keep their remaining decisions and the floating Apply bar in effect. Use the existing [panel transition guidance](../../../apps/web/docs/guides/Styles.md#transition-animation) for disclosure motion.
 
 ## Risks and trade-offs
 

@@ -2,7 +2,8 @@
 
 | Document                                                       | Topic                                                                                                          |
 | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| [Architecture and style guide](./guides/Architecture&Style.md) | FSD structure of `apps/web/src`, Public API, naming, components, styles, tools                                 |
+| [Architecture and style guide](./guides/Architecture&Style.md) | FSD structure of `apps/web/src`, Public API, naming, components, tools                                         |
+| [Styles, layout and motion](./guides/Styles.md)                | Tailwind rules, semantic palette, responsive layout, View Transitions and CSS motion                           |
 | [Panel design](./guides/Design.md)                             | Design brief, browser verification, independent critique and design system                                     |
 | [State management](./guides/StateManagement.md)                | Zustand: area of responsibility, `stateCreator`, selectors, prohibitions                                       |
 | [Working with requests](./guides/Query.md)                     | TanStack Query: fetch functions, key and option factories, `meta`, invalidation, runtime stream past the cache |

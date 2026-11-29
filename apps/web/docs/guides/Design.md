@@ -277,7 +277,7 @@ At wide widths, summaries can use three columns and tables can span the content 
 - The container owns padding, gutters, gaps, and any meaningful maximum width. Tables, lists, and charts fill the allocated width. Blocks grow with their content. Regions with their own scroller use the available remaining space.
 - Use CSS Grid for shared tracks and Flexbox for rows, stacks, and wrapping groups. Keep ordinary text and semantic tables in normal flow. Use the relative spacing scale with a 4 px step at the default text size. Fixed sizes serve control and icon dimensions, stable overlay geometry, and table column alignment.
 - Adapt the layout to the available space while keeping the type scale. Keep related labels, values, and actions together where they fit. When they need to wrap, move or rearrange the group consistently across states. Let wide two-dimensional content scroll within its own container while the page fits the viewport.
-- Check narrow, intermediate, and wide layouts, including 320 CSS px and 200% text resize. Use long names and translations. Confirm that important text remains readable, actions remain reachable, and horizontal scrolling stays within the regions that need it. [Responsive implementation](./Architecture&Style.md#responsive-layout)
+- Check narrow, intermediate, and wide layouts, including 320 CSS px and 200% text resize. Use long names and translations. Confirm that important text remains readable, actions remain reachable, and horizontal scrolling stays within the regions that need it. [Responsive implementation](./Styles.md#responsive-layout)
 
 ### Layout stability across states
 
@@ -289,7 +289,7 @@ Anchor help popovers to their triggers above the content. A disclosure the user 
 
 Use tone and edges to distinguish surfaces. Cards are lighter than the background, and overlays are lighter than cards. Cards use a 1 px foreground edge at 10% opacity. Shadows are reserved for dialogs, menus, sheets, and the floating Apply bar.
 
-Keep the shell stable during navigation and move content in the direction of the transition. Check both directions of side panel motion. It slides over the list and exits toward the edge while the list keeps its width and row positions. With reduced motion, show the next state immediately. [Motion implementation](./Architecture&Style.md#transition-animation)
+Keep the shell stable during navigation and move content in the direction of the transition. Check both directions of side panel motion. It slides over the list and exits toward the edge while the list keeps its width and row positions. With reduced motion, show the next state immediately. [Motion implementation](./Styles.md#transition-animation)
 
 ### Animation cost
 

@@ -106,7 +106,7 @@ Only what a human checks. Layer boundaries, file and folder naming, `any`, unsaf
 - [ ] The applicable steps in the [UI workflow](./Design.md#ui-workflow) are complete, including browser verification and the prototype comparison when a prototype was used.
 - [ ] [Layout stability](./Design.md#layout-stability-across-states) was checked across changes in status, temporary controls and help popovers.
 - [ ] [Responsive layout](./Design.md#responsive-layout) fills the space allocated by the container. Controls stay reachable and text wraps without clipping at narrow, intermediate and wide widths and at 200% text resize. Check nested overflow as well as the document, with long names and translations.
-- [ ] Each navigation or in-screen transition has one owner. Verify opening and closing, keyboard focus, and the immediate end state with reduced motion. Changes in normal-flow size commit once. Check [animation cost](./Design.md#animation-cost) on representative data when motion affects a large area. [Implementation](./Architecture&Style.md#transition-animation)
+- [ ] Each navigation or in-screen transition has one owner. Verify opening and closing, keyboard focus, and the immediate end state with reduced motion. Changes in normal-flow size commit once. Check [animation cost](./Design.md#animation-cost) on representative data when motion affects a large area. [Implementation](./Styles.md#transition-animation)
 
 ## Tests
 

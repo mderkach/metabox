@@ -13,7 +13,7 @@ Animate between UI states using the browser's native `document.startViewTransiti
 
 ## Metabox integration
 
-Read the project's [transition animation rules](../../../apps/web/docs/guides/Architecture&Style.md#transition-animation) before selecting a recipe.
+Read the project's [transition animation rules](../../../apps/web/docs/guides/Styles.md#transition-animation) before selecting a recipe.
 
 - **Route changes.** TanStack Router owns navigation via `defaultViewTransition` and the existing `page-*` types. Use the router and shared CSS. Do not add a React boundary around `Outlet` or individual route pages for navigation, tag router navigation with `addTransitionType`, or call `document.startViewTransition` from application code.
 - **Local interactions.** Use React `<ViewTransition>` for eligible React-owned updates such as stateful tab switches. Pair it with `startTransition` and, where the tabs must preserve state, `Activity`. Set `default="none"` and opt into the needed enter and exit behavior. Keep telemetry, text input, and background revalidation immediate.
