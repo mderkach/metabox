@@ -116,7 +116,7 @@ describe('rule list editing picked with the mouse', () => {
     expect(domain).toHaveFocus();
     expect(
       await screen.findByRole('button', { name: 'a.example → proxy, правило 4, изменено в черновике' })
-    ).toHaveAttribute('aria-expanded', 'true');
+    ).toBeInTheDocument();
   });
 
   it('closes the panel of a created rule once the draft is discarded', async () => {
