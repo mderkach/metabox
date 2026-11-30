@@ -41,15 +41,6 @@ test(
 );
 
 // These measurements run in Chromium; the e2e project is typed without the DOM library.
-const SCROLL_SHEET_TO_END = `(input) => {
-  for (let parent = input.parentElement; parent !== null; parent = parent.parentElement) {
-    if (getComputedStyle(parent).overflowY === 'auto' && parent.scrollHeight > parent.clientHeight) {
-      parent.scrollTop = parent.scrollHeight;
-      return;
-    }
-  }
-}`;
-
 const COUNT_VISIBLE_TOUCH_OPTIONS = `(list, touchTargetSize) => {
   const popup = list.parentElement?.getBoundingClientRect();
   if (popup === undefined) return 0;
@@ -74,8 +65,7 @@ test.describe('rule conditions in a phone sheet', () => {
     await configPage.openRule(RULE.title, RULE.index);
     const field = configPage.conditionField(CONDITION);
     const page = configPage.page;
-    const fieldId = await field.getAttribute('id');
-    await page.evaluate<void>(`(${SCROLL_SHEET_TO_END})(document.getElementById(${JSON.stringify(fieldId)}))`);
+    await field.scrollIntoViewIfNeeded();
 
     await field.tap();
     const suggestions = configPage.conditionSuggestions(CONDITION);

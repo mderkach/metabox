@@ -47,7 +47,7 @@ describe('rules screen picked with the mouse', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: /, правило 1(,|$)/ }));
 
-    const panel = await screen.findByRole('complementary');
+    const panel = await screen.findByRole('region', { name: 'github → proxy' });
     const outbound = within(panel).getByRole('combobox', { name: 'Куда отправить' });
 
     await pick(outbound, 'direct');
@@ -74,7 +74,7 @@ describe('rules screen picked with the mouse', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: /, правило 1(,|$)/ }));
 
-    const panel = await screen.findByRole('complementary');
+    const panel = await screen.findByRole('region', { name: 'github → proxy' });
 
     await pick(within(panel).getByRole('combobox', { name: 'Куда отправить' }), 'direct');
     await userEvent.click(within(panel).getByRole('tab', { name: 'JSON' }));
@@ -116,7 +116,7 @@ describe('rule list editing picked with the mouse', () => {
     expect(domain).toHaveFocus();
     expect(
       await screen.findByRole('button', { name: 'a.example → proxy, правило 4, изменено в черновике' })
-    ).toHaveAttribute('aria-pressed', 'true');
+    ).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('closes the panel of a created rule once the draft is discarded', async () => {
@@ -173,7 +173,7 @@ describe('rule sets of a rule from the panel picked with the mouse', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: /, правило 3(,|$)/ }));
 
-    const panel = await screen.findByRole('complementary');
+    const panel = await screen.findByRole('region', { name: 'example.org → direct' });
 
     await pick(within(panel).getByRole('combobox', { name: 'Сеты правил' }), 'geoip-cn');
     await userEvent.keyboard('{Escape}');

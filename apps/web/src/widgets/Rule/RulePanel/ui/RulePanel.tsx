@@ -1,4 +1,5 @@
-import { X } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+import { FileCode2, X } from 'lucide-react';
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -52,8 +53,10 @@ export function RulePanel({
   ruleSets,
   actions = null,
   sheet = false,
+  inline = false,
   onCreate,
   onClose,
+  onFallbackFocus,
 }: {
   id?: string;
   rule: RuleRow;
@@ -65,12 +68,15 @@ export function RulePanel({
   /** Actions on the rule: header, before the close button. */
   actions?: ReactNode;
   sheet?: boolean;
+  /** Expanded directly below its row in the rule list. */
+  inline?: boolean;
   /**
    * The rule is not in the document yet: the form creates it here on the first
    * condition. Until then there is no node to show as text.
    */
   onCreate?: (node: Record<string, unknown>, name: string) => void;
   onClose: () => void;
+  onFallbackFocus?: () => void;
 }) {
   const { t } = useTranslation(RULE_PANEL_NS);
   const { title: titleOf } = useRuleTitle();
@@ -82,7 +88,7 @@ export function RulePanel({
   const [tab, setTab] = useState<string>(formable ? TAB.Form : TAB.Raw);
   // Keyed by revision, not by the node: the form writes on every keystroke and would lose focus.
   const revision = ConfigDocumentState.use.revision();
-  const headingRef = useFocusReturn<HTMLHeadingElement>();
+  const headingRef = useFocusReturn<HTMLHeadingElement>(onFallbackFocus);
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.key === 'Escape') {
@@ -90,21 +96,30 @@ export function RulePanel({
     }
   }
 
+  const Container = inline ? 'section' : 'aside';
+
   return (
     // Escape closes the panel: a handler on the container is a common pattern for
-    // panels and dialogs, an interactive role on aside is not needed for it.
+    // panels and dialogs, an interactive role on aside/section is not needed for it.
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- see above
-    <aside
+    <Container
       id={id}
       aria-label={title}
       onKeyDown={onKeyDown}
       className={cn(
-        'flex min-h-0 flex-col overflow-hidden',
-        !sheet && ['w-full max-w-md shrink-0 max-lg:max-h-[70vh]', SURFACE]
+        'flex min-h-0 min-w-0 flex-col overflow-hidden',
+        inline
+          ? 'relative border-b border-border bg-background before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-selected-edge'
+          : !sheet && ['w-full max-w-md shrink-0 max-lg:max-h-[70vh]', SURFACE]
       )}
     >
-      <header className={cn('flex items-center gap-2.5', SURFACE_HEAD)}>
-        <div className='flex min-w-0 grow flex-col'>
+      <header
+        className={cn(
+          'flex items-center gap-x-2.5 gap-y-2',
+          inline ? 'flex-wrap border-b border-border px-3.5 py-2.5 sm:px-4' : SURFACE_HEAD
+        )}
+      >
+        <div className={cn('flex min-w-0 grow flex-col', inline && 'min-w-44')}>
           {sheet ? (
             <SheetTitle className={cn(SECTION_HEADING, 'wrap-anywhere')}>{title}</SheetTitle>
           ) : (
@@ -139,46 +154,70 @@ export function RulePanel({
 
       <div
         className={cn(
-          'flex min-h-0 grow flex-col gap-4 overflow-y-auto p-4',
-          sheet && 'has-[[data-token-suggestions-open]]:pb-72'
+          'flex min-h-0 min-w-0 grow flex-col gap-4',
+          inline ? 'p-3.5 sm:p-4' : 'overflow-y-auto p-4',
+          (sheet || inline) && 'has-[[data-token-suggestions-open]]:pb-72'
         )}
       >
-        {!creating && <RulePanelConditions rule={rule} />}
-        {creating && <p className='text-sm text-pretty text-muted-foreground'>{t('creating')}</p>}
+        <div className={cn('flex min-w-0 flex-col gap-4', inline && 'w-full max-w-3xl')}>
+          {!creating && <RulePanelConditions rule={rule} />}
+          {creating && <p className='text-sm text-pretty text-muted-foreground'>{t('creating')}</p>}
 
-        {!recognized && (
-          <Alert>
-            <AlertTitle>{t('unknown.title')}</AlertTitle>
-            <AlertDescription>{t('unknown.description')}</AlertDescription>
-          </Alert>
-        )}
-
-        {recognized && formlessAction !== null && (
-          <p className='text-sm text-pretty text-muted-foreground'>{t('formlessAction', { action: formlessAction })}</p>
-        )}
-
-        <Tabs value={tab} onValueChange={setTab}>
-          <TabsList variant='line'>
-            <TabsTrigger value={TAB.Form} disabled={!formable}>
-              {t('tab.form')}
-            </TabsTrigger>
-            {!creating && <TabsTrigger value={TAB.Raw}>JSON</TabsTrigger>}
-          </TabsList>
-
-          {/* The form keeps what was typed while the node is checked as text: unmounting erases it. */}
-          <TabsContent value={TAB.Form} keepMounted className='pt-3'>
-            {formable && (
-              <RuleEditForm key={revision} rule={rule} outbounds={outbounds} ruleSets={ruleSets} onCreate={onCreate} />
-            )}
-          </TabsContent>
-
-          {!creating && (
-            <TabsContent value={TAB.Raw} className='pt-3'>
-              <RuleRawEditor key={revision} index={rule.index} node={node} />
-            </TabsContent>
+          {!recognized && (
+            <Alert>
+              <AlertTitle>{t('unknown.title')}</AlertTitle>
+              <AlertDescription>{t('unknown.description')}</AlertDescription>
+            </Alert>
           )}
-        </Tabs>
+
+          {recognized && formlessAction !== null && (
+            <p className='text-sm text-pretty text-muted-foreground'>
+              {t('formlessAction', { action: formlessAction })}
+            </p>
+          )}
+
+          <Tabs value={tab} onValueChange={setTab}>
+            <div className='flex flex-wrap items-center gap-2'>
+              <TabsList variant='line'>
+                <TabsTrigger value={TAB.Form} disabled={!formable}>
+                  {t('tab.form')}
+                </TabsTrigger>
+                {!creating && <TabsTrigger value={TAB.Raw}>JSON</TabsTrigger>}
+              </TabsList>
+
+              {!creating && (
+                <Link
+                  to='/config/raw'
+                  search={{ rule: rule.index }}
+                  className='ml-auto inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:min-h-11'
+                >
+                  <FileCode2 aria-hidden='true' className='size-3.5 shrink-0' />
+                  {t('openInRaw')}
+                </Link>
+              )}
+            </div>
+
+            {/* Both views stay mounted while editing so switching preserves entered text and validation state. */}
+            <TabsContent value={TAB.Form} keepMounted className='pt-3'>
+              {formable && (
+                <RuleEditForm
+                  key={revision}
+                  rule={rule}
+                  outbounds={outbounds}
+                  ruleSets={ruleSets}
+                  onCreate={onCreate}
+                />
+              )}
+            </TabsContent>
+
+            {!creating && (
+              <TabsContent value={TAB.Raw} keepMounted className='pt-3'>
+                <RuleRawEditor key={revision} index={rule.index} node={node} />
+              </TabsContent>
+            )}
+          </Tabs>
+        </div>
       </div>
-    </aside>
+    </Container>
   );
 }

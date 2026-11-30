@@ -1,5 +1,5 @@
 import { useSearch } from '@tanstack/react-router';
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 
 import { CONFIG_SECTION } from '@entities/Config';
 import { toNewRuleRow, type NewRulePlace } from '@entities/Rule';
@@ -51,10 +51,30 @@ export function EditorPage() {
 
   const pending = selection.pending;
   const onCreate = useCreateRule(pending, onCreated);
+  const listRef = useRef<HTMLDivElement>(null);
 
   const listed = editor.rules.find((row) => row.id === selection.id);
-  const selected = listed ?? selection.created ?? (pending === null ? null : toNewRuleRow(pending));
+  const inlineSelected = selection.inPanel ? undefined : listed;
+  const panelSelected = selection.inPanel
+    ? (listed ?? selection.created ?? (pending === null ? null : toNewRuleRow(pending)))
+    : null;
   const selectedNode = listed === undefined ? undefined : editor.nodes[listed.index - 1];
+  const inlineEditorId = inlineSelected === undefined ? undefined : `rule-editor-${inlineSelected.id}`;
+
+  const focusListControl = useCallback(() => {
+    const root = listRef.current;
+
+    if (root === null) {
+      return;
+    }
+
+    const rowSelector = inlineSelected === undefined ? null : `[data-rule-id="${inlineSelected.id}"]`;
+    const target =
+      (rowSelector === null ? null : root.querySelector<HTMLElement>(rowSelector)) ??
+      root.querySelector<HTMLElement>('[data-row-focus], [data-virtual-viewport], input, button');
+
+    target?.focus();
+  }, [inlineSelected]);
   // Below lg the list keeps a minimum height and does not fit on a short screen:
   // the whole screen scrolls there instead of being cut off under the apply bar.
   return (
@@ -78,57 +98,75 @@ export function EditorPage() {
         />
       )}
 
-      {(editor.rules.length > 0 || selected !== null) && (
-        <SidePanelLayout.Root open={selected !== null && !asSheet} className='min-h-0 grow max-lg:min-h-96'>
+      {(editor.rules.length > 0 || panelSelected !== null) && (
+        <SidePanelLayout.Root open={panelSelected !== null && !asSheet} className='min-h-0 grow max-lg:min-h-96'>
           <SidePanelLayout.Main>
-            <RuleTable
-              rules={filter.rules}
-              total={editor.rules.length}
-              selectedId={selection.id}
-              edited={marks.edited}
-              hits={marks.hits}
-              outboundTypes={editor.outboundTypes}
-              onSelect={selection.select}
-              search={
-                <>
-                  <EditorRuleSearch filter={filter} />
-                  <EditorTargetFacets filter={filter} />
-                  <EditorRuleSetChip filter={filter} />
-                </>
-              }
-              actions={
-                <EditorRuleAdd
-                  rules={editor.rules}
-                  total={editor.nodes.length}
-                  finalOutbound={editor.finalOutbound}
-                  onAdd={onAdd}
-                />
-              }
-              empty={<EditorFilteredEmpty filter={filter} />}
-            />
-          </SidePanelLayout.Main>
-
-          <SidePanelLayout.Panel>
-            {selected !== null && (
-              <RulePanel
-                key={selection.key}
-                rule={selected}
-                node={selectedNode}
-                recognized={selected.recognized}
-                outbounds={editor.outbounds}
-                ruleSets={editor.ruleSets}
-                onCreate={onCreate}
-                actions={
-                  pending === null ? (
-                    <EditorRuleActions
-                      text={editor.text}
-                      index={selected.index}
-                      total={editor.nodes.length}
-                      onMoved={selection.onMoved}
-                      onDeleted={selection.onDeleted}
+            <div ref={listRef} className='flex min-h-0 grow flex-col'>
+              <RuleTable
+                rules={filter.rules}
+                total={editor.rules.length}
+                selectedId={selection.id}
+                expandedId={inlineEditorId}
+                expandedKey={selection.key}
+                expanded={
+                  inlineSelected !== undefined ? (
+                    <RulePanel
+                      key={selection.key}
+                      id={inlineEditorId}
+                      inline
+                      rule={inlineSelected}
+                      node={selectedNode}
+                      recognized={inlineSelected.recognized}
+                      outbounds={editor.outbounds}
+                      ruleSets={editor.ruleSets}
+                      actions={
+                        <EditorRuleActions
+                          text={editor.text}
+                          index={inlineSelected.index}
+                          total={editor.nodes.length}
+                          onMoved={selection.onMoved}
+                          onDeleted={selection.onDeleted}
+                        />
+                      }
+                      onClose={selection.close}
+                      onFallbackFocus={focusListControl}
                     />
                   ) : null
                 }
+                edited={marks.edited}
+                hits={marks.hits}
+                outboundTypes={editor.outboundTypes}
+                onSelect={selection.select}
+                search={
+                  <>
+                    <EditorRuleSearch filter={filter} />
+                    <EditorTargetFacets filter={filter} />
+                    <EditorRuleSetChip filter={filter} />
+                  </>
+                }
+                actions={
+                  <EditorRuleAdd
+                    rules={editor.rules}
+                    total={editor.nodes.length}
+                    finalOutbound={editor.finalOutbound}
+                    onAdd={onAdd}
+                  />
+                }
+                empty={<EditorFilteredEmpty filter={filter} />}
+              />
+            </div>
+          </SidePanelLayout.Main>
+
+          <SidePanelLayout.Panel>
+            {panelSelected !== null && (
+              <RulePanel
+                key={selection.key}
+                rule={panelSelected}
+                node={selectedNode}
+                recognized={panelSelected.recognized}
+                outbounds={editor.outbounds}
+                ruleSets={editor.ruleSets}
+                onCreate={onCreate}
                 onClose={selection.close}
               />
             )}
@@ -140,24 +178,13 @@ export function EditorPage() {
           the fold and squeezes the list to three rows: there it opens as a sheet. */}
       {asSheet && (
         <RulePanelSheet
-          rule={selected}
+          rule={panelSelected}
           node={selectedNode}
-          recognized={selected?.recognized ?? false}
+          recognized={panelSelected?.recognized ?? false}
           panelKey={selection.key}
           outbounds={editor.outbounds}
           ruleSets={editor.ruleSets}
           onCreate={onCreate}
-          actions={
-            selected === null || pending !== null ? null : (
-              <EditorRuleActions
-                text={editor.text}
-                index={selected.index}
-                total={editor.nodes.length}
-                onMoved={selection.onMoved}
-                onDeleted={selection.onDeleted}
-              />
-            )
-          }
           onClose={selection.close}
         />
       )}

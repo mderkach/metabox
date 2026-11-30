@@ -66,6 +66,10 @@ If the core rejects the config, the panel shows the error and keeps the draft fo
 
 In **Proxies**, select the displayed norm or its pencil to set a server’s usual latency in milliseconds. Save with Enter or the check mark. **Return to auto** removes the override and uses the computed norm when available. These changes save immediately and do not require Apply.
 
+### Edit routing rules in place
+
+In **Routes** → **Editor**, selecting a rule opens its editor directly below that row at both desktop and phone widths so its position and neighbours remain visible. Switch between **Form** and **JSON** over the same draft without applying, or follow **Open in whole config** to jump to that rule in the full JSON editor.
+
 ### Blocked connections on Overview
 
 Overview reads the count of blocked connections from the core log: it requires `log.level` set to `debug` (or `trace`, the default when omitted) for `reject` rules and `info` (or lower) for `block` outbounds, with `log.disabled` off.

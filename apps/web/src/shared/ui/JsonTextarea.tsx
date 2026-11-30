@@ -43,6 +43,8 @@ export function JsonTextarea({
   onChange,
   wrap = false,
   height = 'content',
+  invalid = false,
+  describedBy,
   className,
 }: {
   ref?: Ref<JsonTextareaHandle>;
@@ -53,6 +55,8 @@ export function JsonTextarea({
   wrap?: boolean;
   /** `fill` takes the height the parent gives and scrolls inside, `content` grows with the text. */
   height?: 'fill' | 'content';
+  invalid?: boolean;
+  describedBy?: string;
   className?: string;
 }) {
   const { t } = useTranslation(SHARED_NS);
@@ -212,7 +216,8 @@ export function JsonTextarea({
           ref={inputRef}
           id={id}
           aria-label={label}
-          aria-describedby={`${id}-keys`}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy === undefined ? `${id}-keys` : `${describedBy} ${id}-keys`}
           spellCheck={false}
           wrap={wrap ? 'soft' : 'off'}
           value={value}

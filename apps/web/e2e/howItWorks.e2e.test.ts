@@ -104,7 +104,7 @@ test('opens the verified applied rule from the walk', { tag: E2E_TAG.Mock }, asy
   await page.getByRole('link', { name: translate(HOW_IT_WORKS_NS, 'terms.configure') }).click();
 
   await expect(page).toHaveURL(/\/config\?.*\bruleEtag=/);
-  await expect(page.getByRole('complementary', { name: 'Media sites', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Media sites', exact: true })).toBeVisible();
 });
 
 test('keeps Help accessible and current in the collapsed sidebar', { tag: E2E_TAG.Mock }, async ({ page }) => {

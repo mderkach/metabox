@@ -226,4 +226,26 @@ describe('ConfigRawEditor', () => {
       expect(screen.getByLabelText('Конфиг текстом')).toHaveAttribute('wrap', 'off');
     });
   });
+
+  it('reveals the requested rule path in the current draft on mount', () => {
+    const draftText =
+      '{\n  "route": {\n    "rules": [\n      { "port": 53 },\n      { "domain": ["example.com"] }\n    ]\n  }\n}';
+
+    render(
+      <ConfigRawEditor
+        text={draftText}
+        onChange={vi.fn<(next: string) => void>()}
+        issues={[]}
+        revealPath={['route', 'rules', 1]}
+      />
+    );
+
+    const textarea = screen.getByLabelText<HTMLTextAreaElement>('Конфиг текстом');
+    const ruleText = '{ "domain": ["example.com"] }';
+    const expectedStart = draftText.indexOf(ruleText);
+
+    expect(textarea).toHaveFocus();
+    expect(textarea.selectionStart).toBe(expectedStart);
+    expect(textarea.selectionEnd).toBe(expectedStart + ruleText.length);
+  });
 });

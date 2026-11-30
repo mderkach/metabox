@@ -195,6 +195,11 @@ export const rawConfigRoute = createRoute({
   getParentRoute: () => configLayoutRoute,
   loader: async () => preloadNamespaces([RAW_CONFIG_NS, CONFIG_RAW_EDITOR_NS]),
   path: RAW_CONFIG_PATH,
+  validateSearch: (search: Record<string, unknown>): { rule?: number } => {
+    const raw = typeof search.rule === 'number' ? search.rule : Number(search.rule);
+
+    return Number.isInteger(raw) && raw > 0 ? { rule: raw } : {};
+  },
   component: lazyRouteComponent(loadRawConfigPage, 'RawConfigPage'),
 });
 
