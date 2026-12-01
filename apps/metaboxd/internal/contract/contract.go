@@ -249,6 +249,8 @@ const (
 	ErrLogUnavailable ErrorCode = "log_unavailable"
 	// ErrLogQueryInvalid means the level or the line count in the log query is not parsed.
 	ErrLogQueryInvalid ErrorCode = "log_query_invalid"
+	// ErrDiagQueryInvalid means a diagnostics target query or request body could not be parsed.
+	ErrDiagQueryInvalid ErrorCode = "diag_query_invalid"
 	// ErrLogStreamLimit means the maximum number of log streams is open; a new one
 	// opens when one of them closes.
 	ErrLogStreamLimit ErrorCode = "log_stream_limit"

@@ -189,6 +189,9 @@ type Options struct {
 	// Diag checks the dataplane. nil means there is nothing to check with: there is no
 	// diagnostics handler.
 	Diag Diagnoser
+	// ServiceDiag inspects a resolved applied service rule and runs scoped probes. nil disables
+	// the contextual service route endpoints.
+	ServiceDiag ServiceDiagnoser
 	// Auth guards the panel with an optional password. nil means there is no guard: the
 	// API is open and there are no login handlers.
 	Auth Guard
@@ -292,6 +295,7 @@ type Server struct {
 	plane          PlaneApplier
 	logs           LogReader
 	diag           Diagnoser
+	serviceDiag    ServiceDiagnoser
 	auth           Guard
 	mcp            MCP
 	lang           locale.Lang
@@ -338,6 +342,7 @@ func NewServer(applier Applier, reader ConfigReader, log *slog.Logger, opts Opti
 		plane:          opts.Plane,
 		logs:           opts.Logs,
 		diag:           opts.Diag,
+		serviceDiag:    opts.ServiceDiag,
 		auth:           opts.Auth,
 		mcp:            opts.MCP,
 		lang:           opts.Lang,
@@ -430,6 +435,10 @@ func (s *Server) routes() http.Handler {
 
 	if s.diag != nil {
 		mux.HandleFunc("GET /api/diag", s.handleDiag)
+	}
+	if s.serviceDiag != nil {
+		mux.HandleFunc("GET /api/diag/service", s.handleServiceDiag)
+		mux.HandleFunc("POST /api/diag/service/probe", s.handleServiceProbe)
 	}
 
 	if s.auth != nil {
