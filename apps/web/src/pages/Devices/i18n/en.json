@@ -28,7 +28,54 @@
     "rename": "Rename {{device}}",
     "noIp": "no address",
     "connections": "Connections",
-    "connectionsOf": "Connections of {{device}}"
+    "connectionsOf": "Connections of {{device}}",
+    "details": "Details",
+    "hideDetails": "Hide",
+    "detailsOf": "Routing details for {{device}}"
+  },
+  "details": {
+    "regionLabel": "Routing details for {{device}}",
+    "close": "Close",
+    "closeOf": "Close routing details for {{device}}",
+    "addRule": "Add rule for this device",
+    "unknown": "unknown",
+    "rules": {
+      "title": "Configured rules",
+      "orderHint": "Listed in configuration priority order from top to bottom.",
+      "unavailable": "Rule configuration is unavailable or could not be parsed.",
+      "emptyTitle": "No device-specific rules",
+      "emptyDescription": "No configured rule targets this device's address or MAC specifically. Connections use general rules or the default route.",
+      "emptyDraftRemoved_one": "{{count}} applied rule for this device is removed or changed in the draft.",
+      "emptyDraftRemoved_other": "{{count}} applied rules for this device are removed or changed in the draft.",
+      "draftRemovedNote_one": "{{count}} applied rule for this device is removed in the draft.",
+      "draftRemovedNote_other": "{{count}} applied rules for this device are removed in the draft.",
+      "sharedBadge": "Shared range",
+      "draftBadge": "Draft",
+      "unknownHeading": "Rules with unattributable source conditions",
+      "unknownHint": "These rules match by hostname, GeoIP, private-range check, or negation, so they cannot be matched from IP and MAC alone."
+    },
+    "connections": {
+      "title": "Open connections",
+      "count": "{{count}} open",
+      "viewAll": "All connections",
+      "viewAllOf": "Open all connections filtered to {{device}}",
+      "noAddressTitle": "No active address",
+      "noAddressDescription": "Live connections cannot be matched until this device has a current LAN address.",
+      "unavailable": "Live connections are unavailable while the core or runtime stream is stopped or unreachable.",
+      "emptyTitle": "No open connections",
+      "emptyDescription": "No active connections from this device in the latest live snapshot.",
+      "ruleLabel": "Rule",
+      "routeLabel": "Target",
+      "serverLabel": "Server",
+      "columns": {
+        "destination": "Destination",
+        "rule": "Rule",
+        "target": "Outbound and server"
+      },
+      "finalRule": "Default route",
+      "directServer": "direct connection",
+      "more": "Showing {{shown}} of {{total}} open connections"
+    }
   },
   "footer": {
     "rows_one": "{{count}} device",

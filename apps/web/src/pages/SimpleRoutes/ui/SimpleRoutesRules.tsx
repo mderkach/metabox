@@ -17,14 +17,18 @@ export function SimpleRoutesRules({
   links,
   referenceLink,
   onOutboundChange,
+  onCancelDevice,
   model,
   text,
   outbound,
+  device,
 }: SimpleRuleNavigation & {
   ref?: Ref<HTMLElement> | undefined;
   model: ReturnType<typeof toSimpleRoutes>;
   text: string;
   outbound?: string;
+  device?: string;
+  onCancelDevice?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [initialService, setInitialService] = useState<string | null>(null);
@@ -60,9 +64,11 @@ export function SimpleRoutesRules({
           links={links}
           referenceLink={referenceLink}
           onOutboundChange={onOutboundChange}
+          onCancelDevice={onCancelDevice}
           model={model}
           text={text}
           outbound={outbound}
+          device={device}
         />
         {model.needsCache && <ConfigCacheNotice />}
       </SimpleRoutesSection>

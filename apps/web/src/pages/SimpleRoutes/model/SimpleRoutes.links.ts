@@ -7,6 +7,7 @@ export interface SimpleRoutesLinks {
   help: StaticPagePath;
   proxies: StaticPagePath;
   providers: PageLink;
+  device?: (device: string) => PageLink;
   rule: (rule: number) => PageLink;
   diagnostics: (search: DiagnosticsSearch) => PageLink;
 }

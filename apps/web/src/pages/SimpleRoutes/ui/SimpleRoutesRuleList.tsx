@@ -29,13 +29,17 @@ export function SimpleRoutesRuleList({
   links,
   referenceLink,
   onOutboundChange,
+  onCancelDevice,
   model,
   text,
   outbound,
+  device,
 }: SimpleRuleNavigation & {
   model: ReturnType<typeof toSimpleRoutes>;
   text: string;
   outbound?: string;
+  device?: string;
+  onCancelDevice?: () => void;
 }) {
   const { t } = useTranslation(SIMPLE_ROUTES_NS);
   const { subject } = useRuleTitle();
@@ -290,7 +294,12 @@ export function SimpleRoutesRuleList({
         )
       )}
       <div>
-        <RuleCustomAddButton text={text} initialOutbound={outbound} />
+        <RuleCustomAddButton
+          text={text}
+          initialOutbound={outbound}
+          initialDevice={device}
+          onCancelDevice={onCancelDevice}
+        />
       </div>
     </>
   );

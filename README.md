@@ -42,7 +42,7 @@ metabox installs on the router as one apk package. It contains the `metaboxd` da
 - Connections: live list with filters, CSV and JSON export, and which rule routed each connection
 - Proxies: node groups showing configured selection behavior (manual switching for manual-choice groups, automatic selection otherwise), latency tests, server source inventory with group memberships and configured references, and subscription updates
 - Import a VLESS server from a link. The form lists skipped parameters before the server goes into the draft.
-- Devices from DHCP leases, with a per-device switch to route traffic through the core
+- Devices from DHCP leases, with a per-device switch to route traffic through the core, an expandable detail view of matching rules and bounded open connections (with a link to filtered Connections), and a shortcut to draft a device rule in **Simple**
 - How metabox works walks through one live connection and explains the panel terms. Open it from Help in the desktop sidebar footer or from More on a phone.
 - Overview: core status and controls, Needs attention block, traffic shares (proxy, direct, and blocked connections from the core log), outbounds with their rules and usual latency, open connections, top devices, and router load, temperature and memory
 - Core logs, traffic interception diagnostics with named failures for the policy routing rule, local route, and DNS forwarding, and scoped service route checks opened from **Simple**

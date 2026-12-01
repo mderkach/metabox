@@ -1,12 +1,16 @@
+import { Link } from '@tanstack/react-router';
+import { ArrowLeft } from 'lucide-react';
 import { use, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ConfigDocumentState, useConfigDocument } from '@entities/Config';
 import { ConfigNodeAddDialogContext } from '@features/Config/ConfigNodeAdd';
+import { cn } from '@shared/lib/utils';
 import {
   Alert,
   AlertDescription,
   AlertTitle,
+  buttonVariants,
   Card,
   CardContent,
   CardDescription,
@@ -31,13 +35,19 @@ import { SimpleRoutesRules } from './SimpleRoutesRules';
 export function SimpleRoutesPage({
   links,
   outbound,
+  device,
+  from,
   revealRules,
   referenceLink,
   onOutboundChange,
+  onCancelDevice,
 }: Omit<SimpleRuleNavigation, 'links'> & {
   links: SimpleRoutesLinks;
   outbound?: string;
+  device?: string;
+  from?: 'devices';
   revealRules?: boolean | undefined;
+  onCancelDevice?: () => void;
 }) {
   const { t } = useTranslation(SIMPLE_ROUTES_NS);
   const document = useConfigDocument();
@@ -108,6 +118,14 @@ export function SimpleRoutesPage({
 
         {model !== null && (
           <>
+            {from === 'devices' && device !== undefined && links.device !== undefined && (
+              <div className='flex flex-wrap items-center gap-2'>
+                <Link {...links.device(device)} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}>
+                  <ArrowLeft className='mr-1.5 size-3.5' aria-hidden='true' />
+                  {t('list.backToDevice')}
+                </Link>
+              </div>
+            )}
             <SimpleRoutesHelp to={links.help} />
             <Dialog
               handle={addDialog?.handle}
@@ -160,10 +178,12 @@ export function SimpleRoutesPage({
                 ref={rulesSection}
                 links={links}
                 onOutboundChange={onOutboundChange}
+                onCancelDevice={onCancelDevice}
                 referenceLink={referenceLink}
                 model={model}
                 text={text}
                 outbound={outbound}
+                device={device}
               />
             )}
           </>

@@ -6,7 +6,11 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DAEMON_ENDPOINT } from '@entities/Daemon';
+import { ConfigDocumentStore } from '@entities/Config';
+import { CONFIG_ENDPOINT } from '@entities/Config';
+import { ConnectionStore } from '@entities/Connection';
+import { CONNECTIONS_FIXTURE } from '@entities/Connection/__tests__/Connection.fixture';
+import { DAEMON_ENDPOINT, SERVICE_STATUS } from '@entities/Daemon';
 import { DAEMON_STATUS_FIXTURE } from '@entities/Daemon/__tests__/Daemon.fixture';
 import { createStatefulDaemonHandlers } from '@entities/Daemon/__tests__/Daemon.handlers';
 import { DATAPLANE_ENDPOINT } from '@entities/Dataplane';
@@ -15,6 +19,7 @@ import { createDataplaneMock } from '@entities/Dataplane/__tests__/Dataplane.han
 import { DEVICE_ENDPOINT } from '@entities/Device';
 import { DEVICES_FIXTURE } from '@entities/Device/__tests__/Device.fixture';
 import { createDeviceHandlers } from '@entities/Device/__tests__/Device.handlers';
+import { createStatefulProxyHandlers } from '@entities/Proxy/__tests__/Proxy.handlers';
 import { DeviceRouteBar, useDeviceRouteTransaction } from '@features/Device/DeviceRoute';
 import { MS_IN_SECOND, SECONDS_IN_HOUR, SECONDS_IN_MINUTE } from '@shared/lib/time';
 
@@ -52,22 +57,32 @@ async function readySwitchChecked(device: string): Promise<HTMLElement> {
 }
 
 /** The confirmation bar lives in the shell: the screen is rendered next to it, as the shell does. */
-function DevicesWithRouteBar({ focusedAddress }: { focusedAddress?: string | undefined }) {
+function DevicesWithRouteBar({
+  focusedAddress,
+  openDetails,
+}: {
+  focusedAddress?: string | undefined;
+  openDetails?: boolean;
+}) {
   const route = useDeviceRouteTransaction();
 
   return (
     <>
       <DevicesPage
         connectionLink={(source) => linkOptions({ to: '/connections', search: { source } })}
+        addRuleLink={(device) => linkOptions({ to: '/config/simple', search: { device, from: 'devices' } })}
         focusedAddress={focusedAddress}
+        openDetails={openDetails}
       />
       <DeviceRouteBar transaction={route.transaction} isConfirming={route.isConfirming} onConfirm={route.confirm} />
     </>
   );
 }
 
-function renderScreen(focusedAddress?: string) {
-  return renderWithRouter(() => <DevicesWithRouteBar focusedAddress={focusedAddress} />, { path: '/devices' });
+function renderScreen(focusedAddress?: string, openDetails = false) {
+  return renderWithRouter(() => <DevicesWithRouteBar focusedAddress={focusedAddress} openDetails={openDetails} />, {
+    path: '/devices',
+  });
 }
 
 function rowOf(label: string): HTMLElement {
@@ -681,6 +696,184 @@ describe('devices screen', () => {
 
       expect(screen.queryByText('fd00::1')).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Применить список' })).toBeDisabled();
+    });
+  });
+
+  describe('routing details disclosure', () => {
+    afterEach(() => {
+      ConnectionStore.getState().reset();
+      ConfigDocumentStore.getState().reset();
+    });
+
+    function serveDetailsBackend({
+      configText = JSON.stringify({
+        outbounds: [
+          { tag: 'proxy', type: 'selector', outbounds: ['de-1'], default: 'de-1' },
+          { tag: 'de-1', type: 'vless' },
+          { tag: 'direct', type: 'direct' },
+        ],
+        route: {
+          final: 'proxy',
+          rules: [
+            {
+              source_ip_cidr: ['192.168.1.120/32'],
+              domain_suffix: ['video.example'],
+              action: 'route',
+              outbound: 'proxy',
+            },
+            { source_ip_cidr: ['192.168.1.0/24'], action: 'route', outbound: 'direct' },
+            { source_hostname: ['laptop.lan'], action: 'route', outbound: 'direct' },
+          ],
+        },
+      }),
+      serviceStatus = SERVICE_STATUS.Running,
+    }: {
+      configText?: string;
+      serviceStatus?: (typeof SERVICE_STATUS)[keyof typeof SERVICE_STATUS];
+    } = {}) {
+      server.use(
+        http.get(DAEMON_ENDPOINT.service(), () =>
+          HttpResponse.json({ status: serviceStatus, uptime: 120, managed: true, binary: '1.12.0' })
+        ),
+        ...createDeviceHandlers(),
+        ...createStatefulDaemonHandlers(),
+        ...createStatefulProxyHandlers(),
+        http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(configText, { headers: { ETag: '"cfg-1"' } }))
+      );
+    }
+
+    it('expands device details with ordered rules, bounded open connections, Connections filter link, Add rule link, and returns focus on Escape', async () => {
+      const user = userEvent.setup();
+      serveDetailsBackend();
+      ConnectionStore.getState().apply({
+        ...CONNECTIONS_FIXTURE,
+        connections: [
+          {
+            id: 'c1',
+            host: 'stream.example:443',
+            network: 'tcp',
+            source: '192.168.1.120',
+            rule: 'domain_suffix=video.example',
+            action: 'route(proxy)',
+            final: false,
+            chain: ['de-1', 'proxy'],
+            upload: 500,
+            download: 5000,
+            started_at: '2026-04-01T10:00:00Z',
+          },
+          {
+            id: 'c2',
+            host: 'selector-only.example:443',
+            network: 'tcp',
+            source: '192.168.1.120',
+            rule: '',
+            action: 'route(proxy)',
+            final: true,
+            chain: ['proxy'],
+            upload: 100,
+            download: 1000,
+            started_at: '2026-04-01T10:00:00Z',
+          },
+          ...Array.from({ length: 5 }, (_, index) => ({
+            id: `extra-${index}`,
+            host: `host-${index}.example:443`,
+            network: 'tcp',
+            source: '192.168.1.120',
+            rule: '',
+            action: 'route(direct)',
+            final: false,
+            chain: ['direct'],
+            upload: 10,
+            download: 100 - index,
+            started_at: '2026-04-01T10:00:00Z',
+          })),
+        ],
+      });
+
+      renderScreen();
+
+      const toggle = await screen.findByRole('button', { name: 'Детали маршрутизации для iphone-guest' });
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+      await user.click(toggle);
+
+      expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      const region = await screen.findByRole('region', { name: 'Детали маршрутизации для iphone-guest' });
+
+      expect(within(region).getByText('#1')).toBeInTheDocument();
+      expect(within(region).getByText('#2')).toBeInTheDocument();
+      expect(within(region).getByText('Общая подсеть')).toBeInTheDocument();
+      expect(within(region).getByText('Правила с неопределяемым источником')).toBeInTheDocument();
+      expect(within(region).getByText('7 открыто')).toBeInTheDocument();
+      expect(within(region).getByText('stream.example:443')).toBeInTheDocument();
+      expect(within(region).getByText('de-1')).toBeInTheDocument();
+      expect(within(region).getByText('Показано 5 из 7 открытых соединений')).toBeInTheDocument();
+
+      const allConnLink = within(region).getByRole('link', {
+        name: 'Открыть все соединения с фильтром по iphone-guest',
+      });
+      expect(allConnLink).toHaveAttribute('href', expect.stringContaining('/connections?source=192.168.1.120'));
+
+      const addRuleLink = within(region).getByRole('link', { name: 'Правило для этого устройства' });
+      expect(addRuleLink).toHaveAttribute(
+        'href',
+        expect.stringContaining('/config/simple?device=aa%3Abb%3Acc%3A00%3A01%3A04&from=devices')
+      );
+
+      // Device name label priority in the parent row remains unchanged.
+      expect(within(rowOf('iphone-guest')).getByText('iphone-guest')).toBeInTheDocument();
+
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('region', { name: 'Детали маршрутизации для iphone-guest' })).not.toBeInTheDocument();
+      expect(toggle).toHaveFocus();
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('separates empty, no-address, and unavailable states cleanly and returns focus on Close', async () => {
+      const user = userEvent.setup();
+      serveDetailsBackend({
+        configText: JSON.stringify({
+          outbounds: [{ tag: 'direct', type: 'direct' }],
+          route: { final: 'direct', rules: [] },
+        }),
+        serviceStatus: SERVICE_STATUS.Stopped,
+      });
+
+      renderScreen();
+
+      const printerToggle = await screen.findByRole('button', { name: 'Детали маршрутизации для Принтер' });
+      await user.click(printerToggle);
+
+      const printerRegion = await screen.findByRole('region', { name: 'Детали маршрутизации для Принтер' });
+      expect(within(printerRegion).getByText('Нет правил для этого устройства')).toBeInTheDocument();
+      expect(within(printerRegion).getByText('Нет активного адреса')).toBeInTheDocument();
+      expect(
+        within(printerRegion).queryByRole('link', { name: 'Правило для этого устройства' })
+      ).not.toBeInTheDocument();
+
+      await user.click(within(printerRegion).getByRole('button', { name: 'Закрыть детали маршрутизации для Принтер' }));
+      expect(printerToggle).toHaveFocus();
+
+      // Switch to an addressed device while core service is stopped -> explicit unavailable connections state.
+      const phoneToggle = screen.getByRole('button', { name: 'Детали маршрутизации для iphone-guest' });
+      await user.click(phoneToggle);
+
+      const phoneRegion = await screen.findByRole('region', { name: 'Детали маршрутизации для iphone-guest' });
+      expect(
+        await within(phoneRegion).findByText(
+          'Данные об открытых соединениях недоступны: ядро остановлено или поток событий не отвечает.'
+        )
+      ).toBeInTheDocument();
+    });
+
+    it('keeps open connections in loading state while stream has not settled yet', async () => {
+      const user = userEvent.setup();
+      serveDetailsBackend({ serviceStatus: SERVICE_STATUS.Running });
+      renderScreen();
+
+      await user.click(await screen.findByRole('button', { name: 'Детали маршрутизации для tv-living' }));
+      const region = await screen.findByRole('region', { name: 'Детали маршрутизации для tv-living' });
+      expect(await within(region).findByText('Загружаю')).toBeInTheDocument();
     });
   });
 });

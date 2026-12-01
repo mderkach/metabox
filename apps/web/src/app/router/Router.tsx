@@ -167,8 +167,10 @@ export const simpleRoutesRoute = createRoute({
       QueryClientInstance.query(getDataplaneOptions()).catch(keepFailureForScreen),
     ]),
   path: SIMPLE_ROUTES_PATH,
-  validateSearch: (search: Record<string, unknown>): { outbound?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { outbound?: string; device?: string; from?: 'devices' } => ({
     outbound: typeof search.outbound === 'string' && search.outbound !== '' ? search.outbound : undefined,
+    device: typeof search.device === 'string' && search.device !== '' ? search.device : undefined,
+    from: search.from === 'devices' ? 'devices' : undefined,
   }),
 });
 
@@ -267,13 +269,19 @@ export const devicesRoute = createRoute({
   getParentRoute: () => rootRoute,
   loader: async () =>
     Promise.all([
-      preloadNamespaces([DEVICES_NS, DEVICE_RENAME_NS, DEVICE_ROUTE_NS]),
+      preloadNamespaces([DEVICES_NS, DEVICE_RENAME_NS, DEVICE_ROUTE_NS, ROUTE_NS]),
       QueryClientInstance.query(getDevicesOptions()).catch(keepFailureForScreen),
       QueryClientInstance.query(getDataplaneOptions()).catch(keepFailureForScreen),
+      QueryClientInstance.query(getConfigOptions()).catch(keepFailureForScreen),
+      QueryClientInstance.query(getProxiesOptions()).catch(keepFailureForScreen),
     ]),
   path: DEVICES_PATH,
-  validateSearch: (search: Record<string, unknown>): { device?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { device?: string; details?: boolean } => ({
     device: typeof search.device === 'string' && search.device !== '' ? search.device : undefined,
+    details:
+      search.details === true || search.details === 'true' || search.details === 1 || search.details === '1'
+        ? true
+        : undefined,
   }),
 });
 
@@ -342,14 +350,23 @@ const ruleSetLinks: RuleSetLinks = {
 // Bind components after their route declarations so their typed links can refer to the complete tree.
 simpleRoutesRoute.update({
   component: bindPage(lazyRouteComponent(loadSimpleRoutesPage, 'SimpleRoutesPage'), function useSimpleRoutesProps() {
-    const { outbound } = simpleRoutesRoute.useSearch();
+    const { outbound, device, from } = simpleRoutesRoute.useSearch();
     const navigate = simpleRoutesRoute.useNavigate();
     const revealRules = useLocation({ select: (location) => location.hash === SIMPLE_RULES_HASH });
     return {
       outbound,
+      device,
+      from,
       revealRules,
       onOutboundChange: (value: string | undefined) => {
         void navigate({ search: { outbound: value }, resetScroll: false });
+      },
+      onCancelDevice: () => {
+        if (from === 'devices' && device !== undefined) {
+          void navigate({ to: devicesRoute.to, search: { device, details: true } });
+          return;
+        }
+        void navigate({ search: { outbound }, resetScroll: false });
       },
       referenceLink: ruleSetLinks.reference,
       links: {
@@ -357,6 +374,7 @@ simpleRoutesRoute.update({
         help: howItWorksRoute.to,
         proxies: proxiesRoute.to,
         providers: linkOptions({ to: configSectionRoute.to, params: { section: CONFIG_SECTION.Providers } }),
+        device: (target: string) => linkOptions({ to: devicesRoute.to, search: { device: target, details: true } }),
         rule: (rule: number) => linkOptions({ to: routeEditorRoute.to, search: { rule } }),
         diagnostics: (search: DiagnosticsSearch) => linkOptions({ to: diagnosticsRoute.to, search }),
       },
@@ -406,6 +424,7 @@ proxiesRoute.update({
   component: bindPage(lazyRouteComponent(loadProxiesPage, 'ProxiesPage'), () => ({
     highlightedTag: proxiesRoute.useSearch().highlight,
     links: {
+      howItWorks: () => linkOptions({ to: howItWorksRoute.to }),
       rules: (outbound: string, simple: boolean) =>
         simple
           ? linkOptions({
@@ -425,10 +444,16 @@ proxiesRoute.update({
 });
 
 devicesRoute.update({
-  component: bindPage(lazyRouteComponent(loadDevicesPage, 'DevicesPage'), () => ({
-    focusedAddress: devicesRoute.useSearch().device,
-    connectionLink: (source: string) => linkOptions({ to: connectionsRoute.to, search: { source } }),
-  })),
+  component: bindPage(lazyRouteComponent(loadDevicesPage, 'DevicesPage'), () => {
+    const { device, details } = devicesRoute.useSearch();
+    return {
+      focusedAddress: device,
+      openDetails: details === true,
+      connectionLink: (source: string) => linkOptions({ to: connectionsRoute.to, search: { source } }),
+      addRuleLink: (target: string) =>
+        linkOptions({ to: simpleRoutesRoute.to, search: { device: target, from: 'devices' } }),
+    };
+  }),
 });
 
 overviewRoute.update({

@@ -87,4 +87,48 @@ describe('custom route planning', () => {
       position: 1,
     });
   });
+
+  it('plans device-scoped rules with blank or specific destination ahead of covering rules', () => {
+    const subnetRule = { source_ip_cidr: '192.0.2.0/24', outbound: 'home' };
+    const allDeviceTraffic = planCustomRule(
+      draft([subnetRule]),
+      { address: '', device: DEVICE, outbound: 'away' },
+      undefined,
+      { deviceScope: true }
+    );
+    expect(allDeviceTraffic).toMatchObject({ ok: true, position: 1, before: true });
+    if (!allDeviceTraffic.ok) throw Error(allDeviceTraffic.reason);
+    expect(readRules(allDeviceTraffic.text)[0]).toEqual({
+      source_ip_cidr: [DEVICE],
+      action: 'route',
+      outbound: 'away',
+    });
+
+    const specificDest = planCustomRule(
+      draft([GENERAL]),
+      { address: 'example.org', device: DEVICE, outbound: 'away' },
+      undefined,
+      { deviceScope: true }
+    );
+    expect(specificDest).toMatchObject({ ok: true, position: 1, before: true });
+    if (!specificDest.ok) throw Error(specificDest.reason);
+    expect(readRules(specificDest.text)[0]).toEqual({
+      domain: ['example.org'],
+      source_ip_cidr: [DEVICE],
+      action: 'route',
+      outbound: 'away',
+    });
+
+    expect(
+      planCustomRule(draft([GENERAL]), { address: '', device: DEVICE, outbound: 'away' }, undefined, {
+        deviceScope: true,
+      })
+    ).toMatchObject({ ok: false, reason: 'unknown', position: 1 });
+
+    expect(
+      planCustomRule(draft([GENERAL]), { address: '', device: '192.0.2.0/24', outbound: 'away' }, undefined, {
+        deviceScope: true,
+      })
+    ).toMatchObject({ ok: false, reason: 'deviceRequired' });
+  });
 });

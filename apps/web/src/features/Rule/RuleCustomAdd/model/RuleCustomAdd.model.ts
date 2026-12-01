@@ -58,7 +58,12 @@ function isServiceStep(node: unknown) {
   );
 }
 
-export function planCustomRule(text: string, form: CustomRuleForm, ruleIndex?: number) {
+export function planCustomRule(
+  text: string,
+  form: CustomRuleForm,
+  ruleIndex?: number,
+  options?: { deviceScope?: boolean }
+) {
   const parsed = parseConfig(text);
   if (!parsed.config || hasDuplicateJsoncKeys(text) || parsed.unknown.some(({ path }) => path === 'route'))
     return blocked('draft');
@@ -71,9 +76,22 @@ export function planCustomRule(text: string, form: CustomRuleForm, ruleIndex?: n
     match.entries?.some((tag) => parsed.config?.route?.rule_set?.filter((set) => set.tag === tag).length !== 1) === true
   )
     return blocked('parent');
-  if (ruleIndex !== undefined && !isLiteralRuleIp(form.device)) return blocked('deviceRequired');
-  const dest =
-    match !== null ? { [match.key]: match.entries, source_ip_cidr: [form.device] } : parseRuleAddress(form.address);
+  let dest: Record<string, unknown> | null;
+  if (match !== null) {
+    if (!isLiteralRuleIp(form.device)) return blocked('deviceRequired');
+    dest = { [match.key]: match.entries, source_ip_cidr: [form.device] };
+  } else if (options?.deviceScope === true) {
+    if (!isLiteralRuleIp(form.device)) return blocked('deviceRequired');
+    if (form.address.trim() === '') {
+      dest = { source_ip_cidr: [form.device] };
+    } else {
+      const target = parseRuleAddress(form.address);
+      if (!target) return blocked('invalid');
+      dest = { ...target, source_ip_cidr: [form.device] };
+    }
+  } else {
+    dest = parseRuleAddress(form.address);
+  }
   if (!dest) return blocked('invalid');
   const node = { ...dest, action: 'route', outbound: form.outbound };
   let index = rules.length;

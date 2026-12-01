@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import type { ParseKeys } from 'i18next';
-import { Pencil } from 'lucide-react';
+import { ChevronDown, ChevronRight, Pencil } from 'lucide-react';
 import { memo, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -42,9 +42,13 @@ function DevicesRowProto({
   device,
   rowIndex,
   editing,
+  expanded,
+  detailsId,
   linked,
   onEdit,
   onDone,
+  onToggleDetails,
+  registerToggle,
   routeModel,
   routeLocked,
   onRoute,
@@ -54,10 +58,14 @@ function DevicesRowProto({
   device: Device;
   rowIndex: number;
   editing: boolean;
+  expanded: boolean;
+  detailsId: string;
   linked: boolean;
   onEdit: (mac: string) => void;
   /** Editing closed: `label` is the new label or `null` if it was cancelled. */
   onDone: (label: string | null) => void;
+  onToggleDetails: (mac: string) => void;
+  registerToggle: (mac: string, node: HTMLButtonElement | null) => void;
   /** Dataplane model; `null` means not read, and the toggle is unavailable. */
   routeModel: DataplaneModel | null;
   routeLocked: boolean;
@@ -77,12 +85,49 @@ function DevicesRowProto({
       tabIndex={linked ? -1 : undefined}
       aria-current={linked ? 'location' : undefined}
       aria-rowindex={rowIndex}
+      onKeyDown={(event) => {
+        if (
+          !expanded ||
+          editing ||
+          event.key !== 'Escape' ||
+          !(event.target instanceof Node) ||
+          !event.currentTarget.contains(event.target)
+        ) {
+          return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        onToggleDetails(device.mac);
+      }}
       className={cn(
         DEVICES_COLUMN.Row,
+        expanded && 'bg-selected before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-selected-edge',
         linked && 'bg-selected outline-1 -outline-offset-1 outline-selected-edge focus-visible:outline-2'
       )}
     >
       <span role='cell' className={DEVICES_COLUMN.Label}>
+        <Button
+          ref={(node) => {
+            registerToggle(device.mac, node);
+          }}
+          type='button'
+          variant='outline'
+          size='icon-sm'
+          aria-expanded={expanded}
+          aria-controls={expanded ? detailsId : undefined}
+          aria-label={t('row.detailsOf', { device: device.label })}
+          onClick={() => {
+            onToggleDetails(device.mac);
+          }}
+          className='size-6 shrink-0 rounded-md text-muted-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11'
+        >
+          {expanded ? (
+            <ChevronDown className='size-3.5' aria-hidden='true' />
+          ) : (
+            <ChevronRight className='size-3.5' aria-hidden='true' />
+          )}
+        </Button>
+
         {editing ? (
           <DeviceRenameForm device={device} onDone={onDone} />
         ) : (
@@ -111,7 +156,7 @@ function DevicesRowProto({
                 onEdit(device.mac);
               }}
             >
-              <Pencil />
+              <Pencil aria-hidden='true' />
             </Button>
           </>
         )}
