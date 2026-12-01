@@ -1174,6 +1174,32 @@ The mock browser run covers Chromium and simulated API responses. Live intercept
 | AC-122 | vitest | `apps/web/src/features/Rule/RuleCustomAdd/__tests__/RuleCustomAddDialog.test.tsx` | `preselects a device, warns on dynamic leases, and stages into draft without applying`                                                     |
 | AC-122 | e2e    | `apps/web/e2e/deviceRoutingDetails.e2e.test.ts`                                   | `inspects device routing details, returns focus on Escape, filters Connections, and completes Cancel + Draft Simple Routes flow`           |
 
+### DNS route path alignment
+
+| ID     | Kind   | File                                                                                    | Check                                                                                                                      |
+| ------ | ------ | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| AC-125 | vitest | `apps/web/src/entities/Config/__tests__/Config.dnsAlignment.test.ts`                    | `treats direct, proxy group overlap, block, local, and fakeip consistently`                                                |
+| AC-125 | vitest | `apps/web/src/entities/Config/__tests__/Config.dnsAlignment.test.ts`                    | `returns equal with no findings when DNS and traffic paths match across matchers and selector groups`                      |
+| AC-125 | vitest | `apps/web/src/entities/Config/__tests__/Config.dnsAlignment.test.ts`                    | `splits partially aligned domain rules cleanly and detects fallback/direct mismatches`                                     |
+| AC-125 | vitest | `apps/web/src/entities/Config/__tests__/Config.dnsAlignment.test.ts`                    | `recognizes catalog/inline domain rule_set mismatches as honest findings without automatic repair`                         |
+| AC-125 | vitest | `apps/web/src/entities/Config/__tests__/Config.dnsAlignment.test.ts`                    | `returns honest unknown boundaries for missing ingress, duplicate keys, and ambiguous DNS servers`                         |
+| AC-125 | vitest | `apps/web/src/entities/Config/__tests__/Config.dnsAlignment.test.ts`                    | `guards non-Rule clash_mode and detects earlier overlapping route barriers as unknown precedence`                          |
+| AC-125 | vitest | `apps/web/src/entities/Config/__tests__/Config.dnsAlignment.test.ts`                    | `stages extendRule repair in-place while preserving JSONC comments and formatting`                                         |
+| AC-125 | vitest | `apps/web/src/entities/Config/__tests__/Config.dnsAlignment.test.ts`                    | `inserts ahead of intervening precedence blocker instead of blindly extending later rule, and handles stale revisions`     |
+| AC-125 | vitest | `apps/web/src/entities/Config/__tests__/Config.dnsAlignment.test.ts`                    | `marks unrepairable findings when core is unverified or conflicting DNS rule carries extra options`                        |
+| AC-125 | vitest | `apps/web/src/entities/Config/__tests__/Config.dnsAlignment.test.ts`                    | `supports promoteFromString extendRule and replaceRuleServer strategies`                                                   |
+| AC-125 | vitest | `apps/web/src/entities/Config/__tests__/Config.dnsAlignment.test.ts`                    | `detects exact repairable and unrepairable mismatches on STAND_CONFIG_FIXTURE and repairs safely`                          |
+| AC-125 | vitest | `apps/web/src/entities/Config/__tests__/Config.dnsAlignment.test.ts`                    | `evaluates repository corpus configs without false heuristics`                                                             |
+| AC-125 | vitest | `apps/web/src/features/Config/ConfigDnsAlignment/__tests__/ConfigDnsAlignment.test.tsx` | `renders findings in Banner with expandable explanation and stages a JSONC-preserving repair`                              |
+| AC-125 | vitest | `apps/web/src/features/Config/ConfigDnsAlignment/__tests__/ConfigDnsAlignment.test.tsx` | `renders honest unknown notice when DNS ingress is unconfirmed`                                                            |
+| AC-125 | vitest | `apps/web/src/features/Config/ConfigDnsAlignment/__tests__/ConfigDnsAlignment.test.tsx` | `shows line numbers and calls onJumpPath for route and DNS in JsonPanel`                                                   |
+| AC-125 | vitest | `apps/web/src/features/Config/ConfigDnsAlignment/__tests__/ConfigDnsAlignment.test.tsx` | `refuses to stage repair on stale draft when core version or document changes concurrently`                                |
+| AC-125 | vitest | `apps/web/src/pages/RawConfig/__tests__/RawConfigPage.test.tsx`                         | `stages a DNS alignment repair into the open JSON editor without losing draft ownership`                                   |
+| AC-125 | e2e    | `apps/web/e2e/dnsRouteAlignment.e2e.test.ts`                                            | `Simple and JSON show consistent findings, preserve scroll/layout across views, and pass 1440/375/320 light and dark`      |
+| AC-125 | e2e    | `apps/web/e2e/dnsRouteAlignment.e2e.test.ts`                                            | `stages a JSONC-preserving DNS repair in shared draft, survives JSON view switch, and supports Apply and Discard rollback` |
+| AC-125 | e2e    | `apps/web/e2e/dnsRouteAlignment.e2e.test.ts`                                            | `discard rollback restores both JSON draft and Simple alignment finding`                                                   |
+| AC-125 | e2e    | `apps/web/e2e/dnsRouteAlignment.e2e.test.ts`                                            | `shows honest unknown status when DNS ingress is unconfirmed`                                                              |
+
 ## Checked by hand on purpose
 
 These parts stay by hand: a test on the bench or in CI would not show them. A row names the scenario and why it cannot be automated.

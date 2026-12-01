@@ -121,4 +121,20 @@ export {
   onlyKeys,
   strings,
 } from './model/Config.dnsPath';
+export {
+  ALIGNMENT_MATCHER_KEYS,
+  analyzeDnsRouteAlignment,
+  comparePathEndpoints,
+  planDnsAlignmentRepair,
+  type AlignmentMatcherKey,
+  type AlignmentUnknownReason,
+  type DnsAlignmentFinding,
+  type DnsAlignmentOptions,
+  type DnsAlignmentRepairResult,
+  type DnsAlignmentSummary,
+  type DnsMatchOrigin,
+  type DnsRepairPlan,
+  type DnsRepairReason,
+  type PathEndpoint,
+} from './model/Config.dnsAlignment';
 export { nodePreset } from './model/Config.nodePreset';

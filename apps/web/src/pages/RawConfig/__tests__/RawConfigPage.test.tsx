@@ -117,4 +117,46 @@ describe('config as text', () => {
       expect(await screen.findByRole('textbox', { name: 'Конфиг текстом' })).toHaveValue(VALID_CONFIG);
     });
   });
+
+  it('stages a DNS alignment repair into the open JSON editor without losing draft ownership', async () => {
+    const mismatchConfig = JSON.stringify(
+      {
+        inbounds: [{ type: 'mixed', tag: 'mixed-in' }],
+        outbounds: [
+          { type: 'direct', tag: 'direct' },
+          { type: 'vless', tag: 'proxy', server: '198.51.100.1', server_port: 443, uuid: 'REDACTED' },
+        ],
+        dns: {
+          servers: [
+            { type: 'https', tag: 'dns-direct', server: '1.1.1.1' },
+            { type: 'https', tag: 'dns-remote', server: '8.8.8.8', detour: 'proxy' },
+          ],
+          rules: [{ domain_suffix: ['ok.example'], action: 'route', server: 'dns-remote' }],
+          final: 'dns-direct',
+        },
+        route: {
+          rules: [{ domain_suffix: ['ok.example', 'leaked.example'], outbound: 'proxy' }],
+          final: 'direct',
+        },
+      },
+      null,
+      2
+    );
+
+    serveConfig(mismatchConfig);
+    const user = userEvent.setup();
+
+    renderWithRouter(RawConfigPage);
+
+    const inspectButton = await screen.findByRole('button', { name: /Показать и исправить/i });
+    await user.click(inspectButton);
+
+    await user.click(await screen.findByRole('button', { name: /Исправить DNS в черновике/i }));
+
+    await waitFor(() => {
+      const editor = screen.getByRole('textbox', { name: 'Конфиг текстом' });
+      expect(editor).toHaveValue(ConfigDocumentState.getState().draft ?? '');
+      expect(ConfigDocumentState.getState().draft).toContain('"leaked.example"');
+    });
+  });
 });

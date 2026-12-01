@@ -38,6 +38,7 @@ export function SimpleRoutesPage({
   device,
   from,
   revealRules,
+  revealDns,
   referenceLink,
   onOutboundChange,
   onCancelDevice,
@@ -47,6 +48,7 @@ export function SimpleRoutesPage({
   device?: string;
   from?: 'devices';
   revealRules?: boolean | undefined;
+  revealDns?: boolean | undefined;
   onCancelDevice?: () => void;
 }) {
   const { t } = useTranslation(SIMPLE_ROUTES_NS);
@@ -57,8 +59,10 @@ export function SimpleRoutesPage({
   const outboundsTrigger = useRef<HTMLButtonElement>(null);
   const opener = useRef<Element | undefined>(undefined);
   const content = useRef<HTMLDivElement>(null);
+  const dnsSection = useRef<HTMLElement>(null);
   const rulesSection = useRef<HTMLElement>(null);
   const revealInitialRules = useRef(revealRules === true && outbound !== undefined);
+  const revealInitialDns = useRef(revealDns === true);
   const [open, setOpen] = useState(false);
   const { config, text, appliedText } = document;
   const appliedEtag = ConfigDocumentState.use.appliedEtag();
@@ -72,11 +76,16 @@ export function SimpleRoutesPage({
   useLayoutEffect(
     function revealLinkedRules() {
       const scroller = content.current;
-      const section = rulesSection.current;
-      if (!modelReady || !revealInitialRules.current || scroller === null || section === null) return;
-
-      revealInitialRules.current = false;
-      scroller.scrollTop += section.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+      if (!modelReady || scroller === null) return;
+      if (revealInitialRules.current && rulesSection.current !== null) {
+        revealInitialRules.current = false;
+        scroller.scrollTop += rulesSection.current.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+        return;
+      }
+      if (revealInitialDns.current && dnsSection.current !== null) {
+        revealInitialDns.current = false;
+        scroller.scrollTop += dnsSection.current.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+      }
     },
     [modelReady]
   );
@@ -153,7 +162,14 @@ export function SimpleRoutesPage({
 
               <SimpleRoutesInterception inbounds={model.inbounds} appliedConfig={document.query.data?.config ?? null} />
               {text !== null && (
-                <SimpleRoutesDns text={text} servers={model.dnsServers} rules={model.dnsRules} final={model.dnsFinal} />
+                <SimpleRoutesDns
+                  ref={dnsSection}
+                  text={text}
+                  servers={model.dnsServers}
+                  rules={model.dnsRules}
+                  final={model.dnsFinal}
+                  rawLink={links.raw}
+                />
               )}
               <SimpleRoutesOutbounds
                 proxiesTo={links.proxies}

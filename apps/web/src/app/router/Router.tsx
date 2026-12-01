@@ -30,6 +30,7 @@ import { parseRuleSearch } from '@entities/Rule';
 import { getRuleSetCatalogOptions, parseRuleSetSearch, RULE_SET_NS } from '@entities/RuleSet';
 import { AUTH_PASSWORD_NS } from '@features/Auth/AuthPassword';
 import { CONFIG_CACHE_FILE_NS } from '@features/Config/ConfigCacheFile';
+import { CONFIG_DNS_ALIGNMENT_NS, type DnsAlignmentRawSearch } from '@features/Config/ConfigDnsAlignment';
 import { CONFIG_DNS_EDIT_NS } from '@features/Config/ConfigDnsEdit';
 import { CONFIG_NODE_ADD_NS } from '@features/Config/ConfigNodeAdd';
 import { CONFIG_NODE_DELETE_NS } from '@features/Config/ConfigNodeDelete';
@@ -103,6 +104,7 @@ function keepFailureForScreen(): undefined {
 /** Screen skeleton threshold: a response faster than this reads as instant, and the skeleton would only flash. */
 const PENDING_MS = 300;
 const SIMPLE_RULES_HASH = 'rules';
+const SIMPLE_DNS_HASH = 'dns';
 
 const rootRoute = createRootRoute({ component: AppLayout, notFoundComponent: NotFoundPage });
 
@@ -156,6 +158,7 @@ export const simpleRoutesRoute = createRoute({
     Promise.all([
       preloadNamespaces([
         SIMPLE_ROUTES_NS,
+        CONFIG_DNS_ALIGNMENT_NS,
         CONFIG_DNS_EDIT_NS,
         CONFIG_NODE_ADD_NS,
         CONFIG_CACHE_FILE_NS,
@@ -165,6 +168,7 @@ export const simpleRoutesRoute = createRoute({
         RULE_SET_NS,
       ]),
       QueryClientInstance.query(getDataplaneOptions()).catch(keepFailureForScreen),
+      QueryClientInstance.query(getRuleSetCatalogOptions()).catch(keepFailureForScreen),
     ]),
   path: SIMPLE_ROUTES_PATH,
   validateSearch: (search: Record<string, unknown>): { outbound?: string; device?: string; from?: 'devices' } => ({
@@ -196,14 +200,22 @@ export const ruleSetsRoute = createRoute({
 
 export const rawConfigRoute = createRoute({
   getParentRoute: () => configLayoutRoute,
-  loader: async () => preloadNamespaces([RAW_CONFIG_NS, CONFIG_RAW_EDITOR_NS]),
+  loader: async () =>
+    Promise.all([
+      preloadNamespaces([RAW_CONFIG_NS, CONFIG_RAW_EDITOR_NS, CONFIG_DNS_ALIGNMENT_NS]),
+      QueryClientInstance.query(getRuleSetCatalogOptions()).catch(keepFailureForScreen),
+    ]),
   path: RAW_CONFIG_PATH,
-  validateSearch: (search: Record<string, unknown>): { rule?: number } => {
-    const raw = typeof search.rule === 'number' ? search.rule : Number(search.rule);
-
-    return Number.isInteger(raw) && raw > 0 ? { rule: raw } : {};
+  validateSearch: (search: Record<string, unknown>): DnsAlignmentRawSearch => {
+    const rawRule = typeof search.rule === 'number' ? search.rule : Number(search.rule);
+    const rawDnsRule = typeof search.dnsRule === 'number' ? search.dnsRule : Number(search.dnsRule);
+    return {
+      ...(Number.isInteger(rawRule) && rawRule > 0 ? { rule: rawRule } : {}),
+      ...(Number.isInteger(rawDnsRule) && rawDnsRule > 0 ? { dnsRule: rawDnsRule } : {}),
+      ...(search.dnsDefault === true || search.dnsDefault === 'true' ? { dnsDefault: true } : {}),
+      ...(typeof search.finding === 'string' && search.finding !== '' ? { finding: search.finding } : {}),
+    };
   },
-  component: lazyRouteComponent(loadRawConfigPage, 'RawConfigPage'),
 });
 
 /**
@@ -353,11 +365,13 @@ simpleRoutesRoute.update({
     const { outbound, device, from } = simpleRoutesRoute.useSearch();
     const navigate = simpleRoutesRoute.useNavigate();
     const revealRules = useLocation({ select: (location) => location.hash === SIMPLE_RULES_HASH });
+    const revealDns = useLocation({ select: (location) => location.hash === SIMPLE_DNS_HASH });
     return {
       outbound,
       device,
       from,
       revealRules,
+      revealDns,
       onOutboundChange: (value: string | undefined) => {
         void navigate({ search: { outbound: value }, resetScroll: false });
       },
@@ -374,10 +388,19 @@ simpleRoutesRoute.update({
         help: howItWorksRoute.to,
         proxies: proxiesRoute.to,
         providers: linkOptions({ to: configSectionRoute.to, params: { section: CONFIG_SECTION.Providers } }),
+        raw: (search: DnsAlignmentRawSearch) => linkOptions({ to: rawConfigRoute.to, search }),
         device: (target: string) => linkOptions({ to: devicesRoute.to, search: { device: target, details: true } }),
         rule: (rule: number) => linkOptions({ to: routeEditorRoute.to, search: { rule } }),
         diagnostics: (search: DiagnosticsSearch) => linkOptions({ to: diagnosticsRoute.to, search }),
       },
+    };
+  }),
+});
+
+rawConfigRoute.update({
+  component: bindPage(lazyRouteComponent(loadRawConfigPage, 'RawConfigPage'), function useRawConfigProps() {
+    return {
+      simpleLink: linkOptions({ to: simpleRoutesRoute.to, hash: SIMPLE_DNS_HASH, hashScrollIntoView: false }),
     };
   }),
 });

@@ -1,29 +1,43 @@
 import { ChevronDown } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+  ConfigDnsAlignmentBanner,
+  findingRawSearch,
+  type DnsAlignmentRawSearch,
+} from '@features/Config/ConfigDnsAlignment';
 import { ConfigDnsEdit } from '@features/Config/ConfigDnsEdit';
+import type { PageLink } from '@shared/lib/navigation';
 import { Card } from '@shared/ui';
 
 import { SIMPLE_ROUTES_NS } from '../i18n/SimpleRoutes.namespace.generated';
 import { SimpleRoutesSection } from './SimpleRoutesSection';
 
 export function SimpleRoutesDns({
+  ref,
   text,
   servers,
   rules,
   final,
+  rawLink,
 }: {
+  ref?: Ref<HTMLElement> | undefined;
   text: string;
   servers: number;
   rules: number;
   final?: string;
+  rawLink?: (search: DnsAlignmentRawSearch) => PageLink;
 }) {
   const { t } = useTranslation(SIMPLE_ROUTES_NS);
   const [opened, setOpened] = useState(false);
 
   return (
-    <SimpleRoutesSection section='dns'>
+    <SimpleRoutesSection ref={ref} section='dns'>
+      <ConfigDnsAlignmentBanner
+        text={text}
+        rawFindingLink={rawLink === undefined ? undefined : (finding) => rawLink(findingRawSearch(finding))}
+      />
       <Card size='sm' className='py-0'>
         <details
           className='group'

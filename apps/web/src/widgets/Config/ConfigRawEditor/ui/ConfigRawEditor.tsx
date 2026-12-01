@@ -1,6 +1,6 @@
 import type { JSONPath } from 'jsonc-parser';
 import { ChevronDown, ChevronUp, CircleAlert, CircleCheck, WrapText } from 'lucide-react';
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import type { ConfigIssue } from '@entities/Config';
@@ -16,6 +16,10 @@ import { ConfigRawOutline } from './ConfigRawOutline';
 /** Remarks beyond this number are named by a counter: the footer is not a journal. */
 const VISIBLE_ISSUES = 3;
 
+export interface ConfigRawEditorHandle {
+  selectPath: (path: JSONPath) => boolean;
+}
+
 /**
  * Editing the whole config as text.
  *
@@ -25,11 +29,13 @@ const VISIBLE_ISSUES = 3;
  * unclosed tag.
  */
 export function ConfigRawEditor({
+  ref,
   text,
   onChange,
   issues,
   revealPath,
 }: {
+  ref?: Ref<ConfigRawEditorHandle>;
   text: string;
   onChange: (text: string) => void;
   issues: ConfigIssue[];
@@ -37,13 +43,35 @@ export function ConfigRawEditor({
 }) {
   const { t } = useTranslation(CONFIG_RAW_EDITOR_NS);
   const [draft, setDraft] = useState(text);
+  const [prevText, setPrevText] = useState(text);
   const [query, setQuery] = useState('');
   const [match, setMatch] = useState(0);
   const { wrap, toggle: toggleWrap } = useRawEditorWrap();
 
+  if (text !== prevText) {
+    setPrevText(text);
+    if (text !== draft) {
+      setDraft(text);
+      setMatch(0);
+    }
+  }
+
   const editorRef = useRef<JsonTextareaHandle>(null);
   const revealKey = revealPath === undefined ? undefined : JSON.stringify(revealPath);
   const revealedKeyRef = useRef<string | undefined>(undefined);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      selectPath(path) {
+        const range = jsonPathRange(draft, path);
+        if (range === null) return false;
+        editorRef.current?.select(range.offset, range.length);
+        return true;
+      },
+    }),
+    [draft]
+  );
 
   useEffect(
     function revealRuleNode() {
@@ -84,7 +112,7 @@ export function ConfigRawEditor({
   }
 
   return (
-    <section className='flex min-h-0 grow flex-col gap-3'>
+    <section className='flex min-h-56 grow flex-col gap-3'>
       <div className='flex shrink-0 flex-wrap items-center gap-2'>
         <SearchInput
           value={query}
