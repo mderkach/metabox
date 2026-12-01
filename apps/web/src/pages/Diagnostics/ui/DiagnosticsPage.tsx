@@ -2,9 +2,11 @@ import { Stethoscope } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { hasDiagnosticsTarget, type DiagnosticsSearch } from '@entities/Diag';
 import { toOutboundTargets, useProxies } from '@entities/Proxy';
 import { useDiagRun } from '@features/Diag/DiagRun';
 import { SHARED_NS } from '@shared/i18n';
+import type { StaticPagePath } from '@shared/lib/navigation';
 import { cn } from '@shared/lib/utils';
 import {
   Button,
@@ -14,6 +16,7 @@ import {
   EmptyTitle,
   QueryFailure,
   SURFACE,
+  SURFACE_HEAD,
   SkeletonRows,
   TABLE_HEADER,
 } from '@shared/ui';
@@ -22,6 +25,7 @@ import { PageHeader } from '@widgets/PageHeader';
 import { DIAGNOSTICS_NS } from '../i18n/Diagnostics.namespace.generated';
 import { DIAGNOSTICS_COLUMN } from './DiagnosticsColumns';
 import { DiagnosticsRow } from './DiagnosticsRow';
+import { DiagnosticsServiceCard } from './DiagnosticsServiceCard';
 import { DiagnosticsSummary } from './DiagnosticsSummary';
 import { DiagnosticsTargetSelect } from './DiagnosticsTargetSelect';
 
@@ -33,7 +37,13 @@ const HEADER_ROWS = 1;
  * only on the button and without polling: it sends packets from the router and leaves lines
  * in the sing-box log.
  */
-export function DiagnosticsPage() {
+export function DiagnosticsPage({
+  target: serviceContext = {},
+  routesTo,
+}: {
+  target?: DiagnosticsSearch;
+  routesTo?: StaticPagePath;
+} = {}) {
   const { t } = useTranslation(DIAGNOSTICS_NS);
   const proxies = useProxies();
   const targets = useMemo(() => toOutboundTargets(proxies.data), [proxies.data]);
@@ -43,17 +53,28 @@ export function DiagnosticsPage() {
   // it is the selector that the traffic goes through.
   const target = chosen ?? targets.at(0) ?? '';
   const checks = report.data ?? [];
+  const hasContext = hasDiagnosticsTarget(serviceContext);
+  const contextKey = `${serviceContext.rule ?? ''}:${serviceContext.etag ?? ''}:${serviceContext.service ?? ''}:${String(serviceContext.draft === true)}`;
 
   return (
     <>
       <PageHeader title={t('section.diagnostics', { ns: SHARED_NS })} />
 
       <div className='flex min-h-0 grow flex-col gap-5 overflow-y-auto px-4 py-5 *:shrink-0 sm:px-6'>
+        {hasContext && <DiagnosticsServiceCard key={contextKey} target={serviceContext} routesTo={routesTo} />}
+
         <section className={cn('flex min-w-0 flex-col overflow-hidden', SURFACE)}>
+          {hasContext && (
+            <div className={SURFACE_HEAD}>
+              <h2 className='text-sm font-semibold'>{t('title')}</h2>
+            </div>
+          )}
           <div className='flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-3.5 py-2.5'>
             <DiagnosticsTargetSelect targets={targets} target={target} onTargetChange={setChosen} />
             <Button
               size='sm'
+              variant={hasContext ? 'outline' : 'default'}
+              className='max-md:min-h-11 pointer-coarse:min-h-11'
               disabled={report.isFetching}
               onClick={() => {
                 start(target);

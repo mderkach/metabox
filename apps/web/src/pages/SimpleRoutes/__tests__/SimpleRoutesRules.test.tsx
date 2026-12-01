@@ -17,7 +17,10 @@ import { SimpleRoutesRules } from '../ui/SimpleRoutesRules';
 
 const SET = { type: 'local', tag: 'work', path: 'work.srs', format: 'binary' } as const;
 
-function renderService(ruleSets: NonNullable<NonNullable<ConfigDocument['route']>['rule_set']>) {
+function renderService(
+  ruleSets: NonNullable<NonNullable<ConfigDocument['route']>['rule_set']>,
+  options?: { appliedConfig?: ConfigDocument | null; appliedEtag?: string | null; initialEntry?: string }
+) {
   const config: ConfigDocument = {
     route: {
       rule_set: ruleSets,
@@ -35,7 +38,17 @@ function renderService(ruleSets: NonNullable<NonNullable<ConfigDocument['route']
     },
   };
   const text = JSON.stringify(config, null, 2);
-  ConfigDocumentStore.getState().load(text);
+  let appliedText: string | null = text;
+  if (options?.appliedConfig === null) {
+    appliedText = null;
+  } else if (options?.appliedConfig !== undefined) {
+    appliedText = JSON.stringify(options.appliedConfig, null, 2);
+  }
+  const appliedEtag = options?.appliedEtag === undefined ? '"applied-etag"' : options.appliedEtag;
+  ConfigDocumentStore.getState().load(appliedText ?? text, appliedEtag);
+  if (appliedText !== null && appliedText !== text) {
+    ConfigDocumentStore.getState().replace(text);
+  }
 
   function RulesScreen() {
     const search = useLocation({ select: ({ searchStr }) => searchStr });
@@ -43,10 +56,14 @@ function renderService(ruleSets: NonNullable<NonNullable<ConfigDocument['route']
 
     return (
       <SimpleRoutesRules
-        links={{ self: '/config/simple', rule: (rule) => linkOptions({ to: '/config', search: { rule } }) }}
+        links={{
+          self: '/config/simple',
+          rule: (rule) => linkOptions({ to: '/config', search: { rule } }),
+          diagnostics: (diagSearch) => linkOptions({ to: '/diagnostics', search: diagSearch }),
+        }}
         referenceLink={RULE_SET_LINKS.reference}
         onOutboundChange={() => {}}
-        model={toSimpleRoutes(config, text, text)}
+        model={toSimpleRoutes(config, text, appliedText, appliedEtag)}
         text={text}
         outbound={outbound}
       />
@@ -55,7 +72,7 @@ function renderService(ruleSets: NonNullable<NonNullable<ConfigDocument['route']
 
   renderWithRouter(RulesScreen, {
     path: '/config/simple',
-    initialEntry: '/config/simple?outbound=office',
+    initialEntry: options?.initialEntry ?? '/config/simple?outbound=office',
   });
 
   return text;
@@ -115,5 +132,45 @@ describe('SimpleRoutesRules', () => {
     expect(screen.getByText(i18next.t('list.sourceUnavailable', { ns: SIMPLE_ROUTES_NS }))).toBeVisible();
     expect(screen.queryByText(/work\.srs|other\.srs/u)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Правило 3' })).toHaveAttribute('href', '/config?rule=3');
+  });
+
+  it('links applied service rules to Diagnostics in both views and shows tooltip', async () => {
+    const user = userEvent.setup();
+    renderService([SET], { initialEntry: '/config/simple' });
+
+    const rules = within(await screen.findByRole('region', { name: 'Правила' }));
+    const [firstLink, secondLink] = rules.getAllByRole('link', { name: 'Проверить маршрут для work' });
+    expect(firstLink).toHaveAttribute('href', expect.stringContaining('/diagnostics?rule=3&service=work'));
+    expect(secondLink).toHaveAttribute('href', expect.stringContaining('/diagnostics?rule=2&service=work'));
+
+    await user.hover(firstLink);
+    expect(await screen.findByText('Проверить маршрут', { selector: '[data-slot=tooltip-content]' })).toBeVisible();
+
+    await user.click(rules.getByRole('button', { name: 'По порядку срабатывания' }));
+    const [orderedFirst, orderedSecond] = rules.getAllByRole('link', { name: 'Проверить маршрут для work' });
+    expect(orderedFirst).toHaveAttribute('href', expect.stringContaining('/diagnostics?rule=2&service=work'));
+    expect(orderedSecond).toHaveAttribute('href', expect.stringContaining('/diagnostics?rule=3&service=work'));
+  });
+
+  it('explains unapplied draft service rules in a popover instead of linking to applied Diagnostics', async () => {
+    const user = userEvent.setup();
+    renderService([SET], {
+      appliedConfig: { route: { rule_set: [SET], rules: [{ action: 'sniff' }] } },
+    });
+
+    const rules = within(await screen.findByRole('region', { name: 'Правила' }));
+    expect(rules.queryByRole('link', { name: /Проверить маршрут/u })).not.toBeInTheDocument();
+    const draftButton = rules.getByRole('button', {
+      name: 'Проверка маршрута для work недоступна: правило ещё не применено',
+    });
+    rules.getByRole('button', { name: 'work' }).focus();
+    await user.tab();
+    expect(draftButton).toHaveFocus();
+    await user.click(draftButton);
+    expect(
+      await screen.findByText(/Правило изменено или добавлено в черновике/u, {
+        selector: '[data-slot=popover-content]',
+      })
+    ).toBeVisible();
   });
 });

@@ -1,2 +1,27 @@
-export { CHECK_NAME, CHECK_REASON, CHECK_STATUS, ReportSchema } from '@shared/api/daemon.generated';
-export type { CheckWire, ReportWire } from '@shared/api/daemon.generated';
+export {
+  CHECK_NAME,
+  CHECK_REASON,
+  CHECK_STATUS,
+  PROBE_ATTRIBUTION,
+  PROBE_METHOD,
+  PROBE_PROTOCOL,
+  PROBE_REASON,
+  PROBE_SCOPE,
+  PROBE_STATUS,
+  ReportSchema,
+  SERVICE_OBSERVATION_STATUS,
+  SERVICE_TARGET_REASON,
+  SERVICE_TARGET_STATUS,
+  ServiceProbeReportSchema,
+  ServiceReportSchema,
+} from '@shared/api/daemon.generated';
+export type {
+  CheckWire,
+  ReportWire,
+  ServiceObservationWire,
+  ServiceObservationsWire,
+  ServiceProbeReportWire,
+  ServiceProbeResultWire,
+  ServiceReportWire,
+  ServiceRuleContextWire,
+} from '@shared/api/daemon.generated';

@@ -1,11 +1,17 @@
-import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
+import { queryOptions, skipToken, useMutation, useQuery } from '@tanstack/react-query';
 
 import { CACHE_TIME, decodeResponse } from '@shared/api';
 
-import { toDiagCheck, toDiagChecks } from '../model/Diag.adapter';
+import { toDiagCheck, toDiagChecks, toServiceDiagReport, toServiceProbeReport } from '../model/Diag.adapter';
 import { DIAG_STATUS } from '../model/Diag.model';
-import { getDiagReport } from './Diag.api';
-import { ReportSchema, type CheckWire } from './Diag.schema';
+import {
+  getDiagReport,
+  getServiceDiag,
+  probeServiceDiag,
+  type ServiceDiagTarget,
+  type ServiceProbeInput,
+} from './Diag.api';
+import { ReportSchema, ServiceProbeReportSchema, ServiceReportSchema, type CheckWire } from './Diag.schema';
 
 /** A run the user asked for: the node and the mark of the "Check" press. */
 export interface DiagRun {
@@ -18,6 +24,15 @@ export const DIAG_QUERY = {
   all: ['diag'] as const,
   lastRouting: () => [...DIAG_QUERY.all, 'last-routing'] as const,
   report: (target: DiagRun) => [...DIAG_QUERY.all, 'report', target.proxy, target.run] as const,
+  service: (target: ServiceDiagTarget) =>
+    [
+      ...DIAG_QUERY.all,
+      'service',
+      target.etag ?? '',
+      target.index ?? null,
+      target.service ?? '',
+      target.draft === true,
+    ] as const,
 } as const;
 
 function lastRoutingOptions() {
@@ -67,5 +82,37 @@ export function useDiagReport(target: DiagRun | null) {
     ...getDiagOptions(target ?? { proxy: '', run: 0 }),
     enabled: target !== null,
     select: toDiagChecks,
+  });
+}
+
+/** Read-only context and live observation query for a selected service rule. Sends no probe traffic. */
+export function getServiceDiagOptions(target: ServiceDiagTarget) {
+  return queryOptions({
+    queryKey: DIAG_QUERY.service(target),
+    queryFn: async (context) => decodeResponse(ServiceReportSchema, await getServiceDiag(target, context), 'diag'),
+    staleTime: 0,
+    gcTime: CACHE_TIME.Minute,
+    retry: false,
+    meta: { showError: true, errorMessageKey: 'source.diag' },
+  });
+}
+
+export function useServiceDiag(target: ServiceDiagTarget | null) {
+  return useQuery({
+    ...getServiceDiagOptions(target ?? {}),
+    enabled: target !== null,
+    select: toServiceDiagReport,
+  });
+}
+
+/** Explicit user-triggered mutation for running scoped route probes; never auto-runs. */
+export function useServiceProbeMutation() {
+  return useMutation({
+    mutationFn: async (input: ServiceProbeInput) => {
+      const wire = decodeResponse(ServiceProbeReportSchema, await probeServiceDiag(input), 'diag');
+      return toServiceProbeReport(wire);
+    },
+    retry: false,
+    meta: { showError: true, errorMessageKey: 'source.diag' },
   });
 }

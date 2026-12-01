@@ -124,6 +124,17 @@
     "unknown": "Simple cannot tell whether these rules overlap. The move across rule {{index}} needs review in Editor.",
     "drop": "Move to position {{index}}",
     "unsafe": "Simple cannot move this rule safely in the current draft. Review the configuration in JSON.",
-    "sourceUnavailable": "The source of this set is unavailable."
+    "sourceUnavailable": "The source of this set is unavailable.",
+    "columns": {
+      "rule": "Rule",
+      "outbound": "Outbound"
+    }
+  },
+  "checkRoute": {
+    "action": "Check route",
+    "forService": "Check route for {{service}}",
+    "draftShort": "Not applied",
+    "draftHint": "This rule has unapplied draft changes. Apply them before checking.",
+    "draftForService": "Check route unavailable for {{service}}: rule is not applied yet"
   }
 }
