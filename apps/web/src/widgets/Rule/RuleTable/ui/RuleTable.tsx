@@ -1,5 +1,5 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useRuleTitle, type RuleRow as RuleRowModel } from '@entities/Rule';
@@ -107,9 +107,19 @@ export function RuleTable({
     [listed]
   );
 
+  const getItemKey = useCallback(
+    (index: number) => {
+      const rule = rules[index];
+      const isExpanded = rule.id === selectedId && expanded !== null;
+      return isExpanded && expandedKey !== undefined ? `expanded-${String(expandedKey)}` : rule.id;
+    },
+    [expanded, expandedKey, rules, selectedId]
+  );
+
   const virtualizer = useVirtualizer({
     count: rules.length,
     getScrollElement: () => scrollRef.current,
+    getItemKey,
     estimateSize: () => ROW_ESTIMATE,
     overscan: OVERSCAN,
     scrollMargin: headerHeight,
@@ -117,6 +127,17 @@ export function RuleTable({
   });
 
   const selectedPosition = useMemo(() => rules.findIndex((rule) => rule.id === selectedId), [rules, selectedId]);
+
+  useLayoutEffect(
+    function syncExpandedRowMeasurement() {
+      if (expanded === null || selectedPosition < 0) return;
+      const expandedRow = scrollRef.current?.querySelector<HTMLElement>(`[data-index="${String(selectedPosition)}"]`);
+      if (expandedRow !== null && expandedRow !== undefined) {
+        virtualizer.measureElement(expandedRow);
+      }
+    },
+    [expanded, selectedPosition, virtualizer]
+  );
 
   const viewportHeight = virtualizer.scrollRect?.height ?? 0;
   const followSelection = useRef(true);
@@ -210,10 +231,10 @@ export function RuleTable({
 
               return (
                 <div
-                  key={isExpanded && expandedKey !== undefined ? `expanded-${String(expandedKey)}` : rule.id}
+                  key={item.key}
                   ref={virtualizer.measureElement}
                   data-index={item.index}
-                  className='absolute inset-x-0 top-0'
+                  className={cn('absolute inset-x-0 top-0', isExpanded && 'z-10')}
                   style={{ transform: `translateY(${String(item.start - headerHeight)}px)` }}
                 >
                   <RuleRow
