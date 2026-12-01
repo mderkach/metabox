@@ -63,5 +63,130 @@
     "unsupported": "the check is not supported on this system"
   },
   "delay": "{{value}} ms",
-  "missing": "Missing chains"
+  "missing": "Missing chains",
+  "service": {
+    "title": "Service route · {{service}}",
+    "titleWithIndex": "Rule {{index}} · {{service}}",
+    "fallbackTarget": "selected rule",
+    "backToRoutes": "Back to Simple Routes",
+    "status": {
+      "resolved": "In applied config",
+      "missing": "Not found",
+      "stale": "Revision changed",
+      "ambiguous": "Ambiguous target",
+      "draft_only": "Draft only"
+    },
+    "unresolved": {
+      "resolved": "Resolved",
+      "missing": "Rule cannot be checked",
+      "stale": "Applied configuration changed",
+      "ambiguous": "Selected rule is ambiguous",
+      "draft_only": "Rule is not applied yet"
+    },
+    "reason": {
+      "draft_only": "This rule has unapplied draft changes. Apply the configuration first; no other rule was substituted.",
+      "config_missing": "There is no applied configuration on the device.",
+      "config_invalid": "The applied configuration could not be parsed.",
+      "ambiguous_config": "The applied configuration contains duplicate keys, so rule resolution is unsafe.",
+      "revision_changed": "The applied configuration changed since the link was opened. Reload and select the rule again; no other rule was checked.",
+      "target_missing": "No rule number or service name was supplied to identify an applied rule.",
+      "rule_out_of_range": "No rule exists at the requested position in the applied configuration.",
+      "not_service_rule": "The rule at this position in the applied configuration does not match a service.",
+      "service_not_found": "No rule in the applied configuration matches this service.",
+      "multiple_rules": "Multiple rules match this service in the applied configuration; open the check from a specific row.",
+      "service_mismatch": "The rule at this position in the applied configuration points to a different service.",
+      "rule_changed": "The rule changed in the applied configuration and no longer matches the selected target.",
+      "generic": "The selected rule could not be resolved against the applied configuration."
+    },
+    "configured": {
+      "heading": "Configured path (applied revision)",
+      "services": "Services",
+      "outbound": "Outbound",
+      "activeNode": "Active server",
+      "dns": "DNS server"
+    },
+    "outboundType": {
+      "selector": "manual choice",
+      "urltest": "picks by latency",
+      "direct": "direct",
+      "block": "blocked",
+      "fallback": "fallback"
+    },
+    "observations": {
+      "heading": "Live core observations",
+      "refresh": "Refresh observations",
+      "rule": "Matched rule",
+      "observedOutbound": "Observed outbound",
+      "unknownDevice": "Unknown device",
+      "unavailableValue": "unknown",
+      "status": {
+        "matched": "Observed matching connection",
+        "none": "No active or recent matching connection has been observed by the core for this rule yet.",
+        "ambiguous": "Live connection matches could not be uniquely attributed to this rule.",
+        "not_counted": "Rule match verification is unavailable for this revision.",
+        "runtime_unavailable": "Live core connection observations are currently unavailable.",
+        "revision_unverified": "The running core revision could not be verified against the applied configuration."
+      }
+    },
+    "probes": {
+      "heading": "Scoped network probes",
+      "summary": "{{observed}} of {{total}} observed",
+      "directHeading": "Direct WAN comparison (explicitly requested)",
+      "idle": "Active probes have not run. Opening this view sends no probe traffic.",
+      "sourceRouter": "Router",
+      "attributionNote": "Router probes to IP-reflection or neutral targets measure only the tested egress path; device or browser routing requires matching live observations.",
+      "run": {
+        "action": "Check route",
+        "pending": "Checking route…",
+        "directAction": "Compare directly",
+        "directPending": "Comparing directly…",
+        "hint": "Sends scoped TCP/HTTPS, UDP/STUN, and DNS probes from the router. Failed proxy probes never fall back to direct; direct comparison sends external WAN probes only when requested."
+      },
+      "protocol": {
+        "tcp_https": "TCP / HTTPS",
+        "udp_stun": "UDP / STUN",
+        "dns": "DNS"
+      },
+      "scope": {
+        "router_routed": "Router · configured outbound",
+        "router_direct": "Router · direct WAN"
+      },
+      "status": {
+        "observed": "observed",
+        "unknown": "unknown",
+        "unavailable": "unavailable"
+      },
+      "method": {
+        "direct_socket_mark": "Direct socket mark",
+        "bound_socks5": "Bound SOCKS5 proxy",
+        "bound_http_proxy": "Bound HTTP proxy",
+        "router_resolver": "Router resolver (dns-in)",
+        "independent_doh": "Independent DoH",
+        "wan_observation": "WAN DNS observation",
+        "none": "No bound method"
+      },
+      "meta": {
+        "source": "Source",
+        "method": "Method",
+        "path": "Path",
+        "target": "Target",
+        "observed": "Observed"
+      },
+      "reason": {
+        "method_unavailable": "no side-effect-free probe method can bind strictly to this path from the router",
+        "timeout": "the probe timed out before receiving an answer",
+        "proxy_unavailable": "the bound proxy path is unreachable or refused the connection (no direct fallback was attempted)",
+        "proxy_missing": "the running core does not expose this configured outbound",
+        "runtime_unavailable": "the running core controller is unavailable",
+        "blocked_route": "this rule blocks matching traffic instead of forwarding it",
+        "path_unproven": "the probe path could not be proven unambiguously",
+        "unsupported": "this rule action cannot be probed as an outbound route",
+        "model_unavailable": "the router dataplane settings could not be read",
+        "no_dns_inbound": "no matching dns-in listener was found in the applied configuration",
+        "target_unset": "no probe target is configured for this protocol",
+        "request_failed": "the probe request did not succeed",
+        "generic": "the probe could not produce a verified result"
+      }
+    }
+  }
 }

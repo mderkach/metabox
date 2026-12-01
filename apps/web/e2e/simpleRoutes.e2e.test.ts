@@ -1,4 +1,5 @@
 import { CONFIG_NODE_ADD_NS } from '../src/features/Config/ConfigNodeAdd/i18n/ConfigNodeAdd.namespace.generated.ts';
+import { DIAGNOSTICS_NS } from '../src/pages/Diagnostics/i18n/Diagnostics.namespace.generated.ts';
 import { SIMPLE_ROUTES_NS } from '../src/pages/SimpleRoutes/i18n/SimpleRoutes.namespace.generated.ts';
 import { SHARED_NS } from '../src/shared/i18n/Shared.namespace.generated.ts';
 import { E2E_TAG, expect, test, translate } from './fixtures/index.ts';
@@ -16,6 +17,7 @@ const PHONE = { width: 375, height: 812 };
 const NARROW = { width: 529, height: 1170 };
 const MOCK_VERSION_COUNT = 2;
 const HALF = 0.5;
+const TOUCH_TARGET = 44;
 
 function saveTheme(theme: string) {
   localStorage.setItem('theme', theme);
@@ -831,6 +833,136 @@ test(
       await expect(applyBar.dirty).toBeVisible();
       await expect(routes.outbounds).toContainText(APPLIED_SERVER.tag);
       await expect(routes.outbounds).toContainText(SERVER);
+    });
+  }
+);
+
+test(
+  'Check route in Simple opens Diagnostics from both views and phone without starting active probes',
+  { tag: E2E_TAG.Mock },
+  async ({ page, simpleRoutesPage: routes, applyBar }) => {
+    const diagRequests: string[] = [];
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname === '/api/diag') {
+        diagRequests.push(request.url());
+      }
+    });
+
+    await page.setViewportSize(DESKTOP);
+    await page.addInitScript(saveTheme, 'light');
+    await routes.goto('alt-fallback');
+
+    await test.step('By type shows the labeled desktop column, opens tooltip on keyboard focus, and opens Diagnostics', async () => {
+      await expect(
+        routes.rules.getByText(translate(SIMPLE_ROUTES_NS, 'checkRoute.action'), { exact: true }).first()
+      ).toBeVisible();
+      const checkLink = routes.rules.getByRole('link', {
+        name: translate(SIMPLE_ROUTES_NS, 'checkRoute.forService', { service: 'google-ip' }),
+        exact: true,
+      });
+      await expect(checkLink).toBeVisible();
+
+      const tagButton = routes.rules.getByRole('button', { name: 'google-ip', exact: true });
+      await tagButton.focus();
+      await page.keyboard.press('Tab');
+      await expect(checkLink).toBeFocused();
+      await expect(
+        page.locator('[data-slot=tooltip-content]', {
+          hasText: translate(SIMPLE_ROUTES_NS, 'checkRoute.action'),
+        })
+      ).toBeVisible();
+
+      await checkLink.click();
+      await expect(page).toHaveURL(/\/diagnostics\?.*service=google-ip/u);
+      await expect(page.getByText(translate(DIAGNOSTICS_NS, 'service.configured.heading'))).toBeVisible();
+      await expect(page.getByText('alt-fallback', { exact: true }).first()).toBeVisible();
+      await expect(page.getByText(/Living Room TV/u)).toBeVisible();
+      await expect(page.getByText(translate(DIAGNOSTICS_NS, 'idle.title'))).toBeVisible();
+      expect(diagRequests).toHaveLength(0);
+      await expect(applyBar.dirty).toBeHidden();
+    });
+
+    await test.step('In matching order exposes Check route for applied rules without modifying draft', async () => {
+      await page.goto('/config/simple');
+      await routes.rules.waitFor({ state: 'visible' });
+      await routes.rules
+        .getByRole('button', { name: translate(SIMPLE_ROUTES_NS, 'list.byOrder'), exact: true })
+        .click();
+      await expect(
+        routes.rules.getByText(translate(SIMPLE_ROUTES_NS, 'checkRoute.action'), { exact: true }).first()
+      ).toBeVisible();
+
+      const geminiLink = routes.rules.getByRole('link', {
+        name: translate(SIMPLE_ROUTES_NS, 'checkRoute.forService', { service: 'gemini' }),
+        exact: true,
+      });
+      await geminiLink.click();
+      await expect(page).toHaveURL(/\/diagnostics\?.*service=gemini/u);
+      await expect(page.getByText(translate(DIAGNOSTICS_NS, 'service.observations.status.none'))).toBeVisible();
+      expect(diagRequests).toHaveLength(0);
+      await expect(applyBar.dirty).toBeHidden();
+    });
+
+    await test.step('a draft-only service rule cannot open applied Diagnostics while existing applied rules keep links', async () => {
+      await page.goto('/config/simple');
+      await routes.rules.waitFor({ state: 'visible' });
+      await routes.jsonView.click();
+      const appliedJson = await routes.configText.inputValue();
+      const draftJson = appliedJson.replace(
+        '"rule_set": [\n          "google-ip"\n        ],\n        "outbound": "alt-fallback"',
+        '"rule_set": [\n          "google-ip"\n        ],\n        "outbound": "direct"'
+      );
+      expect(draftJson).not.toBe(appliedJson);
+      await routes.configText.fill(draftJson);
+      await routes.simpleView.click();
+
+      await expect(applyBar.dirty).toBeVisible();
+      const draftCheck = routes.rules.getByRole('button', {
+        name: translate(SIMPLE_ROUTES_NS, 'checkRoute.draftForService', { service: 'google-ip' }),
+      });
+      await draftCheck.click();
+      await expect(
+        page.locator('[data-slot=popover-content]', {
+          hasText: translate(SIMPLE_ROUTES_NS, 'checkRoute.draftHint'),
+        })
+      ).toBeVisible();
+      await expect(
+        routes.rules.getByRole('link', {
+          name: translate(SIMPLE_ROUTES_NS, 'checkRoute.forService', { service: 'gemini' }),
+          exact: true,
+        })
+      ).toBeVisible();
+      await page.evaluate('localStorage.clear()');
+    });
+
+    await test.step('at 375px phone displays text beside outbound with a 44px touch target and no overflow', async () => {
+      await page.setViewportSize(PHONE);
+      await routes.goto('alt-fallback');
+
+      const phoneCheckLink = routes.rules.getByRole('link', {
+        name: translate(SIMPLE_ROUTES_NS, 'checkRoute.forService', { service: 'google-ip' }),
+        exact: true,
+      });
+      await expect(phoneCheckLink).toContainText(translate(SIMPLE_ROUTES_NS, 'checkRoute.action'));
+      const box = await phoneCheckLink.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.height).toBeGreaterThanOrEqual(TOUCH_TARGET);
+      expect(await page.evaluate<number>('document.documentElement.scrollWidth')).toBeLessThanOrEqual(PHONE.width);
+
+      await routes.rules
+        .getByRole('button', { name: translate(SIMPLE_ROUTES_NS, 'list.byOrder'), exact: true })
+        .click();
+      await expect(
+        routes.rules.getByRole('link', {
+          name: translate(SIMPLE_ROUTES_NS, 'checkRoute.forService', { service: 'google-ip' }),
+          exact: true,
+        })
+      ).toContainText(translate(SIMPLE_ROUTES_NS, 'checkRoute.action'));
+      expect(await page.evaluate<number>('document.documentElement.scrollWidth')).toBeLessThanOrEqual(PHONE.width);
+
+      await phoneCheckLink.click();
+      await expect(page).toHaveURL(/\/diagnostics\?.*service=google-ip/u);
+      expect(diagRequests).toHaveLength(0);
     });
   }
 );

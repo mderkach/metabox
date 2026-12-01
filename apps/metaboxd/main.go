@@ -106,28 +106,31 @@ const (
 // settings is what the daemon receives by flags. The default values
 // are device ones: a daemon started without arguments on the router works.
 type settings struct {
-	addr          string
-	allowedOrigin string
-	https         bool
-	httpsCert     string
-	httpsKey      string
-	configDir     string
-	configName    string
-	serviceDir    string
-	binary        string
-	ubus          string
-	logread       string
-	dhcpLeases    string
-	uci           string
-	nft           string
-	healthDNSName string
-	diagURL       string
-	clashPort     int
-	confirmWindow time.Duration
-	cycleTimeout  time.Duration
-	ruleSetPeriod time.Duration
-	logLevel      slog.Level
-	lang          locale.Lang
+	addr               string
+	allowedOrigin      string
+	https              bool
+	httpsCert          string
+	httpsKey           string
+	configDir          string
+	configName         string
+	serviceDir         string
+	binary             string
+	ubus               string
+	logread            string
+	dhcpLeases         string
+	uci                string
+	nft                string
+	healthDNSName      string
+	diagURL            string
+	serviceDiagHTTPURL string
+	serviceDiagSTUN    string
+	serviceDiagWANDNS  string
+	clashPort          int
+	confirmWindow      time.Duration
+	cycleTimeout       time.Duration
+	ruleSetPeriod      time.Duration
+	logLevel           slog.Level
+	lang               locale.Lang
 }
 
 func main() {
@@ -159,6 +162,12 @@ func main() {
 		"domain name to resolve through the core DNS listener after restart. A failed lookup rolls back the change. Leave empty to skip the DNS check")
 	flag.StringVar(&s.diagURL, "diag-url", "https://www.gstatic.com/generate_204",
 		"URL diagnostics uses to check internet access through the node and directly")
+	flag.StringVar(&s.serviceDiagHTTPURL, "service-diag-http-url", "https://api.ipify.org",
+		"HTTPS IP reflection endpoint used by scoped service route checks. Leave empty to mark TCP/HTTPS probes unset")
+	flag.StringVar(&s.serviceDiagSTUN, "service-diag-stun-addr", "stun.l.google.com:19302",
+		"UDP STUN endpoint used by scoped service route checks. Leave empty to mark UDP/STUN probes unset")
+	flag.StringVar(&s.serviceDiagWANDNS, "service-diag-wan-dns", "1.1.1.1:53",
+		"WAN DNS resolver used only for explicit direct DNS comparison. Leave empty to skip WAN DNS comparison")
 	flag.IntVar(&s.clashPort, "clash-port", 9090, "Clash API port, used when the daemon creates the section itself")
 	flag.DurationVar(&s.confirmWindow, "confirm-window", time.Minute,
 		"how long to wait for connectivity confirmation before the automatic rollback")
@@ -388,6 +397,16 @@ func run(log *slog.Logger, s settings) error {
 		Timeout: diagTimeout,
 		Lang:    s.lang,
 	})
+	serviceDiag := diag.NewServiceChecker(store, diagVerifier{verifier}, lan, diag.ServiceOptions{
+		Lang:         s.lang,
+		RuntimeAlive: sysinfo.Alive,
+		Plane:        plane,
+		HTTPURL:      s.serviceDiagHTTPURL,
+		STUNAddr:     s.serviceDiagSTUN,
+		DNSDomain:    s.healthDNSName,
+		WANResolver:  s.serviceDiagWANDNS,
+		Timeout:      diagTimeout,
+	})
 
 	// A broken token file leaves MCP off instead of stopping the daemon: the panel stays
 	// up, and a new token from the panel overwrites the file.
@@ -448,6 +467,7 @@ func run(log *slog.Logger, s settings) error {
 		Plane:          planeTx,
 		Logs:           logReader,
 		Diag:           diagnoser,
+		ServiceDiag:    serviceDiag,
 		MCP:            agents,
 		HTTPS:          s.https,
 		CA:             rootCert,
@@ -577,4 +597,14 @@ func build(
 	})
 
 	return manager, planeTx, store, service, nil
+}
+
+type diagVerifier struct {
+	inner *route.RuleVerifier
+}
+
+func (v diagVerifier) VerifiedSnapshot(ctx context.Context, fn func(context.Context, diag.RuntimeSource, string) error) (bool, error) {
+	return v.inner.VerifiedSnapshot(ctx, func(ctx context.Context, src route.Source, etag string) error {
+		return fn(ctx, src, etag)
+	})
 }

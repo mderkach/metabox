@@ -130,6 +130,50 @@ func TestRuleReferenceRequiresLoadedRevisionAndUniquePosition(t *testing.T) {
 			if name := names["c-1"]; (name == "Media") != tc.wantApplied || (!tc.wantApplied && name != "") {
 				t.Errorf("verified name %q, want confirmed=%t", name, tc.wantApplied)
 			}
+
+			var called bool
+			verified, err := verifierForTest(tc.config, loaded, tc.postSum, tc.listeners, tc.switchPID, source).VerifiedSnapshot(
+				t.Context(),
+				func(_ context.Context, _ Source, gotETag string) error {
+					called = true
+					if gotETag != strconv.Quote(loaded) {
+						t.Errorf("etag: got %q, want %q", gotETag, strconv.Quote(loaded))
+					}
+
+					return nil
+				},
+			)
+			if err != nil {
+				t.Fatalf("VerifiedSnapshot: %v", err)
+			}
+			wantVerified := tc.config == namedRules && tc.postSum == "" && !tc.switchPID && tc.listeners[0] != "" && tc.listeners[0] == tc.listeners[1]
+			if verified != wantVerified {
+				t.Errorf("verified: got %t (called=%t), want %t", verified, called, wantVerified)
+			}
 		})
 	}
+}
+
+func verifierForTest(cfg, loaded, postSum string, listeners []string, switchPID bool, source Source) *RuleVerifier {
+	pid := 41
+	index := 0
+
+	return NewRuleVerifier(
+		revisionFixture{data: []byte(cfg), sum: postSum},
+		func(context.Context) (singbox.RevisionIdentity, error) {
+			identity := singbox.RevisionIdentity{PID: pid, Start: 9, SHA256: loaded}
+			if switchPID {
+				pid++
+			}
+
+			return identity, nil
+		},
+		func(_ context.Context, _, _ int) string {
+			listener := listeners[index]
+			index++
+
+			return listener
+		},
+		func(clashapi.Settings) (Source, error) { return source, nil },
+	)
 }

@@ -45,7 +45,7 @@ metabox installs on the router as one apk package. It contains the `metaboxd` da
 - Devices from DHCP leases, with a per-device switch to route traffic through the core
 - How metabox works walks through one live connection and explains the panel terms. Open it from Help in the desktop sidebar footer or from More on a phone.
 - Overview: core status and controls, Needs attention block, traffic shares (proxy, direct, and blocked connections from the core log), outbounds with their rules and usual latency, open connections, top devices, and router load, temperature and memory
-- Core logs and traffic interception diagnostics with named failures for the policy routing rule, local route, and DNS forwarding
+- Core logs, traffic interception diagnostics with named failures for the policy routing rule, local route, and DNS forwarding, and scoped service route checks opened from **Simple**
 - Read-only MCP endpoint for AI agents such as Claude Code
 - Light and dark theme, English and Russian, desktop and phone layouts
 
@@ -77,6 +77,19 @@ Overview reads the count of blocked connections from the core log: it requires `
 ### Check an existing REALITY server
 
 If a VLESS REALITY server stops answering after an upgrade, run a manual latency check in **Proxies**. Open the diagnostics beside the server and review the proposed hybrid key share setting where offered. Add it to the draft, apply and confirm the changes, then check the same server again. If it still does not answer, you can return that setting through the draft. Check for a new server link or refresh the relevant subscription before testing again. A failed latency check alone cannot identify the cause.
+
+### Check how a service rule routes and resolves
+
+In **Routes** → **Simple**, every applied service rule shows a **Check route** action next to its outbound in both **By type** and **In matching order** views (including filtered lists). Rules with unapplied draft edits are marked **Not applied** and explain that you need to **Apply** first.
+
+Selecting **Check route** opens **Diagnostics** for that applied rule without sending any probe traffic automatically:
+
+1. **Configured path and live core observations**: Diagnostics resolves the selected rule against the applied configuration revision and shows its configured outbound, active server, and DNS server, followed by matching connections already seen by the running core (use **Refresh observations** to update them).
+2. **Scoped active checks**:
+   - **Check route** runs router-originated **TCP / HTTPS**, **UDP / STUN**, and **DNS** probes only along paths the daemon can strictly bind to without side effects (for example, through a bound SOCKS5/HTTP inbound, a marked direct socket, or the router's `dns-in` / DoH resolver). If a proxied path fails, the probe reports the proxy failure and never falls back to a direct connection.
+   - **Compare directly** is separate and never runs automatically; click it when you explicitly want side-by-side direct WAN TCP/HTTPS, UDP/STUN, and DNS probes from the router.
+   - Router probes to IP-reflection or neutral targets verify only that egress or resolver path; whether traffic from a specific LAN device or browser hits the rule is shown by **Live core observations**.
+3. **Interpreting `unknown` and unresolved states**: When a probe cannot bind strictly to the configured path (for example an internal outbound type with no bound inbound listener), when a path cannot be proved unambiguously against the applied revision, or when a target is unset or times out, the row stays **`unknown`** or **`unavailable`** and prints the specific reason instead of guessing. If the applied revision changed or the rule is draft-only, Diagnostics refuses to substitute another rule and asks you to return to **Simple** or apply first.
 
 ## Preview
 

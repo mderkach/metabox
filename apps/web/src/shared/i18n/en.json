@@ -195,6 +195,7 @@
     "dataplane_modified": "the traffic interception settings changed on the device, the list was reloaded",
     "log_unavailable": "the core log is unavailable. The logread command did not respond or the log file could not be opened",
     "log_query_invalid": "the daemon rejected the log level or line count",
+    "diag_query_invalid": "the daemon rejected the diagnostics target parameters",
     "log_stream_limit": "too many log streams are open — close extra tabs",
     "event_stream_limit": "too many panel tabs are open — close extra tabs",
     "log_clear_forbidden": "the log file is outside the config directory, /var/run and /tmp — the daemon does not clear it",

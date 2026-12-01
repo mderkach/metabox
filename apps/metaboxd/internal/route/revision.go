@@ -98,6 +98,20 @@ func (v *RuleVerifier) capture(ctx context.Context) *ruleEvidence {
 	}
 }
 
+// VerifiedSnapshot runs fn against the pinned controller of the managed process
+// when it matches the applied revision on disk and re-confirms identity afterward.
+func (v *RuleVerifier) VerifiedSnapshot(ctx context.Context, fn func(context.Context, Source, string) error) (bool, error) {
+	evidence := v.capture(ctx)
+	if evidence == nil {
+		return false, nil
+	}
+	if err := fn(ctx, evidence.source, evidence.etag); err != nil {
+		return false, err
+	}
+
+	return evidence.confirm(ctx), nil
+}
+
 // appliedPosition requires a unique match in the runtime list even when a
 // process and config have already been proved.
 func appliedPosition(observed string, rules []Rule, names []string) (int, bool) {

@@ -66,6 +66,7 @@ export const ERROR_CODE = [
   'dataplane_modified',
   'log_unavailable',
   'log_query_invalid',
+  'diag_query_invalid',
   'log_stream_limit',
   'event_stream_limit',
   'log_clear_forbidden',
@@ -177,6 +178,86 @@ export const CHECK_REASON = [
   'runtime_unavailable',
   'request_failed',
   'unsupported',
+] as const
+
+export const SERVICE_TARGET_STATUS = [
+  'resolved',
+  'missing',
+  'stale',
+  'ambiguous',
+  'draft_only',
+] as const
+
+export const SERVICE_TARGET_REASON = [
+  'draft_only',
+  'config_missing',
+  'config_invalid',
+  'ambiguous_config',
+  'revision_changed',
+  'target_missing',
+  'rule_out_of_range',
+  'not_service_rule',
+  'service_not_found',
+  'multiple_rules',
+  'service_mismatch',
+  'rule_changed',
+] as const
+
+export const SERVICE_OBSERVATION_STATUS = [
+  'matched',
+  'none',
+  'ambiguous',
+  'not_counted',
+  'runtime_unavailable',
+  'revision_unverified',
+] as const
+
+export const PROBE_SCOPE = [
+  'router_routed',
+  'router_direct',
+] as const
+
+export const PROBE_PROTOCOL = [
+  'tcp_https',
+  'udp_stun',
+  'dns',
+] as const
+
+export const PROBE_STATUS = [
+  'observed',
+  'unknown',
+  'unavailable',
+] as const
+
+export const PROBE_METHOD = [
+  'direct_socket_mark',
+  'bound_socks5',
+  'bound_http_proxy',
+  'router_resolver',
+  'independent_doh',
+  'wan_observation',
+  'none',
+] as const
+
+export const PROBE_ATTRIBUTION = [
+  'exact_service',
+  'ip_reflector_only',
+  'unproven',
+] as const
+
+export const PROBE_REASON = [
+  'method_unavailable',
+  'timeout',
+  'proxy_unavailable',
+  'proxy_missing',
+  'runtime_unavailable',
+  'blocked_route',
+  'path_unproven',
+  'unsupported',
+  'model_unavailable',
+  'no_dns_inbound',
+  'target_unset',
+  'request_failed',
 ] as const
 
 export const ORIGIN = [
@@ -799,6 +880,79 @@ export const ReportSchema = z.object({
   checks: z.array(CheckSchema),
 })
 
+/** ServiceRuleContext describes the resolved applied rule and its configured path. */
+export const ServiceRuleContextSchema = z.object({
+  index: z.int(),
+  etag: z.string(),
+  name: z.string().optional(),
+  services: z.array(z.string()),
+  action: z.string(),
+  outbound: z.string().optional(),
+  outbound_type: z.string().optional(),
+  active_node: z.string().optional(),
+  dns_server: z.string().optional(),
+  dns_server_type: z.string().optional(),
+  dns_detour: z.string().optional(),
+})
+
+/** ServiceObservation is one live connection proved to match the resolved rule. */
+export const ServiceObservationSchema = z.object({
+  connection_id: z.string(),
+  host: z.string(),
+  network: z.string(),
+  source_ip: z.string(),
+  device_name: z.string().optional(),
+  rule: z.string(),
+  action: z.string(),
+  chain: z.array(z.string()),
+  observed_outbound: z.string().optional(),
+  started_at: z.string(),
+  upload: z.int(),
+  download: z.int(),
+})
+
+/** ServiceObservations holds live core evidence scoped to the resolved rule. */
+export const ServiceObservationsSchema = z.object({
+  status: z.string(),
+  observed_at: z.string().optional(),
+  runtime_rule: z.string().optional(),
+  detail: z.string().optional(),
+  matches: z.array(ServiceObservationSchema),
+})
+
+/** ServiceReport is the response of `GET /api/diag/service`. */
+export const ServiceReportSchema = z.object({
+  status: z.string(),
+  reason: z.string().optional(),
+  current_etag: z.string().optional(),
+  rule: ServiceRuleContextSchema.optional(),
+  observations: ServiceObservationsSchema.optional(),
+})
+
+/** ServiceProbeResult is a single protocol measurement with explicit scope, target and method. */
+export const ServiceProbeResultSchema = z.object({
+  scope: z.string(),
+  protocol: z.string(),
+  status: z.string(),
+  method: z.string(),
+  source: z.string(),
+  target: z.string().optional(),
+  path: z.string().optional(),
+  observed: z.string().optional(),
+  delay_ms: z.int().optional(),
+  attribution: z.string(),
+  reason: z.string().optional(),
+  detail: z.string().optional(),
+})
+
+/** ServiceProbeReport is the response of `POST /api/diag/service/probe`. */
+export const ServiceProbeReportSchema = z.object({
+  target: ServiceReportSchema,
+  checked_at: z.string().optional(),
+  probes: z.array(ServiceProbeResultSchema),
+  direct_probes: z.array(ServiceProbeResultSchema).optional(),
+})
+
 /** Connection is a connection in the daemon contract. The panel shape does not depend on which source the connection was read from: the Clash API and the fork gRPC differ both in the field set and in the rule format, so the reduction to one model is done by the daemon, not the frontend. */
 export const ConnectionSchema = z.object({
   id: z.string(),
@@ -994,6 +1148,12 @@ export type RuleWire = z.infer<typeof RuleSchema>
 export type RuntimeWire = z.infer<typeof RuntimeSchema>
 export type ServerLatencyWire = z.infer<typeof ServerLatencySchema>
 export type ServerTrafficWire = z.infer<typeof ServerTrafficSchema>
+export type ServiceObservationWire = z.infer<typeof ServiceObservationSchema>
+export type ServiceObservationsWire = z.infer<typeof ServiceObservationsSchema>
+export type ServiceProbeReportWire = z.infer<typeof ServiceProbeReportSchema>
+export type ServiceProbeResultWire = z.infer<typeof ServiceProbeResultSchema>
+export type ServiceReportWire = z.infer<typeof ServiceReportSchema>
+export type ServiceRuleContextWire = z.infer<typeof ServiceRuleContextSchema>
 export type ServiceWire = z.infer<typeof ServiceSchema>
 export type SessionWire = z.infer<typeof SessionSchema>
 export type SessionsWire = z.infer<typeof SessionsSchema>

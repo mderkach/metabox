@@ -11,12 +11,69 @@ import {
   toFinalOutbound,
   type ConfigDocument,
 } from '@entities/Config';
-import { toRuleRowsFromNodes } from '@entities/Rule';
+import { ruleSetReferencesOf, toRuleRowsFromNodes, type RuleRow } from '@entities/Rule';
 import { collectRuleSetUsage, RULE_SET_TYPE } from '@entities/RuleSet';
 import { isRecord } from '@shared/lib/isRecord';
 import { hasDuplicateJsoncKeys } from '@shared/lib/jsonc';
 
 export const SIMPLE_SERVICE_SUGGESTIONS_ID = 'service-suggestions';
+
+export type SimpleRuleCheckTarget =
+  | { kind: 'applied'; appliedIndex: number; service: string; etag?: string }
+  | { kind: 'draft'; service: string };
+
+export const SIMPLE_RULE_COLUMNS_BASE = 'md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)_minmax(0,2fr)]';
+export const SIMPLE_RULE_COLUMNS_SERVICE =
+  'md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)_minmax(0,2fr)_minmax(6.5rem,auto)]';
+
+function resolveRuleCheckTargets(
+  ruleNodes: readonly unknown[],
+  names: readonly (string | null)[],
+  rules: readonly RuleRow[],
+  appliedText: string | null,
+  appliedEtag: string | null
+): (SimpleRuleCheckTarget | null)[] {
+  const appliedNodes = appliedText === null ? [] : readRules(appliedText);
+  const appliedNames = appliedText === null ? [] : readRuleNames(appliedText);
+  const appliedIdentities = appliedNodes.map((node, index) => JSON.stringify([node, appliedNames[index]]));
+  const draftIdentities = ruleNodes.map((node, index) => JSON.stringify([node, names[index]]));
+
+  const appliedCounts = new Map<string, number>();
+  const appliedFirstIndex = new Map<string, number>();
+  for (const [index, identity] of appliedIdentities.entries()) {
+    appliedCounts.set(identity, (appliedCounts.get(identity) ?? 0) + 1);
+    if (!appliedFirstIndex.has(identity)) appliedFirstIndex.set(identity, index);
+  }
+
+  const draftCounts = new Map<string, number>();
+  for (const identity of draftIdentities) {
+    draftCounts.set(identity, (draftCounts.get(identity) ?? 0) + 1);
+  }
+
+  return rules.map((rule, index) => {
+    const services = ruleSetReferencesOf(rule);
+    if (services.length === 0) return null;
+
+    const service = services[0];
+    if (appliedText === null) return { kind: 'draft', service };
+
+    const etag = appliedEtag !== null && appliedEtag !== '' ? appliedEtag : undefined;
+    const identity = draftIdentities[index];
+
+    if (index < appliedIdentities.length && appliedIdentities[index] === identity) {
+      return { kind: 'applied', appliedIndex: index, service, ...(etag !== undefined ? { etag } : {}) };
+    }
+
+    if (appliedCounts.get(identity) === 1 && draftCounts.get(identity) === 1) {
+      const appliedIndex = appliedFirstIndex.get(identity);
+      if (appliedIndex !== undefined) {
+        return { kind: 'applied', appliedIndex, service, ...(etag !== undefined ? { etag } : {}) };
+      }
+    }
+
+    return { kind: 'draft', service };
+  });
+}
 
 function readTags(text: string | null, section: typeof CONFIG_SECTION.Outbounds | typeof CONFIG_SECTION.Providers) {
   return new Set(
@@ -28,7 +85,12 @@ function readTags(text: string | null, section: typeof CONFIG_SECTION.Outbounds 
   );
 }
 
-export function toSimpleRoutes(config: ConfigDocument, text: string, appliedText: string | null) {
+export function toSimpleRoutes(
+  config: ConfigDocument,
+  text: string,
+  appliedText: string | null,
+  appliedEtag: string | null = null
+) {
   const ruleNodes = readRules(text);
   const names = readRuleNames(text);
   const rules = toRuleRowsFromNodes(ruleNodes, names);
@@ -68,6 +130,7 @@ export function toSimpleRoutes(config: ConfigDocument, text: string, appliedText
 
   return {
     rules,
+    checkTargets: resolveRuleCheckTargets(ruleNodes, names, rules, appliedText, appliedEtag),
     suggestServices: ruleNodes.length === 0 || (ruleNodes.length === 1 && hasDomainDnsIngress(config)),
     ruleKeys,
     ruleNodes,
