@@ -22,9 +22,14 @@ None.
 
 ## Impact
 
-Use the existing configuration and draft. Catalog-service creation with a paired route and DNS adjustment is covered by AC-116 in Simple Routes. This change detects mismatches that already exist or arise after editing.
+Use the existing configuration document and draft (`ConfigDocumentStore`). Catalog-service creation with a paired route and DNS adjustment is covered by AC-116 in Simple Routes. This change detects mismatches that already exist or arise after editing purely in the frontend model (`apps/web`), with no daemon API or schema changes.
+
+## Out of Scope
+
+- Changing `apps/metaboxd`, `tools/schemagen`, or the Apply and rollback protocol.
+- Reading or parsing downloaded `.srs` rule-set files, or introducing a full client-side sing-box rule evaluator ([ADR-0007](../../../docs/adr/ADR-0007-explain-route-without-own-rule-evaluator.md)).
+- Automatically creating new DNS servers or rewriting complex/logical/non-plain imported rules.
 
 ## Open Questions
 
-- Which route and DNS match shapes can be compared reliably with the existing explanation and schema contracts?
-- Which imported DNS rules can receive a repair without changing unrelated matches or their precedence?
+None. Supported route and DNS match shapes, precedence, `unknown` boundaries, equal-path proofs, and safe DNS rule repair rules are resolved in [design.md](./design.md).

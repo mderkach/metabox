@@ -48,6 +48,7 @@ metabox installs on the router as one apk package. It contains the `metaboxd` da
 - Core logs, traffic interception diagnostics with named failures for the policy routing rule, local route, and DNS forwarding, and scoped service route checks opened from **Simple**
 - Read-only MCP endpoint for AI agents such as Claude Code
 - Light and dark theme, English and Russian, desktop and phone layouts
+- Static DNS vs traffic path alignment check in **Routes** → **Simple** and **JSON**, with linked findings, explanations, honest `unknown` boundaries, and safe draft-only DNS repairs preserving JSONC formatting
 
 ### Set up a service route from an empty configuration
 
@@ -96,6 +97,14 @@ Selecting **Check route** opens **Diagnostics** for that applied rule without se
    - **Compare directly** is separate and never runs automatically; click it when you explicitly want side-by-side direct WAN TCP/HTTPS, UDP/STUN, and DNS probes from the router.
    - Router probes to IP-reflection or neutral targets verify only that egress or resolver path; whether traffic from a specific LAN device or browser hits the rule is shown by **Live core observations**.
 3. **Interpreting `unknown` and unresolved states**: When a probe cannot bind strictly to the configured path (for example an internal outbound type with no bound inbound listener), when a path cannot be proved unambiguously against the applied revision, or when a target is unset or times out, the row stays **`unknown`** or **`unavailable`** and prints the specific reason instead of guessing. If the applied revision changed or the rule is draft-only, Diagnostics refuses to substitute another rule and asks you to return to **Simple** or apply first.
+
+### Check DNS and traffic path alignment
+
+When DNS queries for a domain leave through a different network path than the routed traffic itself, **Routes** → **Simple** (under **DNS settings**) and **Routes** → **JSON** highlight the same findings against the current draft revision:
+
+1. **Inspect mismatches and explanations**: Each finding compares the destination's traffic outbound with its DNS resolver path (matching DNS rule or default DNS), links directly between **Simple** and **JSON** lines, and explains why they disagree.
+2. **Honest `unknown` boundaries**: Rules with unconfirmed DNS ingress, IP-only or overlapping precedence conditions, unverified resolvers or outbound groups, or remote binary rule sets are reported as `unknown` or unrepairable without guessing.
+3. **Safe DNS repair in the shared draft**: When the extended core version is verified and an unambiguous compatible DNS resolver already exists, **Stage DNS fix** updates or inserts the matching DNS rule in place without disturbing unrelated rules, rule priority, or JSONC comments, and rechecks the draft before committing. Review **Diff** and **Apply** or discard as part of the normal workflow.
 
 ## Preview
 

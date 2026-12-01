@@ -1,0 +1,80 @@
+{
+  "banner": {
+    "title_one": "{{count}} DNS query path differs from traffic",
+    "title_other": "{{count}} DNS query paths differ from traffic",
+    "subtitle": "Domain lookups and traffic take different routes for these destinations, which can leak queries or break access.",
+    "unknownRules_one": "{{count}} rule could not be verified statically (unknown route, resolver, or overlapping condition).",
+    "unknownRules_other": "{{count}} rules could not be verified statically (unknown route, resolver, or overlapping condition).",
+    "clashRuleMode": "Evaluated under standard Rule mode; global Direct and Global overrides are skipped."
+  },
+  "json": {
+    "summaryMismatch_one": "DNS alignment: {{count}} mismatch found",
+    "summaryMismatch_other": "DNS alignment: {{count}} mismatches found",
+    "summaryUnknown": "DNS alignment: check limited on this draft",
+    "summaryOk": "DNS alignment: checked rules match ({{count}})",
+    "openPanel": "Inspect & fix",
+    "closePanel": "Hide"
+  },
+  "unknown": {
+    "draft": "DNS alignment check paused until draft syntax, duplicate keys, and DNS references are valid.",
+    "ingress": "DNS alignment is unverified because DNS interception for domain queries is not confirmed."
+  },
+  "item": {
+    "routeRule": "Route rule #{{number}}",
+    "lineTag": "line {{line}}",
+    "trafficLabel": "Traffic",
+    "dnsLabel": "DNS",
+    "pathDirect": "Direct connection",
+    "pathProxy": "Proxy \"{{tag}}\"",
+    "pathLocal": "Local host table",
+    "pathFakeip": "Virtual address pool",
+    "pathBlock": "Blocked",
+    "pathUnknown": "Unverified",
+    "dnsOriginRule": "DNS rule #{{number}} ({{server}})",
+    "dnsOriginFinal": "Default DNS ({{server}})",
+    "dnsOriginFirst": "First DNS resolver ({{server}})",
+    "dnsOriginImplicitLocal": "Local core resolver",
+    "moreItems": "+{{count}} more"
+  },
+  "matchers": {
+    "domain": "Exact domain",
+    "domain_suffix": "Domain suffix",
+    "domain_keyword": "Domain keyword",
+    "domain_regex": "Domain pattern",
+    "rule_set": "Domain list"
+  },
+  "explain": {
+    "toggle": "Why these paths differ",
+    "route": "Route rule #{{number}} ({{matcher}}: {{items}}) sends connections through {{traffic}}.",
+    "dns": "DNS queries match {{origin}}, which resolves through {{dns}}.",
+    "clashNote": "Applies while switchable mode stays on Rule."
+  },
+  "repair": {
+    "stageAction": "Stage DNS fix",
+    "hintExtend": "Adds {{items}} to DNS rule #{{number}} ({{server}}).",
+    "hintReplace": "Switches DNS rule #{{number}} to {{server}}.",
+    "hintInsert": "Inserts a DNS rule before #{{number}} using {{server}}.",
+    "hintInsertAtEnd": "Inserts a DNS rule before default DNS using {{server}}.",
+    "unsupported": {
+      "core": "Automatic DNS fix requires the verified extended core.",
+      "noCompatibleServer": "No compatible DNS resolver routes through this outbound. Add one in DNS settings or edit JSON.",
+      "ambiguousServer": "Multiple compatible DNS resolvers exist; choose which resolver to use in JSON.",
+      "precedence": "Earlier DNS rule priority blocks a safe automatic insert; adjust DNS rules in JSON.",
+      "conflictingDnsRule": "Conflicting DNS rule has extra resolver options; inspect and update it in JSON.",
+      "ruleSet": "Domain list rules cannot be repaired automatically; check matching DNS and route lists."
+    }
+  },
+  "feedback": {
+    "staged": "Staged DNS fix in the draft. Review Diff and Apply when ready.",
+    "stale": "The draft changed before staging. Findings now reflect the latest text.",
+    "failed": "Could not stage a safe DNS fix on this draft revision."
+  },
+  "actions": {
+    "openJson": "Open in JSON",
+    "openSimple": "Open in Simple",
+    "jumpRoute": "Jump to route #{{number}}",
+    "jumpRouteLine": "Route #{{number}} (line {{line}})",
+    "jumpDns": "Jump to DNS",
+    "jumpDnsLine": "DNS (line {{line}})"
+  }
+}
