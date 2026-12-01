@@ -1105,6 +1105,29 @@ The mock browser run covers Chromium and simulated API responses. Live intercept
 | AC-114 | e2e     | `apps/web/e2e/panelTransitions.e2e.test.ts`                                     | `completes navigation and contextual disclosures under reduced motion`                                                                                               |
 | AC-114 | e2e     | `apps/web/e2e/panelTransitions.e2e.test.ts`                                     | `navigates cleanly when View Transition API is unavailable`                                                                                                          |
 
+### Service route diagnostics
+
+| ID     | Kind    | File                                                                   | Check                                                                                                                |
+| ------ | ------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| AC-127 | go-test | `apps/metaboxd/internal/clashapi/service_route_test.go`                | `TestReadServiceRoutePreservesBytesAndExtractsFields`                                                                |
+| AC-127 | go-test | `apps/metaboxd/internal/clashapi/service_route_test.go`                | `TestReadServiceRouteRejectsAmbiguousRouteKeys`                                                                      |
+| AC-127 | go-test | `apps/metaboxd/internal/diag/service_test.go`                          | `TestServiceTargetResolutionAndObservations`                                                                         |
+| AC-127 | go-test | `apps/metaboxd/internal/httpapi/service_diag_test.go`                  | `TestServiceDiag`                                                                                                    |
+| AC-127 | go-test | `apps/metaboxd/internal/httpapi/service_diag_test.go`                  | `TestServiceDiagAbsent`                                                                                              |
+| AC-127 | vitest  | `apps/web/src/pages/SimpleRoutes/__tests__/SimpleRoutes.model.test.ts` | `Simple Routes service check targets`                                                                                |
+| AC-127 | vitest  | `apps/web/src/pages/SimpleRoutes/__tests__/SimpleRoutesRules.test.tsx` | `links applied service rules to Diagnostics in both views and shows tooltip`                                         |
+| AC-127 | vitest  | `apps/web/src/pages/SimpleRoutes/__tests__/SimpleRoutesRules.test.tsx` | `explains unapplied draft service rules in a popover instead of linking to applied Diagnostics`                      |
+| AC-127 | vitest  | `apps/web/src/pages/Diagnostics/__tests__/DiagnosticsPage.test.tsx`    | `resolves contextual service route without running active probes and supports explicit probe + direct comparison`    |
+| AC-127 | vitest  | `apps/web/src/pages/Diagnostics/__tests__/DiagnosticsPage.test.tsx`    | `shows draft_only explanation with zero attributed observations`                                                     |
+| AC-127 | e2e     | `apps/web/e2e/simpleRoutes.e2e.test.ts`                                | `Check route in Simple opens Diagnostics from both views and phone without starting active probes`                   |
+| AC-128 | go-test | `apps/metaboxd/internal/diag/service_probe_test.go`                    | `TestServiceProbeScopedPathsAndSOCKS5`                                                                               |
+| AC-128 | go-test | `apps/metaboxd/internal/diag/service_probe_test.go`                    | `TestServiceProbeNoDirectFallbackWhenRoutedProxyUnavailable`                                                         |
+| AC-128 | go-test | `apps/metaboxd/internal/diag/service_probe_test.go`                    | `TestServiceProbeUnknownMethodsTimeoutsAndDraft`                                                                     |
+| AC-128 | go-test | `apps/metaboxd/internal/httpapi/service_diag_test.go`                  | `TestServiceDiag`                                                                                                    |
+| AC-128 | vitest  | `apps/web/src/pages/Diagnostics/__tests__/DiagnosticsPage.test.tsx`    | `resolves contextual service route without running active probes and supports explicit probe + direct comparison`    |
+| AC-128 | vitest  | `apps/web/src/pages/Diagnostics/__tests__/DiagnosticsPage.test.tsx`    | `shows draft_only explanation with zero attributed observations`                                                     |
+| AC-128 | e2e     | `apps/web/e2e/serviceRouteDiagnostics.e2e.test.ts`                     | `Diagnostics contextual service checks show scope, protocol, method, unknown reasons and explicit direct comparison` |
+
 ## Checked by hand on purpose
 
 These parts stay by hand: a test on the bench or in CI would not show them. A row names the scenario and why it cannot be automated.
