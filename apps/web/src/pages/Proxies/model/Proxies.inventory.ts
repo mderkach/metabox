@@ -6,6 +6,7 @@ import {
   readConfiguredProviders,
   readRuleNames,
   readRules,
+  readSectionNodes,
   toFinalOutbound,
   type ConfigDocument,
   type ConfiguredOutboundEntry,
@@ -59,6 +60,8 @@ export interface ResolvedGroupInfo {
   configuredType: string | null;
   differsFromRuntime: boolean;
   canSelect: boolean;
+  interval?: string;
+  tolerance?: number;
   usage: ResolvedGroupUsage;
 }
 
@@ -424,6 +427,25 @@ export function resolveProxiesInventory(input: ProxiesInventoryInput): ProxiesIn
     }
   }
 
+  const groupTuningByTag = new Map<string, { interval?: string; tolerance?: number }>();
+  if (configReady && config.text !== null) {
+    for (const node of readSectionNodes(config.text, CONFIG_SECTION.Outbounds)) {
+      if (!isRecord(node) || typeof node.tag !== 'string' || configOutbounds.duplicateTags.has(node.tag)) continue;
+      const interval =
+        typeof node.interval === 'string' && node.interval.trim() !== '' ? node.interval.trim() : undefined;
+      const tolerance =
+        typeof node.tolerance === 'number' && Number.isInteger(node.tolerance) && node.tolerance > 0
+          ? node.tolerance
+          : undefined;
+      if (interval !== undefined || tolerance !== undefined) {
+        groupTuningByTag.set(node.tag, {
+          ...(interval !== undefined ? { interval } : {}),
+          ...(tolerance !== undefined ? { tolerance } : {}),
+        });
+      }
+    }
+  }
+
   const implicitFinal = configReady ? resolveImplicitFinalTarget(config.text ?? '', config.document) : null;
   const groups = new Map<string, ResolvedGroupInfo>();
 
@@ -432,12 +454,15 @@ export function resolveProxiesInventory(input: ProxiesInventoryInput): ProxiesIn
     const configuredType = configEntry === undefined ? null : toGroupRuntimeType(configEntry.type);
     const differsFromRuntime = configuredType !== null && configuredType !== group.type;
     const effectiveType = configuredType ?? group.type;
+    const tuning = groupTuningByTag.get(group.name);
 
     groups.set(group.name, {
       tag: group.name,
       configuredType,
       differsFromRuntime,
       canSelect: group.selectable && effectiveType === 'Selector',
+      ...(tuning?.interval !== undefined ? { interval: tuning.interval } : {}),
+      ...(tuning?.tolerance !== undefined ? { tolerance: tuning.tolerance } : {}),
       usage: toGroupUsage(group, {
         configStatus: config.status,
         text: config.text,

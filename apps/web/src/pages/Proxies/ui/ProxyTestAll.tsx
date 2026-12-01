@@ -11,8 +11,8 @@ import { PROXIES_NS } from '../i18n/Proxies.namespace.generated';
  * Measurement of every node on the screen: the members of all groups and, without
  * groups, the config outbounds. A group probe would measure only its current node.
  *
- * Placed in the screen header, not in a card: a card button works with its own
- * group, and an action over all of them does not fit into one of them.
+ * Placed in the group/server list header so actions that operate on list items
+ * sit with that list rather than in the page header.
  */
 export function ProxyTestAll({
   groups,

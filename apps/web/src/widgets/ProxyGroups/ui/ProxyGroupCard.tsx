@@ -140,6 +140,8 @@ export function ProxyGroupCard({
           behaviorType={behaviorType}
           runtimeType={group.type}
           differsFromRuntime={details?.differsFromRuntime ?? false}
+          interval={details?.interval}
+          tolerance={details?.tolerance}
         />
       </CardHeader>
 
@@ -174,6 +176,7 @@ export function ProxyGroupCard({
               editable={
                 metadata !== undefined && !GROUP_TYPES.has(node.type) && primaryGroup.get(node.name) === group.name
               }
+              inTable={showNorms}
               onMetadataSaved={onMetadataSaved}
             />
           ))}

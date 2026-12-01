@@ -16,13 +16,15 @@
     "overwrite": "Replace and move",
     "moveCleanupFailed": "The settings were copied. The source could not be removed."
   },
+  "howItWorks": "How it works",
   "groups": {
     "title": "Node groups"
   },
   "testAll": {
-    "action": "Test all"
+    "action": "Test all servers"
   },
   "providers": {
+    "badge": "Subscription",
     "title": "Subscriptions",
     "neverUpdated": "never updated",
     "updatedUnknown": "update date unknown",

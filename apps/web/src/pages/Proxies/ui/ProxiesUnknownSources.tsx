@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import type { OutboundMetadataMap } from '@entities/Proxy';
-import { CARD_FLUSH, Card } from '@shared/ui';
+import { CARD_FLUSH, CARD_TITLE, Card } from '@shared/ui';
 
 import { PROXIES_NS } from '../i18n/Proxies.namespace.generated';
 import type { ResolvedInventoryServer } from '../model/Proxies.inventory';
@@ -24,21 +24,21 @@ export function ProxiesUnknownSources({
   if (servers.length === 0) return null;
 
   return (
-    <div className='flex flex-col gap-2'>
-      <h3 className='text-sm font-semibold text-foreground'>{t('sources.unknownTitle')}</h3>
-      <Card className={CARD_FLUSH}>
-        <ul className='divide-y divide-border'>
-          {servers.map((server) => (
-            <ProxyInventoryServerRow
-              key={server.tag}
-              server={server}
-              metadata={metadata}
-              links={links}
-              simpleAvailable={simpleAvailable}
-            />
-          ))}
-        </ul>
-      </Card>
-    </div>
+    <Card className={CARD_FLUSH}>
+      <header className='border-b border-border px-(--card-spacing) py-3'>
+        <h3 className={CARD_TITLE}>{t('sources.unknownTitle')}</h3>
+      </header>
+      <ul className='divide-y divide-border'>
+        {servers.map((server) => (
+          <ProxyInventoryServerRow
+            key={server.tag}
+            server={server}
+            metadata={metadata}
+            links={links}
+            simpleAvailable={simpleAvailable}
+          />
+        ))}
+      </ul>
+    </Card>
   );
 }

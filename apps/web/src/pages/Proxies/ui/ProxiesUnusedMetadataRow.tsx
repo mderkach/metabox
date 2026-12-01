@@ -1,4 +1,4 @@
-import { ArrowRight, Trash2 } from 'lucide-react';
+import { ArrowRight, ChevronDown, Trash2 } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -95,26 +95,35 @@ export function ProxiesUnusedMetadataRow({
         )}
       </p>
       <div className='flex min-w-0 flex-wrap items-end gap-2'>
-        <label htmlFor={selectId} className='flex max-w-full min-w-0 flex-col gap-1 text-xs font-medium wrap-anywhere'>
+        <label
+          htmlFor={selectId}
+          className='flex max-w-full min-w-0 flex-1 basis-56 flex-col gap-1 text-xs font-medium wrap-anywhere'
+        >
           {t('metadata.target', { tag })}
-          <select
-            id={selectId}
-            className='h-8 w-full min-w-0 rounded-lg border border-input bg-background px-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-11'
-            value={target ?? ''}
-            disabled={busy}
-            onChange={(event) => {
-              setTarget(event.currentTarget.value || null);
-            }}
-          >
-            <option value=''>{t('metadata.pick')}</option>
-            {targets
-              .filter((name) => name !== tag)
-              .map((name) => (
-                <option key={name} value={name}>
-                  {metadata.has(name) ? t('metadata.hasEntry', { tag: name }) : name}
-                </option>
-              ))}
-          </select>
+          <div className='relative w-full min-w-0'>
+            <select
+              id={selectId}
+              className='h-8 w-full min-w-0 appearance-none truncate rounded-lg border border-input bg-background py-1 pr-8 pl-2.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-11'
+              value={target ?? ''}
+              disabled={busy}
+              onChange={(event) => {
+                setTarget(event.currentTarget.value || null);
+              }}
+            >
+              <option value=''>{t('metadata.pick')}</option>
+              {targets
+                .filter((name) => name !== tag)
+                .map((name) => (
+                  <option key={name} value={name}>
+                    {metadata.has(name) ? t('metadata.hasEntry', { tag: name }) : name}
+                  </option>
+                ))}
+            </select>
+            <ChevronDown
+              aria-hidden='true'
+              className='pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground'
+            />
+          </div>
         </label>
         <Button
           variant='outline'

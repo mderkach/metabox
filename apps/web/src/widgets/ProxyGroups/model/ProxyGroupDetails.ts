@@ -23,5 +23,7 @@ export interface ProxyGroupDetails {
   configuredType: string | null;
   differsFromRuntime: boolean;
   canSelect: boolean;
+  interval?: string;
+  tolerance?: number;
   use: ProxyGroupUseState;
 }

@@ -22,7 +22,9 @@
     "serverColumn": "Server",
     "currentColumn": "Now",
     "stateColumn": "Status",
-    "withinNorm": "Within usual"
+    "withinNorm": "Within usual",
+    "normHelpLabel": "How usual latency is calculated",
+    "normHelp": "Median latency over the last 24 hours, or a value set manually."
   },
   "empty": {
     "title": "There are no groups in the config — that is a working setup",
@@ -53,6 +55,8 @@
     "Fallback": "Core takes the first available member in order.",
     "LoadBalance": "Core distributes connections across members automatically.",
     "unknown": "Core controls member selection.",
+    "interval": "checked every {{interval}}",
+    "tolerance": "switches when faster by {{tolerance}} ms",
     "mismatch": "Applied config and running core disagree (running: {{runtimeType}})."
   },
   "use": {
