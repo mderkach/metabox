@@ -54,19 +54,21 @@ test(
       await editor.getByRole('button', { name: `Move rule ${String(RULE.index)} down` }).click();
       await expect(configPage.ruleRow(RULE.title, RULE.index + 1)).toHaveAttribute('aria-expanded', 'true');
 
-      const movedRowBox = await configPage.ruleRow(RULE.title, RULE.index + 1).boundingBox();
-      const editorBox = await editor.boundingBox();
-      const nextRowBox = await configPage.rules
-        .locator('[data-row-focus]')
-        .nth(RULE.index + 1)
-        .boundingBox();
+      await expect(async () => {
+        const movedRowBox = await configPage.ruleRow(RULE.title, RULE.index + 1).boundingBox();
+        const editorBox = await editor.boundingBox();
+        const nextRowBox = await configPage.rules
+          .locator('[data-row-focus]')
+          .nth(RULE.index + 1)
+          .boundingBox();
 
-      if (movedRowBox === null || editorBox === null || nextRowBox === null) {
-        throw new Error('Expected moved row, inline editor, and following row bounding boxes');
-      }
+        if (movedRowBox === null || editorBox === null || nextRowBox === null) {
+          throw new Error('Expected moved row, inline editor, and following row bounding boxes');
+        }
 
-      expect(editorBox.y).toBeGreaterThanOrEqual(movedRowBox.y + movedRowBox.height - 1);
-      expect(nextRowBox.y).toBeGreaterThanOrEqual(editorBox.y + editorBox.height - 1);
+        expect(editorBox.y).toBeGreaterThanOrEqual(movedRowBox.y + movedRowBox.height - 1);
+        expect(nextRowBox.y).toBeGreaterThanOrEqual(editorBox.y + editorBox.height - 1);
+      }).toPass();
 
       await editor.getByRole('button', { name: `Move rule ${String(RULE.index + 1)} up` }).click();
       await expect(configPage.ruleRow(RULE.title, RULE.index)).toHaveAttribute('aria-expanded', 'true');

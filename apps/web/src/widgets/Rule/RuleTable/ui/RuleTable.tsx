@@ -1,5 +1,5 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useRuleTitle, type RuleRow as RuleRowModel } from '@entities/Rule';
@@ -107,19 +107,9 @@ export function RuleTable({
     [listed]
   );
 
-  const getItemKey = useCallback(
-    (index: number) => {
-      const rule = rules[index];
-      const isExpanded = rule.id === selectedId && expanded !== null;
-      return isExpanded && expandedKey !== undefined ? `expanded-${String(expandedKey)}` : rule.id;
-    },
-    [expanded, expandedKey, rules, selectedId]
-  );
-
   const virtualizer = useVirtualizer({
     count: rules.length,
     getScrollElement: () => scrollRef.current,
-    getItemKey,
     estimateSize: () => ROW_ESTIMATE,
     overscan: OVERSCAN,
     scrollMargin: headerHeight,
@@ -128,15 +118,26 @@ export function RuleTable({
 
   const selectedPosition = useMemo(() => rules.findIndex((rule) => rule.id === selectedId), [rules, selectedId]);
 
+  // Reordering keeps the expanded row's React key intact so the DOM element moves
+  // to a new data-index without re-firing ref/ResizeObserver; re-measure visible rows synchronously.
   useLayoutEffect(
-    function syncExpandedRowMeasurement() {
-      if (expanded === null || selectedPosition < 0) return;
-      const expandedRow = scrollRef.current?.querySelector<HTMLElement>(`[data-index="${String(selectedPosition)}"]`);
-      if (expandedRow !== null && expandedRow !== undefined) {
-        virtualizer.measureElement(expandedRow);
+    function syncVisibleRowMeasurements() {
+      const scroller = scrollRef.current;
+      if (scroller === null) {
+        return;
+      }
+
+      const previousAdjust = virtualizer.shouldAdjustScrollPositionOnItemSizeChange;
+      virtualizer.shouldAdjustScrollPositionOnItemSizeChange = () => false;
+      try {
+        for (const row of scroller.querySelectorAll<HTMLElement>('[data-index]')) {
+          virtualizer.measureElement(row);
+        }
+      } finally {
+        virtualizer.shouldAdjustScrollPositionOnItemSizeChange = previousAdjust;
       }
     },
-    [expanded, selectedPosition, virtualizer]
+    [expanded, rules, selectedPosition, virtualizer]
   );
 
   const viewportHeight = virtualizer.scrollRect?.height ?? 0;
@@ -231,7 +232,7 @@ export function RuleTable({
 
               return (
                 <div
-                  key={item.key}
+                  key={isExpanded && expandedKey !== undefined ? `expanded-${String(expandedKey)}` : rule.id}
                   ref={virtualizer.measureElement}
                   data-index={item.index}
                   className={cn('absolute inset-x-0 top-0', isExpanded && 'z-10')}
