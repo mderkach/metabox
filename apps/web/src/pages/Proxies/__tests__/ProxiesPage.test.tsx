@@ -19,6 +19,7 @@ import { CLASH_PROVIDERS_FIXTURE, CLASH_PROXIES_FIXTURE } from '@entities/Proxy/
 import { proxyHandlers } from '@entities/Proxy/__tests__/Proxy.handlers';
 import { formatDateTime } from '@shared/lib/format';
 
+import type { ProxiesLinks } from '../model/Proxies.links';
 import { ProxiesPage } from '../ui/ProxiesPage';
 
 function serveProxies() {
@@ -393,74 +394,79 @@ describe('proxies screen', () => {
     expect(screen.getByRole('button', { name: 'Проверить все' })).toBeEnabled();
   });
 
-  it('explains an automatic group and adds a manual choice over it to the draft only', async () => {
+  it('shows configured behavior per group, disables selection controls for automatic groups, and keeps latency tests', async () => {
     serveProxies();
+    const probed = serveProbes();
     const user = userEvent.setup();
 
     renderWithQuery(<ProxiesPage />);
 
-    expect((await screen.findAllByText(/Ядро само выбирает участника/)).length).toBeGreaterThan(0);
+    const selectorGroup = await screen.findByRole('group', { name: 'us-fallback' });
+    expect(within(selectorGroup).getByText('Вы выбираете активного участника здесь.')).toBeInTheDocument();
 
-    // `us` is not an outbound of the file: there is nothing to wrap, and no action is offered.
-    expect(screen.queryByRole('button', { name: 'Добавить выбор вручную для группы us' })).not.toBeInTheDocument();
+    const urlTestGroup = screen.getByRole('group', { name: 'proxy' });
+    expect(within(urlTestGroup).getByText('Ядро само выбирает доступного участника по задержке.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Добавить выбор вручную/ })).not.toBeInTheDocument();
 
-    const action = await screen.findByRole('button', { name: 'Добавить выбор вручную для группы proxy' });
-    const before = ConfigDocumentStore.getState();
-    const publications: ReturnType<typeof ConfigDocumentStore.getState>[] = [];
-    const unsubscribe = ConfigDocumentStore.subscribe((state, previous) => {
-      if (state.draft !== previous.draft) publications.push(state);
+    await user.click(within(urlTestGroup).getByRole('button', { name: 'Проверить участников группы proxy' }));
+
+    await waitFor(() => {
+      expect(probed).toContain('sub-eu/eu-xhttp');
     });
-    try {
-      await user.click(action);
-    } finally {
-      unsubscribe();
-    }
-
-    expect(publications).toHaveLength(2);
-    for (const state of publications) {
-      expect(state.applied).toBe(before.applied);
-      expect(state.appliedEtag).toBe(before.appliedEtag);
-      expect(state.listsEtag).toBe(before.listsEtag);
-      expect(state.listsDraft).toBe(before.listsDraft);
-    }
-
-    const intermediate = readSectionNodes(selectConfigCurrent(publications[0]) ?? '', 'outbounds');
-    expect(intermediate).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ type: 'selector', tag: 'proxy' }),
-        expect.objectContaining({ type: 'urltest', tag: 'proxy' }),
-      ])
-    );
-    const outbounds = readSectionNodes(selectConfigCurrent(publications[1]) ?? '', 'outbounds');
-
-    expect(outbounds).toContainEqual({
-      type: 'selector',
-      tag: 'proxy',
-      outbounds: ['proxy-auto', 'node-a-vless-reality'],
-      providers: ['sub-a', 'sub-c'],
-    });
-    expect(outbounds).toContainEqual(expect.objectContaining({ type: 'urltest', tag: 'proxy-auto' }));
-    expect(screen.getByText(/Выбор вручную добавлен в черновик/)).toHaveFocus();
-    expect(screen.queryByRole('button', { name: 'Добавить выбор вручную для группы proxy' })).not.toBeInTheDocument();
   });
 
-  // Manual choice reads only the config text; list files matter to Apply, and the apply bar loads them once a draft exists.
-  it('loads the config file for manual choice, not the rule-set list files', async () => {
+  it('shows where servers come from, group memberships, and configured group references as links', async () => {
+    const links: ProxiesLinks = {
+      rules: (outbound, simple) =>
+        simple
+          ? { to: '/config/simple', search: { outbound } }
+          : { to: '/config', search: { target: outbound, targetKind: 'outbound' } },
+      finalRoute: () => ({ to: '/config' }),
+      proxy: (highlight) => ({ to: '/proxies', search: { highlight } }),
+      ruleSet: (set) => ({ to: '/config/rule-set', search: { set } }),
+      section: (section, node) => ({
+        to: '/config/$section',
+        params: { section },
+        search: node === undefined ? {} : { node },
+      }),
+    };
+
     serveProxies();
-    const listsRequested = vi.fn<() => void>();
 
-    server.use(
-      http.get(CONFIG_ENDPOINT.ruleSetFiles(), () => {
-        listsRequested();
+    const user = userEvent.setup();
+    renderWithRouter(() => <ProxiesPage links={links} />);
 
-        return HttpResponse.json({ files: {}, etag: '"lists"' });
+    expect(await screen.findByText('node-a-vless-reality')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Откуда берутся серверы' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Добавлены вручную в конфиг' })).toBeInTheDocument();
+
+    const proxyGroup = screen.getByRole('group', { name: 'proxy' });
+    expect(within(proxyGroup).getByText('Используется:')).toBeInTheDocument();
+    expect(within(proxyGroup).getByRole('link', { name: 'группа us-fallback — перейти к группе' })).toBeInTheDocument();
+
+    const moreToggle = within(proxyGroup).getByRole('button', { name: /ещё/ });
+    await user.click(moreToggle);
+    expect(
+      within(proxyGroup).getByRole('link', {
+        name: 'загрузка веб-панели — открыть параметр experimental.clash_api.external_ui_download_detour',
       })
-    );
+    ).toBeInTheDocument();
+
+    const memberLink = screen.getAllByRole('link', { name: /Подсветить сервер sub-eu\/eu-reality/ })[0];
+    expect(memberLink).toHaveAttribute('href', '/proxies?highlight=sub-eu%2Feu-reality');
+    expect(screen.getByRole('link', { name: /15 правил — открыть правила для proxy/ })).toBeInTheDocument();
+  });
+
+  it('reports incomplete source and membership data honestly when config fails', async () => {
+    serveProxies();
+    server.use(http.get(CONFIG_ENDPOINT.config(), () => new HttpResponse(null, { status: 500 })));
 
     renderWithQuery(<ProxiesPage />);
 
-    expect(await screen.findByRole('button', { name: 'Добавить выбор вручную для группы proxy' })).toBeInTheDocument();
-    expect(listsRequested).not.toHaveBeenCalled();
+    expect(await screen.findByText('Не удалось загрузить конфиг')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Откуда берутся серверы' })).toBeInTheDocument();
+    expect(screen.getAllByText('Использование неизвестно — применённый конфиг недоступен.').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Не используется в правилах и группах.')).not.toBeInTheDocument();
   });
 
   it('a URL-test node is not clickable: sing-box makes the choice there', async () => {

@@ -399,6 +399,84 @@ export function toURLTestTolerances(config: ConfigDocument | null): ReadonlyMap<
   return tolerances;
 }
 
+export interface ConfiguredOutboundEntry {
+  tag: string;
+  type: string;
+  section: 'outbounds' | 'endpoints';
+  members: string[];
+  defaultMember: string | undefined;
+}
+
+export interface ConfiguredOutboundsInventory {
+  entries: ConfiguredOutboundEntry[];
+  duplicateTags: ReadonlySet<string>;
+}
+
+/**
+ * Outbounds and endpoints from the config text, preserving duplicate tag detection.
+ * Nodes with schema-unknown fields stay inspectable because nodes are read from JSONC directly.
+ */
+export function readConfiguredOutbounds(text: string): ConfiguredOutboundsInventory {
+  const entries: ConfiguredOutboundEntry[] = [];
+  const counts = new Map<string, number>();
+  const sections = [
+    { section: CONFIG_SECTION.Outbounds, nodes: readSectionNodes(text, CONFIG_SECTION.Outbounds) },
+    { section: CONFIG_SECTION.Endpoints, nodes: readSectionNodes(text, CONFIG_SECTION.Endpoints) },
+  ] as const;
+
+  for (const { section, nodes } of sections) {
+    for (const node of nodes) {
+      if (typeof node !== 'object' || node === null) continue;
+      const tag: unknown = Reflect.get(node, 'tag');
+      if (typeof tag !== 'string' || tag.length === 0) continue;
+
+      counts.set(tag, (counts.get(tag) ?? 0) + 1);
+      const type: unknown = Reflect.get(node, 'type');
+      const rawMembers: unknown = Reflect.get(node, 'outbounds');
+      const rawDefault: unknown = Reflect.get(node, 'default');
+      const members = Array.isArray(rawMembers)
+        ? rawMembers.filter((member): member is string => typeof member === 'string' && member.length > 0)
+        : [];
+
+      entries.push({
+        tag,
+        type: typeof type === 'string' ? type : '',
+        section,
+        members,
+        defaultMember: typeof rawDefault === 'string' && rawDefault.length > 0 ? rawDefault : undefined,
+      });
+    }
+  }
+
+  const duplicateTags = new Set([...counts].filter(([, count]) => count > 1).map(([tag]) => tag));
+
+  return { entries, duplicateTags };
+}
+
+export interface ConfiguredProvidersInventory {
+  tags: string[];
+  duplicateTags: ReadonlySet<string>;
+}
+
+/** Configured provider tags from `providers[]`, preserving duplicate tag detection. */
+export function readConfiguredProviders(text: string): ConfiguredProvidersInventory {
+  const tags: string[] = [];
+  const counts = new Map<string, number>();
+
+  for (const node of readSectionNodes(text, CONFIG_SECTION.Providers)) {
+    if (typeof node !== 'object' || node === null) continue;
+    const tag: unknown = Reflect.get(node, 'tag');
+    if (typeof tag !== 'string' || tag.length === 0) continue;
+
+    counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    tags.push(tag);
+  }
+
+  const duplicateTags = new Set([...counts].filter(([, count]) => count > 1).map(([tag]) => tag));
+
+  return { tags, duplicateTags };
+}
+
 export interface ConfigVersion {
   id: number;
   size: number;

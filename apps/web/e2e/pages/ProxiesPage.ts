@@ -1,16 +1,15 @@
 import type { Locator, Page } from '@playwright/test';
 
+import { PROXIES_NS } from '../../src/pages/Proxies/i18n/Proxies.namespace.generated.ts';
 import { PROXY_GROUPS_NS } from '../../src/widgets/ProxyGroups/i18n/ProxyGroups.namespace.generated.ts';
 import { translate } from '../lib/i18n.ts';
 
-/** The proxies screen: group cards and the manual choice offered over an automatic group. */
+/** The proxies screen: group cards and the server source inventory. */
 export class ProxiesPage {
   readonly page: Page;
-  readonly manualChoiceAdded: Locator;
 
   constructor(page: Page) {
     this.page = page;
-    this.manualChoiceAdded = page.getByRole('status').filter({ hasText: translate(PROXY_GROUPS_NS, 'auto.added') });
   }
 
   async goto() {
@@ -68,8 +67,8 @@ export class ProxiesPage {
     return this.normButton(tag, 'metadata.resetNorm');
   }
 
-  addManualChoiceButton(group: string): Locator {
-    return this.page.getByRole('button', { name: translate(PROXY_GROUPS_NS, 'auto.actionLabel', { group }) });
+  sourcesHeading(): Locator {
+    return this.page.getByRole('heading', { name: translate(PROXIES_NS, 'sources.title'), exact: true });
   }
 
   private normButton(tag: string, key: string): Locator {

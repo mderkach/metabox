@@ -27,6 +27,8 @@ export {
   moveValue,
   nameValue,
   parseSectionSearch,
+  readConfiguredOutbounds,
+  readConfiguredProviders,
   readRuleNames,
   readRules,
   readRuleSets,
@@ -48,6 +50,9 @@ export {
 export type {
   CheckFailure,
   ConfigDocument,
+  ConfiguredOutboundEntry,
+  ConfiguredOutboundsInventory,
+  ConfiguredProvidersInventory,
   ConfigListStat,
   ConfigSection,
   ConfigVersion,
@@ -58,8 +63,13 @@ export type {
 export { findUnbuiltNodes, findUnbuiltOptions, unbuiltOptionOf } from './model/Config.build';
 export { CONFIG_CHANGE, toConfigChanges } from './model/Config.changes';
 export type { ConfigChange, NodeListSection } from './model/Config.changes';
-export { CONFIG_REFERENCE, dnsResolverReferenceTags, findReferences } from './model/Config.references';
-export type { ConfigReference } from './model/Config.references';
+export {
+  CONFIG_REFERENCE,
+  dnsResolverReferenceTags,
+  findOutboundReferences,
+  findReferences,
+} from './model/Config.references';
+export type { ConfigReference, OutboundReference } from './model/Config.references';
 export { hasSubscriptionTagConflict, readSubscriptionTagReservations } from './model/Config.subscriptionTags';
 export { CONFIG_SECRET_KEYS } from './model/Config.secrets';
 export { toElementName } from './model/Config.array';

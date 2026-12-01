@@ -35,7 +35,35 @@
     "nodesWas_other": "{{count}} nodes, was {{before}}",
     "dropCollapsed_one": "Only {{after}} of {{count}} node left after the last update; sing-box has dropped the rest. Check the subscription and update it again.",
     "dropCollapsed_other": "Only {{after}} of {{count}} nodes left after the last update; sing-box has dropped the rest. Check the subscription and update it again.",
-    "dropEmpty": "No nodes left in the subscription. Check the subscription and its <code>include</code> and <code>exclude</code> filters, then update it again."
+    "dropEmpty": "No nodes left in the subscription. Check the subscription and its <code>include</code> and <code>exclude</code> filters, then update it again.",
+    "showMore": "Show {{count}} more servers",
+    "showLess": "Show fewer servers"
+  },
+  "sources": {
+    "title": "Where servers come from",
+    "manualTitle": "Added manually in config",
+    "manualUnavailable": "Manual server list is unavailable — applied config cannot be inspected.",
+    "manualEmpty": "No servers added manually in config.",
+    "unknownTitle": "Running servers with unknown source",
+    "highlightServer": "Highlight server {{server}}",
+    "highlightGroup": "{{group}} — highlight group",
+    "inGroups": "Groups:",
+    "viaGroup": "{{group}} via {{via}}",
+    "membershipIncompleteBanner": "Some configured groups are missing or incomplete in the running core; server group memberships may be partial.",
+    "outsideGroups": "Not in any group",
+    "membershipUnknown": "Group membership unknown",
+    "usedByRules_one": "{{count}} rule",
+    "usedByRules_other": "{{count}} rules",
+    "usedByRulesLink": "{{rules}} — open rules for {{server}}",
+    "usedByFinalRoute": "default route",
+    "usedByFinalRouteLink": "{{target}} — open default route settings",
+    "reason": {
+      "duplicateTag": "Tag appears more than once in config.",
+      "collision": "Matches more than one subscription or manual server.",
+      "providersUnavailable": "Subscriptions did not load.",
+      "configUnavailable": "Applied config did not load.",
+      "unattributedRuntime": "Running outbound does not match any subscription or manual server."
+    }
   },
   "announce": {
     "selected": "Group {{group}}: node {{node}} selected",

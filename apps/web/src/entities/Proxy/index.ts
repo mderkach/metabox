@@ -25,11 +25,15 @@ export { useProviderNodeChanges } from './model/Proxy.hooks';
 export { NODE_DROP } from './model/Proxy.nodeDrop';
 export type { NodeDrop, ProviderNodeChange } from './model/Proxy.nodeDrop';
 export {
+  CONFIG_GROUP_TYPES,
+  CONFIG_NON_SERVER_TYPES,
   DELAY_FAST,
   DELAY_STATE,
   DELAY_TIMEOUT,
   GROUP_TYPES,
+  isConfigServerType,
   SERVICE_GROUPS,
+  toGroupRuntimeType,
   toOutboundTargets,
 } from './model/Proxy.model';
 export type {

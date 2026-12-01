@@ -17,8 +17,27 @@ export type ConfigReference =
   | { kind: typeof CONFIG_REFERENCE.Node; section: NodeListSection; name: string }
   | { kind: typeof CONFIG_REFERENCE.Setting; path: string };
 
+/** An outbound-targeting reference in the config; `index` is one-based for rules and section lists. */
+export type OutboundReference =
+  | { kind: typeof CONFIG_REFERENCE.Rule; index: number }
+  | { kind: typeof CONFIG_REFERENCE.Node; section: NodeListSection; name: string; index: number }
+  | { kind: typeof CONFIG_REFERENCE.Setting; path: string };
+
 const ARRAY_INDEX = '*';
 const MAP_KEY = '{}';
+const OUTBOUND_REFERENCE_KEYS: ReadonlySet<string> = new Set([
+  'outbound',
+  'outbounds',
+  'default',
+  'detour',
+  'download_detour',
+  'external_ui_download_detour',
+]);
+const OUTBOUND_REFERENCE_PATHS = TAG_REFERENCE_PATHS.filter((path) => {
+  const key = path.at(-1);
+
+  return key !== undefined && (OUTBOUND_REFERENCE_KEYS.has(key) || (key === 'final' && path[0] !== 'dns'));
+});
 
 function matches(pattern: readonly string[], segments: readonly string[]): boolean {
   return pattern.every((key, index) => key === segments[index] || (key === MAP_KEY && segments[index] !== ARRAY_INDEX));
@@ -39,9 +58,15 @@ function isReference(path: JSONPath, patterns = TAG_REFERENCE_PATHS): boolean {
   return patterns.some((pattern) => pattern.length === segments.length && matches(pattern, segments));
 }
 
-function collectPaths(value: unknown, tag: string, path: JSONPath, found: JSONPath[]): void {
+function collectPaths(
+  value: unknown,
+  tag: string,
+  path: JSONPath,
+  found: JSONPath[],
+  patterns = TAG_REFERENCE_PATHS
+): void {
   if (value === tag) {
-    if (isReference(path)) {
+    if (isReference(path, patterns)) {
       found.push(path);
     }
 
@@ -51,14 +76,14 @@ function collectPaths(value: unknown, tag: string, path: JSONPath, found: JSONPa
   if (Array.isArray(value)) {
     const items: readonly unknown[] = value;
 
-    if (items.includes(tag) && isReference(path)) {
+    if (items.includes(tag) && isReference(path, patterns)) {
       found.push(path);
 
       return;
     }
 
     items.forEach((item, index) => {
-      collectPaths(item, tag, [...path, index], found);
+      collectPaths(item, tag, [...path, index], found, patterns);
     });
 
     return;
@@ -66,7 +91,7 @@ function collectPaths(value: unknown, tag: string, path: JSONPath, found: JSONPa
 
   if (typeof value === 'object' && value !== null) {
     for (const [key, item] of Object.entries(value)) {
-      collectPaths(item, tag, [...path, key], found);
+      collectPaths(item, tag, [...path, key], found, patterns);
     }
   }
 }
@@ -75,7 +100,7 @@ function startsWith(path: JSONPath, prefix: JSONPath): boolean {
   return prefix.length < path.length && prefix.every((key, index) => path[index] === key);
 }
 
-function toReference(root: unknown, path: JSONPath): ConfigReference {
+function toOutboundReference(root: unknown, path: JSONPath): OutboundReference {
   if (startsWith(path, RULES_PATH)) {
     return { kind: CONFIG_REFERENCE.Rule, index: Number(path[RULES_PATH.length]) + 1 };
   }
@@ -89,18 +114,29 @@ function toReference(root: unknown, path: JSONPath): ConfigReference {
       kind: CONFIG_REFERENCE.Node,
       section: list.section,
       name: nodeNameOf(valueAt(root, [...list.path, index]), index),
+      index: index + 1,
     };
   }
 
   return { kind: CONFIG_REFERENCE.Setting, path: path.join('.') };
 }
 
-/**
- * Places that name `tag` in a field the schema marks as a tag reference: a rule outbound,
- * a group member, `route.final`. A field that only happens to hold the same string is
- * not counted. Each place is named once.
- */
-export function findReferences(text: string, tag: string): ConfigReference[] {
+function toReference(root: unknown, path: JSONPath): ConfigReference {
+  const reference = toOutboundReference(root, path);
+
+  if (reference.kind === CONFIG_REFERENCE.Node) {
+    return { kind: reference.kind, section: reference.section, name: reference.name };
+  }
+
+  return reference;
+}
+
+function collectUniqueReferences<T>(
+  text: string,
+  tag: string,
+  patterns: readonly (readonly string[])[],
+  mapReference: (root: unknown, path: JSONPath) => T
+): T[] {
   const root = findValue(text, []);
   const paths: JSONPath[] = [];
 
@@ -108,12 +144,12 @@ export function findReferences(text: string, tag: string): ConfigReference[] {
     return [];
   }
 
-  collectPaths(root, tag, [], paths);
+  collectPaths(root, tag, [], paths, patterns);
 
   const seen = new Set<string>();
 
   return paths
-    .map((path) => toReference(root, path))
+    .map((path) => mapReference(root, path))
     .filter((reference) => {
       const key = JSON.stringify(reference);
 
@@ -125,6 +161,24 @@ export function findReferences(text: string, tag: string): ConfigReference[] {
 
       return true;
     });
+}
+
+/**
+ * Places that name `tag` in a field the schema marks as a tag reference: a rule outbound,
+ * a group member, `route.final`. A field that only happens to hold the same string is
+ * not counted. Each place is named once.
+ */
+export function findReferences(text: string, tag: string): ConfigReference[] {
+  return collectUniqueReferences(text, tag, TAG_REFERENCE_PATHS, toReference);
+}
+
+/**
+ * Places that name `tag` in an outbound-targeting field (`outbound`, `outbounds`, `default`,
+ * `detour`, `download_detour`, `route.final`, etc.), excluding rule-set, inbound, DNS-server and
+ * provider namespaces.
+ */
+export function findOutboundReferences(text: string, tag: string): OutboundReference[] {
+  return collectUniqueReferences(text, tag, OUTBOUND_REFERENCE_PATHS, toOutboundReference);
 }
 
 const DNS_REFERENCES = TAG_REFERENCE_PATHS.filter((path) => {
