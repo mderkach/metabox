@@ -47,6 +47,8 @@ var roots = []rootType{
 	{pkg: "internal/contract", name: "MCPToken"},
 	{pkg: "internal/device", name: "Stat"},
 	{pkg: "internal/diag", name: "Report"},
+	{pkg: "internal/diag", name: "ServiceReport"},
+	{pkg: "internal/diag", name: "ServiceProbeReport"},
 	{pkg: "internal/events", name: "Connection"},
 	{pkg: "internal/events", name: "ConnectionsSnapshot"},
 	{pkg: "internal/events", name: "Event"},

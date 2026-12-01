@@ -14,7 +14,13 @@ import { Button, ReorderGrip } from '@shared/ui';
 
 import { SIMPLE_ROUTES_NS } from '../i18n/SimpleRoutes.namespace.generated';
 import type { SimpleRuleNavigation, SimpleRoutesLinks } from '../model/SimpleRoutes.links';
+import {
+  SIMPLE_RULE_COLUMNS_BASE,
+  SIMPLE_RULE_COLUMNS_SERVICE,
+  type SimpleRuleCheckTarget,
+} from '../model/SimpleRoutes.model';
 import type { SimpleMoveLimit, SimpleRuleGroup } from '../model/SimpleRoutes.order';
+import { SimpleRoutesCheckRouteAction } from './SimpleRoutesCheckRouteAction';
 
 export function SimpleRoutesRuleRow({
   rule,
@@ -34,9 +40,15 @@ export function SimpleRoutesRuleRow({
   onDrop,
   allowMove,
   ruleLink,
+  diagnosticsLink,
+  checkTarget,
+  hasServiceColumn,
   referenceLink,
 }: Pick<SimpleRuleNavigation, 'referenceLink'> & {
   ruleLink: SimpleRoutesLinks['rule'];
+  diagnosticsLink: SimpleRoutesLinks['diagnostics'];
+  checkTarget: SimpleRuleCheckTarget | null;
+  hasServiceColumn: boolean;
   rule: RuleRow;
   node: unknown;
   group: SimpleRuleGroup;
@@ -78,8 +90,13 @@ export function SimpleRoutesRuleRow({
         onDrop(rule.index);
       }}
     >
-      <div className='grid min-w-0 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-center gap-x-2 gap-y-1 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)_minmax(0,2fr)]'>
-        <div className='flex min-w-0 items-center gap-2'>
+      <div
+        className={cn(
+          'grid min-w-0 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-center gap-x-2 gap-y-1',
+          hasServiceColumn ? SIMPLE_RULE_COLUMNS_SERVICE : SIMPLE_RULE_COLUMNS_BASE
+        )}
+      >
+        <div className='flex min-w-0 items-center gap-2 md:col-start-1 md:row-start-1'>
           {movable && (
             <ReorderGrip
               label={t('list.drag', { index: rule.index })}
@@ -105,7 +122,7 @@ export function SimpleRoutesRuleRow({
                 onClick={() => {
                   setExpanded(expanded === tag ? null : tag);
                 }}
-                className='max-w-full gap-1 px-0 font-mono whitespace-normal'
+                className='max-w-full gap-1 px-0 font-mono whitespace-normal max-md:min-h-11 pointer-coarse:min-h-11'
               >
                 {tag}
                 <ChevronDown aria-hidden='true' className={cn('size-3', expanded === tag && 'rotate-180')} />
@@ -113,16 +130,32 @@ export function SimpleRoutesRuleRow({
             ))}
           </div>
         </div>
-        <span className={cn('min-w-0 text-muted-foreground', rule.targetKind === RULE_TARGET.Outbound && 'font-mono')}>
-          {ruleActionLabel(rule, tShared) ?? (rule.target || t('rules.targetUnknown'))}
-        </span>
+        <div className='col-start-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 md:contents'>
+          <span
+            className={cn(
+              'min-w-0 text-muted-foreground md:col-start-2 md:row-start-1',
+              rule.targetKind === RULE_TARGET.Outbound && 'font-mono'
+            )}
+          >
+            {ruleActionLabel(rule, tShared) ?? (rule.target || t('rules.targetUnknown'))}
+          </span>
+          {checkTarget !== null && (
+            <span className='md:col-start-4 md:row-start-1 md:justify-self-end'>
+              <SimpleRoutesCheckRouteAction
+                serviceLabel={subject}
+                target={checkTarget}
+                diagnosticsLink={diagnosticsLink}
+              />
+            </span>
+          )}
+        </div>
         {movable && (
-          <span className='col-span-full inline-flex md:col-span-1 md:justify-self-end'>
+          <span className='col-span-full inline-flex md:col-span-1 md:col-start-3 md:row-start-1 md:justify-self-end'>
             <RuleReorderButtons text={text} index={rule.index} total={total} allowMove={allowMove} />
           </span>
         )}
         {!ordered && canAddDeviceException(node) && (
-          <div className='col-span-full md:col-span-1 md:justify-self-end'>
+          <div className='col-span-full md:col-span-1 md:col-start-3 md:row-start-1 md:justify-self-end'>
             <RuleCustomAddButton text={text} initialOutbound={outbound} ruleIndex={rule.index - 1} />
           </div>
         )}

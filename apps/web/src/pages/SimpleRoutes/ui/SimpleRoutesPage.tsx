@@ -1,7 +1,7 @@
 import { use, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useConfigDocument } from '@entities/Config';
+import { ConfigDocumentState, useConfigDocument } from '@entities/Config';
 import { ConfigNodeAddDialogContext } from '@features/Config/ConfigNodeAdd';
 import {
   Alert,
@@ -51,9 +51,10 @@ export function SimpleRoutesPage({
   const revealInitialRules = useRef(revealRules === true && outbound !== undefined);
   const [open, setOpen] = useState(false);
   const { config, text, appliedText } = document;
+  const appliedEtag = ConfigDocumentState.use.appliedEtag();
   const model = useMemo(
-    () => (config === null || text === null ? null : toSimpleRoutes(config, text, appliedText)),
-    [config, text, appliedText]
+    () => (config === null || text === null ? null : toSimpleRoutes(config, text, appliedText, appliedEtag)),
+    [config, text, appliedText, appliedEtag]
   );
   const modelReady = model !== null;
   const setDialogReady = addDialog?.setReady;

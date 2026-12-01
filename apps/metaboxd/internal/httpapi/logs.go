@@ -45,6 +45,12 @@ type Diagnoser interface {
 	Run(ctx context.Context, proxy string) (diag.Report, error)
 }
 
+// ServiceDiagnoser resolves an applied service rule and runs scoped route checks.
+type ServiceDiagnoser interface {
+	Service(ctx context.Context, target diag.ServiceTarget) (diag.ServiceReport, error)
+	ProbeService(ctx context.Context, req diag.ServiceProbeRequest) (diag.ServiceProbeReport, error)
+}
+
 func (s *Server) handleLogs(w http.ResponseWriter, r *http.Request) {
 	level, ok := logs.ParseLevel(r.URL.Query().Get("level"))
 	if !ok {
@@ -220,6 +226,93 @@ func (s *Server) handleDiag(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(s.log, w, http.StatusOK, report)
+}
+
+func (s *Server) handleServiceDiag(w http.ResponseWriter, r *http.Request) {
+	target, err := parseServiceTarget(r)
+	if err != nil {
+		fail(s.log, w, r, err)
+
+		return
+	}
+
+	report, err := s.serviceDiag.Service(r.Context(), target)
+	if err != nil {
+		fail(s.log, w, r, err)
+
+		return
+	}
+
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(s.log, w, http.StatusOK, report)
+}
+
+type serviceProbeBody struct {
+	ETag    string `json:"etag"`
+	Index   *int   `json:"index"`
+	Service string `json:"service"`
+	Draft   bool   `json:"draft"`
+	Direct  bool   `json:"direct"`
+}
+
+func (s *Server) handleServiceProbe(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 4<<10))
+	if err != nil {
+		fail(s.log, w, r, err)
+
+		return
+	}
+
+	var req serviceProbeBody
+	if err := json.Unmarshal(body, &req); err != nil {
+		fail(s.log, w, r, errors.Join(errBadDiagQuery, err))
+
+		return
+	}
+
+	report, err := s.serviceDiag.ProbeService(r.Context(), diag.ServiceProbeRequest{
+		Target: diag.ServiceTarget{
+			ETag:    req.ETag,
+			Index:   req.Index,
+			Service: req.Service,
+			Draft:   req.Draft,
+		},
+		Direct: req.Direct,
+	})
+	if err != nil {
+		fail(s.log, w, r, err)
+
+		return
+	}
+
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(s.log, w, http.StatusOK, report)
+}
+
+func parseServiceTarget(r *http.Request) (diag.ServiceTarget, error) {
+	query := r.URL.Query()
+	target := diag.ServiceTarget{
+		ETag:    query.Get("etag"),
+		Service: query.Get("service"),
+	}
+
+	if rawDraft := query.Get("draft"); rawDraft != "" {
+		draft, err := strconv.ParseBool(rawDraft)
+		if err != nil {
+			return diag.ServiceTarget{}, errBadDiagQuery
+		}
+		target.Draft = draft
+	}
+
+	if rawIndex := query.Get("index"); rawIndex != "" {
+		index, err := strconv.Atoi(rawIndex)
+		if err != nil {
+			return diag.ServiceTarget{}, errBadDiagQuery
+		}
+		target.Index = &index
+	}
+
+	return target, nil
 }
 
 func formatSince(t time.Time) string {

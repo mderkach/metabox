@@ -43,6 +43,8 @@ var (
 	errDataplaneBaseMissing = locale.New("If-Match with the ETag from GET /api/dataplane is required")
 	// errBadLogQuery: the level or the line count of the log query is not parsed.
 	errBadLogQuery = locale.New("log query parameters not parsed")
+	// errBadDiagQuery: the service diagnostics query or request body could not be parsed.
+	errBadDiagQuery = locale.New("diagnostics target parameters not parsed")
 	// errUnauthorized: the panel has a password and the request came without a session.
 	errUnauthorized = locale.New("sign-in required")
 	// errMCPToken: MCP is on and the request came without its token or with a wrong one.
@@ -221,6 +223,8 @@ func statusFor(err error) (status int, code contract.ErrorCode) {
 		return http.StatusConflict, contract.ErrLogClearForbidden
 	case errors.Is(err, errBadLogQuery):
 		return http.StatusBadRequest, contract.ErrLogQueryInvalid
+	case errors.Is(err, errBadDiagQuery):
+		return http.StatusBadRequest, contract.ErrDiagQueryInvalid
 	case errors.Is(err, errUnauthorized), errors.Is(err, auth.ErrNoSession), errors.Is(err, errMCPToken):
 		return http.StatusUnauthorized, contract.ErrUnauthorized
 	// 403, not 401: the panel answers 401 by showing the login screen, and a wrong

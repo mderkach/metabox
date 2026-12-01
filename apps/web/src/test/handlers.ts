@@ -26,6 +26,11 @@ import { createStatefulDaemonHandlers } from '@entities/Daemon/__tests__/Daemon.
 import { createDataplaneMock } from '@entities/Dataplane/__tests__/Dataplane.handlers';
 import { STAND_DEVICES_FIXTURE } from '@entities/Device/__tests__/Device.fixture';
 import { createDeviceHandlers } from '@entities/Device/__tests__/Device.handlers';
+import {
+  DIAG_REPORT_FIXTURE,
+  createMockServiceProbeReport,
+  createMockServiceReport,
+} from '@entities/Diag/__tests__/Diag.fixture';
 import { createDiagHandlers } from '@entities/Diag/__tests__/Diag.handlers';
 import { createLogHandlers } from '@entities/Log/__tests__/Log.handlers';
 import { createMcpHandlers } from '@entities/Mcp/__tests__/Mcp.handlers';
@@ -155,7 +160,11 @@ export function createMissingHandlers(connections = 0) {
     }),
     ...createDeviceHandlers(STAND_DEVICES_FIXTURE),
     ...createLogHandlers(),
-    ...createDiagHandlers(),
+    ...createDiagHandlers(
+      DIAG_REPORT_FIXTURE,
+      (url) => createMockServiceReport(url, { config: STAND_CONFIG_FIXTURE, etag: STAND_CONFIG_ETAG }),
+      (body) => createMockServiceProbeReport(body, { config: STAND_CONFIG_FIXTURE, etag: STAND_CONFIG_ETAG })
+    ),
     ...connectionHandlers,
     ...walkRouteHandlers,
     ...createRouteHandlers(connections > 0 ? CONNECTIONS_FIXTURE.connections : snapshot.connections),

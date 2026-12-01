@@ -9,11 +9,12 @@ import { toRuleSetRowsFromNodes, useRuleSetCatalog, type RuleSetRow } from '@ent
 import { RuleCustomAddButton } from '@features/Rule/RuleCustomAdd';
 import { moveRouteRule } from '@features/Rule/RuleReorder';
 import { SHARED_NS } from '@shared/i18n';
-import { Button, Card, CardContent } from '@shared/ui';
+import { cn } from '@shared/lib/utils';
+import { Button, Card, CardContent, TABLE_HEADER } from '@shared/ui';
 
 import { SIMPLE_ROUTES_NS } from '../i18n/SimpleRoutes.namespace.generated';
 import type { SimpleRuleNavigation } from '../model/SimpleRoutes.links';
-import type { toSimpleRoutes } from '../model/SimpleRoutes.model';
+import { SIMPLE_RULE_COLUMNS_SERVICE, type toSimpleRoutes } from '../model/SimpleRoutes.model';
 import {
   SIMPLE_RULE_GROUPS,
   simpleMoveLimit,
@@ -220,14 +221,32 @@ export function SimpleRoutesRuleList({
       {ordered && model.duplicateKeys && <p className='text-sm text-muted-foreground'>{t('list.unsafe')}</p>}
       {groups.map(({ key, entries: rows }) => {
         if (rows.length === 0) return null;
+        const hasServiceColumn = shown.some((rule) => model.checkTargets[rule.index - 1] !== null);
+        const cardHasService = rows.some(({ rule }) => model.checkTargets[rule.index - 1] !== null);
         return (
           <Card size='sm' key={key}>
             <CardContent>
               {key !== 'order' && <h3 className='mb-1 text-sm font-semibold'>{t(`list.groups.${key}`)}</h3>}
+              {cardHasService && (
+                <div
+                  className={cn(
+                    'hidden border-b border-border pb-1.5 md:grid md:items-center md:gap-x-2',
+                    SIMPLE_RULE_COLUMNS_SERVICE,
+                    TABLE_HEADER
+                  )}
+                >
+                  <span className='md:col-start-1'>{t('list.columns.rule')}</span>
+                  <span className='md:col-start-2'>{t('list.columns.outbound')}</span>
+                  <span className='md:col-start-4 md:justify-self-end md:text-right'>{t('checkRoute.action')}</span>
+                </div>
+              )}
               <ol className='divide-y divide-border'>
                 {rows.map(({ rule, group, node }) => (
                   <SimpleRoutesRuleRow
                     ruleLink={links.rule}
+                    diagnosticsLink={links.diagnostics}
+                    checkTarget={model.checkTargets[rule.index - 1] ?? null}
+                    hasServiceColumn={hasServiceColumn}
                     referenceLink={referenceLink}
                     key={model.ruleKeys[rule.index - 1]}
                     rule={rule}

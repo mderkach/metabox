@@ -22,6 +22,7 @@ import { parseConnectionSearch } from '@entities/Connection';
 import { getTrafficHistoryOptions } from '@entities/Daemon';
 import { getDataplaneOptions } from '@entities/Dataplane';
 import { getDevicesOptions } from '@entities/Device';
+import { parseDiagnosticsSearch, type DiagnosticsSearch } from '@entities/Diag';
 import { DEFAULT_LOG_LEVEL, getLogTailOptions } from '@entities/Log';
 import { getProxiesOptions, getProxyProvidersOptions } from '@entities/Proxy';
 import { ROUTE_NS, type RuleEditorSearch } from '@entities/Route';
@@ -291,7 +292,7 @@ export const diagnosticsRoute = createRoute({
       QueryClientInstance.query(getProxiesOptions()).catch(keepFailureForScreen),
     ]),
   path: DIAGNOSTICS_PATH,
-  component: lazyRouteComponent(loadDiagnosticsPage, 'DiagnosticsPage'),
+  validateSearch: parseDiagnosticsSearch,
 });
 
 export const overviewRoute = createRoute({
@@ -352,8 +353,15 @@ simpleRoutesRoute.update({
         proxies: proxiesRoute.to,
         providers: linkOptions({ to: configSectionRoute.to, params: { section: CONFIG_SECTION.Providers } }),
         rule: (rule: number) => linkOptions({ to: routeEditorRoute.to, search: { rule } }),
+        diagnostics: (search: DiagnosticsSearch) => linkOptions({ to: diagnosticsRoute.to, search }),
       },
     };
+  }),
+});
+
+diagnosticsRoute.update({
+  component: bindPage(lazyRouteComponent(loadDiagnosticsPage, 'DiagnosticsPage'), function useDiagnosticsProps() {
+    return { target: diagnosticsRoute.useSearch(), routesTo: simpleRoutesRoute.to };
   }),
 });
 

@@ -34,6 +34,7 @@ const FAILURE_KEY: Readonly<Record<ApiFailureCode, ParseKeys<typeof SHARED_NS>>>
   dataplane_modified: 'failure.dataplane_modified',
   log_unavailable: 'failure.log_unavailable',
   log_query_invalid: 'failure.log_query_invalid',
+  diag_query_invalid: 'failure.diag_query_invalid',
   log_stream_limit: 'failure.log_stream_limit',
   event_stream_limit: 'failure.event_stream_limit',
   log_clear_forbidden: 'failure.log_clear_forbidden',
