@@ -168,7 +168,6 @@ export const simpleRoutesRoute = createRoute({
         RULE_SET_NS,
       ]),
       QueryClientInstance.query(getDataplaneOptions()).catch(keepFailureForScreen),
-      QueryClientInstance.query(getRuleSetCatalogOptions()).catch(keepFailureForScreen),
     ]),
   path: SIMPLE_ROUTES_PATH,
   validateSearch: (search: Record<string, unknown>): { outbound?: string; device?: string; from?: 'devices' } => ({
@@ -200,11 +199,7 @@ export const ruleSetsRoute = createRoute({
 
 export const rawConfigRoute = createRoute({
   getParentRoute: () => configLayoutRoute,
-  loader: async () =>
-    Promise.all([
-      preloadNamespaces([RAW_CONFIG_NS, CONFIG_RAW_EDITOR_NS, CONFIG_DNS_ALIGNMENT_NS]),
-      QueryClientInstance.query(getRuleSetCatalogOptions()).catch(keepFailureForScreen),
-    ]),
+  loader: async () => preloadNamespaces([RAW_CONFIG_NS, CONFIG_RAW_EDITOR_NS, CONFIG_DNS_ALIGNMENT_NS]),
   path: RAW_CONFIG_PATH,
   validateSearch: (search: Record<string, unknown>): DnsAlignmentRawSearch => {
     const rawRule = typeof search.rule === 'number' ? search.rule : Number(search.rule);
