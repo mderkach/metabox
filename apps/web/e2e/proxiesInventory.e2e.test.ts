@@ -43,7 +43,9 @@ test(
     ).toBeVisible();
 
     const highlightParentLink = urlTestGroup.getByRole('link', {
-      name: translate(PROXY_GROUPS_NS, 'use.groupLink', { tag: 'us-fallback' }),
+      name: translate(PROXY_GROUPS_NS, 'use.groupLink', {
+        group: translate(PROXY_GROUPS_NS, 'use.group', { tag: 'us-fallback' }),
+      }),
     });
     await highlightParentLink.focus();
     await expect(highlightParentLink).toBeFocused();
@@ -52,7 +54,10 @@ test(
     await expect(proxiesPage.group('us-fallback')).toHaveAttribute('aria-current', 'location');
 
     const rulesLink = urlTestGroup.getByRole('link', {
-      name: translate(PROXY_GROUPS_NS, 'use.rulesLink', { group: 'proxy' }),
+      name: translate(PROXY_GROUPS_NS, 'use.rulesLink', {
+        rules: translate(PROXY_GROUPS_NS, 'use.rules', { count: 15 }),
+        group: 'proxy',
+      }),
     });
     await expect(rulesLink).toHaveAttribute('href', /outbound=proxy/);
   }

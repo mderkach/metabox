@@ -109,15 +109,14 @@ export function ProxyInventoryServerRow({
               {membership.indirectGroups.map((entry) => {
                 const parentName = groupLabel(entry.group);
                 const viaName = groupLabel(entry.via);
+                const viaText = t('sources.viaGroup', { group: parentName, via: viaName });
                 return (
                   <li key={`${entry.group}:${entry.via}`}>
                     <InventoryLink
                       link={links?.proxy(entry.group)}
-                      ariaLabel={t('sources.highlightGroup', { group: parentName })}
+                      ariaLabel={t('sources.highlightGroup', { group: viaText })}
                     >
-                      <span className='wrap-anywhere'>
-                        {t('sources.viaGroup', { group: parentName, via: viaName })}
-                      </span>
+                      <span className='wrap-anywhere'>{viaText}</span>
                     </InventoryLink>
                   </li>
                 );
@@ -130,18 +129,25 @@ export function ProxyInventoryServerRow({
         {membership.status === 'unknown' && <span>{t('sources.membershipUnknown')}</span>}
 
         {(membership.status === 'outsideAllGroups' || membership.status === 'unknown') &&
-          membership.directRuleCount > 0 && (
-            <InventoryLink
-              link={links?.rules(server.tag, simpleAvailable)}
-              ariaLabel={t('sources.usedByRulesLink', { server: displayName })}
-            >
-              <span>{t('sources.usedByRules', { count: membership.directRuleCount })}</span>
-            </InventoryLink>
-          )}
+          membership.directRuleCount > 0 &&
+          (() => {
+            const rulesText = t('sources.usedByRules', { count: membership.directRuleCount });
+            return (
+              <InventoryLink
+                link={links?.rules(server.tag, simpleAvailable)}
+                ariaLabel={t('sources.usedByRulesLink', { rules: rulesText, server: displayName })}
+              >
+                <span>{rulesText}</span>
+              </InventoryLink>
+            );
+          })()}
 
         {(membership.status === 'outsideAllGroups' || membership.status === 'unknown') &&
           membership.directFinalRoute && (
-            <InventoryLink link={links?.finalRoute()} ariaLabel={t('sources.usedByFinalRouteLink')}>
+            <InventoryLink
+              link={links?.finalRoute()}
+              ariaLabel={t('sources.usedByFinalRouteLink', { target: t('sources.usedByFinalRoute') })}
+            >
               <span>{t('sources.usedByFinalRoute')}</span>
             </InventoryLink>
           )}

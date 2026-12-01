@@ -442,19 +442,19 @@ describe('proxies screen', () => {
 
     const proxyGroup = screen.getByRole('group', { name: 'proxy' });
     expect(within(proxyGroup).getByText('Используется:')).toBeInTheDocument();
-    expect(within(proxyGroup).getByRole('link', { name: 'Перейти к группе us-fallback' })).toBeInTheDocument();
+    expect(within(proxyGroup).getByRole('link', { name: 'группа us-fallback — перейти к группе' })).toBeInTheDocument();
 
     const moreToggle = within(proxyGroup).getByRole('button', { name: /ещё/ });
     await user.click(moreToggle);
     expect(
       within(proxyGroup).getByRole('link', {
-        name: 'Открыть параметр experimental.clash_api.external_ui_download_detour',
+        name: 'загрузка веб-панели — открыть параметр experimental.clash_api.external_ui_download_detour',
       })
     ).toBeInTheDocument();
 
     const memberLink = screen.getAllByRole('link', { name: /Подсветить сервер sub-eu\/eu-reality/ })[0];
     expect(memberLink).toHaveAttribute('href', '/proxies?highlight=sub-eu%2Feu-reality');
-    expect(screen.getByRole('link', { name: 'Открыть правила для группы proxy' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /15 правил — открыть правила для proxy/ })).toBeInTheDocument();
   });
 
   it('reports incomplete source and membership data honestly when config fails', async () => {

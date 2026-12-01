@@ -31,21 +31,26 @@ function toSettingText(t: TFunction<typeof PROXY_GROUPS_NS>, path: string) {
 
 function useItemText(t: TFunction<typeof PROXY_GROUPS_NS>, item: ProxyGroupUseItem, groupName: string) {
   switch (item.kind) {
-    case 'rules':
+    case 'rules': {
+      const text = t('use.rules', { count: item.count });
       return {
-        text: t('use.rules', { count: item.count }),
-        label: t('use.rulesLink', { group: groupName }),
+        text,
+        label: t('use.rulesLink', { rules: text, group: groupName }),
       };
-    case 'finalRoute':
+    }
+    case 'finalRoute': {
+      const text = t('use.finalRoute');
       return {
-        text: t('use.finalRoute'),
-        label: t('use.finalRouteLink'),
+        text,
+        label: t('use.finalRouteLink', { target: text }),
       };
+    }
     case 'group': {
       const display = item.label === undefined ? item.tag : `${item.label} (${item.tag})`;
+      const text = t('use.group', { tag: display });
       return {
-        text: t('use.group', { tag: display }),
-        label: t('use.groupLink', { tag: display }),
+        text,
+        label: t('use.groupLink', { group: text }),
       };
     }
     case 'ruleSet':
@@ -53,11 +58,13 @@ function useItemText(t: TFunction<typeof PROXY_GROUPS_NS>, item: ProxyGroupUseIt
         text: t('use.ruleSet', { tag: item.tag }),
         label: t('use.ruleSetLink', { tag: item.tag }),
       };
-    case 'provider':
+    case 'provider': {
+      const text = t('use.provider', { tag: item.tag });
       return {
-        text: t('use.provider', { tag: item.tag }),
-        label: t('use.providerLink', { tag: item.tag }),
+        text,
+        label: t('use.providerLink', { provider: text }),
       };
+    }
     case 'dnsServer':
       return {
         text: t('use.dnsServer', { tag: item.tag }),
@@ -77,7 +84,7 @@ function useItemText(t: TFunction<typeof PROXY_GROUPS_NS>, item: ProxyGroupUseIt
       const text = toSettingText(t, item.path);
       return {
         text,
-        label: t('use.settingLink', { path: item.path }),
+        label: t('use.settingLink', { setting: text, path: item.path }),
       };
     }
   }
