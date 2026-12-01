@@ -43,6 +43,9 @@ export function RuleTable({
   rules,
   total,
   selectedId,
+  expanded = null,
+  expandedId,
+  expandedKey,
   empty,
   search = null,
   actions = null,
@@ -55,6 +58,12 @@ export function RuleTable({
   /** How many rules are in the config before filtering: the footer reports both values. */
   total: number;
   selectedId: string | null;
+  /** Inline editor rendered directly below the selected row. */
+  expanded?: ReactNode;
+  /** DOM id of the inline expansion region for `aria-controls`. */
+  expandedId?: string;
+  /** Stable key for the active editor session so reordering does not remount the expansion. */
+  expandedKey?: number | string;
   empty: ReactNode;
   /** Search: left edge of the toolbar. */
   search?: ReactNode;
@@ -185,20 +194,23 @@ export function RuleTable({
           ref={scrollRef}
           data-virtual-viewport=''
           role='table'
+          tabIndex={-1}
           onKeyDown={moveRowFocus}
           aria-label={t('label')}
           aria-rowcount={rules.length + HEADER_ROWS}
-          className='min-h-0 grow overflow-y-auto'
+          className='min-h-0 grow overflow-y-auto focus:outline-none'
         >
           <RuleTableHeader hits={counts !== null} />
 
           <div role='rowgroup' className='relative' style={{ height: `${String(virtualizer.getTotalSize())}px` }}>
             {virtualizer.getVirtualItems().map((item) => {
               const rule = rules[item.index];
+              const isSelected = rule.id === selectedId;
+              const isExpanded = isSelected && expanded !== null;
 
               return (
                 <div
-                  key={rule.id}
+                  key={isExpanded && expandedKey !== undefined ? `expanded-${String(expandedKey)}` : rule.id}
                   ref={virtualizer.measureElement}
                   data-index={item.index}
                   className='absolute inset-x-0 top-0'
@@ -208,12 +220,18 @@ export function RuleTable({
                     rule={rule}
                     title={title(rule)}
                     rowIndex={item.index + 1 + HEADER_ROWS}
-                    selected={rule.id === selectedId}
+                    selected={isSelected}
+                    expandedId={isExpanded ? expandedId : undefined}
                     edited={edited.has(rule.id)}
                     hits={counts === null ? undefined : toHitCell(counts, rule.id)}
                     outboundTypes={outboundTypes}
                     onSelect={onSelect}
                   />
+                  {isExpanded && (
+                    <div role='row'>
+                      <div role='cell'>{expanded}</div>
+                    </div>
+                  )}
                 </div>
               );
             })}

@@ -126,6 +126,19 @@ export function jsonPathLocator(text: string): (path: JSONPath) => number | null
   };
 }
 
+/** Character range of a JSON path in the source text, or `null` when absent. */
+export function jsonPathRange(text: string, path: JSONPath): { offset: number; length: number } | null {
+  const tree = parseTree(text, undefined, DIALECT);
+
+  if (tree === undefined) {
+    return null;
+  }
+
+  const node = findNodeAtLocation(tree, path);
+
+  return node === undefined ? null : { offset: node.offset, length: node.length };
+}
+
 export interface JsoncOutlineEntry {
   key: string;
   /** Offset of the key together with the opening quote: the cursor is placed here. */

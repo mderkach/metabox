@@ -10,14 +10,24 @@ import { useEffect, useRef, type RefObject } from 'react';
  * that opened a neighboring panel — the previous panel does not touch it, otherwise the new one
  * would remember the wrong row as its source.
  */
-export function useFocusReturn<T extends HTMLElement>(): RefObject<T | null> {
+export function useFocusReturn<T extends HTMLElement>(fallbackFocus?: () => void): RefObject<T | null> {
   const ref = useRef<T>(null);
   // Kept across effect re-runs: Strict Mode mounts the effect twice, and the
   // second run would take the panel's own heading for where it was opened from.
   const openerRef = useRef<Element | null>(null);
+  const fallbackRef = useRef(fallbackFocus);
+
+  useEffect(
+    function syncFallbackFocus() {
+      fallbackRef.current = fallbackFocus;
+    },
+    [fallbackFocus]
+  );
 
   useEffect(function focusOnOpen() {
-    openerRef.current ??= document.activeElement;
+    if (openerRef.current === null && document.activeElement !== null && document.activeElement !== document.body) {
+      openerRef.current = document.activeElement;
+    }
 
     const opener = openerRef.current;
 
@@ -26,8 +36,14 @@ export function useFocusReturn<T extends HTMLElement>(): RefObject<T | null> {
     return function returnFocus() {
       const lost = document.activeElement === null || document.activeElement === document.body;
 
-      if (lost && opener instanceof HTMLElement && document.contains(opener)) {
+      if (!lost) {
+        return;
+      }
+
+      if (opener instanceof HTMLElement && opener !== document.body && document.contains(opener)) {
         opener.focus();
+      } else {
+        fallbackRef.current?.();
       }
     };
   }, []);

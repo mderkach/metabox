@@ -37,6 +37,8 @@ interface RuleSelectionState {
    * Cleared once the list has it, so a rule gone from the document later closes the panel.
    */
   created: RuleRow | null;
+  /** True while creating a rule in the side panel/sheet so typing keeps focus across `onCreated`. */
+  inPanel: boolean;
 }
 
 export interface RuleSelection extends RuleSelectionState {
@@ -75,6 +77,7 @@ export function useRuleSelection(
     key: 0,
     pending: null,
     created: null,
+    inPanel: false,
   });
   const [requested, setRequested] = useState({ id: requestedId, guardedLink });
 
@@ -89,24 +92,24 @@ export function useRuleSelection(
     setRequested({ id: requestedId, guardedLink });
 
     if (requestedId !== null || openedGuardedLink) {
-      setSelection({ id: requestedId, key: selection.key + 1, pending: null, created: null });
+      setSelection({ id: requestedId, key: selection.key + 1, pending: null, created: null, inPanel: false });
     }
   }
 
   const select = useCallback((id: string) => {
     setSelection((current) =>
       current.id === id
-        ? { ...current, id: null, pending: null, created: null }
-        : { id, key: current.key + 1, pending: null, created: null }
+        ? { ...current, id: null, pending: null, created: null, inPanel: false }
+        : { id, key: current.key + 1, pending: null, created: null, inPanel: false }
     );
   }, []);
 
   const close = useCallback(() => {
-    setSelection((current) => ({ ...current, id: null, pending: null, created: null }));
+    setSelection((current) => ({ ...current, id: null, pending: null, created: null, inPanel: false }));
   }, []);
 
   const startAdding = useCallback((place: NewRulePlace) => {
-    setSelection((current) => ({ id: null, key: current.key + 1, pending: place, created: null }));
+    setSelection((current) => ({ id: null, key: current.key + 1, pending: place, created: null, inPanel: true }));
   }, []);
 
   const onCreated = useCallback((index: number, node: unknown) => {
@@ -121,7 +124,7 @@ export function useRuleSelection(
   }, []);
 
   const onDeleted = useCallback(() => {
-    setSelection((current) => ({ ...current, id: null, pending: null, created: null }));
+    setSelection((current) => ({ ...current, id: null, pending: null, created: null, inPanel: false }));
   }, []);
 
   return { ...selection, select, close, startAdding, onCreated, onMoved, onDeleted };

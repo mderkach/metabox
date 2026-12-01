@@ -1,8 +1,10 @@
+import type { JSONPath } from 'jsonc-parser';
 import { ChevronDown, ChevronUp, CircleAlert, CircleCheck, WrapText } from 'lucide-react';
-import { useDeferredValue, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import type { ConfigIssue } from '@entities/Config';
+import { jsonPathRange } from '@shared/lib/jsonc';
 import { cn } from '@shared/lib/utils';
 import { Badge, Button, JsonTextarea, type JsonTextareaHandle, SearchInput } from '@shared/ui';
 
@@ -26,10 +28,12 @@ export function ConfigRawEditor({
   text,
   onChange,
   issues,
+  revealPath,
 }: {
   text: string;
   onChange: (text: string) => void;
   issues: ConfigIssue[];
+  revealPath?: JSONPath;
 }) {
   const { t } = useTranslation(CONFIG_RAW_EDITOR_NS);
   const [draft, setDraft] = useState(text);
@@ -38,6 +42,25 @@ export function ConfigRawEditor({
   const { wrap, toggle: toggleWrap } = useRawEditorWrap();
 
   const editorRef = useRef<JsonTextareaHandle>(null);
+  const revealKey = revealPath === undefined ? undefined : JSON.stringify(revealPath);
+  const revealedKeyRef = useRef<string | undefined>(undefined);
+
+  useEffect(
+    function revealRuleNode() {
+      if (revealPath === undefined || revealKey === undefined || revealedKeyRef.current === revealKey) {
+        return;
+      }
+
+      revealedKeyRef.current = revealKey;
+
+      const range = jsonPathRange(text, revealPath);
+
+      if (range !== null) {
+        editorRef.current?.select(range.offset, range.length);
+      }
+    },
+    [revealKey, revealPath, text]
+  );
 
   const matches = useMemo(() => findMatches(draft, query), [draft, query]);
   const lines = useMemo(() => draft.split('\n').length, [draft]);

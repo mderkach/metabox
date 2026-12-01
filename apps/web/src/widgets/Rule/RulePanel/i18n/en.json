@@ -9,6 +9,7 @@
   "tab": {
     "form": "Form"
   },
+  "openInRaw": "Open in whole config",
   "conditions": {
     "unknown": "This rule’s conditions are only visible in JSON.",
     "empty": "No conditions: the rule takes all traffic, and the rules below never fire.",

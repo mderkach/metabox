@@ -1,7 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { renderWithRouter } from '@test/renderWithRouter';
 import { server } from '@test/server';
-import { finishSidePanelTransition } from '@test/sidePanel';
 import { mockVirtualSizes } from '@test/virtualSizes';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -126,13 +125,17 @@ describe('rules screen', () => {
 
     await user.click(await screen.findByRole('button', { name: /, правило 1(,|$)/ }));
 
-    const panel = await screen.findByRole('complementary');
+    const panel = await within(await screen.findByRole('table', { name: 'Правила маршрутизации' })).findByRole(
+      'region'
+    );
 
     expect(within(panel).getByText('Правило 1', { selector: 'p' })).toBeInTheDocument();
 
     await user.click(within(panel).getByRole('button', { name: 'Закрыть панель' }));
 
-    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('table', { name: 'Правила маршрутизации' })).queryByRole('region')
+    ).not.toBeInTheDocument();
   });
 
   it('the arrow keys move between rule rows and Enter opens the rule in focus', async () => {
@@ -147,7 +150,9 @@ describe('rules screen', () => {
 
     await user.keyboard('{Enter}');
 
-    const panel = await screen.findByRole('complementary');
+    const panel = await within(await screen.findByRole('table', { name: 'Правила маршрутизации' })).findByRole(
+      'region'
+    );
 
     expect(within(panel).getByText('Правило 2', { selector: 'p' })).toBeInTheDocument();
   });
@@ -161,17 +166,19 @@ describe('rules screen', () => {
 
     await user.click(ruleButton);
 
-    const panel = await screen.findByRole('complementary');
+    const panel = await within(await screen.findByRole('table', { name: 'Правила маршрутизации' })).findByRole(
+      'region'
+    );
 
     expect(within(panel).getByRole('heading', { name: 'github → proxy' })).toHaveFocus();
 
     await user.keyboard('{Escape}');
 
-    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('table', { name: 'Правила маршрутизации' })).queryByRole('region')
+    ).not.toBeInTheDocument();
 
-    finishSidePanelTransition();
-
-    expect(ruleButton).toHaveFocus();
+    expect(screen.getByRole('button', { name: /, правило 1(,|$)/ })).toHaveFocus();
   });
 
   it('the close button returns focus to the row the panel was opened from', async () => {
@@ -182,11 +189,13 @@ describe('rules screen', () => {
     const ruleButton = await screen.findByRole('button', { name: /, правило 3(,|$)/ });
 
     await user.click(ruleButton);
-    await user.click(within(await screen.findByRole('complementary')).getByRole('button', { name: 'Закрыть панель' }));
+    await user.click(
+      within(
+        await within(await screen.findByRole('table', { name: 'Правила маршрутизации' })).findByRole('region')
+      ).getByRole('button', { name: 'Закрыть панель' })
+    );
 
-    finishSidePanelTransition();
-
-    expect(ruleButton).toHaveFocus();
+    expect(screen.getByRole('button', { name: /, правило 3(,|$)/ })).toHaveFocus();
   });
 
   it('the outbound form opens on the value from the config and writes nothing until a change', async () => {
@@ -196,7 +205,9 @@ describe('rules screen', () => {
 
     await user.click(await screen.findByRole('button', { name: /, правило 1(,|$)/ }));
 
-    const panel = await screen.findByRole('complementary');
+    const panel = await within(await screen.findByRole('table', { name: 'Правила маршрутизации' })).findByRole(
+      'region'
+    );
 
     expect(within(panel).getByRole('combobox', { name: 'Куда отправить' })).toHaveTextContent('proxy');
     expect(ConfigDocumentState.getState().draft).toBeNull();
@@ -209,7 +220,9 @@ describe('rules screen', () => {
 
     await user.click(await screen.findByRole('button', { name: /, правило 3(,|$)/ }));
 
-    const panel = await screen.findByRole('complementary');
+    const panel = await within(await screen.findByRole('table', { name: 'Правила маршрутизации' })).findByRole(
+      'region'
+    );
 
     expect(within(panel).getByText('только текстом')).toBeInTheDocument();
     expect(within(panel).getByRole('tab', { name: 'Форма' })).toHaveAttribute('aria-disabled', 'true');
@@ -223,7 +236,9 @@ describe('rules screen', () => {
 
     await user.click(await screen.findByRole('button', { name: /, правило 2(,|$)/ }));
 
-    const panel = await screen.findByRole('complementary');
+    const panel = await within(await screen.findByRole('table', { name: 'Правила маршрутизации' })).findByRole(
+      'region'
+    );
 
     await user.click(within(panel).getByRole('tab', { name: 'JSON' }));
 
@@ -244,7 +259,9 @@ describe('rules screen', () => {
 
     await user.click(await screen.findByRole('button', { name: /, правило 1(,|$)/ }));
 
-    const panel = await screen.findByRole('complementary');
+    const panel = await within(await screen.findByRole('table', { name: 'Правила маршрутизации' })).findByRole(
+      'region'
+    );
 
     await user.click(within(panel).getByRole('tab', { name: 'JSON' }));
 
@@ -255,7 +272,11 @@ describe('rules screen', () => {
     await user.click(screen.getByRole('button', { name: /, правило 2(,|$)/ }));
 
     // The panel is recreated and opened on the form: choose the tab again.
-    await user.click(within(await screen.findByRole('complementary')).getByRole('tab', { name: 'JSON' }));
+    await user.click(
+      within(
+        await within(await screen.findByRole('table', { name: 'Правила маршрутизации' })).findByRole('region')
+      ).getByRole('tab', { name: 'JSON' })
+    );
 
     expect(await screen.findByRole('textbox', { name: 'Правило 2 текстом' })).toHaveValue(
       JSON.stringify({ port: 53, action: 'hijack-dns' }, null, 2)
@@ -269,7 +290,9 @@ describe('rules screen', () => {
 
     await user.click(await screen.findByRole('button', { name: /, правило 3(,|$)/ }));
 
-    const panel = await screen.findByRole('complementary');
+    const panel = await within(await screen.findByRole('table', { name: 'Правила маршрутизации' })).findByRole(
+      'region'
+    );
     const editor = within(panel).getByRole('textbox', { name: 'Правило 3 текстом' });
 
     await user.clear(editor);
@@ -541,13 +564,17 @@ describe('rule list editing', () => {
 
     await user.click(await screen.findByRole('button', { name: /, правило 2(,|$)/ }));
     await user.click(
-      within(await screen.findByRole('complementary')).getByRole('button', { name: 'Удалить правило 2' })
+      within(
+        await within(await screen.findByRole('table', { name: 'Правила маршрутизации' })).findByRole('region')
+      ).getByRole('button', { name: 'Удалить правило 2' })
     );
     await user.click(
       within(screen.getByRole('alertdialog', { name: 'Удалить правило 2?' })).getByRole('button', { name: 'Удалить' })
     );
 
-    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('table', { name: 'Правила маршрутизации' })).queryByRole('region')
+    ).not.toBeInTheDocument();
     expect(ConfigDocumentState.getState().draft).toBe(editConfig([EDIT_RULES[0], EDIT_RULES[2]]));
     expect(screen.getByRole('status')).toHaveTextContent('2 правила');
   });
@@ -559,7 +586,9 @@ describe('rule list editing', () => {
 
     await user.click(await screen.findByRole('button', { name: /, правило 2(,|$)/ }));
     await user.click(
-      within(await screen.findByRole('complementary')).getByRole('button', { name: 'Удалить правило 2' })
+      within(
+        await within(await screen.findByRole('table', { name: 'Правила маршрутизации' })).findByRole('region')
+      ).getByRole('button', { name: 'Удалить правило 2' })
     );
     await user.click(
       within(screen.getByRole('alertdialog', { name: 'Удалить правило 2?' })).getByRole('button', { name: 'Отмена' })
@@ -569,7 +598,9 @@ describe('rule list editing', () => {
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     });
     expect(ConfigDocumentState.getState().draft).toBeNull();
-    expect(screen.getByRole('complementary')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('table', { name: 'Правила маршрутизации' })).getByRole('region')
+    ).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('3 правила');
   });
 
@@ -580,7 +611,9 @@ describe('rule list editing', () => {
 
     await user.click(await screen.findByRole('button', { name: /, правило 3(,|$)/ }));
 
-    const panel = await screen.findByRole('complementary');
+    const panel = await within(await screen.findByRole('table', { name: 'Правила маршрутизации' })).findByRole(
+      'region'
+    );
 
     await user.click(within(panel).getByRole('tab', { name: 'JSON' }));
     await user.click(within(panel).getByRole('button', { name: 'Поднять правило 3 выше' }));
@@ -603,7 +636,9 @@ describe('rule list editing', () => {
 
     await user.click(await screen.findByRole('button', { name: /, правило 3(,|$)/ }));
 
-    const panel = await screen.findByRole('complementary');
+    const panel = await within(await screen.findByRole('table', { name: 'Правила маршрутизации' })).findByRole(
+      'region'
+    );
 
     await user.click(within(panel).getByRole('button', { name: 'Поднять правило 3 выше' }));
     await user.click(within(panel).getByRole('button', { name: 'Поднять правило 2 выше' }));
@@ -626,7 +661,9 @@ describe('rule list editing', () => {
 
     await user.click(await screen.findByRole('button', { name: /, правило 2(,|$)/ }));
 
-    const panel = await screen.findByRole('complementary');
+    const panel = await within(await screen.findByRole('table', { name: 'Правила маршрутизации' })).findByRole(
+      'region'
+    );
 
     await user.click(within(panel).getByRole('button', { name: 'Поднять правило 2 выше' }));
 
@@ -641,7 +678,9 @@ describe('rule list editing', () => {
 
     await user.click(await screen.findByRole('button', { name: /, правило 1(,|$)/ }));
     await user.click(
-      within(await screen.findByRole('complementary')).getByRole('button', { name: 'Опустить правило 1 ниже' })
+      within(
+        await within(await screen.findByRole('table', { name: 'Правила маршрутизации' })).findByRole('region')
+      ).getByRole('button', { name: 'Опустить правило 1 ниже' })
     );
 
     const table = screen.getByRole('table', { name: 'Правила маршрутизации' });
@@ -659,7 +698,9 @@ describe('rule list editing', () => {
 
     await user.click(await screen.findByRole('button', { name: /, правило 3(,|$)/ }));
 
-    const panel = await screen.findByRole('complementary');
+    const panel = await within(await screen.findByRole('table', { name: 'Правила маршрутизации' })).findByRole(
+      'region'
+    );
     const name = within(panel).getByRole('textbox', { name: 'Имя' });
 
     expect(name).toHaveAttribute('placeholder', 'example.org → direct');
@@ -702,21 +743,22 @@ describe('rules screen on a narrow screen', () => {
     vi.unstubAllGlobals();
   });
 
-  it('opens a rule as a sheet over the list, not under it', async () => {
+  it('opens a rule inline under its row on a narrow screen, not as a sheet', async () => {
     const user = userEvent.setup();
 
     renderWithRouter(EditorPage);
 
     await user.click(await screen.findByRole('button', { name: /, правило 1(,|$)/ }));
 
-    const sheet = await screen.findByRole('dialog', { name: 'github → proxy' });
+    const region = await screen.findByRole('region', { name: 'github → proxy' });
 
-    expect(within(sheet).getByText('Правило 1', { selector: 'p' })).toBeInTheDocument();
+    expect(within(region).getByText('Правило 1', { selector: 'p' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     await user.keyboard('{Escape}');
 
     await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'github → proxy' })).not.toBeInTheDocument();
     });
   });
 });
@@ -740,21 +782,21 @@ describe('rule list editing on a narrow screen', () => {
     vi.unstubAllGlobals();
   });
 
-  it('the sheet stays on the moved rule and is not recreated', async () => {
+  it('the inline editor stays on the moved rule and is not recreated on a narrow screen', async () => {
     const user = userEvent.setup();
 
     renderWithRouter(EditorPage);
 
     await user.click(await screen.findByRole('button', { name: /, правило 1(,|$)/ }));
 
-    const sheet = await screen.findByRole('dialog', { name: 'github → proxy' });
+    const region = await screen.findByRole('region', { name: 'github → proxy' });
 
-    await user.click(within(sheet).getByRole('tab', { name: 'JSON' }));
-    await user.click(within(sheet).getByRole('button', { name: 'Опустить правило 1 ниже' }));
+    await user.click(within(region).getByRole('tab', { name: 'JSON' }));
+    await user.click(within(region).getByRole('button', { name: 'Опустить правило 1 ниже' }));
 
-    expect(await within(sheet).findByText('Правило 2', { selector: 'p' })).toBeInTheDocument();
-    expect(screen.getByRole('dialog', { name: 'github → proxy' })).toBe(sheet);
-    expect(within(sheet).getByRole('tab', { name: 'JSON' })).toHaveAttribute('aria-selected', 'true');
+    expect(await within(region).findByText('Правило 2', { selector: 'p' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'github → proxy' })).toBe(region);
+    expect(within(region).getByRole('tab', { name: 'JSON' })).toHaveAttribute('aria-selected', 'true');
     expect(draftRules()).toEqual([EDIT_RULES[1], EDIT_RULES[0], EDIT_RULES[2]]);
   });
 });
@@ -850,13 +892,17 @@ describe('rule number from the address', () => {
     const { router } = renderWithRouter(EditorPage, { validateSearch: parseRuleSearch });
 
     await screen.findByRole('table', { name: 'Правила маршрутизации' });
-    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('table', { name: 'Правила маршрутизации' })).queryByRole('region')
+    ).not.toBeInTheDocument();
 
     await act(async () => {
       await router.navigate({ to: '/', search: { rule: 2 } });
     });
 
-    const panel = await screen.findByRole('complementary');
+    const panel = await within(await screen.findByRole('table', { name: 'Правила маршрутизации' })).findByRole(
+      'region'
+    );
 
     expect(within(panel).getByText('Правило 2', { selector: 'p' })).toBeInTheDocument();
   });
@@ -870,7 +916,9 @@ describe('rule number from the address', () => {
       await router.navigate({ to: '/', search: { rule: 2, ruleEtag: etag } });
     });
 
-    const panel = await screen.findByRole('complementary');
+    const panel = await within(await screen.findByRole('table', { name: 'Правила маршрутизации' })).findByRole(
+      'region'
+    );
     expect(within(panel).getByText('Правило 2', { selector: 'p' })).toBeInTheDocument();
   });
 
@@ -883,12 +931,17 @@ describe('rule number from the address', () => {
       await router.navigate({ to: '/', search: { rule: 2, ruleEtag: etag } });
     });
 
-    await screen.findByRole('complementary');
+    await within(await screen.findByRole('table', { name: 'Правила маршрутизации' })).findByRole('region');
     act(() => {
       ConfigDocumentState.getState().replace(CONFIG + '\n// Local edit');
     });
 
-    expect(within(screen.getByRole('complementary')).getByText('Правило 2', { selector: 'p' })).toBeInTheDocument();
+    expect(
+      within(within(screen.getByRole('table', { name: 'Правила маршрутизации' })).getByRole('region')).getByText(
+        'Правило 2',
+        { selector: 'p' }
+      )
+    ).toBeInTheDocument();
   });
 
   it('closes an opened guarded position when the applied config is reordered', async () => {
@@ -921,7 +974,7 @@ describe('rule number from the address', () => {
       await router.navigate({ to: '/', search: { rule: 2, ruleEtag: etag } });
     });
 
-    expect(await screen.findByRole('complementary', { name: '53 → перехватить DNS' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: '53 → перехватить DNS' })).toBeInTheDocument();
 
     const reordered = editConfig([EDIT_RULES[1], EDIT_RULES[0], EDIT_RULES[2]]);
     server.use(
@@ -930,7 +983,9 @@ describe('rule number from the address', () => {
     await user.click(screen.getByRole('button', { name: 'Refresh applied config' }));
 
     expect(await screen.findByRole('button', { name: '53 → перехватить DNS, правило 1' })).toBeInTheDocument();
-    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('table', { name: 'Правила маршрутизации' })).queryByRole('region')
+    ).not.toBeInTheDocument();
   });
 
   it.each(['different revision', 'dirty draft'])('does not open a guarded position on a %s', async (reason) => {
@@ -951,7 +1006,9 @@ describe('rule number from the address', () => {
     });
 
     expect(await screen.findByRole('table', { name: 'Правила маршрутизации' })).toBeInTheDocument();
-    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('table', { name: 'Правила маршрутизации' })).queryByRole('region')
+    ).not.toBeInTheDocument();
   });
 
   it('converts the interface number to a node index', () => {
@@ -961,5 +1018,21 @@ describe('rule number from the address', () => {
 
   it('without a number in the address selects nothing', () => {
     expect(toSelectedRuleId(undefined)).toBeNull();
+  });
+
+  it('returns focus to an available list control when deleting the expanded rule removes its opener', async () => {
+    const user = userEvent.setup();
+
+    renderWithRouter(EditorPage);
+
+    await user.click(await screen.findByRole('button', { name: /, правило 2(,|$)/ }));
+    const region = await within(screen.getByRole('table', { name: 'Правила маршрутизации' })).findByRole('region');
+
+    await user.click(within(region).getByRole('button', { name: 'Удалить правило 2' }));
+    await user.click(
+      within(screen.getByRole('alertdialog', { name: 'Удалить правило 2?' })).getByRole('button', { name: 'Удалить' })
+    );
+
+    expect(screen.getByRole('button', { name: /, правило 2(,|$)/ })).toHaveFocus();
   });
 });

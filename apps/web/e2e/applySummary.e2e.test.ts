@@ -36,7 +36,7 @@ test(
 
       await expect(applyBar.diff).toBeHidden();
       await expect(configPage.page).toHaveURL(`/config?rule=${String(RULE.index)}`);
-      await expect(configPage.page.getByRole('complementary', { name: RULE_NAME })).toBeVisible();
+      await expect(configPage.page.getByRole('region', { name: RULE_NAME })).toBeVisible();
     });
   }
 );

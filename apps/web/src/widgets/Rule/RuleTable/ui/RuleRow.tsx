@@ -30,6 +30,7 @@ function RuleRowProto({
   title,
   rowIndex,
   selected,
+  expandedId,
   edited,
   hits,
   outboundTypes,
@@ -40,6 +41,8 @@ function RuleRowProto({
   title: string;
   rowIndex: number;
   selected: boolean;
+  /** ID of the inline expansion region controlled by this row when open. */
+  expandedId?: string;
   /** The rule is absent from the applied config: it is new or changed in the draft. */
   edited: boolean;
   /** `undefined` means there is no column. */
@@ -61,7 +64,8 @@ function RuleRowProto({
       aria-rowindex={rowIndex}
       className={cn(
         RULE_COLUMN.Row,
-        'border-b border-border transition-colors hover:bg-muted/40',
+        'border-b border-border transition-colors motion-reduce:transition-none',
+        !selected && 'hover:bg-row-hover',
         selected && 'bg-selected before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-selected-edge'
       )}
     >
@@ -81,7 +85,9 @@ function RuleRowProto({
           <TooltipTrigger
             type='button'
             {...ROW_FOCUS}
-            aria-pressed={selected}
+            data-rule-id={rule.id}
+            aria-expanded={expandedId !== undefined ? selected : undefined}
+            aria-controls={selected ? expandedId : undefined}
             // The button spans the row, so its name is the row name. The number
             // alone is not enough: it overlaps the content, and the rule sounds like
             // "Rule 4", without its name, condition and outbound.
@@ -146,7 +152,6 @@ function RuleRowProto({
               actionName !== null && 'font-sans',
               toTargetTone(rule.targetKind, rule.target, outboundTypes)
             )}
-            title={rule.target}
           >
             {actionName ?? rule.target}
           </span>

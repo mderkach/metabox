@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-10-04
 - Deciders: repository owner
-- Superseded by: [ADR-0049](./ADR-0049-slide-side-panels-and-float-the-apply-bar-with-css-transitions.md), in the part of the "Panel appearance" rule
+- Superseded by: [ADR-0049](./ADR-0049-slide-side-panels-and-float-the-apply-bar-with-css-transitions.md), in the part of the "Panel appearance" rule; [ADR-0099](./ADR-0099-edit-routing-rules-inline-beneath-their-row.md), solely for editing routing rules in the Routes Editor
 
 ## Context and problem statement
 
