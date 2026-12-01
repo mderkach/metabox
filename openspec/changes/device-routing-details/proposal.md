@@ -18,7 +18,7 @@ The Devices screen answers which rules are specific to a device, how its open co
 
 ## Impact
 
-Devices, Routes and Connections need a shared device association contract. The route explanation interface may need a bounded batch data path, to be decided before implementation.
+Devices, Routes and Connections share a deterministic client-side device association contract in `@entities/Rule`. Open connection details reuse the existing `GET /api/events` connections stream and `GET /api/clash/proxies` metadata with a bounded per-device projection, so no new cross-layer daemon API contract is required.
 
 ## Out of scope
 
@@ -27,4 +27,4 @@ Devices, Routes and Connections need a shared device association contract. The r
 
 ## Open questions
 
-- Technical design must define the shared device-rule association predicate and its handling of unknown, overlapping, inverted or mixed source conditions. It must also define how the detail gets bounded route explanation data and distinguishes unknown routes from an empty result.
+None. The shared device-rule association predicate (including overlapping, inverted, mixed and unknown `source_*` conditions), route provenance (`observed` vs `unknown`), and the bounded open-connection projection are resolved in [design.md](./design.md). No new cross-layer daemon API contract is needed.

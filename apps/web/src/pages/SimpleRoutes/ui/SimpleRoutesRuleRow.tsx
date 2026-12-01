@@ -130,7 +130,7 @@ export function SimpleRoutesRuleRow({
             ))}
           </div>
         </div>
-        <div className='col-start-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 md:contents'>
+        <div className='col-span-full flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 md:contents'>
           <span
             className={cn(
               'min-w-0 text-muted-foreground md:col-start-2 md:row-start-1',
@@ -161,7 +161,10 @@ export function SimpleRoutesRuleRow({
         )}
       </div>
       {group === 'advanced' && (
-        <Link {...ruleLink(rule.index)} className='w-fit text-xs text-primary underline underline-offset-4'>
+        <Link
+          {...ruleLink(rule.index)}
+          className='inline-flex w-fit items-center rounded-md text-xs text-primary underline underline-offset-4 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:min-h-11'
+        >
           {t('list.advanced')}
         </Link>
       )}
@@ -185,7 +188,7 @@ export function SimpleRoutesRuleRow({
           {set?.recognized === true ? (
             <RuleSetSourceDetails description={set.description} />
           ) : (
-            <p>{t('list.sourceUnavailable')}</p>
+            <p className='text-xs text-muted-foreground'>{t('list.sourceUnavailable')}</p>
           )}
           <RuleSetReferenceLinks referenceLink={referenceLink} usage={usage.get(expanded) ?? []} />
         </div>

@@ -32,4 +32,6 @@ export {
   parseRuleAddress,
   readPlainRouteConditions,
 } from './model/Rule.conditions';
+export { DEVICE_RULE_MATCH, filterRulesByDevice, matchRuleToDevice } from './model/Rule.device';
+export type { DeviceMatchedRule, DeviceRuleMatch, RuleDeviceTarget } from './model/Rule.device';
 export { ruleActionLabel } from './ui/Rule.target';

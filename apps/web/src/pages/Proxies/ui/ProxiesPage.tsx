@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -204,6 +205,8 @@ export function ProxiesPage({
         configuredType: info.configuredType,
         differsFromRuntime: info.differsFromRuntime,
         canSelect: info.canSelect,
+        ...(info.interval !== undefined ? { interval: info.interval } : {}),
+        ...(info.tolerance !== undefined ? { tolerance: info.tolerance } : {}),
         use:
           info.usage.status === 'used'
             ? {
@@ -302,19 +305,16 @@ export function ProxiesPage({
 
   return (
     <>
-      <PageHeader
-        title={t('section.proxies', { ns: SHARED_NS })}
-        actions={
-          <ProxyTestAll
-            groups={groups}
-            nodes={nodes}
-            onTested={onTestedAll}
-            onTestStart={() => {
-              setCheckedGroups(new Map());
-            }}
-          />
-        }
-      />
+      <PageHeader title={t('section.proxies', { ns: SHARED_NS })}>
+        {links?.howItWorks !== undefined && (
+          <Link
+            {...links.howItWorks()}
+            className='text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center'
+          >
+            {t('howItWorks')}
+          </Link>
+        )}
+      </PageHeader>
 
       <LiveRegion message={message} />
 
@@ -328,7 +328,19 @@ export function ProxiesPage({
           )}
 
         {proxies.isSuccess && (
-          <ProxiesSection title={t('groups.title')}>
+          <ProxiesSection
+            title={t('groups.title')}
+            actions={
+              <ProxyTestAll
+                groups={groups}
+                nodes={nodes}
+                onTested={onTestedAll}
+                onTestStart={() => {
+                  setCheckedGroups(new Map());
+                }}
+              />
+            }
+          >
             <ProxyGroups
               groups={groups}
               nodes={nodes}

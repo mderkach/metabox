@@ -1154,6 +1154,26 @@ The mock browser run covers Chromium and simulated API responses. Live intercept
 | AC-128 | vitest  | `apps/web/src/pages/Diagnostics/__tests__/DiagnosticsPage.test.tsx`    | `shows draft_only explanation with zero attributed observations`                                                     |
 | AC-128 | e2e     | `apps/web/e2e/serviceRouteDiagnostics.e2e.test.ts`                     | `Diagnostics contextual service checks show scope, protocol, method, unknown reasons and explicit direct comparison` |
 
+### Device routing details
+
+| ID     | Kind   | File                                                                              | Check                                                                                                                                      |
+| ------ | ------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| AC-121 | vitest | `apps/web/src/entities/Rule/__tests__/Rule.device.test.ts`                        | `matches exact host IPv4, IPv6 and MAC conditions and rejects disjoint targets`                                                            |
+| AC-121 | vitest | `apps/web/src/entities/Rule/__tests__/Rule.device.test.ts`                        | `classifies overlapping subnets and multi-device lists as shared`                                                                          |
+| AC-121 | vitest | `apps/web/src/entities/Rule/__tests__/Rule.device.test.ts`                        | `marks inverted source rules and unattributable source conditions as unknown`                                                              |
+| AC-121 | vitest | `apps/web/src/entities/Rule/__tests__/Rule.device.test.ts`                        | `handles mixed conjunctive and disjunctive logical rules cleanly`                                                                          |
+| AC-121 | vitest | `apps/web/src/entities/Rule/__tests__/Rule.device.test.ts`                        | `preserves rule order when filtering rules for a device`                                                                                   |
+| AC-121 | vitest | `apps/web/src/pages/Devices/__tests__/Devices.details.test.ts`                    | `orders matching rules by route.rules priority, separates unknown rules, and marks draft edits`                                            |
+| AC-121 | vitest | `apps/web/src/pages/Devices/__tests__/Devices.details.test.ts`                    | `caps summary at 5 connections and marks unattributable fields as unknown without guessing selector state`                                 |
+| AC-121 | vitest | `apps/web/src/pages/Devices/__tests__/Devices.details.test.ts`                    | `separates loading, confirmed empty, and unavailable states`                                                                               |
+| AC-121 | vitest | `apps/web/src/pages/Devices/__tests__/DevicesPage.test.tsx`                       | `expands device details with ordered rules, bounded open connections, Connections filter link, Add rule link, and returns focus on Escape` |
+| AC-121 | vitest | `apps/web/src/pages/Devices/__tests__/DevicesPage.test.tsx`                       | `separates empty, no-address, and unavailable states cleanly and returns focus on Close`                                                   |
+| AC-121 | vitest | `apps/web/src/pages/Devices/__tests__/DevicesPage.test.tsx`                       | `keeps open connections in loading state while stream has not settled yet`                                                                 |
+| AC-121 | e2e    | `apps/web/e2e/deviceRoutingDetails.e2e.test.ts`                                   | `inspects device routing details, returns focus on Escape, filters Connections, and completes Cancel + Draft Simple Routes flow`           |
+| AC-122 | vitest | `apps/web/src/features/Rule/RuleCustomAdd/__tests__/RuleCustomAdd.model.test.ts`  | `plans device-scoped rules with blank or specific destination ahead of covering rules`                                                     |
+| AC-122 | vitest | `apps/web/src/features/Rule/RuleCustomAdd/__tests__/RuleCustomAddDialog.test.tsx` | `preselects a device, warns on dynamic leases, and stages into draft without applying`                                                     |
+| AC-122 | e2e    | `apps/web/e2e/deviceRoutingDetails.e2e.test.ts`                                   | `inspects device routing details, returns focus on Escape, filters Connections, and completes Cancel + Draft Simple Routes flow`           |
+
 ## Checked by hand on purpose
 
 These parts stay by hand: a test on the bench or in CI would not show them. A row names the scenario and why it cannot be automated.

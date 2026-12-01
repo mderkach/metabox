@@ -183,7 +183,7 @@ describe('proxies screen', () => {
       );
     });
 
-    await user.click(screen.getByRole('button', { name: 'Проверить все' }));
+    await user.click(screen.getByRole('button', { name: 'Проверить все серверы' }));
 
     await waitFor(() => {
       expect(screen.getByRole('status', { name: 'Результат действия' })).toHaveTextContent('Замеры задержки обновлены');
@@ -391,7 +391,7 @@ describe('proxies screen', () => {
     await waitFor(() => {
       expect(probed.toSorted()).toEqual(['direct', 'sub-eu/eu-reality']);
     });
-    expect(screen.getByRole('button', { name: 'Проверить все' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Проверить все серверы' })).toBeEnabled();
   });
 
   it('shows configured behavior per group, disables selection controls for automatic groups, and keeps latency tests', async () => {

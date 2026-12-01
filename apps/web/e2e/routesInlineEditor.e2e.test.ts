@@ -48,6 +48,32 @@ test(
       expect(editorBox.y).toBeGreaterThanOrEqual(rowBox.y + rowBox.height - 1);
     });
 
+    await test.step('reordering the expanded rule keeps following rows below the inline editor without overlap', async () => {
+      const editor = configPage.rules.getByRole('region', { name: RULE.title });
+
+      await editor.getByRole('button', { name: `Move rule ${String(RULE.index)} down` }).click();
+      await expect(configPage.ruleRow(RULE.title, RULE.index + 1)).toHaveAttribute('aria-expanded', 'true');
+
+      await expect(async () => {
+        const movedRowBox = await configPage.ruleRow(RULE.title, RULE.index + 1).boundingBox();
+        const editorBox = await editor.boundingBox();
+        const nextRowBox = await configPage.rules
+          .locator('[data-row-focus]')
+          .nth(RULE.index + 1)
+          .boundingBox();
+
+        if (movedRowBox === null || editorBox === null || nextRowBox === null) {
+          throw new Error('Expected moved row, inline editor, and following row bounding boxes');
+        }
+
+        expect(editorBox.y).toBeGreaterThanOrEqual(movedRowBox.y + movedRowBox.height - 1);
+        expect(nextRowBox.y).toBeGreaterThanOrEqual(editorBox.y + editorBox.height - 1);
+      }).toPass();
+
+      await editor.getByRole('button', { name: `Move rule ${String(RULE.index + 1)} up` }).click();
+      await expect(configPage.ruleRow(RULE.title, RULE.index)).toHaveAttribute('aria-expanded', 'true');
+    });
+
     await test.step('edits in Form, switches to JSON, and reserves space for the draft bar', async () => {
       await configPage.ruleName.fill('Office printer');
       await expect(applyBar.dirty).toBeVisible();

@@ -139,6 +139,7 @@ export function ProxyGroups({
                     entry={metadata?.get(node.name)}
                     latency={latencies?.get(node.name)}
                     editable={metadata !== undefined && !GROUP_TYPES.has(node.type)}
+                    inTable={showNorms}
                     onMetadataSaved={onMetadataSaved}
                   />
                 ))}
@@ -188,6 +189,7 @@ export function ProxyGroups({
                 entry={metadata?.get(node.name)}
                 latency={latencies?.get(node.name)}
                 editable={metadata !== undefined && !GROUP_TYPES.has(node.type)}
+                inTable={showNorms}
                 onMetadataSaved={onMetadataSaved}
               />
             ))}

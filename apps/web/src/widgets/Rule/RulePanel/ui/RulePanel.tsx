@@ -109,7 +109,7 @@ export function RulePanel({
       className={cn(
         'flex min-h-0 min-w-0 flex-col overflow-hidden',
         inline
-          ? 'relative border-b border-border bg-background before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-selected-edge'
+          ? 'relative border-b border-border bg-muted before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-selected-edge motion-safe:animate-in motion-safe:fade-in motion-reduce:animate-none md:pl-12'
           : !sheet && ['w-full max-w-md shrink-0 max-lg:max-h-[70vh]', SURFACE]
       )}
     >

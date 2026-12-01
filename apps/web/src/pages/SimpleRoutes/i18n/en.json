@@ -125,6 +125,7 @@
     "drop": "Move to position {{index}}",
     "unsafe": "Simple cannot move this rule safely in the current draft. Review the configuration in JSON.",
     "sourceUnavailable": "The source of this set is unavailable.",
+    "backToDevice": "Back to device",
     "columns": {
       "rule": "Rule",
       "outbound": "Outbound"

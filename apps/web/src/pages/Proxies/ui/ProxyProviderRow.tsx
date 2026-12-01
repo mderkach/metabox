@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { OutboundMetadataMap, ProviderNodeChange, ProxyProvider } from '@entities/Proxy';
 import { ProxyProviderUpdate } from '@features/Proxy/ProxyProviderUpdate';
 import { formatBytes, formatDate } from '@shared/lib/format';
-import { Button } from '@shared/ui';
+import { Button, CARD_FLUSH, CARD_TITLE, Card } from '@shared/ui';
 
 import { PROXIES_NS } from '../i18n/Proxies.namespace.generated';
 import type { ResolvedInventoryServer } from '../model/Proxies.inventory';
@@ -34,39 +34,47 @@ export function ProxyProviderRow({
   simpleAvailable: boolean;
 }) {
   const { t } = useTranslation(PROXIES_NS);
+  const listId = useId();
   const [expanded, setExpanded] = useState(false);
   const { usage, expiresAt } = provider;
   const hiddenCount = servers.length > VISIBLE_SERVER_LIMIT ? servers.length - VISIBLE_SERVER_LIMIT : 0;
   const visibleServers = expanded || hiddenCount === 0 ? servers : servers.slice(0, VISIBLE_SERVER_LIMIT);
 
   return (
-    <li className='flex flex-col gap-2 px-(--card-spacing) py-2.5'>
-      <div className='flex items-center gap-3'>
-        <div className='min-w-0 grow'>
-          <p className='truncate text-sm font-medium'>{provider.name}</p>
-          <p className='flex flex-wrap gap-x-3 text-xs text-muted-foreground'>
-            <ProxyProviderNodes change={change} />
-            <ProxiesProviderUpdatedAt update={provider.update} now={now} />
-            {usage !== null && (
-              <span className='tabular-nums'>
-                {usage.total > 0
-                  ? t('providers.usage', { used: formatBytes(usage.used), total: formatBytes(usage.total) })
-                  : t('providers.usageUnlimited', { used: formatBytes(usage.used) })}
-              </span>
-            )}
-            {expiresAt !== null && (
-              <time dateTime={expiresAt.toISOString()} className='tabular-nums'>
-                {t('providers.expires', { date: formatDate(expiresAt) })}
-              </time>
-            )}
-          </p>
+    <Card className={CARD_FLUSH}>
+      <header className='grid grid-cols-[minmax(0,1fr)] items-start gap-1.5 border-b border-border px-(--card-spacing) py-3'>
+        <h4 className={`${CARD_TITLE} font-mono wrap-anywhere text-foreground`}>{provider.name}</h4>
+        <p className='flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground'>
+          <span>{t('providers.badge')}</span>
+          <ProxyProviderNodes change={change} />
+          <ProxiesProviderUpdatedAt update={provider.update} now={now} />
+          {usage !== null && (
+            <span className='tabular-nums'>
+              {usage.total > 0
+                ? t('providers.usage', { used: formatBytes(usage.used), total: formatBytes(usage.total) })
+                : t('providers.usageUnlimited', { used: formatBytes(usage.used) })}
+            </span>
+          )}
+          {expiresAt !== null && (
+            <time dateTime={expiresAt.toISOString()} className='tabular-nums'>
+              {t('providers.expires', { date: formatDate(expiresAt) })}
+            </time>
+          )}
+        </p>
+        <div className='justify-self-start pt-0.5'>
+          <ProxyProviderUpdate name={provider.name} />
         </div>
-        <ProxyProviderUpdate name={provider.name} />
-      </div>
-      <ProxyProviderNodeDrop change={change} />
+      </header>
+
+      {change.drop !== 'none' && (
+        <div className='border-b border-border px-(--card-spacing) py-2'>
+          <ProxyProviderNodeDrop change={change} />
+        </div>
+      )}
+
       {servers.length > 0 && (
-        <div className='border-t border-border/50 pt-1'>
-          <ul className='divide-y divide-border/50'>
+        <div>
+          <ul id={listId} className='divide-y divide-border'>
             {visibleServers.map((server) => (
               <ProxyInventoryServerRow
                 key={server.tag}
@@ -74,25 +82,27 @@ export function ProxyProviderRow({
                 metadata={metadata}
                 links={links}
                 simpleAvailable={simpleAvailable}
-                nested
               />
             ))}
           </ul>
           {hiddenCount > 0 && (
-            <Button
-              variant='link'
-              size='xs'
-              aria-expanded={expanded}
-              onClick={() => {
-                setExpanded((current) => !current);
-              }}
-              className='h-auto px-3 py-1 text-xs'
-            >
-              {expanded ? t('providers.showLess') : t('providers.showMore', { count: hiddenCount })}
-            </Button>
+            <div className='border-t border-border px-(--card-spacing) py-1.5'>
+              <Button
+                variant='link'
+                size='xs'
+                aria-expanded={expanded}
+                aria-controls={listId}
+                onClick={() => {
+                  setExpanded((current) => !current);
+                }}
+                className='h-auto px-0 py-0.5 text-xs'
+              >
+                {expanded ? t('providers.showLess') : t('providers.showMore', { count: hiddenCount })}
+              </Button>
+            </div>
           )}
         </div>
       )}
-    </li>
+    </Card>
   );
 }

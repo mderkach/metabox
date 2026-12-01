@@ -40,7 +40,7 @@ export function SimpleRoutesCheckRouteAction({
               variant='ghost'
               size='icon-sm'
               aria-label={t('checkRoute.draftForService', { service: serviceLabel })}
-              className='text-muted-foreground opacity-60 hover:opacity-100 max-md:h-auto max-md:min-h-11 max-md:w-auto max-md:gap-1.5 max-md:px-2 max-md:text-xs pointer-coarse:min-h-11'
+              className='text-muted-foreground hover:text-foreground max-md:h-auto max-md:min-h-11 max-md:w-auto max-md:gap-1.5 max-md:px-2 max-md:text-xs pointer-coarse:min-h-11'
             />
           }
         >

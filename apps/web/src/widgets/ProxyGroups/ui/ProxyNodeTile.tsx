@@ -44,6 +44,7 @@ function ProxyNodeTileProto({
   entry,
   latency,
   editable = false,
+  inTable = false,
   onMetadataSaved,
 }: {
   node: ProxyNode;
@@ -55,6 +56,7 @@ function ProxyNodeTileProto({
   entry?: OutboundMetadata | undefined;
   latency?: ServerLatency | undefined;
   editable?: boolean;
+  inTable?: boolean;
   onMetadataSaved: (tag: string, label?: string) => void;
 }) {
   const { t } = useTranslation(PROXY_GROUPS_NS);
@@ -171,7 +173,10 @@ function ProxyNodeTileProto({
       ) : (
         <div
           data-slot='proxy-node-row'
-          className={cn(editable && 'grid grid-cols-[minmax(0,1fr)_auto] items-start gap-1.5')}
+          className={cn(
+            editable && 'grid grid-cols-[minmax(0,1fr)_auto] items-start gap-1.5',
+            inTable && 'px-(--card-spacing) py-1.5'
+          )}
         >
           <div data-slot='proxy-node-identity' className='relative min-w-0'>
             {selectable ? (

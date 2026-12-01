@@ -2,7 +2,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import { useProviderNodeChanges, type OutboundMetadataMap, type ProxyProvider } from '@entities/Proxy';
-import { CARD_FLUSH, Card, QueryFailure, SURFACE, SkeletonRows } from '@shared/ui';
+import { QueryFailure, SURFACE, SkeletonRows } from '@shared/ui';
 
 import { PROXIES_NS } from '../i18n/Proxies.namespace.generated';
 import { useMinuteClock } from '../lib/Proxies.lib';
@@ -38,54 +38,47 @@ export function ProxiesSources({
 
   return (
     <ProxiesSection title={t('sources.title')}>
-      <div className='flex flex-col gap-4'>
+      <div className='flex flex-col gap-3'>
         {inventory.membershipCompleteness === 'incomplete' && (
           <p className='text-xs text-signal-warn'>{t('sources.membershipIncompleteBanner')}</p>
         )}
-        {hasProvidersSection && (
-          <div className='flex flex-col gap-2'>
-            <h3 className='text-sm font-semibold text-foreground'>{t('providers.title')}</h3>
 
-            {providersQuery.isPending && <SkeletonRows className={SURFACE} />}
+        {hasProvidersSection && <h3 className='sr-only'>{t('providers.title')}</h3>}
 
-            {providersQuery.isLoadingError && <QueryFailure messageKey='source.providers' query={providersQuery} />}
+        {providersQuery.isPending && <SkeletonRows className={SURFACE} />}
 
-            {inventory.providers.length > 0 && (
-              <Card className={CARD_FLUSH}>
-                <ul className='divide-y divide-border'>
-                  {inventory.providers.map(({ provider, servers }) => (
-                    <ProxyProviderRow
-                      key={provider.name}
-                      provider={provider}
-                      change={toNodeChange(provider)}
-                      now={now}
-                      servers={servers}
-                      metadata={metadata}
-                      links={links}
-                      simpleAvailable={simpleAvailable}
-                    />
-                  ))}
-                </ul>
-              </Card>
-            )}
-          </div>
-        )}
+        {providersQuery.isLoadingError && <QueryFailure messageKey='source.providers' query={providersQuery} />}
 
-        <ProxiesManualSources
-          status={inventory.manual.status}
-          servers={inventory.manual.servers}
-          configQuery={configQuery}
-          metadata={metadata}
-          links={links}
-          simpleAvailable={simpleAvailable}
-        />
+        <div className='grid grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-3'>
+          {inventory.providers.map(({ provider, servers }) => (
+            <ProxyProviderRow
+              key={provider.name}
+              provider={provider}
+              change={toNodeChange(provider)}
+              now={now}
+              servers={servers}
+              metadata={metadata}
+              links={links}
+              simpleAvailable={simpleAvailable}
+            />
+          ))}
 
-        <ProxiesUnknownSources
-          servers={inventory.unknown}
-          metadata={metadata}
-          links={links}
-          simpleAvailable={simpleAvailable}
-        />
+          <ProxiesManualSources
+            status={inventory.manual.status}
+            servers={inventory.manual.servers}
+            configQuery={configQuery}
+            metadata={metadata}
+            links={links}
+            simpleAvailable={simpleAvailable}
+          />
+
+          <ProxiesUnknownSources
+            servers={inventory.unknown}
+            metadata={metadata}
+            links={links}
+            simpleAvailable={simpleAvailable}
+          />
+        </div>
       </div>
     </ProxiesSection>
   );

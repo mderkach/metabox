@@ -7,7 +7,7 @@ import { TABLE_HEADER } from '@shared/ui';
 import { DEVICES_NS } from '../i18n/Devices.namespace.generated';
 import { DEVICES_COLUMN } from './DevicesColumns';
 
-/** Below md the row folds into a card: the header remains for the screen reader only. */
+/** Below lg the row folds into a card: the header remains for the screen reader only. */
 export function DevicesTableHeader() {
   const { t } = useTranslation(DEVICES_NS);
 
@@ -16,9 +16,10 @@ export function DevicesTableHeader() {
       <div
         role='row'
         aria-rowindex={1}
-        className={cn(DEVICES_COLUMN.Row, 'bg-table-head py-2 max-md:sr-only', TABLE_HEADER)}
+        className={cn(DEVICES_COLUMN.Row, 'bg-table-head py-2 max-lg:sr-only', TABLE_HEADER)}
       >
         <span role='columnheader' className={DEVICES_COLUMN.Label}>
+          <span className='size-6 shrink-0 pointer-coarse:min-w-11' aria-hidden='true' />
           {t('column.label')}
         </span>
         <span role='columnheader' className={DEVICES_COLUMN.Ip}>

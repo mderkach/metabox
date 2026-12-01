@@ -52,7 +52,7 @@ describe('latency batches', () => {
 
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
 
-    const label = kind === 'groups' ? 'Проверить все' : 'Проверить';
+    const label = kind === 'groups' ? 'Проверить все серверы' : 'Проверить';
 
     render(
       <QueryClientProvider client={queryClient}>
@@ -171,10 +171,10 @@ describe('latency batches', () => {
       expect(listRequested).toHaveBeenCalledTimes(1);
     });
 
-    await user.click(screen.getByRole('button', { name: 'Проверить все' }));
+    await user.click(screen.getByRole('button', { name: 'Проверить все серверы' }));
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Проверить все' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Проверить все серверы' })).toBeEnabled();
     });
     expect(probed.mock.calls.length).toBeGreaterThan(2);
     expect(listRequested).toHaveBeenCalledTimes(2);

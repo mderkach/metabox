@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
-import { useId, useMemo } from 'react';
+import { AlertTriangle } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef } from 'react';
 import { Controller, FormProvider, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
@@ -28,12 +29,14 @@ import { RuleCustomAddSelect } from './RuleCustomAddSelect';
 export function RuleCustomAddDialog({
   text,
   initialOutbound,
+  initialDevice,
   ruleIndex,
   changed,
   onAdded,
 }: {
   text: string;
   initialOutbound?: string;
+  initialDevice?: string;
   ruleIndex?: number;
   changed: boolean;
   onAdded: () => void;
@@ -44,8 +47,10 @@ export function RuleCustomAddDialog({
   const config = useMemo(() => parseConfig(text).config, [text]);
   const exits = useMemo(() => customExits(config), [config]);
   const exception = ruleIndex !== undefined;
+  const deviceScoped = !exception && initialDevice !== undefined;
+  const hasDeviceField = exception || deviceScoped;
   const subject = exception ? readPlainRouteConditions(config?.route?.rules?.[ruleIndex])?.entries?.join(', ') : '';
-  const inventory = useQuery({ ...getDevicesOptions(), enabled: exception, select: toDevices });
+  const inventory = useQuery({ ...getDevicesOptions(), enabled: hasDeviceField, select: toDevices });
   const devices = useMemo(() => {
     const rows = inventory.data ?? [];
     const seen = new Set<string>();
@@ -62,26 +67,56 @@ export function RuleCustomAddDialog({
         label: row.label === row.ip ? row.ip : `${row.label} · ${row.ip}`,
       }));
   }, [inventory.data]);
+  const initialSelected = useMemo(
+    () =>
+      initialDevice === undefined
+        ? undefined
+        : devices.find((row) => row.mac === initialDevice || row.ip === initialDevice),
+    [devices, initialDevice]
+  );
+  const preselectedFor = useRef<string | undefined>(undefined);
   const form = useForm<CustomRuleForm>({
     defaultValues: {
       address: '',
-      device: '',
+      device: initialSelected?.value ?? '',
       outbound: exits.find((tag) => tag === initialOutbound) ?? (exits.length === 1 ? exits[0] : ''),
     },
     resolver: zodResolver(CustomRuleSchema),
   });
+  useEffect(
+    function preselectInitialDevice() {
+      if (initialDevice === undefined) {
+        preselectedFor.current = undefined;
+        return;
+      }
+
+      if (initialSelected === undefined || preselectedFor.current === initialDevice) {
+        return;
+      }
+
+      preselectedFor.current = initialDevice;
+      form.setValue('device', initialSelected.value, { shouldValidate: true });
+    },
+    [form, initialDevice, initialSelected]
+  );
   const [address, device, outbound] = useWatch({ control: form.control, name: ['address', 'device', 'outbound'] });
   const selected = devices.find((row) => row.value === device);
+  const deviceMissing = deviceScoped && inventory.isFetched && selected === undefined;
   const plan = useMemo(
     () =>
-      outbound !== '' && (exception ? selected !== undefined : address.trim() !== '')
-        ? planCustomRule(text, { address, device: selected?.ip ?? '', outbound }, ruleIndex)
+      outbound !== '' && (hasDeviceField ? selected !== undefined : address.trim() !== '')
+        ? planCustomRule(
+            text,
+            { address, device: selected?.ip ?? '', outbound },
+            ruleIndex,
+            deviceScoped ? { deviceScope: true } : undefined
+          )
         : undefined,
-    [text, address, outbound, exception, selected, ruleIndex]
+    [text, address, outbound, hasDeviceField, selected, ruleIndex, deviceScoped]
   );
   const stale = changed || serverChanged || !!form.formState.errors.root;
   const submit = form.handleSubmit(() => {
-    if (plan?.ok !== true) return;
+    if (plan?.ok !== true || (hasDeviceField && selected === undefined)) return;
     if (!replaceReviewedDraft(text, plan.text)) {
       form.setError('root', { type: 'stale' });
       return;
@@ -89,6 +124,18 @@ export function RuleCustomAddDialog({
     onAdded();
   });
   const scope = selected?.label ?? t('custom.all');
+  let titleKey: 'custom.exceptionTitle' | 'custom.deviceTitle' | 'custom.title' = 'custom.title';
+  if (exception) {
+    titleKey = 'custom.exceptionTitle';
+  } else if (deviceScoped) {
+    titleKey = 'custom.deviceTitle';
+  }
+  let descriptionText = t('custom.description');
+  if (exception) {
+    descriptionText = t('custom.exceptionDescription', { position: ruleIndex + 1, subject });
+  } else if (deviceScoped) {
+    descriptionText = t('custom.deviceDescription');
+  }
 
   return (
     <DialogContent
@@ -96,10 +143,8 @@ export function RuleCustomAddDialog({
       className='max-h-[calc(100dvh-2rem)] min-w-0 overflow-y-auto overscroll-contain sm:max-w-md'
     >
       <DialogHeader>
-        <DialogTitle>{t(exception ? 'custom.exceptionTitle' : 'custom.title')}</DialogTitle>
-        <DialogDescription className='wrap-anywhere'>
-          {exception ? t('custom.exceptionDescription', { position: ruleIndex + 1, subject }) : t('custom.description')}
-        </DialogDescription>
+        <DialogTitle>{t(titleKey)}</DialogTitle>
+        <DialogDescription className='wrap-anywhere'>{descriptionText}</DialogDescription>
       </DialogHeader>
       <FormProvider {...form}>
         <form
@@ -108,17 +153,25 @@ export function RuleCustomAddDialog({
             void submit(event);
           }}
         >
-          {exception ? (
+          {hasDeviceField && (
             <>
               {inventory.isLoadingError && <QueryFailure query={inventory} messageKey='source.devices' />}
               <RuleCustomAddSelect name='device' items={devices} />
               {selected && !selected.static && (
-                <p className='text-sm text-muted-foreground'>{t('custom.dynamic', { ip: selected.ip })}</p>
+                <p
+                  role='note'
+                  className='flex items-start gap-2 rounded-lg border border-signal-warn/40 bg-signal-warn/10 px-3 py-2 text-sm text-foreground'
+                >
+                  <AlertTriangle className='mt-0.5 size-4 shrink-0 text-signal-warn' aria-hidden='true' />
+                  <span>{t('custom.dynamic', { ip: selected.ip })}</span>
+                </p>
               )}
+              {deviceMissing && <p className='text-sm text-destructive'>{t('custom.deviceMissing')}</p>}
             </>
-          ) : (
+          )}
+          {!exception && (
             <div className='grid gap-1.5'>
-              <Label htmlFor={addressId}>{t('custom.address')}</Label>
+              <Label htmlFor={addressId}>{t(deviceScoped ? 'custom.addressOptional' : 'custom.address')}</Label>
               <Controller
                 control={form.control}
                 name='address'
@@ -128,7 +181,7 @@ export function RuleCustomAddDialog({
                     id={addressId}
                     autoComplete='off'
                     spellCheck={false}
-                    placeholder='example.org'
+                    placeholder={deviceScoped ? t('custom.addressOptionalPlaceholder') : 'example.org'}
                     aria-invalid={plan?.ok === false && plan.reason === 'invalid'}
                   />
                 )}
