@@ -20,6 +20,27 @@ export type DelayState = (typeof DELAY_STATE)[keyof typeof DELAY_STATE];
 /** Clash API group types: they have `all`, other nodes do not. */
 export const GROUP_TYPES: ReadonlySet<string> = new Set(['Selector', 'URLTest', 'Fallback', 'LoadBalance']);
 
+/** Lowercase config group types mapped to their Clash API display names. */
+export const CONFIG_GROUP_TYPES: Readonly<Record<string, string>> = {
+  selector: 'Selector',
+  urltest: 'URLTest',
+  fallback: 'Fallback',
+  loadbalance: 'LoadBalance',
+};
+
+/** Built-in non-server outbound types in the sing-box config. */
+export const CONFIG_NON_SERVER_TYPES: ReadonlySet<string> = new Set(['direct', 'block', 'reject', 'dns']);
+
+export function toGroupRuntimeType(configType: string): string | null {
+  return CONFIG_GROUP_TYPES[configType] ?? null;
+}
+
+export function isConfigServerType(configType: string): boolean {
+  return (
+    configType !== '' && !Object.hasOwn(CONFIG_GROUP_TYPES, configType) && !CONFIG_NON_SERVER_TYPES.has(configType)
+  );
+}
+
 /**
  * Clash API service groups. They do not exist in the config, and switching
  * `GLOBAL` would send all traffic past the rules.
@@ -54,6 +75,10 @@ export interface ProxyGroup {
   selectable: boolean;
   now: string | null;
   nodes: ProxyNode[];
+  /** Whether the runtime snapshot explicitly supplied the `all` member list. */
+  membersKnown: boolean;
+  /** Raw member tags from `all`, including members absent from the proxy map. */
+  rawMembers: readonly string[];
 }
 
 /** Grouping lives in the model: the optimistic selection update uses it too. */
@@ -84,6 +109,7 @@ export interface ProxyProvider {
   name: string;
   nodes: number;
   nodeNames: readonly string[];
+  members: readonly { name: string; type: string }[];
   update: ProviderUpdate;
   /** `null` when the subscription did not send `subscription-userinfo` or it holds only zeros. */
   usage: ProviderUsage | null;

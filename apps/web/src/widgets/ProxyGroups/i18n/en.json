@@ -34,7 +34,8 @@
     "members_one": "{{count}} node",
     "members_other": "{{count}} nodes",
     "testGroup": "Test the nodes of group {{group}}",
-    "none": "no node selected"
+    "none": "no node selected",
+    "noneAuto": "current member unknown"
   },
   "node": {
     "selected": "selected now",
@@ -46,13 +47,43 @@
     "fast": "up to {{value}} ms",
     "slow": "over {{value}} ms"
   },
-  "auto": {
-    "reason": "The core chooses the node for this group automatically.",
-    "hint": "Adds a manual-choice group in front of this one to the draft. Until you pick a node, traffic goes the same way.",
-    "action": "Add manual choice",
-    "actionLabel": "Add manual choice over group {{group}}",
-    "added": "Manual choice is in the draft. After Apply you can pick the node of this group here.",
-    "refused": "The draft could not be changed safely here. Add a selector in the editor, in the Outbounds section.",
-    "wrapped": "A manual-choice group in front of this one already picks its node by hand."
+  "behavior": {
+    "Selector": "You pick the active member here.",
+    "URLTest": "Core picks a reachable member by latency automatically.",
+    "Fallback": "Core takes the first available member in order.",
+    "LoadBalance": "Core distributes connections across members automatically.",
+    "unknown": "Core controls member selection.",
+    "mismatch": "Applied config and running core disagree (running: {{runtimeType}})."
+  },
+  "use": {
+    "label": "Used by:",
+    "unused": "Not used by rules or groups.",
+    "unknownConfigUnavailable": "Use unknown — applied config is unavailable.",
+    "unknownDuplicateTag": "Use unknown — duplicate tag in config.",
+    "unknownIncompleteRuntime": "Use unknown — runtime group list is incomplete.",
+    "rules_one": "{{count}} rule",
+    "rules_other": "{{count}} rules",
+    "rulesLink": "Open rules using group {{group}}",
+    "finalRoute": "default route",
+    "finalRouteLink": "Open default route settings",
+    "group": "group {{tag}}",
+    "groupLink": "Highlight group {{tag}}",
+    "ruleSet": "rule set {{tag}}",
+    "ruleSetLink": "Open rule set {{tag}}",
+    "provider": "subscription {{tag}}",
+    "providerLink": "Open subscription {{tag}}",
+    "dnsServer": "DNS server {{tag}}",
+    "dnsServerLink": "Open DNS server {{tag}}",
+    "dnsRule": "DNS rule {{tag}}",
+    "dnsRuleLink": "Open DNS rule {{tag}}",
+    "node": "config entry {{tag}}",
+    "nodeLink": "Open config entry {{tag}}",
+    "setting": "setting {{path}}",
+    "settingLink": "Open setting {{path}}",
+    "settingUiDownload": "UI download detour",
+    "settingDefaultResolver": "default DNS resolver",
+    "settingNtp": "time sync detour",
+    "showMore": "+{{count}} more",
+    "showLess": "Show fewer"
   }
 }

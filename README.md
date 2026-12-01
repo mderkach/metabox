@@ -40,7 +40,7 @@ metabox installs on the router as one apk package. It contains the `metaboxd` da
 - The whole config as text, with a line-by-line diff before applying
 - Apply with health checks and automatic rollback; version history with restore
 - Connections: live list with filters, CSV and JSON export, and which rule routed each connection
-- Proxies: node groups with latency tests, subscription updates
+- Proxies: node groups showing configured selection behavior (manual switching for manual-choice groups, automatic selection otherwise), latency tests, server source inventory with group memberships and configured references, and subscription updates
 - Import a VLESS server from a link. The form lists skipped parameters before the server goes into the draft.
 - Devices from DHCP leases, with a per-device switch to route traffic through the core
 - How metabox works walks through one live connection and explains the panel terms. Open it from Help in the desktop sidebar footer or from More on a phone.
@@ -65,6 +65,12 @@ If the core rejects the config, the panel shows the error and keeps the draft fo
 ### Set a server's usual latency
 
 In **Proxies**, select the displayed norm or its pencil to set a server’s usual latency in milliseconds. Save with Enter or the check mark. **Return to auto** removes the override and uses the computed norm when available. These changes save immediately and do not require Apply.
+
+### Inspect group behavior and server sources
+
+Each group card in **Proxies** states how its active member is chosen: manual-choice groups allow picking the active member here, while automatic groups stay read-only for selection and retain latency tests. Each group footer lists known references in the applied configuration (rules, default route, parent groups, rule sets, and DNS servers) and marks unknown states explicitly when runtime or config evidence is incomplete.
+
+Under **Where servers come from**, subscriptions list their servers alongside any servers added directly in `outbounds`, showing direct and nested group memberships, direct rule usage when outside all groups, or unattributed runtime outbounds whose source could not be resolved.
 
 ### Edit routing rules in place
 

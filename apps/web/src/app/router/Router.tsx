@@ -405,6 +405,22 @@ connectionsRoute.update({
 proxiesRoute.update({
   component: bindPage(lazyRouteComponent(loadProxiesPage, 'ProxiesPage'), () => ({
     highlightedTag: proxiesRoute.useSearch().highlight,
+    links: {
+      rules: (outbound: string, simple: boolean) =>
+        simple
+          ? linkOptions({
+              to: simpleRoutesRoute.to,
+              search: { outbound },
+              hash: SIMPLE_RULES_HASH,
+              hashScrollIntoView: false,
+            })
+          : linkOptions({ to: routeEditorRoute.to, search: { target: outbound, targetKind: 'outbound' } }),
+      finalRoute: () => linkOptions({ to: routeEditorRoute.to }),
+      proxy: (highlight: string) => linkOptions({ to: proxiesRoute.to, search: { highlight } }),
+      ruleSet: (set: string) => linkOptions({ to: ruleSetsRoute.to, search: { set } }),
+      section: (section: GenericSection, node?: number) =>
+        linkOptions({ to: configSectionRoute.to, params: { section }, search: node === undefined ? {} : { node } }),
+    },
   })),
 });
 

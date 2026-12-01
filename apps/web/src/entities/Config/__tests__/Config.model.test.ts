@@ -10,6 +10,8 @@ import {
   insertValue,
   moveValue,
   nameValue,
+  readConfiguredOutbounds,
+  readConfiguredProviders,
   readRuleNames,
   readSectionNodes,
   removeValue,
@@ -358,5 +360,42 @@ describe('rule names', () => {
     expect(nameValue(LISTED, ['route'], 'x')).toBeNull();
     expect(nameValue(LISTED, [...RULES, 5], 'x')).toBeNull();
     expect(nameValue(`${LISTED},`, [...RULES, 0], 'x')).toBeNull();
+  });
+});
+
+describe('readConfiguredOutbounds and readConfiguredProviders', () => {
+  it('reads outbounds and providers in config order and tracks duplicate tags', () => {
+    const text = JSON.stringify({
+      outbounds: [
+        { type: 'vless', tag: 'edge-1', server: 'a.example' },
+        { type: 'urltest', tag: 'auto', outbounds: ['edge-1', 123] },
+        { type: 'selector', tag: 'main', outbounds: ['auto'], default: 'auto' },
+        { type: 'vless', tag: 'edge-1', server: 'b.example' },
+      ],
+      providers: [
+        { type: 'remote', tag: 'sub-a', url: 'https://example.com/a' },
+        { type: 'inline', tag: 'sub-b' },
+        { type: 'remote', tag: 'sub-a', url: 'https://example.com/a2' },
+      ],
+    });
+
+    expect(readConfiguredOutbounds(text)).toEqual({
+      entries: [
+        { tag: 'edge-1', type: 'vless', section: 'outbounds', members: [], defaultMember: undefined },
+        { tag: 'auto', type: 'urltest', section: 'outbounds', members: ['edge-1'], defaultMember: undefined },
+        { tag: 'main', type: 'selector', section: 'outbounds', members: ['auto'], defaultMember: 'auto' },
+        { tag: 'edge-1', type: 'vless', section: 'outbounds', members: [], defaultMember: undefined },
+      ],
+      duplicateTags: new Set(['edge-1']),
+    });
+    expect(readConfiguredProviders(text)).toEqual({
+      tags: ['sub-a', 'sub-b', 'sub-a'],
+      duplicateTags: new Set(['sub-a']),
+    });
+  });
+
+  it('returns empty collections for broken JSON or missing sections', () => {
+    expect(readConfiguredOutbounds('{broken')).toEqual({ entries: [], duplicateTags: new Set() });
+    expect(readConfiguredProviders('{}')).toEqual({ tags: [], duplicateTags: new Set() });
   });
 });

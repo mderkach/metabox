@@ -24,8 +24,10 @@ import {
 import { PROXY_GROUPS_NS } from '../i18n/ProxyGroups.namespace.generated';
 import { scrollToLinkedProxy } from '../lib/ProxyGroups.link';
 import { useProxyMetadataEditor } from '../lib/ProxyMetadata.editor';
+import type { ProxyGroupDetails } from '../model/ProxyGroupDetails';
+import { ProxyGroupBehavior } from './ProxyGroupBehavior';
 import { toGroupLabel } from './ProxyGroupLabel';
-import { ProxyGroupManualChoice } from './ProxyGroupManualChoice';
+import { ProxyGroupUsage } from './ProxyGroupUsage';
 import { ProxyMetadataButton } from './ProxyMetadataButton';
 import { ProxyMetadataForm } from './ProxyMetadataForm';
 import { ProxyMetadataName } from './ProxyMetadataName';
@@ -36,6 +38,7 @@ import { ProxyNormHeading } from './ProxyNormHeading';
 
 export function ProxyGroupCard({
   group,
+  details,
   highlighted,
   highlightedNode,
   onSelected,
@@ -48,6 +51,7 @@ export function ProxyGroupCard({
   onMetadataSaved,
 }: {
   group: ProxyGroup;
+  details?: ProxyGroupDetails | undefined;
   highlighted: boolean;
   highlightedNode: string | undefined;
   onSelected: (group: string, node: string) => void;
@@ -64,7 +68,9 @@ export function ProxyGroupCard({
   const { editing, trigger, editorId, open, close } = useProxyMetadataEditor();
   const entry = metadata?.get(group.name);
   const groupTitleId = useId();
-  const kind = toGroupLabel(t, group.type);
+  const behaviorType = details?.configuredType ?? group.type;
+  const selectable = details?.canSelect ?? group.selectable;
+  const kind = toGroupLabel(t, behaviorType);
   const active = group.nodes.find((node) => node.selected) ?? null;
   const names = group.nodes.map((node) => node.name);
   const showNorms =
@@ -96,7 +102,7 @@ export function ProxyGroupCard({
         ref={highlighted ? scrollToLinkedProxy : undefined}
         className={cn(
           'min-w-0 border-b has-data-[slot=card-action]:grid-cols-[minmax(0,1fr)_auto]',
-          showNorms && 'flex flex-wrap items-center gap-x-2 gap-y-1 py-2',
+          showNorms && 'py-2',
           highlighted && 'bg-selected'
         )}
       >
@@ -117,9 +123,7 @@ export function ProxyGroupCard({
           </div>
           <Badge variant='outline'>{kind}</Badge>
         </CardTitle>
-        <CardDescription className={showNorms ? 'me-auto text-xs' : undefined}>
-          {t('card.members', { count: group.nodes.length })}
-        </CardDescription>
+        <CardDescription>{t('card.members', { count: group.nodes.length })}</CardDescription>
         <CardAction>
           <ProxyNodesTest
             names={names}
@@ -132,6 +136,11 @@ export function ProxyGroupCard({
             }}
           />
         </CardAction>
+        <ProxyGroupBehavior
+          behaviorType={behaviorType}
+          runtimeType={group.type}
+          differsFromRuntime={details?.differsFromRuntime ?? false}
+        />
       </CardHeader>
 
       <CardContent className={cn('flex flex-col', showNorms ? 'gap-0 px-0' : 'gap-3')}>
@@ -145,7 +154,7 @@ export function ProxyGroupCard({
             when there is no selected one and nothing to mark. */}
         {active === null && (
           <p className={cn('text-xs text-muted-foreground', showNorms && 'px-(--card-spacing) py-2')}>
-            {t('card.none')}
+            {t(selectable ? 'card.none' : 'card.noneAuto')}
           </p>
         )}
 
@@ -156,7 +165,7 @@ export function ProxyGroupCard({
               key={node.name}
               node={node}
               highlighted={node.name === highlightedNode}
-              selectable={group.selectable}
+              selectable={selectable}
               onSelect={onSelect}
               diagnostic={diagnosticForNode?.(node.name, group.name)}
               reserveDiagnosticSpace={diagnosticForNode !== undefined}
@@ -169,12 +178,9 @@ export function ProxyGroupCard({
             />
           ))}
         </ul>
-        {!group.selectable && (
-          <div className={showNorms ? 'border-t px-(--card-spacing) py-2' : undefined}>
-            <ProxyGroupManualChoice group={group.name} />
-          </div>
-        )}
       </CardContent>
+
+      <ProxyGroupUsage groupName={group.name} use={details?.use} />
     </Card>
   );
 }

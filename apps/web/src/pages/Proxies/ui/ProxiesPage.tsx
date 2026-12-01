@@ -2,8 +2,17 @@ import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { CONFIG_SECTION, isGenericSection, useConfig } from '@entities/Config';
 import { RuntimeStore, useDaemonInstance, useRuntimeStream } from '@entities/Daemon';
-import { toOutboundTargets, useOutboundMetadata, useProxies, useProxyLatency, type ProxyGroup } from '@entities/Proxy';
+import {
+  toOutboundTargets,
+  useOutboundMetadata,
+  useProxies,
+  useProxyLatency,
+  useProxyProviders,
+  type OutboundMetadataMap,
+  type ProxyGroup,
+} from '@entities/Proxy';
 import { useLatestConfigApplySubmission } from '@features/Config/ConfigApply';
 import { useTestProxyDelay } from '@features/Proxy/ProxyDelay';
 import {
@@ -17,21 +26,140 @@ import { SHARED_NS } from '@shared/i18n';
 import { useLiveRegion } from '@shared/lib/useLiveRegion';
 import { LiveRegion, QueryFailure, SURFACE, SkeletonRows } from '@shared/ui';
 import { PageHeader } from '@widgets/PageHeader';
-import { ProxyGroups, type ProxyNodeDiagnostics } from '@widgets/ProxyGroups';
+import {
+  ProxyGroups,
+  type ProxyGroupDetails,
+  type ProxyGroupUseItem,
+  type ProxyNodeDiagnostics,
+} from '@widgets/ProxyGroups';
 
 import { PROXIES_NS } from '../i18n/Proxies.namespace.generated';
-import { ProxiesProviders } from './ProxiesProviders';
+import {
+  resolveProxiesInventory,
+  type ResolvedGroupReference,
+  type SourceLoadStatus,
+} from '../model/Proxies.inventory';
+import type { ProxiesLinks } from '../model/Proxies.links';
 import { ProxiesSection } from './ProxiesSection';
+import { ProxiesSources } from './ProxiesSources';
 import { ProxiesUnusedMetadata } from './ProxiesUnusedMetadata';
 import { ProxyTestAll } from './ProxyTestAll';
 
 const NOT_FOUND = 404;
 const EMPTY_GROUPS: ProxyGroup[] = [];
 
-export function ProxiesPage({ highlightedTag }: { highlightedTag?: string | undefined }) {
+function toQueryStatus(isPending: boolean, hasData: boolean): SourceLoadStatus {
+  if (hasData) return 'ready';
+  return isPending ? 'pending' : 'unavailable';
+}
+
+function toSettingLink(path: string, links: ProxiesLinks) {
+  const section = path.split('.')[0];
+  if (isGenericSection(section)) {
+    return links.section(section);
+  }
+  if (section === 'dns') {
+    return links.section(CONFIG_SECTION.Dns);
+  }
+  return links.finalRoute();
+}
+
+function toNodeLink(
+  section: Extract<ResolvedGroupReference, { kind: 'node' }>['section'],
+  tag: string,
+  nodeIndex: number,
+  links: ProxiesLinks | undefined
+) {
+  if (links === undefined) return undefined;
+  if (section === CONFIG_SECTION.RuleSet) return links.ruleSet(tag);
+  if (isGenericSection(section)) return links.section(section, nodeIndex);
+  return undefined;
+}
+
+function toGroupUseItem(
+  ref: ResolvedGroupReference,
+  metadata: OutboundMetadataMap | undefined,
+  links: ProxiesLinks | undefined
+): ProxyGroupUseItem {
+  switch (ref.kind) {
+    case 'rules':
+      return {
+        key: `rules:${ref.targetOutbound}`,
+        kind: 'rules',
+        count: ref.count,
+        link: links?.rules(ref.targetOutbound, ref.simpleAvailable),
+      };
+    case 'finalRoute':
+      return {
+        key: 'finalRoute',
+        kind: 'finalRoute',
+        link: links?.finalRoute(),
+      };
+    case 'group':
+      return {
+        key: `group:${ref.tag}`,
+        kind: 'group',
+        tag: ref.tag,
+        label: metadata?.get(ref.tag)?.label,
+        link: links?.proxy(ref.tag),
+      };
+    case 'ruleSet':
+      return {
+        key: `ruleSet:${ref.tag}`,
+        kind: 'ruleSet',
+        tag: ref.tag,
+        link: links?.ruleSet(ref.tag),
+      };
+    case 'provider':
+      return {
+        key: `provider:${ref.tag}:${ref.nodeIndex}`,
+        kind: 'provider',
+        tag: ref.tag,
+        link: links?.section(CONFIG_SECTION.Providers, ref.nodeIndex),
+      };
+    case 'dnsServer':
+      return {
+        key: `dnsServer:${ref.tag}:${ref.nodeIndex}`,
+        kind: 'dnsServer',
+        tag: ref.tag,
+        link: links?.section(CONFIG_SECTION.Dns, ref.nodeIndex),
+      };
+    case 'dnsRule':
+      return {
+        key: `dnsRule:${ref.tag}:${ref.nodeIndex}`,
+        kind: 'dnsRule',
+        tag: ref.tag,
+        link: links?.section(CONFIG_SECTION.DnsRules, ref.nodeIndex),
+      };
+    case 'node':
+      return {
+        key: `node:${ref.section}:${ref.tag}:${ref.nodeIndex}`,
+        kind: 'node',
+        tag: ref.tag,
+        link: toNodeLink(ref.section, ref.tag, ref.nodeIndex, links),
+      };
+    case 'setting':
+      return {
+        key: `setting:${ref.path}`,
+        kind: 'setting',
+        path: ref.path,
+        link: links === undefined ? undefined : toSettingLink(ref.path, links),
+      };
+  }
+}
+
+export function ProxiesPage({
+  highlightedTag,
+  links,
+}: {
+  highlightedTag?: string | undefined;
+  links?: ProxiesLinks | undefined;
+}) {
   const { t } = useTranslation(PROXIES_NS);
   const { t: tRecovery } = useTranslation(PROXY_REALITY_RECOVERY_NS);
   const proxies = useProxies();
+  const providersQuery = useProxyProviders();
+  const configQuery = useConfig();
   const metadataQuery = useOutboundMetadata();
   const metadata = metadataQuery.isSuccess ? metadataQuery.data : undefined;
   useRuntimeStream();
@@ -42,6 +170,52 @@ export function ProxiesPage({ highlightedTag }: { highlightedTag?: string | unde
 
   const groups = proxies.data?.groups ?? EMPTY_GROUPS;
   const nodes = proxies.data?.standalone ?? [];
+  const simpleAvailable = configQuery.data?.config != null;
+  const configStatus = toQueryStatus(configQuery.isPending, configQuery.data !== undefined);
+  const proxiesStatus = toQueryStatus(proxies.isPending, proxies.data !== undefined);
+  const providersStatus = toQueryStatus(providersQuery.isPending, providersQuery.data !== undefined);
+
+  const inventory = useMemo(
+    () =>
+      resolveProxiesInventory({
+        config: {
+          status: configStatus,
+          text: configQuery.data?.text ?? null,
+          document: configQuery.data?.config ?? null,
+          simpleAvailable,
+        },
+        proxies: {
+          status: proxiesStatus,
+          runtime: proxies.data,
+        },
+        providers: {
+          status: providersStatus,
+          list: providersQuery.data,
+        },
+      }),
+    [configStatus, configQuery.data, simpleAvailable, proxiesStatus, proxies.data, providersStatus, providersQuery.data]
+  );
+
+  const groupDetails = useMemo(() => {
+    const details = new Map<string, ProxyGroupDetails>();
+
+    for (const [tag, info] of inventory.groups) {
+      details.set(tag, {
+        configuredType: info.configuredType,
+        differsFromRuntime: info.differsFromRuntime,
+        canSelect: info.canSelect,
+        use:
+          info.usage.status === 'used'
+            ? {
+                status: 'used',
+                items: info.usage.references.map((ref) => toGroupUseItem(ref, metadata, links)),
+              }
+            : info.usage,
+      });
+    }
+
+    return details;
+  }, [inventory.groups, links, metadata]);
   const submission = useLatestConfigApplySubmission();
   const testServer = useTestProxyDelay();
   const recovery = useProxyRealityRecovery({ nodes, submission, testServer: testServer.mutateAsync });
@@ -165,6 +339,7 @@ export function ProxiesPage({ highlightedTag }: { highlightedTag?: string | unde
               onGroupTestStart={onGroupTestStart}
               diagnosticForNode={diagnosticForNode}
               metadata={metadata}
+              groupDetails={groupDetails}
               latencies={latencies.data?.servers}
               onMetadataSaved={onMetadataSaved}
               standaloneDiagnostics={nodes.filter(
@@ -174,7 +349,15 @@ export function ProxiesPage({ highlightedTag }: { highlightedTag?: string | unde
           </ProxiesSection>
         )}
 
-        <ProxiesProviders />
+        <ProxiesSources
+          inventory={inventory}
+          providersQuery={providersQuery}
+          configQuery={configQuery}
+          providers={providersQuery.data}
+          metadata={metadata}
+          links={links}
+          simpleAvailable={simpleAvailable}
+        />
         {metadata !== undefined && unused.length > 0 && (
           <ProxiesUnusedMetadata
             entries={unused}

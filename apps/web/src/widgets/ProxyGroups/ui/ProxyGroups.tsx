@@ -24,6 +24,7 @@ import {
 } from '@shared/ui';
 
 import { PROXY_GROUPS_NS } from '../i18n/ProxyGroups.namespace.generated';
+import type { ProxyGroupDetails } from '../model/ProxyGroupDetails';
 import { ProxyGroupCard } from './ProxyGroupCard';
 import { ProxyGroupsLegend } from './ProxyGroupsLegend';
 import type { ProxyNodeDiagnostics } from './ProxyNodeDiagnostic';
@@ -43,6 +44,7 @@ const NO_OP = () => undefined;
  */
 export function ProxyGroups({
   groups,
+  groupDetails,
   nodes,
   highlightedTag,
   onSelected,
@@ -56,6 +58,7 @@ export function ProxyGroups({
   onMetadataSaved,
 }: {
   groups: ProxyGroup[];
+  groupDetails?: ReadonlyMap<string, ProxyGroupDetails> | undefined;
   nodes: ProxyNode[];
   highlightedTag?: string | undefined;
   /** The runtime accepted the node selection: the screen announces the result with its live region. */
@@ -99,6 +102,7 @@ export function ProxyGroups({
             <li key={group.name}>
               <ProxyGroupCard
                 group={group}
+                details={groupDetails?.get(group.name)}
                 highlighted={group.name === highlightedGroup}
                 highlightedNode={group.name === highlightedNodeGroup ? highlightedNode : undefined}
                 onSelected={onSelected}

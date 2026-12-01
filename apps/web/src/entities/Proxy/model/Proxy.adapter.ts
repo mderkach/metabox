@@ -132,6 +132,8 @@ function toGroups(source: ClashProxiesWire, failed: ReadonlySet<string>): ProxyG
       selectable: proxy.type === SELECTOR_TYPE,
       now,
       nodes,
+      membersKnown: proxy.all !== undefined,
+      rawMembers: proxy.all ?? [],
     });
   }
 
@@ -194,6 +196,7 @@ export function toProxyProviders(wire: ClashProvidersWire): ProxyProvider[] {
       name: provider.name,
       nodes: provider.proxies.length,
       nodeNames: provider.proxies.map(({ name }) => name),
+      members: provider.proxies.map(({ name, type }) => ({ name, type })),
       update: toProviderUpdate(provider.updatedAt),
       usage: toProviderUsage(provider.subscriptionInfo),
       expiresAt: expire > 0 ? new Date(expire * MS_IN_SECOND) : null,

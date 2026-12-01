@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { findReferences } from '../model/Config.references';
+import { findOutboundReferences, findReferences } from '../model/Config.references';
 
 const CONFIG = JSON.stringify({
   outbounds: [
@@ -72,5 +72,49 @@ describe('findReferences', () => {
 
   it('finds nothing for a node nobody points to', () => {
     expect(findReferences(CONFIG, 'auto')).toEqual([]);
+  });
+});
+
+describe('findOutboundReferences', () => {
+  it('returns outbound-targeting references with 1-based indices and excludes non-outbound sections', () => {
+    const config = JSON.stringify({
+      inbounds: [{ type: 'tun', tag: 'auto', detour: 'proxy' }],
+      outbounds: [
+        { type: 'direct', tag: 'direct' },
+        { type: 'urltest', tag: 'proxy', outbounds: ['direct'] },
+        { type: 'selector', tag: 'main', outbounds: ['proxy'], default: 'proxy' },
+        { type: 'vless', tag: 'hop', server: 'hop.example', detour: 'proxy' },
+      ],
+      providers: [{ type: 'remote', tag: 'proxy', url: 'https://example.com', download_detour: 'proxy' }],
+      route: {
+        rule_set: [{ type: 'remote', tag: 'proxy', url: 'https://example.com/rs.srs', download_detour: 'proxy' }],
+        rules: [
+          { rule_set: ['proxy'], server: 'proxy', outbound: 'direct' },
+          { type: 'logical', mode: 'and', rules: [{ domain: ['a.example'] }], outbound: 'proxy' },
+        ],
+        final: 'proxy',
+        default_domain_resolver: 'proxy',
+      },
+      dns: {
+        servers: [{ type: 'https', tag: 'proxy', server: '1.1.1.1', detour: 'proxy' }],
+        rules: [{ server: 'proxy' }],
+        final: 'proxy',
+      },
+      experimental: {
+        clash_api: { external_ui_download_detour: 'proxy' },
+      },
+    });
+
+    expect(findOutboundReferences(config, 'proxy')).toEqual([
+      { kind: 'node', section: 'inbounds', name: 'auto', index: 1 },
+      { kind: 'node', section: 'outbounds', name: 'main', index: 3 },
+      { kind: 'node', section: 'outbounds', name: 'hop', index: 4 },
+      { kind: 'node', section: 'providers', name: 'proxy', index: 1 },
+      { kind: 'node', section: 'ruleSet', name: 'proxy', index: 1 },
+      { kind: 'rule', index: 2 },
+      { kind: 'setting', path: 'route.final' },
+      { kind: 'node', section: 'dns', name: 'proxy', index: 1 },
+      { kind: 'setting', path: 'experimental.clash_api.external_ui_download_detour' },
+    ]);
   });
 });

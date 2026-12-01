@@ -41,14 +41,26 @@ const EXPLANATION: RouteExplanation = {
 };
 
 const GROUPS: ProxyGroup[] = [
-  { name: 'media', type: 'Selector', selectable: true, now: 'different', nodes: [] },
-  { name: 'auto', type: 'URLTest', selectable: false, now: 'server-b', nodes: [] },
+  {
+    name: 'media',
+    type: 'Selector',
+    selectable: true,
+    now: 'different',
+    nodes: [],
+    membersKnown: true,
+    rawMembers: [],
+  },
+  { name: 'auto', type: 'URLTest', selectable: false, now: 'server-b', nodes: [], membersKnown: true, rawMembers: [] },
 ];
 
 const PROVIDER: ProxyProvider = {
   name: 'provider-one',
   nodes: 2,
   nodeNames: ['server-a', 'server-b'],
+  members: [
+    { name: 'server-a', type: 'VLESS' },
+    { name: 'server-b', type: 'VLESS' },
+  ],
   update: { kind: 'never' },
   usage: null,
   expiresAt: null,

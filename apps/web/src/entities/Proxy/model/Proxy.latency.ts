@@ -70,7 +70,7 @@ function toLatencyByTag(wire: LatencyHistoryWire, available: boolean): ServerLat
 
 const NON_SERVER_TYPES: ReadonlySet<string> = new Set(['Direct', 'Reject', 'DNS', 'Block']);
 
-export function isLatencyServer(node: ProxyNode): boolean {
+export function isLatencyServer(node: Pick<ProxyNode, 'name' | 'type'>): boolean {
   return !GROUP_TYPES.has(node.type) && !SERVICE_GROUPS.has(node.name) && !NON_SERVER_TYPES.has(node.type);
 }
 

@@ -28,4 +28,4 @@ The Proxies screen combines config and runtime group and provider data. A source
 
 ## Open questions
 
-- Technical design must resolve source and group identities for duplicate or renamed tags, provider refresh and incomplete runtime data. It must also define which references support a group-use link or a definitive unused status.
+None. The source and group reference resolver, duplicate/renamed tag rules, provider refresh handling, nested groups, incomplete runtime data states, and proof-of-absence conditions are resolved in [design.md](./design.md). No new cross-layer daemon contract is required.
