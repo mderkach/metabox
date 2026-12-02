@@ -32,6 +32,7 @@ export { DialogCloseButton } from './DialogCloseButton';
 export { FacetFilter } from './FacetFilter';
 export type { FacetValue, FacetText } from './FacetFilter';
 export { JsonTextarea } from './JsonTextarea';
+export { JsonDraftEntry } from './JsonDraftEntry';
 export type { JsonTextareaHandle } from './JsonTextarea';
 export { ReorderButtons } from './ReorderButtons';
 export { ReorderGrip } from './ReorderGrip';

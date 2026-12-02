@@ -155,3 +155,97 @@ for (const { width, height, phone } of VIEWPORTS) {
     }
   }
 }
+
+test(
+  'repairing stale node JSON preserves the intervening form edit',
+  { tag: E2E_TAG.Mock },
+  async ({ sectionPage }) => {
+    await sectionPage.page.setViewportSize(PHONE);
+    await sectionPage.goto('outbounds');
+    await sectionPage.openNode(NODE);
+
+    const editor = sectionPage.sheet(NODE);
+    const jsonTab = editor.getByRole('tab', { name: 'JSON' });
+    const formTab = editor.getByRole('tab', { name: translate(CONFIG_NODE_NS, 'tab.form') });
+    const jsonInput = editor.getByRole('textbox', { name: translate(CONFIG_NODE_NS, 'editor.label', { name: NODE }) });
+    const server = editor.getByRole('textbox', { name: translate(CONFIG_NODE_FORM_NS, 'label.server'), exact: true });
+    const formServer = 'changed-in-form.example';
+    const jsonServer = 'changed-in-json.example';
+    const latestServer = 'latest-form-edit.example';
+    const originalServer = await server.inputValue();
+    await jsonTab.click();
+    const originalJson = await jsonInput.inputValue();
+    const jsonCandidate = originalJson.replace(originalServer, jsonServer);
+    const conflict = editor.getByRole('alert').filter({ hasText: translate(SHARED_NS, 'nodeEditor.conflict.title') });
+
+    await test.step('edit the form while the JSON buffer contains an error', async () => {
+      await jsonInput.fill(jsonCandidate.slice(0, -1));
+      await expect(jsonInput).toHaveAttribute('aria-invalid', 'true');
+
+      await formTab.click();
+      await server.fill(formServer);
+      await server.blur();
+      await expect(server).toHaveValue(formServer);
+
+      await jsonTab.click();
+      await expect(jsonInput).toHaveValue(jsonCandidate.slice(0, -1));
+      await jsonInput.fill(jsonCandidate);
+      await expect(conflict).toBeInViewport({ ratio: 1 });
+    });
+
+    await test.step('repairing the syntax leaves the form edit in the draft', async () => {
+      await formTab.click();
+      await expect(server).toHaveValue(formServer);
+      await server.fill(latestServer);
+      await server.blur();
+      await jsonTab.click();
+      await expect(jsonInput).toHaveValue(jsonCandidate);
+      expect(await sectionPage.page.evaluate<number>('document.documentElement.scrollWidth')).toBeLessThanOrEqual(
+        PHONE.width
+      );
+      const keep = conflict.getByRole('button', { name: translate(SHARED_NS, 'nodeEditor.conflict.keepDraft') });
+      await jsonInput.focus();
+      await jsonInput.press('Escape');
+      await jsonInput.press('Tab');
+      await expect(keep).toBeFocused();
+      await keep.press('Enter');
+      await expect(conflict).toBeHidden();
+      await expect(jsonInput).toBeFocused();
+      await expect(jsonInput).toHaveValue(originalJson.replace(originalServer, latestServer));
+    });
+  }
+);
+
+test(
+  'replacing with JSON keeps focus when the new service type has no form',
+  { tag: E2E_TAG.Mock },
+  async ({ sectionPage, simpleRoutesPage }) => {
+    const api = { type: 'api', tag: 'example-api', listen: '127.0.0.1', listen_port: 9091 };
+    const rawOnly = { type: 'resolved', tag: api.tag };
+    const nextPort = 9092;
+    await sectionPage.page.setViewportSize(DESKTOP);
+    await simpleRoutesPage.mockConfig({ services: [api] });
+    await sectionPage.goto('services');
+    await sectionPage.openNode(api.tag);
+
+    const panel = sectionPage.panel(api.tag);
+    const form = panel.getByRole('tab', { name: translate(CONFIG_NODE_NS, 'tab.form') });
+    const json = panel.getByRole('tab', { name: 'JSON' });
+    const input = panel.getByRole('textbox', { name: translate(CONFIG_NODE_NS, 'editor.label', { name: api.tag }) });
+
+    await json.click();
+    const candidate = JSON.stringify(rawOnly, null, JSON_INDENT);
+    await input.fill(candidate.slice(0, -1));
+    await form.click();
+    const port = panel.getByRole('spinbutton', { name: translate(CONFIG_NODE_FORM_NS, 'label.listenPort') });
+    await port.fill(String(nextPort));
+    await port.blur();
+
+    await json.click();
+    await input.fill(candidate);
+    await panel.getByRole('button', { name: translate(SHARED_NS, 'nodeEditor.conflict.useJson') }).click();
+    await expect(form).toBeHidden();
+    await expect(input).toHaveValue(candidate);
+    await expect(input).toBeFocused();
+  }
+);

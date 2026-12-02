@@ -86,6 +86,7 @@ export function RulePanel({
   const formlessAction = actionOutsideForm(node);
   const formable = recognized && formlessAction === null;
   const [tab, setTab] = useState<string>(formable ? TAB.Form : TAB.Raw);
+  const [formVersion, setFormVersion] = useState(0);
   const activeTab = formable ? tab : TAB.Raw;
   // Keyed by revision, not by the node: the form writes on every keystroke and would lose focus.
   const revision = ConfigDocumentState.use.revision();
@@ -95,6 +96,10 @@ export function RulePanel({
     if (event.key === 'Escape') {
       onClose();
     }
+  }
+
+  function resetForm() {
+    setFormVersion((version) => version + 1);
   }
 
   function onTabChange(nextTab: string) {
@@ -210,7 +215,7 @@ export function RulePanel({
                 <ViewTransition enter='fade-in' exit='fade-out' default='none'>
                   {formable && (
                     <RuleEditForm
-                      key={revision}
+                      key={`${String(revision)}:${String(formVersion)}`}
                       rule={rule}
                       outbounds={outbounds}
                       ruleSets={ruleSets}
@@ -225,7 +230,7 @@ export function RulePanel({
               <TabsContent value={TAB.Raw} keepMounted className='pt-3'>
                 <Activity mode={activeTab === TAB.Raw ? 'visible' : 'hidden'}>
                   <ViewTransition enter='fade-in' exit='fade-out' default='none'>
-                    <RuleRawEditor key={revision} index={rule.index} node={node} />
+                    <RuleRawEditor key={revision} index={rule.index} node={node} onReplace={resetForm} />
                   </ViewTransition>
                 </Activity>
               </TabsContent>

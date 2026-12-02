@@ -1,4 +1,4 @@
-import { Activity, startTransition, useState, ViewTransition } from 'react';
+import { Activity, startTransition, useLayoutEffect, useState, ViewTransition } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { sectionNodePath, type GenericSection } from '@entities/Config';
@@ -36,9 +36,24 @@ export function ConfigNodeEditor({
 }) {
   const { t } = useTranslation(CONFIG_NODE_NS);
   const path = sectionNodePath(section, index);
+  const editorId = `section-node-${section}-${String(index)}`;
   const form = toNodeForm(section, node);
   const [tab, setTab] = useState<string>(form.recognized ? TAB.Form : TAB.Raw);
+  const [formVersion, setFormVersion] = useState(0);
   const activeTab = form.recognized ? tab : TAB.Raw;
+
+  useLayoutEffect(
+    function restoreFocusToRawOnlyEditor() {
+      if (formVersion > 0 && !form.hasForm) {
+        document.getElementById(editorId)?.focus();
+      }
+    },
+    [editorId, form.hasForm, formVersion]
+  );
+
+  function resetForm() {
+    setFormVersion((version) => version + 1);
+  }
 
   function onTabChange(nextTab: string) {
     startTransition(() => {
@@ -47,14 +62,7 @@ export function ConfigNodeEditor({
   }
 
   if (!form.hasForm) {
-    return (
-      <ConfigNodeRawEditor
-        path={path}
-        node={node}
-        editorId={`section-node-${section}-${String(index)}`}
-        label={t('editor.label', { name })}
-      />
-    );
+    return <ConfigNodeRawEditor path={path} node={node} editorId={editorId} label={t('editor.label', { name })} />;
   }
 
   return (
@@ -74,7 +82,7 @@ export function ConfigNodeEditor({
           <ViewTransition enter='fade-in' exit='fade-out' default='none'>
             {form.recognized && form.registry !== null && isNodeObject(node) && (
               <ConfigNodeForm
-                key={String(node.type)}
+                key={`${String(node.type)}:${String(formVersion)}`}
                 registry={form.registry}
                 path={path}
                 node={node}
@@ -82,7 +90,7 @@ export function ConfigNodeEditor({
               />
             )}
             {form.recognized && form.settingsSection !== null && form.settings !== null && (
-              <ConfigSectionForm section={form.settingsSection} settings={form.settings} />
+              <ConfigSectionForm key={formVersion} section={form.settingsSection} settings={form.settings} />
             )}
           </ViewTransition>
         </Activity>
@@ -94,8 +102,9 @@ export function ConfigNodeEditor({
             <ConfigNodeRawEditor
               path={path}
               node={node}
-              editorId={`section-node-${section}-${String(index)}`}
+              editorId={editorId}
               label={t('editor.label', { name })}
+              onReplace={resetForm}
             />
           </ViewTransition>
         </Activity>

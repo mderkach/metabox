@@ -138,3 +138,4 @@ export {
   type PathEndpoint,
 } from './model/Config.dnsAlignment';
 export { nodePreset } from './model/Config.nodePreset';
+export { useConfigRawEntry } from './model/Config.rawEntry';
