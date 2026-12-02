@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderWithQuery } from '@test/renderWithQuery';
 import { server } from '@test/server';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
@@ -16,7 +16,21 @@ import { getDevicesOptions } from '@entities/Device';
 import { DEVICES_FIXTURE } from '@entities/Device/__tests__/Device.fixture';
 import { createDeviceHandlers } from '@entities/Device/__tests__/Device.handlers';
 
+import { useDeviceRouteTransaction } from '../lib/DeviceRoute.lib';
+import { DeviceRouteBar } from '../ui/DeviceRouteBar';
 import { DeviceRouteScope } from '../ui/DeviceRouteScope';
+
+function ScopeWithBar({ showBar = true }: { showBar?: boolean }) {
+  const route = useDeviceRouteTransaction();
+  return (
+    <>
+      <DeviceRouteScope />
+      {showBar && (
+        <DeviceRouteBar transaction={route.transaction} isConfirming={route.isConfirming} onConfirm={route.confirm} />
+      )}
+    </>
+  );
+}
 
 function serveScope(model = DATAPLANE_FIXTURE.model, applied = true) {
   const mock = createDataplaneMock({ model, applied });
@@ -151,5 +165,62 @@ describe('interception scope', () => {
     expect(await screen.findByText(/Уже применяется изменение/)).toBeVisible();
     expect(await screen.findByRole('radio', { name: 'Всех устройств' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Проверить изменение охвата' })).toBeDisabled();
+  });
+
+  it('moves focus to the progress bar even when the transaction cache updates before the apply callback runs', async () => {
+    serveScope();
+    const user = userEvent.setup();
+    let releaseSettle!: () => void;
+    // Flush the hook-level `onSuccess` cache writes (`useSaveDataplaneTransaction`) before
+    // `MutationObserver` dispatches the per-call `onSuccess` callback.
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: 0 } },
+      mutationCache: new MutationCache({
+        onSettled: async () =>
+          new Promise<void>((resolve) => {
+            releaseSettle = resolve;
+          }),
+      }),
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <ScopeWithBar />
+      </QueryClientProvider>
+    );
+    await user.click(await screen.findByRole('radio', { name: 'Всех устройств' }));
+    await user.click(screen.getByRole('button', { name: 'Проверить изменение охвата' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Применить перехват' }));
+    const progressBar = await screen.findByRole('region', { name: 'Смена перехвата' });
+    expect(progressBar).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Текущий охват' })).toHaveFocus();
+    releaseSettle();
+    await waitFor(() => expect(progressBar).toHaveFocus());
+    // Simulate late dialog `finalFocus` returning to the heading after `progress` already updated.
+    act(() => {
+      screen.getByRole('heading', { name: 'Текущий охват' }).focus();
+    });
+    expect(progressBar).toHaveFocus();
+  });
+
+  it('moves focus to the progress bar when the bar mounts after the scope already received the transaction', async () => {
+    serveScope();
+    const user = userEvent.setup();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+    const view = render(
+      <QueryClientProvider client={client}>
+        <ScopeWithBar showBar={false} />
+      </QueryClientProvider>
+    );
+    await user.click(await screen.findByRole('radio', { name: 'Всех устройств' }));
+    await user.click(screen.getByRole('button', { name: 'Проверить изменение охвата' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Применить перехват' }));
+    expect(await screen.findByText(/Уже применяется изменение/)).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Текущий охват' })).toHaveFocus();
+    view.rerender(
+      <QueryClientProvider client={client}>
+        <ScopeWithBar showBar />
+      </QueryClientProvider>
+    );
+    expect(await screen.findByRole('region', { name: 'Смена перехвата' })).toHaveFocus();
   });
 });
