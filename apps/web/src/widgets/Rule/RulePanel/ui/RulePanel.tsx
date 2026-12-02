@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { FileCode2, X } from 'lucide-react';
-import { useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Activity, startTransition, useState, ViewTransition, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ConfigDocumentState } from '@entities/Config';
@@ -86,6 +86,7 @@ export function RulePanel({
   const formlessAction = actionOutsideForm(node);
   const formable = recognized && formlessAction === null;
   const [tab, setTab] = useState<string>(formable ? TAB.Form : TAB.Raw);
+  const activeTab = formable ? tab : TAB.Raw;
   // Keyed by revision, not by the node: the form writes on every keystroke and would lose focus.
   const revision = ConfigDocumentState.use.revision();
   const headingRef = useFocusReturn<HTMLHeadingElement>(onFallbackFocus);
@@ -94,6 +95,12 @@ export function RulePanel({
     if (event.key === 'Escape') {
       onClose();
     }
+  }
+
+  function onTabChange(nextTab: string) {
+    startTransition(() => {
+      setTab(nextTab);
+    });
   }
 
   const Container = inline ? 'section' : 'aside';
@@ -176,7 +183,7 @@ export function RulePanel({
             </p>
           )}
 
-          <Tabs value={tab} onValueChange={setTab}>
+          <Tabs value={activeTab} onValueChange={onTabChange}>
             <div className='flex flex-wrap items-center gap-2'>
               <TabsList variant='line'>
                 <TabsTrigger value={TAB.Form} disabled={!formable}>
@@ -197,22 +204,30 @@ export function RulePanel({
               )}
             </div>
 
-            {/* Both views stay mounted while editing so switching preserves entered text and validation state. */}
+            {/* Both views stay mounted under Activity while editing so switching preserves entered text and validation state. */}
             <TabsContent value={TAB.Form} keepMounted className='pt-3'>
-              {formable && (
-                <RuleEditForm
-                  key={revision}
-                  rule={rule}
-                  outbounds={outbounds}
-                  ruleSets={ruleSets}
-                  onCreate={onCreate}
-                />
-              )}
+              <Activity mode={activeTab === TAB.Form ? 'visible' : 'hidden'}>
+                <ViewTransition enter='fade-in' exit='fade-out' default='none'>
+                  {formable && (
+                    <RuleEditForm
+                      key={revision}
+                      rule={rule}
+                      outbounds={outbounds}
+                      ruleSets={ruleSets}
+                      onCreate={onCreate}
+                    />
+                  )}
+                </ViewTransition>
+              </Activity>
             </TabsContent>
 
             {!creating && (
               <TabsContent value={TAB.Raw} keepMounted className='pt-3'>
-                <RuleRawEditor key={revision} index={rule.index} node={node} />
+                <Activity mode={activeTab === TAB.Raw ? 'visible' : 'hidden'}>
+                  <ViewTransition enter='fade-in' exit='fade-out' default='none'>
+                    <RuleRawEditor key={revision} index={rule.index} node={node} />
+                  </ViewTransition>
+                </Activity>
               </TabsContent>
             )}
           </Tabs>

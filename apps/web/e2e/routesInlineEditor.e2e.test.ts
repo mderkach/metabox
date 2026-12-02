@@ -1,3 +1,4 @@
+import { RULE_RAW_NS } from '../src/features/Rule/RuleRaw/i18n/RuleRaw.namespace.generated.ts';
 import { RULE_PANEL_NS } from '../src/widgets/Rule/RulePanel/i18n/RulePanel.namespace.generated.ts';
 import { E2E_TAG, expect, test, translate } from './fixtures/index.ts';
 
@@ -7,6 +8,7 @@ const PHONE = { width: 375, height: 812 };
 const MIN_FILTERED_ROWS = 3;
 const TARGET_ROW_INDEX = 2;
 const NEXT_ROW_INDEX = 3;
+const TAB_SWITCH_TRANSITIONS = 2;
 
 interface SelectionSnapshot {
   start: number;
@@ -18,6 +20,20 @@ const READ_MAIN_PADDING = 'parseFloat(getComputedStyle(document.querySelector("m
 const READ_SELECTION =
   '(() => { const el = document.querySelector("textarea#config-raw"); return { start: el.selectionStart, end: el.selectionEnd, value: el.value }; })()';
 const HAS_HORIZONTAL_OVERFLOW = 'document.documentElement.scrollWidth > window.innerWidth';
+
+const RECORD_VT_SCRIPT = `
+  (() => {
+    const recorded = [];
+    Object.defineProperty(window, '__TAB_VT_CALLS__', { value: recorded, configurable: true });
+    const original = Document.prototype.startViewTransition;
+    if (typeof original !== 'function') return;
+    Document.prototype.startViewTransition = function startViewTransition(arg) {
+      const types = arg && typeof arg === 'object' && Array.isArray(arg.types) ? arg.types.map(String) : [];
+      recorded.push({ types });
+      return original.call(this, arg);
+    };
+  })();
+`;
 
 test(
   'inline rule editor supports Form, JSON, whole-config link, focus return and reduced motion on desktop',
@@ -164,5 +180,73 @@ test(
     await editor.getByRole('tab', { name: translate(RULE_PANEL_NS, 'tab.form') }).click();
     await configPage.ruleName.fill('Filtered rule');
     await expect(applyBar.dirty).toBeVisible();
+  }
+);
+
+test(
+  'inline rule editor preserves invalid JSON, validation state, and ViewTransitions across keyboard tab switches',
+  { tag: E2E_TAG.Mock },
+  async ({ page, configPage, applyBar }) => {
+    let applyCalls = 0;
+
+    await page.route('**/api/config/apply', async (route) => {
+      applyCalls += 1;
+      await route.continue();
+    });
+
+    await page.setViewportSize(DESKTOP);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.addInitScript(RECORD_VT_SCRIPT);
+    await configPage.goto();
+
+    await configPage.openRule(RULE.title, RULE.index);
+
+    const editor = configPage.rules.getByRole('region', { name: RULE.title });
+    const formTab = editor.getByRole('tab', { name: translate(RULE_PANEL_NS, 'tab.form') });
+    const jsonTab = editor.getByRole('tab', { name: 'JSON' });
+    const jsonLabel = translate(RULE_RAW_NS, 'editor.label', { index: RULE.index });
+
+    await test.step('switches to JSON via keyboard and triggers a local ViewTransition', async () => {
+      await formTab.focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(jsonTab).toBeFocused();
+      await page.keyboard.press('Enter');
+
+      await expect(jsonTab).toHaveAttribute('aria-selected', 'true');
+      await expect(editor.getByRole('textbox', { name: jsonLabel })).toBeVisible();
+    });
+
+    await test.step('retains invalid JSON and its validation association across Form and JSON switches without Apply', async () => {
+      const jsonInput = editor.getByRole('textbox', { name: jsonLabel });
+
+      await jsonInput.fill('{ "domain": ');
+      await expect(jsonInput).toHaveAttribute('aria-invalid', 'true');
+      await expect(jsonInput).toHaveAccessibleDescription(/Not written to the draft/);
+      await expect(applyBar.dirty).toBeHidden();
+
+      await jsonTab.focus();
+      await page.keyboard.press('ArrowLeft');
+      await page.keyboard.press('Enter');
+      await expect(formTab).toHaveAttribute('aria-selected', 'true');
+      await expect(configPage.ruleName).toBeVisible();
+
+      await formTab.focus();
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('Enter');
+      await expect(jsonTab).toHaveAttribute('aria-selected', 'true');
+
+      await expect(jsonInput).toHaveValue('{ "domain": ');
+      await expect(jsonInput).toHaveAttribute('aria-invalid', 'true');
+      await expect(jsonInput).toHaveAccessibleDescription(/Not written to the draft/);
+      expect(applyCalls).toBe(0);
+
+      const vtSupported = await page.evaluate<boolean>("typeof Document.prototype.startViewTransition === 'function'");
+
+      if (vtSupported) {
+        await expect
+          .poll(async () => page.evaluate<number>('window.__TAB_VT_CALLS__?.length ?? 0'))
+          .toBeGreaterThanOrEqual(TAB_SWITCH_TRANSITIONS);
+      }
+    });
   }
 );

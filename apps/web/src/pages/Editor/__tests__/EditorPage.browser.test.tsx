@@ -83,7 +83,8 @@ describe('rules screen picked with the mouse', () => {
     });
     await userEvent.click(within(panel).getByRole('tab', { name: 'Форма' }));
 
-    expect(within(within(panel).getByRole('combobox', { name: 'Куда отправить' })).getByText('direct')).toBeVisible();
+    const outbound = await within(panel).findByRole('combobox', { name: 'Куда отправить' });
+    expect(within(outbound).getByText('direct')).toBeVisible();
   });
 });
 

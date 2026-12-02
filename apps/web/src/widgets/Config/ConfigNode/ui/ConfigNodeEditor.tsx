@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Activity, startTransition, useState, ViewTransition } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { sectionNodePath, type GenericSection } from '@entities/Config';
@@ -38,6 +38,13 @@ export function ConfigNodeEditor({
   const path = sectionNodePath(section, index);
   const form = toNodeForm(section, node);
   const [tab, setTab] = useState<string>(form.recognized ? TAB.Form : TAB.Raw);
+  const activeTab = form.recognized ? tab : TAB.Raw;
+
+  function onTabChange(nextTab: string) {
+    startTransition(() => {
+      setTab(nextTab);
+    });
+  }
 
   if (!form.hasForm) {
     return (
@@ -51,7 +58,7 @@ export function ConfigNodeEditor({
   }
 
   return (
-    <Tabs value={tab} onValueChange={setTab}>
+    <Tabs value={activeTab} onValueChange={onTabChange}>
       <TabsList variant='line'>
         <TabsTrigger value={TAB.Form} disabled={!form.recognized}>
           {t('tab.form')}
@@ -59,30 +66,39 @@ export function ConfigNodeEditor({
         <TabsTrigger value={TAB.Raw}>JSON</TabsTrigger>
       </TabsList>
 
-      {/* The form keeps what was typed while the node is checked as text: unmounting erases it.
-          A type changed as text is another schema, and a field typed under the old one must not be written. */}
+      {/* Both views stay mounted under Activity while editing so switching preserves entered text,
+          form state, and validation association. A type changed as text is another schema, and a
+          field typed under the old one must not be written. */}
       <TabsContent value={TAB.Form} keepMounted className='pt-3'>
-        {form.recognized && form.registry !== null && isNodeObject(node) && (
-          <ConfigNodeForm
-            key={String(node.type)}
-            registry={form.registry}
-            path={path}
-            node={node}
-            builtTags={builtTags}
-          />
-        )}
-        {form.recognized && form.settingsSection !== null && form.settings !== null && (
-          <ConfigSectionForm section={form.settingsSection} settings={form.settings} />
-        )}
+        <Activity mode={activeTab === TAB.Form ? 'visible' : 'hidden'}>
+          <ViewTransition enter='fade-in' exit='fade-out' default='none'>
+            {form.recognized && form.registry !== null && isNodeObject(node) && (
+              <ConfigNodeForm
+                key={String(node.type)}
+                registry={form.registry}
+                path={path}
+                node={node}
+                builtTags={builtTags}
+              />
+            )}
+            {form.recognized && form.settingsSection !== null && form.settings !== null && (
+              <ConfigSectionForm section={form.settingsSection} settings={form.settings} />
+            )}
+          </ViewTransition>
+        </Activity>
       </TabsContent>
 
-      <TabsContent value={TAB.Raw} className='pt-3'>
-        <ConfigNodeRawEditor
-          path={path}
-          node={node}
-          editorId={`section-node-${section}-${String(index)}`}
-          label={t('editor.label', { name })}
-        />
+      <TabsContent value={TAB.Raw} keepMounted className='pt-3'>
+        <Activity mode={activeTab === TAB.Raw ? 'visible' : 'hidden'}>
+          <ViewTransition enter='fade-in' exit='fade-out' default='none'>
+            <ConfigNodeRawEditor
+              path={path}
+              node={node}
+              editorId={`section-node-${section}-${String(index)}`}
+              label={t('editor.label', { name })}
+            />
+          </ViewTransition>
+        </Activity>
       </TabsContent>
     </Tabs>
   );

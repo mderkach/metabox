@@ -10,6 +10,10 @@ import { JsonTextarea } from '@shared/ui';
 /** Node indent: the same as in the config file on the device. */
 const JSON_INDENT = 2;
 
+function formatNode(node: unknown): string {
+  return node === undefined ? '{}' : JSON.stringify(node, null, JSON_INDENT);
+}
+
 /**
  * Any config node as text. Parsed JSON goes into the draft as it is typed; only
  * a parse error stops the write: `sing-box check` decides validity. A node
@@ -30,8 +34,24 @@ export function ConfigNodeRawEditor({
 }) {
   const { t } = useTranslation(SHARED_NS);
   const edit = ConfigDocumentState.use.edit();
-  const [text, setText] = useState(() => (node === undefined ? '{}' : JSON.stringify(node, null, JSON_INDENT)));
+  const [text, setText] = useState(() => formatNode(node));
+  const [prevNode, setPrevNode] = useState(node);
   const [failure, setFailure] = useState<{ line: number; reason: string } | null>(null);
+  const errorId = `${editorId}-error`;
+  const describedBy = failure !== null ? errorId : undefined;
+
+  // Sync external edits (e.g. from Form) when the text editor has no parse error.
+  if (prevNode !== node) {
+    setPrevNode(node);
+
+    if (failure === null) {
+      const { value: parsed, failure: currentFailure } = parseJsonc(text);
+
+      if (currentFailure === null && JSON.stringify(parsed) !== JSON.stringify(node)) {
+        setText(formatNode(node));
+      }
+    }
+  }
 
   const onChange = (next: string) => {
     setText(next);
@@ -56,10 +76,17 @@ export function ConfigNodeRawEditor({
 
   return (
     <section className='flex flex-col gap-2'>
-      <JsonTextarea id={editorId} label={label} value={text} onChange={onChange} />
+      <JsonTextarea
+        id={editorId}
+        label={label}
+        value={text}
+        invalid={failure !== null}
+        describedBy={describedBy}
+        onChange={onChange}
+      />
 
       {/* Keeps its height while empty: the error comes and goes with typing. */}
-      <p role='status' className='min-h-4 text-xs text-destructive'>
+      <p id={errorId} role='status' className='min-h-4 text-xs text-destructive'>
         {failure !== null && t('nodeEditor.notWritten', failure)}
       </p>
     </section>

@@ -148,6 +148,42 @@ describe('RulePanel', () => {
 
     expect(jsonInput).toHaveValue('{ "domain": ');
     expect(jsonInput).toHaveAttribute('aria-invalid', 'true');
+    expect(jsonInput).toHaveAccessibleDescription(/В черновик не записано/);
     expect(ConfigDocumentState.getState().draft).toBeNull();
+  });
+
+  it('switches between Form and JSON with arrow keys while keeping the inactive panel mounted and hidden', async () => {
+    const user = userEvent.setup();
+
+    renderPanel({ domain: ['example.com'], outbound: 'direct' });
+
+    const formTab = await screen.findByRole('tab', { name: 'Форма' });
+    const jsonTab = screen.getByRole('tab', { name: 'JSON' });
+    const nameInput = screen.getByLabelText('Имя');
+
+    await user.type(nameInput, 'Office');
+    await user.click(formTab);
+    await user.keyboard('{ArrowRight}');
+    expect(jsonTab).toHaveFocus();
+    await user.keyboard('{Enter}');
+
+    expect(jsonTab).toHaveAttribute('aria-selected', 'true');
+    const jsonInput = screen.getByRole('textbox', { name: 'Правило 1 текстом' });
+
+    expect(jsonInput).toHaveValue(JSON.stringify({ domain: ['example.com'], outbound: 'direct' }, null, 2));
+    expect(screen.getByLabelText('Имя', { selector: 'input' })).not.toBeVisible();
+
+    await user.clear(jsonInput);
+    await user.type(jsonInput, '{{ "domain": ');
+    expect(jsonInput).toHaveAttribute('aria-invalid', 'true');
+
+    await user.click(jsonTab);
+    await user.keyboard('{ArrowLeft}');
+    expect(formTab).toHaveFocus();
+    await user.keyboard('{Enter}');
+
+    expect(formTab).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByLabelText('Имя')).toHaveValue('Office');
+    expect(screen.getByRole('textbox', { name: 'Правило 1 текстом', hidden: true })).toHaveValue('{ "domain": ');
   });
 });
