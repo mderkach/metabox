@@ -52,26 +52,25 @@ export function OverviewOutboundIdentity({
           <p>{t(`outbounds.kind.${row.kind}`)}</p>
         )}
         {row.nested.map((group) => (
-          <p key={group.tag} className='flex min-w-0 flex-wrap items-baseline gap-x-1'>
-            <Trans
-              t={t}
-              i18nKey='outbounds.selectedGroup'
-              components={{
-                name: (
-                  <OverviewOutboundName
-                    tag={group.tag}
-                    label={group.label}
-                    link={proxyLink(group.tag)}
-                    linkLabel={t('links.proxy', { name: group.label ?? group.tag })}
-                    className={cn(!quiet && 'text-route-proxy')}
-                  />
-                ),
-              }}
-            />
-            <span>
-              <span aria-hidden>· </span>
-              {t(`outbounds.choice.${group.choice}`, { count: group.count })}
+          <p key={group.tag} className='flex min-w-0 flex-wrap items-baseline gap-x-1.5'>
+            <span className='inline-flex min-w-0 flex-wrap items-baseline gap-x-1'>
+              <Trans
+                t={t}
+                i18nKey='outbounds.selectedGroup'
+                components={{
+                  name: (
+                    <OverviewOutboundName
+                      tag={group.tag}
+                      label={group.label}
+                      link={proxyLink(group.tag)}
+                      linkLabel={t('links.proxy', { name: group.label ?? group.tag })}
+                      className={cn(!quiet && 'text-route-proxy')}
+                    />
+                  ),
+                }}
+              />
             </span>
+            <span>{t(`outbounds.choice.${group.choice}`, { count: group.count })}</span>
           </p>
         ))}
         {row.group !== null && row.latency !== null && (

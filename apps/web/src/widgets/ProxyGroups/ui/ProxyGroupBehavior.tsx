@@ -35,10 +35,10 @@ export function ProxyGroupBehavior({
   const behaviorKey = toBehaviorKey(behaviorType);
 
   return (
-    <p className='col-span-full w-full basis-full text-xs text-pretty text-muted-foreground'>
+    <p className='col-span-full max-w-help-text basis-full text-xs text-pretty text-muted-foreground'>
       <span>{behaviorKey === undefined ? t('behavior.unknown') : t(behaviorKey)}</span>
-      {interval !== undefined && <span>{` · ${t('behavior.interval', { interval })}`}</span>}
-      {tolerance !== undefined && <span>{` · ${t('behavior.tolerance', { tolerance })}`}</span>}
+      {interval !== undefined && <span>{`\u00A0· ${t('behavior.interval', { interval })}`}</span>}
+      {tolerance !== undefined && <span>{`\u00A0· ${t('behavior.tolerance', { tolerance })}`}</span>}
       {differsFromRuntime && (
         <span className='ms-1.5 text-signal-warn'>
           {t('behavior.mismatch', { runtimeType: toGroupLabel(t, runtimeType) })}

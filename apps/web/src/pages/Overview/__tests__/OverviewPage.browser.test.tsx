@@ -645,6 +645,25 @@ describe('outbound row telemetry in the browser', () => {
     expect(within(recoveredRate).getByText('513 Б/с', WITHOUT_WORD_JOINERS)).toBeVisible();
     expect(Math.abs(proxy.getBoundingClientRect().height - height)).toBeLessThanOrEqual(1);
   });
+
+  it('does not leave a leading middot separator on wrapped nested group labels at 375 px', async () => {
+    await page.viewport(375, 812);
+    worker.use(
+      http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(OVERVIEW_ROUTED_CONFIG)),
+      http.get(PROXY_ENDPOINT.proxies(), () => HttpResponse.json(CLASH_PROXIES_FIXTURE))
+    );
+    RuntimeStore.getState().pushTraffic({ up: 8500, down: 43_400 });
+    RuntimeStore.getState().pushSystem({ ...OUTBOUND_SYSTEM_FIXTURE, thermal: [] });
+
+    renderWithRouter(OverviewScreen);
+
+    const table = within(await screen.findByRole('table', { name: 'Выходы и правила' }));
+    const row = within(await table.findByRole('row', { name: /Work sites/ }));
+    const choice = await row.findByText('По задержке · 2 сервера');
+
+    expect(choice).toBeVisible();
+    expect(choice).toHaveTextContent('По задержке · 2 сервера');
+  });
 });
 
 describe('traffic shares on a phone', () => {

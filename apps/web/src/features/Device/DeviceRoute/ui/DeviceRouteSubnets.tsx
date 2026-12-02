@@ -51,7 +51,7 @@ export function DeviceRouteSubnets({
         <h2 id={titleId} className={CARD_TITLE}>
           {t('subnets.title')}
         </h2>
-        <p className='max-w-prose text-xs text-pretty text-muted-foreground'>
+        <p className='max-w-help-text text-xs text-pretty text-muted-foreground'>
           {model.aclMode === ACL_MODE.All ? (
             t('subnets.forAll')
           ) : (
