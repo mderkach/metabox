@@ -261,7 +261,7 @@ export function RuleTable({
         </div>
       )}
 
-      <div className='flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-border px-3.5 py-2 text-xs text-muted-foreground'>
+      <div className='flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border px-3.5 py-2 text-xs text-muted-foreground'>
         <p role='status'>
           {rules.length === total
             ? t('count.rule', { ns: SHARED_NS, count: total })

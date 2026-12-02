@@ -65,6 +65,12 @@ describe('rules screen', () => {
     });
   });
 
+  it('shows how long hits are counted and that a daemon restart resets them', async () => {
+    renderWithRouter(EditorPage);
+
+    expect(await screen.findByText('Срабатывания за 2 ч · сбрасываются при перезапуске демона')).toBeInTheDocument();
+  });
+
   it('a rule the core does not show in the connection list gets "not visible", not zero', async () => {
     renderWithRouter(EditorPage);
 
