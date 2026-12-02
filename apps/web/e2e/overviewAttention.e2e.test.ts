@@ -124,7 +124,9 @@ for (const width of VIEWPORTS) {
           await expect
             .poll(() => [...checked].sort())
             .toEqual(['/api/clash/proxies/ridge/delay', '/api/clash/proxies/upland/delay']);
-          await newServer.getByRole('button').press('Enter');
+          const probe = newServer.getByRole('button');
+          await expect(probe).toBeEnabled();
+          await probe.press('Enter');
           await expect(newServer).toBeHidden();
           expect(checked).toContain('/api/clash/proxies/inlet/delay');
         });
