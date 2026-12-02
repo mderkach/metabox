@@ -269,6 +269,53 @@ describe('rule edit form picked with the mouse', () => {
     ).toHaveTextContent('Ноутбук 192.168.1.60/32');
     expect(screen.queryByRole('list', { name: 'Устройства с динамической арендой' })).not.toBeInTheDocument();
   });
+
+  it('keeps an incomplete source address out of the draft and updates aria-describedby across highlight states', async () => {
+    worker.use(...createDeviceHandlers());
+    const rule = loadRule({ source_ip_cidr: ['192.168.1.100/32'], outbound: 'direct' });
+
+    renderWithQuery(<RuleEditForm rule={rule} outbounds={['direct', 'proxy']} ruleSets={RULE_SETS} />);
+
+    const source = screen.getByRole('combobox', { name: 'Устройство или адрес источника' });
+
+    await userEvent.type(source, '192.168.');
+
+    const incompleteFooter = await screen.findByText(/только полное значение/);
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(source).toHaveAttribute('aria-invalid', 'false');
+    expect(source).toHaveAttribute('aria-describedby', incompleteFooter.id);
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+
+    await userEvent.keyboard('{Enter}');
+
+    expect(source).toHaveValue('192.168.');
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+
+    await userEvent.keyboard('{ArrowDown}');
+
+    const pickFooter = await screen.findByText(/Enter добавит/);
+
+    expect(pickFooter).toHaveTextContent('Enter добавит 192.168.1.36/32 · Esc — закрыть список');
+    expect(source).toHaveAttribute('aria-describedby', pickFooter.id);
+
+    await userEvent.keyboard('{Enter}{Escape}');
+
+    expect(
+      within(
+        screen.getByRole('list', {
+          name: 'Устройство или адрес источника: значения',
+        })
+      ).getAllByRole('listitem')
+    ).toHaveLength(2);
+
+    await waitFor(() => {
+      expect(draftRule()).toEqual({
+        source_ip_cidr: ['192.168.1.100/32', '192.168.1.36/32'],
+        outbound: 'direct',
+      });
+    });
+  });
 });
 
 it('takes a JSON edit of an outbound changed in the form earlier once focus left the form', async () => {

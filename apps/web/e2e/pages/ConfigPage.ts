@@ -52,6 +52,16 @@ export class ConfigPage {
     return this.page.getByRole('listbox', { name: translate(SHARED_NS, 'tokenInput.suggestions', { label }) });
   }
 
+  conditionIncompleteFooter(): Locator {
+    return this.page.getByText(translate(SHARED_NS, 'tokenInput.enterIncomplete'), { exact: true });
+  }
+
+  conditionPickFooter(value: string): Locator {
+    const text = translate(SHARED_NS, 'tokenInput.enterPick', { value }).replaceAll(/<\/?value>/g, '');
+
+    return this.page.getByText(text, { exact: true });
+  }
+
   conditionChips(condition: string): Locator {
     const label = translate(RULE_EDIT_NS, `condition.${condition}.label`);
 
