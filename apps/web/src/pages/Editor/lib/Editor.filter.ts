@@ -27,6 +27,8 @@ export interface RuleFilterState {
   setQuery: (query: string) => void;
   /** Selected outbounds and actions, from the address. */
   target: RuleTargetFilter;
+  /** Whether the target selection is restricted to outbounds (not standalone actions). */
+  outboundOnly: boolean;
   setTarget: (target: RuleTargetFilter) => void;
   /** Selected LAN devices, from the address. */
   device: RuleDeviceFilter;
@@ -191,6 +193,7 @@ export function useRuleFilter(rules: RuleRow[]): RuleFilterState {
     query,
     setQuery,
     target,
+    outboundOnly,
     setTarget,
     device,
     setDevice,

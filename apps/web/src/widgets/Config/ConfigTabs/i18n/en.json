@@ -24,5 +24,17 @@
     "simple": "Simple",
     "editor": "Editor",
     "json": "JSON"
+  },
+  "filterDrop": {
+    "title": "Showing all rules in Simple",
+    "description": "Simple filters by one outbound at a time, so the Editor filter ({{reasons}}) was not applied.",
+    "reasons": {
+      "multipleTargets": "multiple rule actions",
+      "standaloneAction": "a standalone rule action",
+      "ruleSet": "rule set",
+      "device": "LAN device"
+    },
+    "return": "Return to Editor filter",
+    "dismiss": "Dismiss"
   }
 }

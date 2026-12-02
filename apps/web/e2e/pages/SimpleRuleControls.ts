@@ -29,7 +29,7 @@ export class SimpleRuleControls {
     this.byOrder = rules.getByRole('button', { name: translate(SIMPLE_ROUTES_NS, 'list.byOrder'), exact: true });
     this.byType = rules.getByRole('button', { name: translate(SIMPLE_ROUTES_NS, 'list.byType'), exact: true });
     this.filter = rules.getByRole('combobox', { name: translate(SIMPLE_ROUTES_NS, 'list.filter'), exact: true });
-    this.clearFilter = rules.getByRole('link', { name: translate(SIMPLE_ROUTES_NS, 'rules.clear'), exact: true });
+    this.clearFilter = rules.getByRole('button', { name: translate(SIMPLE_ROUTES_NS, 'rules.clear'), exact: true });
     this.addSite = rules.getByRole('button', { name: translate(RULE_CUSTOM_ADD_NS, 'custom.add'), exact: true });
     this.form = page.getByRole('dialog');
     this.address = this.form.getByRole('textbox', {

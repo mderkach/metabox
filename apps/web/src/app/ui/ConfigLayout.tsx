@@ -32,9 +32,12 @@ export function ConfigLayout() {
     <ConfigNodeAddDialogProvider>
       <ConfigViewTabs
         config={document.config}
+        text={document.text}
         links={{
           simple: simpleRoutesRoute.to,
           raw: rawConfigRoute.to,
+          simpleOutbound: (outbound) => linkOptions({ to: simpleRoutesRoute.to, search: { outbound } }),
+          routeSearch: (search) => linkOptions({ to: routeEditorRoute.to, search }),
           section: (section) => {
             if (section === CONFIG_SECTION.Route) return linkOptions({ to: routeEditorRoute.to });
             if (section === CONFIG_SECTION.RuleSet)

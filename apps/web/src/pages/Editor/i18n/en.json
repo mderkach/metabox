@@ -18,6 +18,9 @@
     "label": "set",
     "clear": "Clear filter: set {{tag}}"
   },
+  "filter": {
+    "resetAll": "Reset all"
+  },
   "broken": {
     "title": "The panel could not read the config",
     "description": "The file on the router is untouched. What is wrong is listed below.",

@@ -9,9 +9,10 @@ import {
   readSectionNodes,
   readSubscriptionTagReservations,
   toFinalOutbound,
+  toOutboundTypes,
   type ConfigDocument,
 } from '@entities/Config';
-import { ruleSetReferencesOf, toRuleRowsFromNodes, type RuleRow } from '@entities/Rule';
+import { RULE_TARGET, ruleSetReferencesOf, toRuleRowsFromNodes, type RuleRow } from '@entities/Rule';
 import { collectRuleSetUsage, RULE_SET_TYPE } from '@entities/RuleSet';
 import { isRecord } from '@shared/lib/isRecord';
 import { hasDuplicateJsoncKeys } from '@shared/lib/jsonc';
@@ -110,6 +111,13 @@ export function toSimpleRoutes(
   const dnsRules = config.dns?.rules?.length ?? 0;
   const dnsFinal = config.dns?.final;
   const outbounds = config.outbounds ?? [];
+  const outboundTypes = toOutboundTypes(config);
+  const outboundRuleCounts = new Map<string, number>();
+  for (const rule of rules) {
+    if (rule.targetKind === RULE_TARGET.Outbound && rule.target !== '') {
+      outboundRuleCounts.set(rule.target, (outboundRuleCounts.get(rule.target) ?? 0) + 1);
+    }
+  }
   const outboundTagCounts = new Map<string, number>();
   for (const { tag } of outbounds) {
     if (tag !== undefined && tag !== '') outboundTagCounts.set(tag, (outboundTagCounts.get(tag) ?? 0) + 1);
@@ -145,6 +153,8 @@ export function toSimpleRoutes(
     dnsFinal,
     outbounds,
     outboundEntries,
+    outboundTypes,
+    outboundRuleCounts,
     providers,
     appliedProviderTags: new Set(providerTags.filter((tag) => appliedProviderTags.has(tag))),
     hasStagedSubscriptions: providerTags.some((tag) => !appliedProviderTags.has(tag)),

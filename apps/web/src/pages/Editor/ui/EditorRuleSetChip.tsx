@@ -25,7 +25,7 @@ export function EditorRuleSetChip({ filter }: { filter: RuleFilterState }) {
       onClick={() => {
         filter.setRuleSet(null);
       }}
-      className='border-selected-edge bg-selected text-foreground hover:bg-selected max-md:h-11 dark:border-selected-edge dark:bg-selected dark:hover:bg-selected'
+      className='border-selected-edge bg-selected text-foreground hover:bg-selected max-md:h-11 dark:border-selected-edge dark:bg-selected dark:hover:bg-selected pointer-coarse:h-11'
     >
       {t('ruleSet.label')}
       <span className='font-mono'>{filter.ruleSet}</span>

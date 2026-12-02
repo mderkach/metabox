@@ -77,6 +77,8 @@ Under **Where servers come from**, subscriptions list their servers alongside an
 
 In **Routes** → **Editor**, selecting a rule opens its editor directly below that row at both desktop and phone widths so its position and neighbours remain visible. Switch between **Form** and **JSON** over the same draft without applying, or follow **Open in whole config** to jump to that rule in the full JSON editor.
 
+In **Routes** → **Simple**, select an outbound tile to see its rules. The tile shows the rule count, and the rule list offers **Clear filter**. A single outbound selection carries between **Simple** and **Editor**. If an Editor facet cannot carry over, Simple shows all its rules and offers a way back to that filter.
+
 ### Blocked connections on Overview
 
 Overview reads the count of blocked connections from the core log: it requires `log.level` set to `debug` (or `trace`, the default when omitted) for `reject` rules and `info` (or lower) for `block` outbounds, with `log.disabled` off.

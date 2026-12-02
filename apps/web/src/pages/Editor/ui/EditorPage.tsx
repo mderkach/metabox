@@ -17,6 +17,7 @@ import { toSelectedRuleId, useRuleSelection } from '../lib/Editor.selection';
 import { EditorConfigNotParsed } from './EditorConfigNotParsed';
 import { EditorDeviceFacets } from './EditorDeviceFacets';
 import { EditorFilteredEmpty } from './EditorFilteredEmpty';
+import { EditorFilterReset } from './EditorFilterReset';
 import { EditorNoRules } from './EditorNoRules';
 import { EditorOrderHint } from './EditorOrderHint';
 import { EditorRuleActions } from './EditorRuleActions';
@@ -61,6 +62,10 @@ export function EditorPage() {
     : null;
   const selectedNode = listed === undefined ? undefined : editor.nodes[listed.index - 1];
   const inlineEditorId = inlineSelected === undefined ? undefined : `rule-editor-${inlineSelected.id}`;
+
+  const focusToolbarControl = useCallback(() => {
+    listRef.current?.querySelector<HTMLElement>('input, button')?.focus();
+  }, []);
 
   const focusListControl = useCallback(() => {
     const root = listRef.current;
@@ -141,9 +146,10 @@ export function EditorPage() {
                 search={
                   <>
                     <EditorRuleSearch filter={filter} />
-                    <EditorTargetFacets filter={filter} />
+                    <EditorTargetFacets filter={filter} outboundTypes={editor.outboundTypes} />
                     <EditorDeviceFacets filter={filter} />
                     <EditorRuleSetChip filter={filter} />
+                    <EditorFilterReset filter={filter} onReset={focusToolbarControl} />
                   </>
                 }
                 actions={

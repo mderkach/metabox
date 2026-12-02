@@ -23,23 +23,29 @@ export type { NamedRuleAction, NamedRuleMatcher } from './model/Rule.constants';
 export {
   filterRules,
   parseRuleSearch,
+  resolveEditorToSimpleFilter,
   resolveRuleDeviceTarget,
+  SIMPLE_FILTER_DROP_REASON,
   toDeviceFilter,
   toDeviceGroups,
   toDeviceParam,
+  toEditorOutboundSearch,
   toTargetFilter,
   toTargetGroups,
   toTargetParam,
 } from './model/Rule.filter';
 export type {
+  EditorToSimpleFilterTransfer,
   RuleDeviceFilter,
   RuleDeviceFilterContext,
   RuleDeviceGroup,
   RuleDeviceOption,
+  RuleFilterSearch,
   RuleSearch,
   RuleSetFilter,
   RuleTargetFilter,
   RuleTargetGroup,
+  SimpleFilterDropReason,
 } from './model/Rule.filter';
 export { newRulePlace, RULE_TARGET, ruleSetReferencesOf, ruleSetsOf, toNewRuleRow } from './model/Rule.model';
 export type { NewRulePlace, RuleBranch, RuleGroup, RuleMatcher, RuleRow, RuleTargetKind } from './model/Rule.model';
