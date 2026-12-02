@@ -134,7 +134,13 @@
     "invalidCharacter": "invalid character"
   },
   "nodeEditor": {
-    "notWritten": "Line {{line}}: {{reason}}. Not written to the draft"
+    "notWritten": "Line {{line}}: {{reason}}. Not written to the draft",
+    "conflict": {
+      "title": "The draft entry changed",
+      "description": "Keep draft to discard the JSON edits in this editor. Replace with JSON to overwrite this entry in the draft.",
+      "keepDraft": "Keep draft",
+      "useJson": "Replace with JSON"
+    }
   },
   "schema": {
     "unknownFields": "fields not covered by the UI: {{fields}}",

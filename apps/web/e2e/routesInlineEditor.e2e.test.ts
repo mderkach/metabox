@@ -1,4 +1,6 @@
+import { RULE_EDIT_NS } from '../src/features/Rule/RuleEdit/i18n/RuleEdit.namespace.generated.ts';
 import { RULE_RAW_NS } from '../src/features/Rule/RuleRaw/i18n/RuleRaw.namespace.generated.ts';
+import { SHARED_NS } from '../src/shared/i18n/Shared.namespace.generated.ts';
 import { RULE_PANEL_NS } from '../src/widgets/Rule/RulePanel/i18n/RulePanel.namespace.generated.ts';
 import { E2E_TAG, expect, test, translate } from './fixtures/index.ts';
 
@@ -250,3 +252,49 @@ test(
     });
   }
 );
+
+test('repairing stale rule JSON preserves the intervening form edit', { tag: E2E_TAG.Mock }, async ({ configPage }) => {
+  await configPage.page.setViewportSize(DESKTOP);
+  await configPage.goto();
+  await configPage.openRule(RULE.title, RULE.index);
+
+  const editor = configPage.rules.getByRole('region', { name: /^192\.168\.1\.100\/32 →/ });
+  const jsonTab = editor.getByRole('tab', { name: 'JSON' });
+  const formTab = editor.getByRole('tab', { name: translate(RULE_PANEL_NS, 'tab.form') });
+  const jsonInput = editor.getByRole('textbox', {
+    name: translate(RULE_RAW_NS, 'editor.label', { index: RULE.index }),
+  });
+  const outbound = editor.getByRole('combobox', { name: translate(RULE_EDIT_NS, 'field.outbound.label') });
+  const formOutbound = 'proxy';
+  const editedTitle = RULE.title.replace('direct', formOutbound);
+  const edited = configPage.editedRuleRow(editedTitle, RULE.index);
+  const conflict = editor.getByRole('alert').filter({ hasText: translate(SHARED_NS, 'nodeEditor.conflict.title') });
+
+  await test.step('change the outbound in Form while the JSON buffer contains an error', async () => {
+    await jsonTab.click();
+    const json = await jsonInput.inputValue();
+    await jsonInput.fill(json.slice(0, -1));
+    await expect(jsonInput).toHaveAttribute('aria-invalid', 'true');
+
+    await formTab.click();
+    await outbound.click();
+    await configPage.page.getByRole('option', { name: formOutbound, exact: true }).click();
+    await expect(edited).toBeVisible();
+
+    await jsonTab.click();
+    await expect(jsonInput).toHaveValue(json.slice(0, -1));
+    await jsonInput.fill(json);
+    await expect(conflict).toBeInViewport({ ratio: 1 });
+  });
+
+  await test.step('repairing the syntax leaves the new outbound in the draft', async () => {
+    await formTab.click();
+    await expect(edited).toBeVisible();
+    await jsonTab.click();
+    await conflict.getByRole('button', { name: translate(SHARED_NS, 'nodeEditor.conflict.useJson') }).click();
+    await expect(conflict).toBeHidden();
+    await expect(configPage.ruleRow(RULE.title, RULE.index)).toBeVisible();
+    await formTab.click();
+    await expect(outbound).toContainText('direct');
+  });
+});
