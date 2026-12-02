@@ -108,6 +108,13 @@ Only what a human checks. Layer boundaries, file and folder naming, `any`, unsaf
 - [ ] [Responsive layout](./Design.md#responsive-layout) fills the space allocated by the container. Controls stay reachable and text wraps without clipping at narrow, intermediate and wide widths and at 200% text resize. Check nested overflow as well as the document, with long names and translations.
 - [ ] Each navigation or in-screen transition has one owner. Verify opening and closing, keyboard focus, and the immediate end state with reduced motion. Changes in normal-flow size commit once. Check [animation cost](./Design.md#animation-cost) on representative data when motion affects a large area. [Implementation](./Styles.md#transition-animation)
 
+## Design verification
+
+- [ ] Compare the implemented UI against the approved mockup and production handoff, not only unit tests
+- [ ] Verify live rendered states in a browser at `1440` / `375` / `320` px in both light and dark themes (including expanded disclosures, native `<select>` controls and actions, with no horizontal scroll)
+- [ ] Test live mutations over expanded or scrolled virtualized lists (reorder, edit, and delete while expanded; deep-link jump when scrolled; no row overlap or scroll jump) and run touched E2E specs with `--repeat-each`
+- [ ] Separate missing backend, schema, or core capabilities from layout bugs using `generated.ts` and `daemon.generated.ts` instead of inventing fake UI state
+
 ## Tests
 
 - [ ] The test checks behaviour, not implementation

@@ -1,11 +1,11 @@
 import { LoaderCircle } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { APPLY_PHASE, type ApplyTransaction } from '@entities/Daemon';
+import { APPLY_PHASE, isApplyActive, type ApplyTransaction } from '@entities/Daemon';
 
 import { DEVICE_ROUTE_NS } from '../i18n/DeviceRoute.namespace.generated';
-import { DEVICE_ROUTE_BAR_ID } from '../model/DeviceRoute.constants';
+import { DEVICE_ROUTE_BAR_ID, DEVICE_ROUTE_BAR_READY_EVENT } from '../model/DeviceRoute.constants';
 import { DeviceRouteConfirmWindow } from './DeviceRouteConfirmWindow';
 import { DeviceRouteFailure } from './DeviceRouteFailure';
 
@@ -26,6 +26,15 @@ export function DeviceRouteBar({
 }) {
   const { t } = useTranslation(DEVICE_ROUTE_NS);
   const [dismissed, setDismissed] = useState<string | null>(null);
+  const activeTransactionId = transaction !== null && isApplyActive(transaction.phase) ? transaction.id : null;
+
+  useEffect(
+    function announceProgressBar() {
+      if (activeTransactionId === null) return;
+      document.dispatchEvent(new Event(DEVICE_ROUTE_BAR_READY_EVENT));
+    },
+    [activeTransactionId]
+  );
 
   if (transaction === null) return null;
 

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -16,7 +16,7 @@ import { Button, QueryFailure } from '@shared/ui';
 
 import { useChangeDeviceRoute } from '../api';
 import { DEVICE_ROUTE_NS } from '../i18n/DeviceRoute.namespace.generated';
-import { DEVICE_ROUTE_BAR_ID } from '../model/DeviceRoute.constants';
+import { DEVICE_ROUTE_BAR_ID, DEVICE_ROUTE_BAR_READY_EVENT } from '../model/DeviceRoute.constants';
 import {
   conflictingLease,
   deviceSelected,
@@ -42,21 +42,30 @@ export function DeviceRouteScope() {
   const planeTransaction = status.data?.dataplaneTransaction;
   const transaction = useDataplaneTransaction(planeTransaction?.id ?? null);
   const change = useChangeDeviceRoute();
-  const ownTransaction = useRef<string | null>(null);
+  const [ownTransaction, setOwnTransaction] = useState<string | null>(null);
   const [mode, setMode] = useState<string | null>(null);
   const [edits, setEdits] = useState<ScopeEdit[]>([]);
   const [editedVersion, setEditedVersion] = useState<string | null>(null);
   const progress = transaction.data ?? planeTransaction;
-  function focusOwnProgress() {
-    if (
-      progress?.id !== ownTransaction.current ||
-      !isApplyActive(progress.phase) ||
-      document.activeElement !== focus.current
-    )
-      return;
-    document.getElementById(DEVICE_ROUTE_BAR_ID)?.focus();
-  }
-  useEffect(focusOwnProgress, [progress]);
+  const focusOwnProgress = useCallback(
+    function focusOwnProgress() {
+      if (progress?.id !== ownTransaction || !isApplyActive(progress.phase) || document.activeElement !== focus.current)
+        return;
+      document.getElementById(DEVICE_ROUTE_BAR_ID)?.focus();
+    },
+    [progress, ownTransaction]
+  );
+  useEffect(
+    function syncOwnProgressFocus() {
+      focusOwnProgress();
+      document.addEventListener(DEVICE_ROUTE_BAR_READY_EVENT, focusOwnProgress);
+
+      return function stopWatchingProgressBar() {
+        document.removeEventListener(DEVICE_ROUTE_BAR_READY_EVENT, focusOwnProgress);
+      };
+    },
+    [focusOwnProgress]
+  );
   const data = dataplane.data;
   if (data === undefined)
     return dataplane.isError ? <QueryFailure messageKey='source.dataplane' query={dataplane} /> : null;
@@ -98,9 +107,10 @@ export function DeviceRouteScope() {
 
   function apply(next: DataplaneChange) {
     if (locked || !dirty || empty || staleLease !== undefined || restriction !== null || next.base !== etag) return;
+    setOwnTransaction(null);
     change.mutate(next, {
       onSuccess: (started) => {
-        ownTransaction.current = started.id;
+        setOwnTransaction(started.id);
         reset();
       },
       onError: () => {
