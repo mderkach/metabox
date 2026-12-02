@@ -60,7 +60,7 @@ export function ConfigDnsAlignmentBanner({
               <p className='text-sm font-medium text-foreground'>
                 {t('banner.title', { count: summary.findings.length })}
               </p>
-              <p className='text-xs text-pretty text-muted-foreground'>{t('banner.subtitle')}</p>
+              <p className='max-w-help-text text-xs text-pretty text-muted-foreground'>{t('banner.subtitle')}</p>
             </div>
           </div>
 
@@ -78,13 +78,13 @@ export function ConfigDnsAlignmentBanner({
           </div>
 
           {summary.findings.some((finding) => finding.clashRuleModeAssumed) && (
-            <p className='text-xs text-pretty text-muted-foreground'>{t('banner.clashRuleMode')}</p>
+            <p className='max-w-help-text text-xs text-pretty text-muted-foreground'>{t('banner.clashRuleMode')}</p>
           )}
         </div>
       )}
 
       {summary.unknownRules.length > 0 && (
-        <p className='text-xs text-pretty text-muted-foreground'>
+        <p className='max-w-help-text text-xs text-pretty text-muted-foreground'>
           {t('banner.unknownRules', { count: summary.unknownRules.length })}
         </p>
       )}

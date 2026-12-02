@@ -126,7 +126,7 @@ export function RulePanel({
           inline ? 'flex-wrap border-b border-border px-3.5 py-2.5 sm:px-4' : SURFACE_HEAD
         )}
       >
-        <div className={cn('flex min-w-0 grow flex-col', inline && 'min-w-44')}>
+        <div className={cn('flex min-w-0 grow flex-col gap-1.5', inline && 'min-w-44')}>
           {sheet ? (
             <SheetTitle className={cn(SECTION_HEADING, 'wrap-anywhere')}>{title}</SheetTitle>
           ) : (
@@ -143,7 +143,7 @@ export function RulePanel({
           )}
           {!creating && title !== number && <p className='text-xs text-muted-foreground'>{number}</p>}
           {!recognized && (
-            <Badge variant='outline' className='mt-1 h-auto min-h-5 max-w-full whitespace-normal'>
+            <Badge variant='outline' className='h-auto min-h-5 max-w-full whitespace-normal'>
               {t('rule.uncovered', { ns: SHARED_NS })}
             </Badge>
           )}
