@@ -4,7 +4,7 @@
 - Date: 2026-10-11
 - Deciders: repository owner
 - Supersedes: [ADR-0026](./ADR-0026-animate-screen-changes-with-the-router-and-in-page-changes-with-react.md) in the part about detail panels and the apply bar; the "Panel appearance" rule in [ADR-0037](./ADR-0037-edit-nodes-in-a-panel-beside-the-list.md)
-- Superseded by: [ADR-0099](./ADR-0099-edit-routing-rules-inline-beneath-their-row.md), solely for rule-editor placement and its associated motion in the Routes Editor
+- Superseded by: [ADR-0099](./ADR-0099-edit-routing-rules-inline-beneath-their-row.md), for rule-editor placement and its associated motion in the Routes Editor, and [ADR-0100](./ADR-0100-slide-detail-panels-over-lists-below-section-toolbars.md) for the remaining desktop detail panels
 
 ## Context and problem statement
 
