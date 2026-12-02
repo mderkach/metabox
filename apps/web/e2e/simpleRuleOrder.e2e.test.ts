@@ -238,3 +238,34 @@ test.describe('phone', () => {
     }
   );
 });
+
+test(
+  'a long outbound tag keeps the rule filter inside a 320 px viewport',
+  { tag: E2E_TAG.Mock },
+  async ({ page, simpleRoutesPage: routes, simpleRuleControls: controls }) => {
+    const longTag = 'long-outbound-tag-without-spaces-for-a-narrow-viewport-that-must-truncate-in-the-filter-menu';
+    const width = 320;
+    await page.setViewportSize({ width, height: PHONE.height });
+    await routes.mockConfig({
+      outbounds: [
+        { type: 'direct', tag: DIRECT },
+        { type: 'socks', tag: longTag, server: '192.0.2.8', server_port: 1080 },
+      ],
+      route: { rules: [NEWS_RULE, { ...MUSIC_RULE, outbound: longTag }] },
+    });
+    await routes.goto(DIRECT);
+    await controls.filter.press('Enter');
+
+    const option = page.getByRole('option', { name: longTag, exact: true });
+    await expect(option).toBeInViewport();
+    const optionScrollWidth = await option.evaluate((element: { scrollWidth: number }) => element.scrollWidth);
+
+    expect(optionScrollWidth).toBeLessThanOrEqual((await option.boundingBox())?.width ?? 0);
+    await option.press('Enter');
+
+    await expect(page).toHaveURL(`/config/simple?outbound=${longTag}`);
+    await expect(controls.row(MUSIC)).toBeVisible();
+    await expect(controls.clearFilter).toBeVisible();
+    expect(await page.evaluate<number>('document.documentElement.scrollWidth')).toBeLessThanOrEqual(width);
+  }
+);

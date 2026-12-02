@@ -1,4 +1,4 @@
-import { linkOptions, useLocation } from '@tanstack/react-router';
+import { linkOptions, useLocation, useNavigate } from '@tanstack/react-router';
 import { renderWithRouter } from '@test/renderWithRouter';
 import { RULE_SET_LINKS } from '@test/ruleSetLinks';
 import { server } from '@test/server';
@@ -52,6 +52,7 @@ function renderService(
 
   function RulesScreen() {
     const search = useLocation({ select: ({ searchStr }) => searchStr });
+    const navigate = useNavigate();
     const outbound = new URLSearchParams(search).get('outbound') ?? undefined;
 
     return (
@@ -62,7 +63,7 @@ function renderService(
           diagnostics: (diagSearch) => linkOptions({ to: '/diagnostics', search: diagSearch }),
         }}
         referenceLink={RULE_SET_LINKS.reference}
-        onOutboundChange={() => {}}
+        onOutboundChange={(value) => void navigate({ to: '/config/simple', search: { outbound: value } })}
         model={toSimpleRoutes(config, text, appliedText, appliedEtag)}
         text={text}
         outbound={outbound}
@@ -93,7 +94,7 @@ describe('SimpleRoutesRules', () => {
     const filter = rules.getByRole('combobox', { name: 'Фильтр по выходу' });
     expect(filter).toHaveAccessibleDescription('office');
 
-    await user.click(rules.getByRole('link', { name: 'Показать все правила' }));
+    await user.click(rules.getByRole('button', { name: 'Сбросить фильтр' }));
 
     expect(await rules.findByText('3 правила')).toBeInTheDocument();
     expect(filter).toHaveFocus();

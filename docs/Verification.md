@@ -1162,6 +1162,9 @@ The mock browser run covers Chromium and simulated API responses. Live intercept
 | AC-128 | vitest  | `apps/web/src/pages/Diagnostics/__tests__/DiagnosticsPage.test.tsx`    | `resolves contextual service route without running active probes and supports explicit probe + direct comparison`    |
 | AC-128 | vitest  | `apps/web/src/pages/Diagnostics/__tests__/DiagnosticsPage.test.tsx`    | `shows draft_only explanation with zero attributed observations`                                                     |
 | AC-128 | e2e     | `apps/web/e2e/serviceRouteDiagnostics.e2e.test.ts`                     | `Diagnostics contextual service checks show scope, protocol, method, unknown reasons and explicit direct comparison` |
+| AC-129 | e2e     | `apps/web/e2e/simpleRoutes.e2e.test.ts`                                | `Carry a single outbound between Routes views`                                                                       |
+| AC-129 | e2e     | `apps/web/e2e/simpleRoutes.e2e.test.ts`                                | `Explain an Editor filter that Simple cannot represent`                                                              |
+| AC-129 | e2e     | `apps/web/e2e/simpleRoutes.e2e.test.ts`                                | `clear all rule filters in one action`                                                                               |
 
 ### Device routing details
 

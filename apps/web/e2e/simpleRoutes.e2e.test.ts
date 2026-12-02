@@ -1,7 +1,9 @@
 import { CONFIG_NODE_ADD_NS } from '../src/features/Config/ConfigNodeAdd/i18n/ConfigNodeAdd.namespace.generated.ts';
 import { DIAGNOSTICS_NS } from '../src/pages/Diagnostics/i18n/Diagnostics.namespace.generated.ts';
+import { EDITOR_NS } from '../src/pages/Editor/i18n/Editor.namespace.generated.ts';
 import { SIMPLE_ROUTES_NS } from '../src/pages/SimpleRoutes/i18n/SimpleRoutes.namespace.generated.ts';
 import { SHARED_NS } from '../src/shared/i18n/Shared.namespace.generated.ts';
+import { CONFIG_TABS_NS } from '../src/widgets/Config/ConfigTabs/i18n/ConfigTabs.namespace.generated.ts';
 import { E2E_TAG, expect, test, translate } from './fixtures/index.ts';
 import { SIMPLE_SECTION_HEADINGS } from './pages/SimpleRoutesPage.ts';
 
@@ -16,6 +18,7 @@ const DESKTOP = { width: 1280, height: 600 };
 const PHONE = { width: 375, height: 812 };
 const NARROW = { width: 529, height: 1170 };
 const MOCK_VERSION_COUNT = 2;
+const MOCK_ROUTE_RULE_COUNT = 35;
 const HALF = 0.5;
 const TOUCH_TARGET = 44;
 
@@ -131,7 +134,7 @@ test(
       await routes.simpleView.press('ArrowRight');
       await expect(routes.editorView).toBeFocused();
       await page.keyboard.press('Enter');
-      await expect(page).toHaveURL('/config');
+      await expect(page).toHaveURL('/config?target=direct&targetKind=outbound');
       await expect(routes.configPath).toBeVisible();
       await expect(routes.addFromHeader).toBeHidden();
 
@@ -203,7 +206,7 @@ for (const viewport of [NARROW, DESKTOP]) {
       }
 
       await routes.editorView.click();
-      await expect(page).toHaveURL('/config');
+      await expect(page).toHaveURL('/config?target=direct&targetKind=outbound');
       await expect(routes.routingSettings).toHaveAttribute('aria-expanded', 'false');
       await routes.routingSettings.press('Enter');
       await expect(routes.routingSettings).toHaveAttribute('aria-expanded', 'true');
@@ -963,6 +966,87 @@ test(
       await phoneCheckLink.click();
       await expect(page).toHaveURL(/\/diagnostics\?.*service=google-ip/u);
       expect(diagRequests).toHaveLength(0);
+    });
+  }
+);
+
+test.describe('Routes filters by keyboard and touch', () => {
+  test.use({ hasTouch: true });
+
+  for (const { viewport, theme } of [
+    { viewport: { width: 1440, height: 900 }, theme: 'light' },
+    { viewport: { width: 1440, height: 900 }, theme: 'dark' },
+    { viewport: PHONE, theme: 'light' },
+    { viewport: PHONE, theme: 'dark' },
+    { viewport: { width: 320, height: 568 }, theme: 'light' },
+    { viewport: { width: 320, height: 568 }, theme: 'dark' },
+  ]) {
+    test(
+      `Carry a single outbound between Routes views (${viewport.width} px, ${theme})`,
+      { tag: E2E_TAG.Mock },
+      async ({ page, simpleRoutesPage: routes, simpleRuleControls: controls, applyBar }, testInfo) => {
+        await page.setViewportSize(viewport);
+        await page.addInitScript(saveTheme, theme);
+        await routes.goto(DIRECT);
+
+        await test.step('move the outbound selection to Editor and back', async () => {
+          await expect(routes.outboundTile(DIRECT)).toHaveAttribute('aria-pressed', 'true');
+          await routes.editorView.press('Enter');
+          await expect(page).toHaveURL('/config?target=direct&targetKind=outbound');
+          await expect(page.getByText(DIRECT_RULE, { exact: true })).toBeVisible();
+          await expect(page.getByText(OTHER_RULE, { exact: true })).toBeHidden();
+
+          await routes.simpleView.tap();
+          await expect(page).toHaveURL('/config/simple?outbound=direct');
+          await expect(routes.rules).toContainText(DIRECT_RULE);
+          await expect(routes.rules).not.toContainText(OTHER_RULE);
+          await controls.filter.scrollIntoViewIfNeeded();
+          await expect(page.locator('html')).toHaveCSS('color-scheme', theme);
+          expect(await page.evaluate<number>('document.documentElement.scrollWidth')).toBeLessThanOrEqual(
+            viewport.width
+          );
+          await page.screenshot({ path: testInfo.outputPath('selected-outbound.png') });
+        });
+
+        await test.step('clear the filter without changing the draft', async () => {
+          await controls.clearFilter.tap();
+          await expect(page).toHaveURL('/config/simple');
+          await expect(routes.rules).toContainText(OTHER_RULE);
+          await expect(applyBar.dirty).toBeHidden();
+        });
+      }
+    );
+  }
+});
+
+test(
+  'Explain an Editor filter that Simple cannot represent and clear all rule filters in one action',
+  { tag: E2E_TAG.Mock },
+  async ({ page, simpleRoutesPage: routes, applyBar }) => {
+    const editor = '/config?target=%5B%22direct%22%2C%22hijack-dns%22%5D&rule_set=video-sites';
+    await page.goto(editor);
+
+    await test.step('explain why the facets were dropped', async () => {
+      await routes.simpleView.press('Enter');
+      await expect(page).toHaveURL('/config/simple');
+      await expect(page.getByText(translate(CONFIG_TABS_NS, 'filterDrop.title'), { exact: true })).toBeVisible();
+      await expect(routes.rules).toContainText(OTHER_RULE);
+    });
+
+    await test.step('return to the original facets and clear them together', async () => {
+      await routes.returnToEditorFilter.press('Enter');
+      await expect
+        .poll(() => Object.fromEntries(new URL(page.url()).searchParams))
+        .toEqual({
+          target: '["direct","hijack-dns"]',
+          rule_set: 'video-sites',
+        });
+      await page.getByRole('button', { name: translate(EDITOR_NS, 'filter.resetAll'), exact: true }).press('Enter');
+      await expect(page).toHaveURL('/config');
+      await expect(
+        page.getByText(translate(SHARED_NS, 'count.rule', { count: MOCK_ROUTE_RULE_COUNT }), { exact: true })
+      ).toBeVisible();
+      await expect(applyBar.dirty).toBeHidden();
     });
   }
 );

@@ -5,7 +5,7 @@ import { parseIpv4Cidr } from '@shared/lib/ipv4';
 import { parseIpv6Cidr } from '@shared/lib/ipv6';
 import { matchesWords, toQueryWords } from '@shared/lib/search';
 
-import { RULE_SET_MATCHER } from './Rule.constants';
+import { isNamedRuleAction, RULE_SET_MATCHER } from './Rule.constants';
 import { ruleMatchesDevice, type RuleDeviceTarget } from './Rule.device';
 import { RULE_TARGET, type RuleBranch, type RuleRow, type RuleTargetKind } from './Rule.model';
 
@@ -229,6 +229,87 @@ function matchesRuleQuery(rule: RuleRow, words: string[], devices: readonly Rule
   }
 
   return words.every((word) => text.includes(word) || deviceLabels.some((label) => label.includes(word)));
+}
+
+export type RuleFilterSearch = Pick<RuleSearch, 'target' | 'targetKind' | 'rule_set' | 'device'>;
+
+export const SIMPLE_FILTER_DROP_REASON = {
+  MultipleTargets: 'multipleTargets',
+  StandaloneAction: 'standaloneAction',
+  RuleSet: 'ruleSet',
+  Device: 'device',
+} as const;
+
+export type SimpleFilterDropReason = (typeof SIMPLE_FILTER_DROP_REASON)[keyof typeof SIMPLE_FILTER_DROP_REASON];
+
+export type EditorToSimpleFilterTransfer =
+  | { kind: 'none' }
+  | { kind: 'carry'; outbound: string }
+  | {
+      kind: 'dropped';
+      reasons: readonly SimpleFilterDropReason[];
+      editorSearch: RuleFilterSearch;
+    };
+
+/** Builds Editor route search params that match only rules targeting this outbound tag. */
+export function toEditorOutboundSearch(outbound: string): Pick<RuleSearch, 'target' | 'targetKind'> {
+  return { target: outbound, targetKind: RULE_TARGET.Outbound };
+}
+
+/**
+ * Classifies an active Editor filter for switching to Simple Routes.
+ * Simple Routes can only represent a single outbound filter with no rule-set or device filter;
+ * any other combination is reported as dropped with the exact reasons and original Editor search.
+ */
+export function resolveEditorToSimpleFilter(
+  search: RuleSearch,
+  rules: readonly Pick<RuleRow, 'target' | 'targetKind'>[],
+  outboundTags: ReadonlySet<string>
+): EditorToSimpleFilterTransfer {
+  const targets = toTargetFilter(search.target);
+  const devices = toDeviceFilter(search.device);
+  const ruleSet = search.rule_set ?? null;
+  const outboundOnly = search.targetKind === RULE_TARGET.Outbound && targets.length > 0;
+
+  if (targets.length === 0 && devices.length === 0 && ruleSet === null) {
+    return { kind: 'none' };
+  }
+
+  const reasons: SimpleFilterDropReason[] = [];
+
+  if (targets.length > 1) {
+    reasons.push(SIMPLE_FILTER_DROP_REASON.MultipleTargets);
+  } else if (targets.length === 1 && !outboundOnly) {
+    const selected = targets[0];
+    const hasActionRule = rules.some((rule) => rule.targetKind === RULE_TARGET.Action && rule.target === selected);
+    const hasOutboundRule = rules.some((rule) => rule.targetKind === RULE_TARGET.Outbound && rule.target === selected);
+    const isKnownOutbound = outboundTags.has(selected) || hasOutboundRule;
+
+    if (hasActionRule || (isNamedRuleAction(selected) && !isKnownOutbound)) {
+      reasons.push(SIMPLE_FILTER_DROP_REASON.StandaloneAction);
+    }
+  }
+
+  if (ruleSet !== null) {
+    reasons.push(SIMPLE_FILTER_DROP_REASON.RuleSet);
+  }
+
+  if (devices.length > 0) {
+    reasons.push(SIMPLE_FILTER_DROP_REASON.Device);
+  }
+
+  if (reasons.length === 0 && targets.length === 1) {
+    return { kind: 'carry', outbound: targets[0] };
+  }
+
+  const editorSearch: RuleFilterSearch = {
+    ...(search.target !== undefined ? { target: search.target } : {}),
+    ...(outboundOnly ? { targetKind: RULE_TARGET.Outbound } : {}),
+    ...(search.rule_set !== undefined ? { rule_set: search.rule_set } : {}),
+    ...(search.device !== undefined ? { device: search.device } : {}),
+  };
+
+  return { kind: 'dropped', reasons, editorSearch };
 }
 
 export function filterRules(

@@ -14,17 +14,18 @@ export interface FacetValue {
   count: number;
 }
 
-/** Facet value in words: the label and, for a device, the address next to it. */
+/** Facet value in words: the label, optional secondary detail, and optional styling for the label. */
 export interface FacetText {
   label: string;
   detail: string | null;
+  labelClassName?: string;
 }
 
-/** Touch target on a phone is at least 44px. */
-const TOUCH_TARGET = 'max-w-full max-md:h-11';
+/** Touch target on a phone or coarse pointer is at least 44px. */
+const TOUCH_TARGET = 'max-w-full max-md:h-11 pointer-coarse:h-11';
 
 const OPTION =
-  'flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 max-md:min-h-11';
+  'flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 max-md:min-h-11 pointer-coarse:min-h-11';
 
 /** Where a key moves focus in the list; `-1` means back to the search. */
 const OPTION_MOVE: Readonly<Partial<Record<string, (index: number, last: number) => number>>> = {
@@ -127,7 +128,8 @@ export function FacetFilter({
   }
 
   const single = selected.length === 1;
-  const summary = single ? describe(selected[0]).label : String(selected.length);
+  const singleText = single ? describe(selected[0]) : null;
+  const summary = singleText !== null ? singleText.label : String(selected.length);
   const name = single
     ? t('facet.one', { facet: label, value: summary })
     : t('facet.several', { facet: label, count: selected.length });
@@ -163,7 +165,10 @@ export function FacetFilter({
               ·
             </span>
             <span
-              className={cn('max-w-32 truncate', !single && 'font-mono tabular-nums')}
+              className={cn(
+                'max-w-32 truncate',
+                singleText !== null ? singleText.labelClassName : 'font-mono tabular-nums'
+              )}
               title={single ? summary : undefined}
             >
               {summary}
@@ -239,7 +244,7 @@ export function FacetFilter({
                   >
                     {checked && <Check className='size-3' />}
                   </span>
-                  <span className='min-w-0 grow truncate' title={text.label}>
+                  <span className={cn('min-w-0 grow truncate', text.labelClassName)} title={text.label}>
                     {text.label}
                   </span>
                   {text.detail !== null && (

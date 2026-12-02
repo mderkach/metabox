@@ -1,6 +1,7 @@
 import type { ParseKeys } from 'i18next';
 
 import { CONFIG_SECTION, type ConfigSection } from '@entities/Config';
+import type { RuleFilterSearch } from '@entities/Rule';
 import type { PageLink, StaticPagePath } from '@shared/lib/navigation';
 
 import type { CONFIG_TABS_NS } from '../i18n/ConfigTabs.namespace.generated';
@@ -58,4 +59,6 @@ export interface ConfigViewLinks {
   simple: StaticPagePath;
   raw: StaticPagePath;
   section: (section: ConfigSection) => PageLink;
+  simpleOutbound: (outbound: string) => PageLink;
+  routeSearch: (search: RuleFilterSearch) => PageLink;
 }

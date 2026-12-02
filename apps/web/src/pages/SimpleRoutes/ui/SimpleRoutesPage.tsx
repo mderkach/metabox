@@ -175,6 +175,8 @@ export function SimpleRoutesPage({
                 proxiesTo={links.proxies}
                 onOutboundChange={onOutboundChange}
                 outboundEntries={model.outboundEntries}
+                outboundTypes={model.outboundTypes}
+                outboundRuleCounts={model.outboundRuleCounts}
                 providers={model.providers}
                 stagedTags={model.stagedTags}
                 hasStagedSubscriptions={model.hasStagedSubscriptions}

@@ -477,12 +477,12 @@ describe('panel routes', () => {
     const outbounds = screen.getByRole('region', { name: 'Выходы' });
 
     expect(within(outbounds).getByRole('button', { name: new RegExp(tag) })).toHaveAttribute('aria-pressed', 'true');
-    expect(within(rules).getByText(`Выход · ${tag}`)).toBeInTheDocument();
+    expect(within(rules).getByRole('combobox', { name: 'Фильтр по выходу' })).toHaveAccessibleDescription(tag);
     expect(within(rules).getByText('video.example')).toBeInTheDocument();
     expect(within(rules).queryByText('home.example')).not.toBeInTheDocument();
     expect(ConfigDocumentState.getState().draft).toBeNull();
 
-    await user.click(within(rules).getByRole('link', { name: 'Показать все правила' }));
+    await user.click(within(rules).getByRole('button', { name: 'Сбросить фильтр' }));
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/config/simple');

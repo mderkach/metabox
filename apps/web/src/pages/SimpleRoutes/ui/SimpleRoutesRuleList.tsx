@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, X } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -139,85 +138,79 @@ export function SimpleRoutesRuleList({
 
   return (
     <>
-      {rules.length > 0 && (
-        <>
-          <details className='group text-sm'>
-            <summary className='flex w-fit cursor-pointer list-none items-center gap-1 font-medium marker:content-none'>
-              <ChevronDown
-                aria-hidden='true'
-                className='size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none'
-              />
-              {t('list.help')}
-            </summary>
-            <p className='mt-2 max-w-prose text-muted-foreground'>{t('list.explanation')}</p>
-          </details>
-          <div className='flex flex-wrap items-center gap-2'>
-            <div role='group' aria-label={t('list.view')} className='flex flex-wrap gap-1'>
-              <Button
-                size='sm'
-                className='max-md:min-h-11 pointer-coarse:min-h-11'
-                variant={ordered ? 'outline' : 'secondary'}
-                aria-pressed={!ordered}
-                onClick={() => {
-                  setOrdered(false);
-                  setNotice(null);
-                }}
-              >
-                {t('list.byType')}
-              </Button>
-              <Button
-                size='sm'
-                className='max-md:min-h-11 pointer-coarse:min-h-11'
-                variant={ordered ? 'secondary' : 'outline'}
-                aria-pressed={ordered}
-                onClick={() => {
-                  setOrdered(true);
-                  setNotice(null);
-                }}
-              >
-                {t('list.byOrder')}
-              </Button>
-            </div>
-            <SimpleRoutesRuleFilter
-              triggerRef={filterTrigger}
-              onOutboundChange={onOutboundChange}
-              tags={tags}
-              outbound={outbound}
-            />
-          </div>
-        </>
+      {(rules.length > 0 || outbound !== undefined) && (
+        <div className='flex max-w-full min-w-0 flex-wrap items-center gap-1.5'>
+          <SimpleRoutesRuleFilter
+            triggerRef={filterTrigger}
+            onOutboundChange={onOutboundChange}
+            tags={tags}
+            outbound={outbound}
+            outboundTypes={model.outboundTypes}
+          />
+          {outbound !== undefined && (
+            <Button
+              type='button'
+              variant='outline'
+              size='sm'
+              className='max-md:min-h-11 pointer-coarse:min-h-11'
+              onClick={() => {
+                onOutboundChange(undefined);
+                const focusTarget = rules.length > 0 ? filterTrigger.current : filterStatus.current;
+                focusTarget?.focus();
+              }}
+            >
+              <X aria-hidden='true' />
+              {t('rules.clear')}
+            </Button>
+          )}
+        </div>
       )}
-      <div className='flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm wrap-anywhere'>
-        <p ref={filterStatus} role='status' tabIndex={-1} className='flex flex-wrap items-baseline gap-x-2'>
-          {outbound !== undefined && <span>{t('rules.filtered', { outbound })}</span>}
-          <span className='text-xs text-muted-foreground'>
-            {outbound === undefined
-              ? t('count.rule', { ns: SHARED_NS, count: rules.length })
-              : t('list.shown', { ns: SHARED_NS, shown: shown.length, total: rules.length })}
-          </span>
-        </p>
-        {outbound !== undefined && (
-          <Link
-            to={links.self}
-            search={{ outbound: undefined }}
-            resetScroll={false}
-            className='inline-flex items-center text-primary underline underline-offset-4 max-md:min-h-11 pointer-coarse:min-h-11'
-            onClick={(event) => {
-              if (
-                event.button === 0 &&
-                !event.defaultPrevented &&
-                !event.altKey &&
-                !event.ctrlKey &&
-                !event.metaKey &&
-                !event.shiftKey
-              ) {
-                (filterTrigger.current ?? filterStatus.current)?.focus();
-              }
+      {rules.length > 0 && (
+        <details className='group text-sm'>
+          <summary className='flex w-fit cursor-pointer list-none items-center gap-1 font-medium marker:content-none'>
+            <ChevronDown
+              aria-hidden='true'
+              className='size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none'
+            />
+            {t('list.help')}
+          </summary>
+          <p className='mt-2 max-w-prose text-muted-foreground'>{t('list.explanation')}</p>
+        </details>
+      )}
+      {rules.length > 0 && (
+        <div role='group' aria-label={t('list.view')} className='flex flex-wrap gap-1'>
+          <Button
+            size='sm'
+            className='max-md:min-h-11 pointer-coarse:min-h-11'
+            variant={ordered ? 'outline' : 'secondary'}
+            aria-pressed={!ordered}
+            onClick={() => {
+              setOrdered(false);
+              setNotice(null);
             }}
           >
-            {t('rules.clear')}
-          </Link>
-        )}
+            {t('list.byType')}
+          </Button>
+          <Button
+            size='sm'
+            className='max-md:min-h-11 pointer-coarse:min-h-11'
+            variant={ordered ? 'secondary' : 'outline'}
+            aria-pressed={ordered}
+            onClick={() => {
+              setOrdered(true);
+              setNotice(null);
+            }}
+          >
+            {t('list.byOrder')}
+          </Button>
+        </div>
+      )}
+      <div className='flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm wrap-anywhere'>
+        <p ref={filterStatus} role='status' tabIndex={-1} className='text-xs text-muted-foreground'>
+          {outbound === undefined
+            ? t('count.rule', { ns: SHARED_NS, count: rules.length })
+            : t('list.shown', { ns: SHARED_NS, shown: shown.length, total: rules.length })}
+        </p>
         {outbound !== undefined && ordered && (
           <p className='basis-full text-muted-foreground'>{t('list.filteredOrder')}</p>
         )}
@@ -261,6 +254,7 @@ export function SimpleRoutesRuleList({
                     usage={model.usage}
                     text={text}
                     outbound={outbound}
+                    outboundTypes={model.outboundTypes}
                     ordered={ordered && !model.duplicateKeys}
                     total={ruleNodes.length}
                     notice={notice?.from === rule.index && notice.text === text ? notice.message : undefined}

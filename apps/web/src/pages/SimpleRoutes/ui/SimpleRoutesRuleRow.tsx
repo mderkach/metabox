@@ -11,6 +11,7 @@ import { RuleReorderButtons } from '@features/Rule/RuleReorder';
 import { SHARED_NS } from '@shared/i18n';
 import { cn } from '@shared/lib/utils';
 import { Button, ReorderGrip } from '@shared/ui';
+import { toTargetTone } from '@widgets/Rule/RuleTable';
 
 import { SIMPLE_ROUTES_NS } from '../i18n/SimpleRoutes.namespace.generated';
 import type { SimpleRuleNavigation, SimpleRoutesLinks } from '../model/SimpleRoutes.links';
@@ -31,6 +32,7 @@ export function SimpleRoutesRuleRow({
   usage,
   text,
   outbound,
+  outboundTypes,
   ordered,
   total,
   preview,
@@ -57,6 +59,7 @@ export function SimpleRoutesRuleRow({
   usage: ReadonlyMap<string, readonly RuleSetUsage[]>;
   text: string;
   outbound?: string;
+  outboundTypes: ReadonlyMap<string, string>;
   ordered: boolean;
   total: number;
   notice?: string;
@@ -133,8 +136,9 @@ export function SimpleRoutesRuleRow({
         <div className='col-span-full flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 md:contents'>
           <span
             className={cn(
-              'min-w-0 text-muted-foreground md:col-start-2 md:row-start-1',
-              rule.targetKind === RULE_TARGET.Outbound && 'font-mono'
+              'min-w-0 md:col-start-2 md:row-start-1',
+              rule.target === '' ? 'text-muted-foreground' : toTargetTone(rule.targetKind, rule.target, outboundTypes),
+              rule.targetKind === RULE_TARGET.Outbound && rule.target !== '' && 'font-mono font-medium'
             )}
           >
             {ruleActionLabel(rule, tShared) ?? (rule.target || t('rules.targetUnknown'))}

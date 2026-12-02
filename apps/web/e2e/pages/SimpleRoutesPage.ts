@@ -54,6 +54,7 @@ export class SimpleRoutesPage {
   readonly subscriptionAgentHelpButton: Locator;
   readonly subscriptionAgentValue: Locator;
   readonly stageSubscription: Locator;
+  readonly returnToEditorFilter: Locator;
   readonly simpleView: Locator;
   readonly editorView: Locator;
   readonly jsonView: Locator;
@@ -145,6 +146,10 @@ export class SimpleRoutesPage {
     this.stageSubscription = this.dialog.getByRole('button', { name: subscriptionText('stage'), exact: true });
 
     this.views = this.header.getByRole('tablist', { name: translate(CONFIG_TABS_NS, 'views.label'), exact: true });
+    this.returnToEditorFilter = page.getByRole('link', {
+      name: translate(CONFIG_TABS_NS, 'filterDrop.return'),
+      exact: true,
+    });
     this.simpleView = this.views.getByRole('tab', { name: translate(CONFIG_TABS_NS, 'views.simple'), exact: true });
     this.editorView = this.views.getByRole('tab', { name: translate(CONFIG_TABS_NS, 'views.editor'), exact: true });
     this.jsonView = this.views.getByRole('tab', { name: translate(CONFIG_TABS_NS, 'views.json'), exact: true });
