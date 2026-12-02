@@ -52,6 +52,18 @@ Rule and connection lists SHALL be filtered by substring search and facets: for 
 - **WHEN** the rules list opens from it
 - **THEN** the outbound facet holds that outbound and only the rules leading to it are shown
 
+#### Scenario: The rule list filters by LAN device
+
+- **GIVEN** rules matching a LAN device by exact host address or MAC, rules matching a shared subnet, and general rules without device conditions
+- **WHEN** the user picks a LAN device in the device facet
+- **THEN** exact and shared matching rules are shown, general and disjoint rules are hidden, and the device selection is kept in the address
+
+#### Scenario: Rule search finds rules by device name
+
+- **GIVEN** a rule matching a named LAN device by IP or MAC
+- **WHEN** the user types the device name into rule search
+- **THEN** the matching rule is shown
+
 ### Requirement: AC-41 The panel works in dark and light themes
 
 The panel SHALL work in dark and light themes, the theme is switched from the interface, and the choice survives a page reload.

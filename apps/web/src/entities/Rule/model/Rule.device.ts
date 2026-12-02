@@ -231,6 +231,16 @@ export interface DeviceMatchedRule<T> {
   match: typeof DEVICE_RULE_MATCH.Exact | typeof DEVICE_RULE_MATCH.Shared;
 }
 
+/** Whether a routing rule applies to a specific LAN device (exact host or shared subnet/list). */
+export function ruleMatchesDevice(
+  rule: Pick<RuleRow, 'matchers' | 'group' | 'invert' | 'recognized'>,
+  device: RuleDeviceTarget
+): boolean {
+  const match = matchRuleToDevice(rule, device);
+
+  return match === DEVICE_RULE_MATCH.Exact || match === DEVICE_RULE_MATCH.Shared;
+}
+
 export function filterRulesByDevice<T extends Pick<RuleRow, 'matchers' | 'group' | 'invert' | 'recognized'>>(
   rules: readonly T[],
   device: RuleDeviceTarget

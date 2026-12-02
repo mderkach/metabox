@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ConfigDocumentState, findValue } from '@entities/Config';
 import { CONFIG_ENDPOINT, CONFIG_QUERY } from '@entities/Config';
+import { createDeviceHandlers } from '@entities/Device/__tests__/Device.handlers';
 import { parseRuleSearch } from '@entities/Rule';
 import { PANEL_AS_SHEET } from '@shared/lib/media';
 
@@ -520,6 +521,109 @@ describe('rule list editing', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('3 правила');
     expect(router.state.location.search).toEqual({});
     expect(ConfigDocumentState.getState().draft).toBeNull();
+  });
+
+  it('filters rules by LAN device with deviceLabel names, combines facets, and persists in the address', async () => {
+    const user = userEvent.setup();
+    const deviceRules = [
+      { source_ip_cidr: ['192.168.1.60/32'], outbound: 'proxy' },
+      { source_ip_cidr: ['192.168.1.0/24'], outbound: 'direct' },
+      { source_mac_address: ['aa:bb:cc:00:0f:ff'], outbound: 'direct' },
+      { domain_suffix: ['example.org'], outbound: 'proxy' },
+    ];
+
+    serveConfig(editConfig(deviceRules));
+    server.use(...createDeviceHandlers());
+    const { router } = renderWithRouter(EditorPage, { validateSearch: parseRuleSearch });
+
+    const devicesButton = await screen.findByRole('button', { name: 'Устройства' });
+    await user.click(devicesButton);
+
+    const list = await screen.findByRole('listbox', { name: 'Устройства' });
+
+    expect(list).toHaveAttribute('aria-multiselectable', 'true');
+    const laptopOption = await within(list).findByRole('option', { name: /Ноутбук/ });
+    expect(laptopOption).toHaveTextContent('192.168.1.602');
+    expect(within(list).getByRole('option', { name: /Принтер/ })).toHaveTextContent('aa:bb:cc:00:0f:ff1');
+    expect(within(list).getByRole('option', { name: /192\.168\.1\.36/ })).toHaveTextContent(/^192\.168\.1\.361$/);
+
+    await user.click(laptopOption);
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Показано 2 из 4');
+    expect(router.state.location.search).toEqual({ device: 'aa:bb:cc:00:00:70' });
+    expect(screen.getByRole('button', { name: 'Устройства: Ноутбук' })).toBeInTheDocument();
+
+    // Multi-select combines devices with OR.
+    await user.click(within(list).getByRole('option', { name: /Принтер/ }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Показано 3 из 4');
+    expect(router.state.location.search).toEqual({ device: ['aa:bb:cc:00:00:70', 'aa:bb:cc:00:0f:ff'] });
+    expect(screen.getByRole('button', { name: 'Устройства: выбрано 2' })).toBeInTheDocument();
+
+    // Combining with Rule actions narrows with AND and updates device counters cleanly.
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Действия правил' }));
+    const targets = await screen.findByRole('listbox', { name: 'Действия правил' });
+    await user.click(within(targets).getByRole('option', { name: /proxy/ }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Показано 1 из 4');
+    expect(router.state.location.search).toEqual({
+      device: ['aa:bb:cc:00:00:70', 'aa:bb:cc:00:0f:ff'],
+      target: 'proxy',
+    });
+
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Устройства: выбрано 2' }));
+    expect(
+      within(await screen.findByRole('listbox', { name: 'Устройства' })).getByRole('option', { name: /Принтер/ })
+    ).toHaveTextContent(/0$/);
+
+    await user.click(screen.getByRole('button', { name: 'Сбросить' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Показано 2 из 4');
+    expect(router.state.location.search).toEqual({ target: 'proxy' });
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+  });
+
+  it('opens filtered by ?device=<ip> from the address and search matches rules by device name', async () => {
+    const user = userEvent.setup();
+    const deviceRules = [
+      { source_ip_cidr: ['192.168.1.60/32'], outbound: 'proxy' },
+      { domain_suffix: ['example.org'], outbound: 'direct' },
+    ];
+
+    serveConfig(editConfig(deviceRules));
+    server.use(...createDeviceHandlers());
+    const { router } = renderWithRouter(EditorPage, {
+      validateSearch: parseRuleSearch,
+      initialEntry: '/?device=192.168.1.60',
+    });
+
+    expect(await screen.findByRole('button', { name: 'Устройства: Ноутбук' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Показано 1 из 2');
+
+    await user.click(screen.getByRole('button', { name: 'Устройства: Ноутбук' }));
+    await user.click(await screen.findByRole('button', { name: 'Сбросить' }));
+    await user.keyboard('{Escape}');
+
+    expect(await screen.findByRole('status')).toHaveTextContent('2 правила');
+    expect(router.state.location.search).toEqual({});
+
+    await user.type(screen.getByRole('textbox', { name: 'Поиск по правилам' }), 'ноут');
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Показано 1 из 2');
+    expect(screen.getByRole('button', { name: /Ноутбук → proxy, правило 1/ })).toBeInTheDocument();
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+  });
+
+  it('distinguishes an empty device list from a search miss inside the Devices popover', async () => {
+    const user = userEvent.setup();
+
+    serveConfig();
+    server.use(...createDeviceHandlers({ devices: [] }));
+    renderWithRouter(EditorPage, { validateSearch: parseRuleSearch });
+
+    await user.click(await screen.findByRole('button', { name: 'Устройства' }));
+    expect(await screen.findByText('Нет устройств в сети')).toBeInTheDocument();
   });
 
   it('a new rule closed without a condition leaves the draft untouched', async () => {

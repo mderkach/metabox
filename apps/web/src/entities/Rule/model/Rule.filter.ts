@@ -1,23 +1,29 @@
 import { z } from 'zod';
 
 import { countGroups } from '@shared/lib/group';
+import { parseIpv4Cidr } from '@shared/lib/ipv4';
+import { parseIpv6Cidr } from '@shared/lib/ipv6';
 import { matchesWords, toQueryWords } from '@shared/lib/search';
 
 import { RULE_SET_MATCHER } from './Rule.constants';
+import { ruleMatchesDevice, type RuleDeviceTarget } from './Rule.device';
 import { RULE_TARGET, type RuleBranch, type RuleRow, type RuleTargetKind } from './Rule.model';
 
 /** Outbounds and actions by which rules are selected; an empty list means all at once. */
 export type RuleTargetFilter = readonly string[];
 
+/** LAN devices by which rules are selected; an empty list means all at once. */
+export type RuleDeviceFilter = readonly string[];
+
 /** Set tag referenced by the selected rules; `null` means all at once. */
 export type RuleSetFilter = string | null;
 
 /**
- * Outbound facet in the URL: one value as a string, several as a list. The list
- * goes first: coercion would glue a list into one string. A tag of digits
- * arrives from the router as a number and stays a tag.
+ * Multi-select facet in the URL: one value as a string, several as a list. The
+ * list goes first: coercion would glue a list into one string. A tag of digits
+ * arrives from the router as a number and stays a string.
  */
-const TargetParamSchema = z.union([z.array(z.coerce.string().min(1)).min(1), z.coerce.string().min(1)]);
+const MultiParamSchema = z.union([z.array(z.coerce.string().min(1)).min(1), z.coerce.string().min(1)]);
 
 /**
  * Rules screen state in the URL. The rule number is as in the UI, from one: the
@@ -28,8 +34,9 @@ export const RuleSearchSchema = z.object({
   rule: z.coerce.number().int().positive().optional(),
   ruleEtag: z.string().min(1).optional(),
   rule_set: z.coerce.string().min(1).optional(),
-  target: TargetParamSchema.optional(),
+  target: MultiParamSchema.optional(),
   targetKind: z.literal(RULE_TARGET.Outbound).optional().catch(undefined),
+  device: MultiParamSchema.optional(),
 });
 
 export type RuleSearch = z.infer<typeof RuleSearchSchema>;
@@ -41,7 +48,7 @@ export function parseRuleSearch(search: Record<string, unknown>): RuleSearch {
   return parsed.success ? parsed.data : {};
 }
 
-export function toTargetFilter(param: RuleSearch['target']): RuleTargetFilter {
+function toMultiFilter(param: string | string[] | undefined): readonly string[] {
   if (param === undefined) {
     return [];
   }
@@ -49,13 +56,30 @@ export function toTargetFilter(param: RuleSearch['target']): RuleTargetFilter {
   return typeof param === 'string' ? [param] : param;
 }
 
-/** Outbound facet selection for the URL: one value is written as a string, so a link stays short. */
-export function toTargetParam(targets: RuleTargetFilter): RuleSearch['target'] {
-  if (targets.length === 0) {
+function toMultiParam(values: readonly string[]): string | string[] | undefined {
+  if (values.length === 0) {
     return undefined;
   }
 
-  return targets.length === 1 ? targets[0] : [...targets];
+  return values.length === 1 ? values[0] : [...values];
+}
+
+export function toTargetFilter(param: RuleSearch['target']): RuleTargetFilter {
+  return toMultiFilter(param);
+}
+
+/** Outbound facet selection for the URL: one value is written as a string, so a link stays short. */
+export function toTargetParam(targets: RuleTargetFilter): RuleSearch['target'] {
+  return toMultiParam(targets);
+}
+
+export function toDeviceFilter(param: RuleSearch['device']): RuleDeviceFilter {
+  return toMultiFilter(param);
+}
+
+/** Device facet selection for the URL: one value is written as a string, so a link stays short. */
+export function toDeviceParam(devices: RuleDeviceFilter): RuleSearch['device'] {
+  return toMultiParam(devices);
 }
 
 export interface RuleTargetGroup {
@@ -63,6 +87,75 @@ export interface RuleTargetGroup {
   /** An action is named in words on screen, an outbound by its tag. */
   kind: RuleTargetKind;
   count: number;
+}
+
+export interface RuleDeviceOption extends RuleDeviceTarget {
+  /** Stable identifier stored in the URL (`device.mac` when known, or fallback address). */
+  id: string;
+  /** Display label from the single device-label function (`deviceLabel`). */
+  label: string;
+}
+
+export interface RuleDeviceGroup extends RuleDeviceOption {
+  count: number;
+}
+
+export interface RuleDeviceFilterContext {
+  selected: RuleDeviceFilter;
+  devices: readonly RuleDeviceOption[];
+}
+
+/** Numeric chunks are compared as numbers: 192.168.1.36 goes before 192.168.1.120. */
+const NATURAL_ORDER = new Intl.Collator(undefined, { numeric: true });
+const DEVICE_TIER = { Named: 0, Local: 1, NoIp: 2 } as const;
+const MAC_PATTERN = /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/;
+
+function normalizeMac(value: string): string {
+  return value.trim().toLowerCase().replaceAll('-', ':');
+}
+
+function isLiteralHostAddress(value: string): boolean {
+  const trimmed = value.trim();
+  const v4 = parseIpv4Cidr(trimmed);
+  if (v4 !== null && !trimmed.includes('/')) {
+    return true;
+  }
+
+  const v6 = parseIpv6Cidr(trimmed);
+  return v6 !== null && !trimmed.includes('/');
+}
+
+/** Resolves a device facet identifier (MAC, IP, or fallback literal) into a `RuleDeviceTarget`. */
+export function resolveRuleDeviceTarget(id: string, devices: readonly RuleDeviceOption[]): RuleDeviceTarget | null {
+  const normalized = normalizeMac(id);
+  const found = devices.find(
+    (device) =>
+      device.id === id ||
+      (device.mac !== '' && normalizeMac(device.mac) === normalized) ||
+      (device.ip !== '' && device.ip === id)
+  );
+
+  if (found !== undefined) {
+    return found;
+  }
+
+  if (MAC_PATTERN.test(normalized)) {
+    return { ip: '', mac: normalized };
+  }
+
+  if (isLiteralHostAddress(id)) {
+    return { ip: id.trim(), mac: '' };
+  }
+
+  return null;
+}
+
+function deviceTier(device: RuleDeviceOption): number {
+  if (device.label !== device.ip && device.label !== device.mac && device.label !== device.id) {
+    return DEVICE_TIER.Named;
+  }
+
+  return device.ip !== '' ? DEVICE_TIER.Local : DEVICE_TIER.NoIp;
 }
 
 /**
@@ -82,6 +175,25 @@ export function toTargetGroups(rules: RuleRow[], counted: RuleRow[] = rules): Ru
 }
 
 /**
+ * LAN devices in stable label order (named devices first, then unnamed addresses), independent of
+ * counters so values do not shuffle while filtering. Counters reflect `counted`, the rows left
+ * by search and the other facets.
+ */
+export function toDeviceGroups(devices: readonly RuleDeviceOption[], counted: readonly RuleRow[]): RuleDeviceGroup[] {
+  return [...devices]
+    .sort(
+      (left, right) =>
+        deviceTier(left) - deviceTier(right) ||
+        NATURAL_ORDER.compare(left.label, right.label) ||
+        NATURAL_ORDER.compare(left.id, right.id)
+    )
+    .map((device) => ({
+      ...device,
+      count: counted.filter((rule) => ruleMatchesDevice(rule, device)).length,
+    }));
+}
+
+/**
  * Whether a branch refers to a set. A logical rule refers to it from nested
  * branches, and this is counted the same way as a direct reference, otherwise
  * the selection would diverge from the usage mark in the set catalog.
@@ -93,18 +205,54 @@ function usesRuleSet(branch: RuleBranch, tag: string): boolean {
   );
 }
 
+function matchesRuleQuery(rule: RuleRow, words: string[], devices: readonly RuleDeviceOption[]): boolean {
+  if (words.length === 0) {
+    return true;
+  }
+
+  const text = rule.searchText.toLowerCase();
+
+  if (matchesWords(text, words)) {
+    return true;
+  }
+
+  if (devices.length === 0) {
+    return false;
+  }
+
+  const deviceLabels = devices
+    .filter((device) => ruleMatchesDevice(rule, device))
+    .map((device) => device.label.toLowerCase());
+
+  if (deviceLabels.length === 0) {
+    return false;
+  }
+
+  return words.every((word) => text.includes(word) || deviceLabels.some((label) => label.includes(word)));
+}
+
 export function filterRules(
   rules: RuleRow[],
   query: string,
   targets: RuleTargetFilter,
-  ruleSet: RuleSetFilter = null
+  ruleSet: RuleSetFilter = null,
+  deviceFilter?: RuleDeviceFilterContext
 ): RuleRow[] {
   const words = toQueryWords(query);
+  const devices = deviceFilter?.devices ?? [];
+  const selectedIds = deviceFilter?.selected ?? [];
+  const selectedTargets =
+    selectedIds.length === 0
+      ? null
+      : selectedIds
+          .map((id) => resolveRuleDeviceTarget(id, devices))
+          .filter((target): target is RuleDeviceTarget => target !== null);
 
   return rules.filter(
     (rule) =>
       (targets.length === 0 || targets.includes(rule.target)) &&
       (ruleSet === null || usesRuleSet(rule, ruleSet)) &&
-      matchesWords(rule.searchText.toLowerCase(), words)
+      (selectedTargets === null || selectedTargets.some((device) => ruleMatchesDevice(rule, device))) &&
+      matchesRuleQuery(rule, words, devices)
   );
 }
