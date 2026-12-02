@@ -40,7 +40,9 @@ export function ProxiesSources({
     <ProxiesSection title={t('sources.title')}>
       <div className='flex flex-col gap-3'>
         {inventory.membershipCompleteness === 'incomplete' && (
-          <p className='text-xs text-signal-warn'>{t('sources.membershipIncompleteBanner')}</p>
+          <p className='max-w-help-text text-xs text-pretty text-signal-warn'>
+            {t('sources.membershipIncompleteBanner')}
+          </p>
         )}
 
         {hasProvidersSection && <h3 className='sr-only'>{t('providers.title')}</h3>}

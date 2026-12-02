@@ -170,7 +170,7 @@ export function ConfigDnsAlignmentItem({
           />
           {t('explain.toggle')}
         </summary>
-        <div className='mt-1.5 space-y-1 rounded-md bg-muted/45 p-2.5 text-xs wrap-anywhere text-foreground/90'>
+        <div className='mt-1.5 max-w-help-text space-y-1 rounded-md bg-muted/45 p-2.5 text-xs wrap-anywhere text-foreground/90'>
           <p>
             {t('explain.route', {
               number: routeRuleNumber,
@@ -190,7 +190,9 @@ export function ConfigDnsAlignmentItem({
       </details>
 
       <div className='mt-2.5 flex flex-col gap-2 border-t border-border/60 pt-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between'>
-        <p className='min-w-0 flex-1 text-xs text-pretty text-muted-foreground'>{formatRepairHint(finding, t)}</p>
+        <p className='max-w-help-text min-w-0 flex-1 text-xs text-pretty text-muted-foreground'>
+          {formatRepairHint(finding, t)}
+        </p>
 
         <div className='flex flex-wrap items-center gap-1.5'>
           {finding.repair.supported && (
