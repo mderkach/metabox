@@ -8,6 +8,14 @@ import { ConfigNode } from '../ui/ConfigNode';
 
 const VLESS = { type: 'vless', tag: 'hk-01', server: 'a.example' };
 
+function LiveOutboundNode() {
+  const draft = ConfigDocumentState.use.draft();
+  const applied = ConfigDocumentState.use.applied();
+  const node = findValue(draft ?? applied ?? '', ['outbounds', 0]) ?? VLESS;
+
+  return <ConfigNode section={CONFIG_SECTION.Outbounds} node={node} name='hk-01' />;
+}
+
 describe('section node', () => {
   beforeEach(() => {
     ConfigDocumentState.getState().reset();
@@ -41,6 +49,102 @@ describe('section node', () => {
     await user.click(screen.getByRole('tab', { name: 'Форма' }));
 
     expect(screen.getByRole('textbox', { name: 'Сервер' })).toHaveValue('b.example');
+  });
+
+  it('syncs Form and JSON over the draft node without clearing unrelated fields', async () => {
+    const user = userEvent.setup();
+
+    render(<LiveOutboundNode />);
+
+    const server = screen.getByRole('textbox', { name: 'Сервер' });
+
+    await user.clear(server);
+    await user.type(server, 'b.example');
+
+    await waitFor(() => {
+      expect(findValue(ConfigDocumentState.getState().draft ?? '', ['outbounds', 0])).toEqual({
+        ...VLESS,
+        server: 'b.example',
+      });
+    });
+
+    await user.click(screen.getByRole('tab', { name: 'JSON' }));
+
+    const jsonInput = screen.getByRole('textbox', { name: 'Запись hk-01 текстом' });
+
+    expect(jsonInput).toHaveValue(JSON.stringify({ ...VLESS, server: 'b.example' }, null, 2));
+
+    await user.clear(jsonInput);
+    await user.type(jsonInput, JSON.stringify({ ...VLESS, server: 'c.example' }).replaceAll('{', '{{'));
+
+    await waitFor(() => {
+      expect(findValue(ConfigDocumentState.getState().draft ?? '', ['outbounds', 0])).toEqual({
+        ...VLESS,
+        server: 'c.example',
+      });
+    });
+
+    await user.click(screen.getByRole('tab', { name: 'Форма' }));
+
+    expect(screen.getByRole('textbox', { name: 'Сервер' })).toHaveValue('c.example');
+  });
+
+  it('preserves invalid JSON input and its validation association across tab switches', async () => {
+    const user = userEvent.setup();
+
+    render(<LiveOutboundNode />);
+
+    await user.click(screen.getByRole('tab', { name: 'JSON' }));
+
+    const jsonInput = screen.getByRole('textbox', { name: 'Запись hk-01 текстом' });
+
+    await user.clear(jsonInput);
+    await user.type(jsonInput, '{{ "type": "vless", ');
+
+    expect(jsonInput).toHaveAttribute('aria-invalid', 'true');
+    expect(jsonInput).toHaveAccessibleDescription(/В черновик не записано/);
+
+    await user.click(screen.getByRole('tab', { name: 'Форма' }));
+
+    expect(screen.getByRole('textbox', { name: 'Запись hk-01 текстом', hidden: true })).toHaveValue(
+      '{ "type": "vless", '
+    );
+
+    await user.click(screen.getByRole('tab', { name: 'JSON' }));
+
+    expect(jsonInput).toHaveValue('{ "type": "vless", ');
+    expect(jsonInput).toHaveAttribute('aria-invalid', 'true');
+    expect(jsonInput).toHaveAccessibleDescription(/В черновик не записано/);
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+  });
+
+  it('switches Form and JSON with arrow keys while keeping form state intact', async () => {
+    const user = userEvent.setup();
+
+    render(<LiveOutboundNode />);
+
+    const server = screen.getByRole('textbox', { name: 'Сервер' });
+
+    await user.clear(server);
+    await user.type(server, 'kbd.example');
+
+    const formTab = screen.getByRole('tab', { name: 'Форма' });
+    const jsonTab = screen.getByRole('tab', { name: 'JSON' });
+
+    await user.click(formTab);
+    await user.keyboard('{ArrowRight}');
+    expect(jsonTab).toHaveFocus();
+    await user.keyboard('{Enter}');
+
+    expect(jsonTab).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('textbox', { name: 'Запись hk-01 текстом' })).toBeInTheDocument();
+
+    await user.keyboard('{ArrowLeft}');
+    expect(formTab).toHaveFocus();
+    await user.keyboard('{Enter}');
+
+    expect(formTab).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('textbox', { name: 'Сервер' })).toHaveValue('kbd.example');
   });
 
   it('a type changed as text gets a new form: fields typed under the old type do not go into the node', async () => {
@@ -102,6 +206,14 @@ describe('section node', () => {
     await user.click(screen.getByRole('button', { name: 'Показать secret' }));
 
     expect(secret).toHaveAttribute('type', 'text');
+
+    await user.click(screen.getByRole('tab', { name: 'JSON' }));
+    expect(screen.getByRole('textbox', { name: 'Запись experimental текстом' })).toHaveValue(
+      JSON.stringify(node, null, 2)
+    );
+
+    await user.click(screen.getByRole('tab', { name: 'Форма' }));
+    expect(screen.getByLabelText('secret')).toHaveAttribute('type', 'text');
   });
 
   it('an experimental section with a key the schema does not know opens as text', () => {

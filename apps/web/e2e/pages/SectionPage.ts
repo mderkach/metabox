@@ -22,6 +22,11 @@ export class SectionPage {
     return this.page.getByRole('complementary', { name, exact: true });
   }
 
+  /** On phone widths the picked node opens in a bottom sheet named after the node. */
+  sheet(name: string): Locator {
+    return this.page.getByRole('dialog', { name, exact: true });
+  }
+
   serverField(name: string): Locator {
     return this.panel(name).getByRole('textbox', { name: translate(CONFIG_NODE_FORM_NS, 'label.server'), exact: true });
   }
