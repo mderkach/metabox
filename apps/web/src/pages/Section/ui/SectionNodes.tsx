@@ -56,6 +56,7 @@ export function SectionNodes({ section, requestedNode }: { section: GenericSecti
   const shape = GENERIC_SECTIONS[section];
   const addable = shape.kind === 'list' && registryOfSection(section) !== null;
   const loaded = document.query.isSuccess;
+  const hasListRows = shape.kind === 'list' && nodes.length > 0;
 
   const {
     shown,
@@ -79,44 +80,43 @@ export function SectionNodes({ section, requestedNode }: { section: GenericSecti
 
       {isSettingsSection(section) && isListSettingsSection(section) && <ConfigSectionSettings section={section} />}
 
-      <SidePanelLayout.Root open={shown && !asSheet}>
-        <SidePanelLayout.Main className='gap-4'>
-          {loaded && shape.kind === 'list' && nodes.length === 0 && (
-            <Empty className='border'>
-              <EmptyHeader>
-                <EmptyTitle>{t('empty.title')}</EmptyTitle>
-                <EmptyDescription>{t(addable ? 'empty.description' : 'empty.descriptionText')}</EmptyDescription>
-              </EmptyHeader>
-              {addable && (
-                <EmptyContent>
-                  <SectionAddButton adding={adding} onAdd={toggleAdding} />
-                </EmptyContent>
-              )}
-            </Empty>
-          )}
+      <div className={hasListRows ? SURFACE : 'contents'}>
+        {hasListRows && (
+          <div className={cn('flex items-center justify-between gap-3', SURFACE_HEAD)}>
+            <p className='text-sm text-muted-foreground'>{t('list.count', { count: nodes.length })}</p>
+            {addable && <SectionAddButton adding={adding} onAdd={toggleAdding} />}
+          </div>
+        )}
+        <SidePanelLayout.Root open={shown && !asSheet}>
+          <SidePanelLayout.Main className='gap-4'>
+            {loaded && shape.kind === 'list' && nodes.length === 0 && (
+              <Empty className='border'>
+                <EmptyHeader>
+                  <EmptyTitle>{t('empty.title')}</EmptyTitle>
+                  <EmptyDescription>{t(addable ? 'empty.description' : 'empty.descriptionText')}</EmptyDescription>
+                </EmptyHeader>
+                {addable && (
+                  <EmptyContent>
+                    <SectionAddButton adding={adding} onAdd={toggleAdding} />
+                  </EmptyContent>
+                )}
+              </Empty>
+            )}
 
-          {loaded && shape.kind === 'object' && (
-            <div className={SURFACE}>
-              <ConfigNode
-                key={document.revision}
-                section={section}
-                node={nodes.length === 0 ? undefined : nodes[0]}
-                name={section}
-              />
-            </div>
-          )}
-
-          {/* One surface for the whole section: a card per node turned a list of ten
-              servers into ten separate objects of equal weight. */}
-          {shape.kind === 'list' && nodes.length > 0 && (
-            <div className={cn('overflow-hidden', SURFACE)}>
-              <div className={cn('flex items-center justify-between gap-3', SURFACE_HEAD)}>
-                <p className='text-sm text-muted-foreground'>{t('list.count', { count: nodes.length })}</p>
-                {addable && <SectionAddButton adding={adding} onAdd={toggleAdding} />}
+            {loaded && shape.kind === 'object' && (
+              <div className={SURFACE}>
+                <ConfigNode
+                  key={document.revision}
+                  section={section}
+                  node={nodes.length === 0 ? undefined : nodes[0]}
+                  name={section}
+                />
               </div>
-              {/* The arrow keys move between the row buttons: a list handler, not an interactive list. */}
-              {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- see above */}
-              <ul className='divide-y divide-border' onKeyDown={moveRowFocus}>
+            )}
+
+            {hasListRows && (
+              // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- arrow keys move between row buttons
+              <ul className='divide-y divide-border overflow-hidden rounded-b-xl' onKeyDown={moveRowFocus}>
                 {nodes.map((node, index) => (
                   <li key={index}>
                     <ConfigNodeRow
@@ -131,27 +131,27 @@ export function SectionNodes({ section, requestedNode }: { section: GenericSecti
                   </li>
                 ))}
               </ul>
-            </div>
-          )}
-        </SidePanelLayout.Main>
+            )}
+          </SidePanelLayout.Main>
 
-        {/* The wrapper spans the full list height, and the panel its own content height:
-            otherwise it has nowhere to stick when scrolling. */}
-        <SidePanelLayout.Panel className='items-start'>
-          {shown && (
-            <SectionPanel
-              section={section}
-              picked={pickedNode}
-              takenTags={takenTags}
-              builtTags={builtTags}
-              onClose={closePanel}
-              onAdded={openAdded}
-              onDeleted={closePanel}
-              onStep={stepNode}
-            />
-          )}
-        </SidePanelLayout.Panel>
-      </SidePanelLayout.Root>
+          {/* The wrapper spans the full list height, and the panel its own content height:
+              otherwise it has nowhere to stick when scrolling. */}
+          <SidePanelLayout.Panel className='items-start'>
+            {shown && (
+              <SectionPanel
+                section={section}
+                picked={pickedNode}
+                takenTags={takenTags}
+                builtTags={builtTags}
+                onClose={closePanel}
+                onAdded={openAdded}
+                onDeleted={closePanel}
+                onStep={stepNode}
+              />
+            )}
+          </SidePanelLayout.Panel>
+        </SidePanelLayout.Root>
+      </div>
 
       {/* Below lg there is no room for the panel beside the list: there it opens as a sheet. */}
       {asSheet && hasSheetTarget && (

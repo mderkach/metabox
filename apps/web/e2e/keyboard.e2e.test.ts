@@ -1,5 +1,8 @@
 import { APP_NS } from '../src/app/i18n/App.namespace.generated.ts';
+import { RULE_ADD_NS } from '../src/features/Rule/RuleAdd/i18n/RuleAdd.namespace.generated.ts';
 import { RULE_SETS_NS } from '../src/pages/RuleSets/i18n/RuleSets.namespace.generated.ts';
+import { SECTION_NS } from '../src/pages/Section/i18n/Section.namespace.generated.ts';
+import { RULE_PANEL_NS } from '../src/widgets/Rule/RulePanel/i18n/RulePanel.namespace.generated.ts';
 import { E2E_TAG, expect, test, translate } from './fixtures/index.ts';
 
 // The first two DNS servers of the mock config.
@@ -63,6 +66,40 @@ test(
       await page.keyboard.press('N');
 
       await expect(catalog).toHaveAttribute('aria-expanded', 'true');
+    });
+  }
+);
+
+test(
+  'desktop add actions stay reachable while editing a node or rule',
+  { tag: E2E_TAG.Mock },
+  async ({ page, sectionPage, configPage, applyBar }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+
+    await test.step('a node overlay leaves the list toolbar clickable', async () => {
+      const node = 'node-a-vless-reality';
+      await sectionPage.goto('outbounds');
+      await sectionPage.openNode(node);
+      await expect(sectionPage.panel(node)).toBeVisible();
+
+      const addNode = page.getByRole('button', { name: translate(SECTION_NS, 'add.open'), exact: true });
+      await addNode.click();
+      await expect(sectionPage.panel(translate(SECTION_NS, 'add.title'))).toBeVisible();
+      await expect(applyBar.dirty).toBeHidden();
+    });
+
+    await test.step('the inline rule editor leaves the rule toolbar clickable', async () => {
+      const title = '192.168.1.100/32 → direct';
+      const position = 4;
+      await configPage.goto();
+      await configPage.openRule(title, position);
+      await expect(configPage.rules.getByRole('region', { name: title })).toBeVisible();
+
+      const addRule = page.getByRole('button', { name: translate(RULE_ADD_NS, 'add'), exact: true });
+      await addRule.click();
+      await expect(page.getByText(translate(RULE_PANEL_NS, 'creating'), { exact: true })).toBeVisible();
+      await expect(applyBar.dirty).toBeHidden();
     });
   }
 );
