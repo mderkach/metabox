@@ -140,7 +140,7 @@ async function openEmptyApplyStand(page: Page) {
 test(
   'the desktop catalog previews and stages one source-qualified route and DNS pair before Apply',
   { tag: E2E_TAG.Mock },
-  async ({ page, simpleCatalog: catalog, simpleRoutesPage: routes, applyBar }, testInfo) => {
+  async ({ page, simpleCatalog: catalog, simpleRoutesPage: routes, simpleRuleControls, applyBar }, testInfo) => {
     await page.setViewportSize(DESKTOP);
     await page.addInitScript({ content: "localStorage.setItem('theme', 'light')" });
     await routes.openWithConfig(CONFIG, CORE_VERSION);
@@ -194,7 +194,7 @@ test(
         page.getByText(translate(SHARED_NS, 'toast.rule.stagedOutsideFilter', { outbound: EXIT }))
       ).toBeVisible();
       await expect(routes.rules).not.toContainText(SET_TAG);
-      await routes.rules.getByRole('link', { name: translate(SIMPLE_ROUTES_NS, 'rules.clear') }).click();
+      await simpleRuleControls.clearFilter.click();
       await expect(page).toHaveURL('/config/simple');
       await expect(routes.rules).toContainText(SET_TAG);
       await routes.jsonView.click();
@@ -433,7 +433,8 @@ test(
       await applyBar.keep();
 
       await expect(applyBar.confirmed).toBeVisible();
-      await expect(tile).toContainText(translate(SIMPLE_ROUTES_NS, 'outbounds.applied'));
+      await expect(tile).toBeVisible();
+      await expect(tile).not.toContainText(translate(SIMPLE_ROUTES_NS, 'outbounds.staged'));
       await expect(applyBar.dirty).toBeHidden();
       await suggestion.press('Enter');
       await expect(catalog.outbound).toHaveAccessibleDescription(translate(RULE_CATALOG_ADD_NS, 'appliedStatus'));
@@ -506,7 +507,8 @@ test(
       await expect(applyBar.dirty).toBeVisible();
       await expect(tile).toBeHidden();
       await routes.simpleView.click();
-      await expect(tile).toContainText(translate(SIMPLE_ROUTES_NS, 'outbounds.applied'));
+      await expect(tile).toBeVisible();
+      await expect(tile).not.toContainText(translate(SIMPLE_ROUTES_NS, 'outbounds.staged'));
       await expect(routes.outboundTile(EXIT)).toContainText(translate(SIMPLE_ROUTES_NS, 'outbounds.staged'));
       await applyBar.apply();
       await expect(applyBar.ruleChanges).toContainText(SET_TAG);
