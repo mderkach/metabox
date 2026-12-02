@@ -28,6 +28,7 @@ function ScopeWithBar({ showBar = true }: { showBar?: boolean }) {
       {showBar && (
         <DeviceRouteBar transaction={route.transaction} isConfirming={route.isConfirming} onConfirm={route.confirm} />
       )}
+      <button type='button'>Другое действие</button>
     </>
   );
 }
@@ -171,15 +172,15 @@ describe('interception scope', () => {
     serveScope();
     const user = userEvent.setup();
     let releaseSettle!: () => void;
+    const settled = new Promise<void>((resolve) => {
+      releaseSettle = resolve;
+    });
     // Flush the hook-level `onSuccess` cache writes (`useSaveDataplaneTransaction`) before
     // `MutationObserver` dispatches the per-call `onSuccess` callback.
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false, gcTime: 0 } },
       mutationCache: new MutationCache({
-        onSettled: async () =>
-          new Promise<void>((resolve) => {
-            releaseSettle = resolve;
-          }),
+        onSettled: async () => settled,
       }),
     });
     render(
@@ -189,11 +190,15 @@ describe('interception scope', () => {
     );
     await user.click(await screen.findByRole('radio', { name: 'Всех устройств' }));
     await user.click(screen.getByRole('button', { name: 'Проверить изменение охвата' }));
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Применить перехват' }));
-    const progressBar = await screen.findByRole('region', { name: 'Смена перехвата' });
-    expect(progressBar).toBeVisible();
-    expect(screen.getByRole('heading', { name: 'Текущий охват' })).toHaveFocus();
-    releaseSettle();
+    let progressBar: HTMLElement;
+    try {
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Применить перехват' }));
+      progressBar = await screen.findByRole('region', { name: 'Смена перехвата' });
+      expect(progressBar).toBeVisible();
+      await waitFor(() => expect(screen.getByRole('heading', { name: 'Текущий охват' })).toHaveFocus());
+    } finally {
+      releaseSettle();
+    }
     await waitFor(() => expect(progressBar).toHaveFocus());
     // Simulate late dialog `finalFocus` returning to the heading after `progress` already updated.
     act(() => {
@@ -202,7 +207,10 @@ describe('interception scope', () => {
     expect(progressBar).toHaveFocus();
   });
 
-  it('moves focus to the progress bar when the bar mounts after the scope already received the transaction', async () => {
+  it.each([
+    ['moves focus to the progress bar', false],
+    ['keeps focus on another action', true],
+  ] as const)('%s when the bar mounts after the scope already received the transaction', async (_behavior, movesOn) => {
     serveScope();
     const user = userEvent.setup();
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
@@ -215,12 +223,18 @@ describe('interception scope', () => {
     await user.click(screen.getByRole('button', { name: 'Проверить изменение охвата' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Применить перехват' }));
     expect(await screen.findByText(/Уже применяется изменение/)).toBeVisible();
-    expect(screen.getByRole('heading', { name: 'Текущий охват' })).toHaveFocus();
+    const currentScope = await screen.findByRole('heading', { name: 'Текущий охват' });
+    await waitFor(() => expect(currentScope).toHaveFocus());
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Сбросить выбор' })).not.toBeInTheDocument());
+    const otherAction = screen.getByRole('button', { name: 'Другое действие' });
+    if (movesOn) await user.tab();
+    expect(movesOn ? otherAction : currentScope).toHaveFocus();
     view.rerender(
       <QueryClientProvider client={client}>
         <ScopeWithBar showBar />
       </QueryClientProvider>
     );
-    expect(await screen.findByRole('region', { name: 'Смена перехвата' })).toHaveFocus();
+    const progressBar = await screen.findByRole('region', { name: 'Смена перехвата' });
+    expect(movesOn ? otherAction : progressBar).toHaveFocus();
   });
 });
