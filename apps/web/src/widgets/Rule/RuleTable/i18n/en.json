@@ -17,6 +17,8 @@
     "invert": "except"
   },
   "hits": {
+    "counted": "Hits over {{age}} · reset when the daemon restarts",
+    "countedStart": "Hits since daemon start · reset when the daemon restarts",
     "failed": "Hit count unavailable",
     "mismatch": "The core runs another config version. Hit counts are hidden.",
     "unobservedCell": "—",

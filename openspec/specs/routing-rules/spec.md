@@ -62,6 +62,12 @@ A rule in the list SHALL show how many times it matched. The counter is kept by 
 - **WHEN** the user starts it
 - **THEN** the confirmation says that rule hit counts start over
 
+#### Scenario: The rules list says how long hits are counted and that a restart resets them
+
+- **GIVEN** rule hits from the daemon with how long the counter has been running
+- **WHEN** the rules screen opens
+- **THEN** the rules list footer states how long the hits have been counted and that a daemon restart resets the counters
+
 ### Requirement: AC-86 A routing rule has a name
 
 A routing rule SHALL have a name: the line comment right above the rule object in `route.rules` (`// TV through VPN`), since the fork has no name field on a rule. The rule form has a "Name" field that writes, replaces and, when emptied, removes that comment without touching the rest of the text, and the name moves and is deleted together with its rule. A rule without a name is labelled by its content: the main condition (a source device by its device label) and the outbound or action, "geosite-ru → direct". The rules list, the rule panel and the Apply summary call a rule by its name or that label, the number going second. A rename alone is a change: the Apply summary reports it as its own item ("renamed from … to …") and the rules list marks the row as changed. Decision in [ADR-0070](../../../docs/adr/ADR-0070-name-route-rules-with-a-line-comment-above-the-rule.md).
