@@ -85,7 +85,8 @@ export function RuleConditionField({ condition, focusOnMount }: { condition: Rul
               spellCheck={false}
               autoCapitalize='off'
               autoComplete='off'
-              aria-describedby={hintId}
+              aria-describedby={errorKey === undefined ? undefined : hintId}
+              hintId={errorKey === undefined ? hintId : undefined}
               aria-invalid={errorKey !== undefined}
               placeholder={t(`condition.${condition}.placeholder`)}
               isValid={CONDITION_VALID[condition]}

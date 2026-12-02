@@ -1,6 +1,6 @@
 import { Autocomplete as AutocompletePrimitive } from '@base-ui/react/autocomplete';
 import { XIcon } from 'lucide-react';
-import { useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { useId, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { SHARED_NS } from '../i18n';
@@ -11,18 +11,31 @@ import { TokenInputSuggestions } from './TokenInputSuggestions';
 
 const SEPARATOR = /[\s,]+/;
 
+interface DraftState {
+  typed: string;
+  included: boolean;
+  tokens: readonly string[];
+}
+
+type BaseUIKeyEvent = KeyboardEvent<HTMLInputElement> & { preventBaseUIHandler?: () => void };
+
+function sameTokens(left: readonly string[], right: readonly string[]): boolean {
+  return left.length === right.length && left.every((item, index) => item === right[index]);
+}
+
 /**
  * Short values typed one by one: each one is a chip. Enter, a comma or a space
  * (or `separator`) closes a value, and a pasted list splits into chips by itself.
  *
- * The text being typed is already the last item of `value`: a form that writes
- * on change does not wait for Enter, and a value left unclosed is not lost.
+ * When the text being typed passes `isValid` (or no validator is given), it is
+ * already the last item of `value` so a form that writes on change does not lose
+ * an unclosed value; incomplete text stays out of `value` and is not closed on Enter.
  * Backspace in an empty field takes the last chip back into the field for editing.
  *
  * With `suggestions` the field is a combobox: a list opens on focus and narrows
  * as you type, arrows move the highlight, Enter or Tab take it as a chip,
  * Escape closes the list. Nothing is highlighted until an arrow is pressed, so
- * Enter after free typing still closes the typed value.
+ * Enter after free typing still closes a valid typed value.
  */
 export function TokenInput({
   value,
@@ -33,6 +46,7 @@ export function TokenInput({
   pasteFilter,
   suggestions,
   description,
+  hintId,
   separator = SEPARATOR,
   distinct = true,
   ref,
@@ -54,27 +68,38 @@ export function TokenInput({
   pasteFilter?: (text: string) => string;
   /** Text under the field, such as its hint or error: the suggestion list opens below it, not over it. */
   description?: ReactNode;
+  /** ID of the caller's input hint: replaced in `aria-describedby` by the suggestion footer while open with an Enter action. */
+  hintId?: string;
   /** Values to offer for the closed chips; one that is already a chip is not offered either way. */
   suggestions?: (tokens: readonly string[]) => readonly TokenSuggestion[];
-  /** What closes a value when typed or pasted; Enter always closes it. */
+  /** What closes a value when typed or pasted; Enter closes it once valid. */
   separator?: RegExp;
   /** A repeated value is dropped. */
   distinct?: boolean;
 }) {
   const { t } = useTranslation(SHARED_NS);
-  const [typed, setTyped] = useState('');
+  const [draftState, setDraftState] = useState<DraftState | null>(null);
   const input = useRef<HTMLInputElement | null>(null);
   const footerId = useId();
   const field = useRef<HTMLDivElement | null>(null);
   const [listOpen, setListOpen] = useState(false);
   const [highlighted, setHighlighted] = useState<TokenSuggestion | null>(null);
-  // The typed text is recognized by being the last value; a value set from
-  // outside, such as a picked device, closes it.
-  const draft = typed !== '' && value.at(-1) === typed ? typed : '';
-  const tokens = draft === '' ? value : value.slice(0, -1);
+  const active =
+    draftState !== null &&
+    (draftState.included
+      ? value.at(-1) === draftState.typed && sameTokens(value.slice(0, -1), draftState.tokens)
+      : sameTokens(value, draftState.tokens));
+  const draft = active ? draftState.typed : '';
+  const tokens = active && draftState.included ? value.slice(0, -1) : value;
+  const canInclude = (text: string) => text !== '' && (isValid === undefined || isValid(text));
+  const canAddDraft = canInclude(draft);
   const offered = suggestions === undefined ? [] : offeredSuggestions(suggestions(tokens), tokens, draft);
   const listShown = listOpen && offered.length > 0;
   const picked = listShown ? (highlighted ?? undefined) : undefined;
+  const footerShown = listShown && (draft !== '' || picked !== undefined);
+  const describedBy = [props['aria-describedby'], footerShown ? footerId : hintId]
+    .filter((id) => id !== undefined && id !== '')
+    .join(' ');
   const Field = suggestions === undefined ? 'input' : AutocompletePrimitive.Input;
 
   const unique = (values: readonly string[]) => (distinct ? [...new Set(values)] : [...values]);
@@ -93,29 +118,46 @@ export function TokenInput({
     const parts = text.split(separator);
     const tail = parts.pop() ?? '';
     const closed = unique([...tokens, ...parts.filter((part) => part.length > 0)]);
+    const included = canInclude(tail);
+    const nextValue = included ? [...closed, tail] : closed;
 
-    setTyped(tail);
-    onValueChange(tail === '' ? closed : [...closed, tail]);
+    setDraftState(tail === '' ? null : { typed: tail, included, tokens: closed });
+
+    if (!sameTokens(nextValue, value)) {
+      onValueChange(nextValue);
+    }
   };
 
   const close = () => {
-    setTyped('');
+    setDraftState(null);
 
-    const closed = unique(value);
+    if (draft === '') {
+      return;
+    }
 
-    if (closed.length !== value.length) {
+    const closed = unique([...tokens, draft]);
+
+    if (!sameTokens(closed, value)) {
       onValueChange(closed);
     }
   };
 
   const accept = (suggestion: string) => {
-    setTyped('');
+    setDraftState(null);
     setHighlighted(null);
     onValueChange(unique([...tokens, suggestion]));
   };
 
   const remove = (index: number) => {
-    onValueChange(value.filter((_, at) => at !== index));
+    const nextTokens = tokens.filter((_, at) => at !== index);
+    const included = canInclude(draft);
+    const nextValue = included ? [...nextTokens, draft] : nextTokens;
+
+    if (draft !== '') {
+      setDraftState({ typed: draft, included, tokens: nextTokens });
+    }
+
+    onValueChange(nextValue);
     input.current?.focus();
   };
 
@@ -124,6 +166,7 @@ export function TokenInput({
       items={suggestions === undefined ? undefined : offered}
       label={label}
       typed={draft}
+      canAddTyped={canAddDraft}
       open={listOpen}
       highlighted={picked ?? null}
       footerId={footerId}
@@ -209,16 +252,32 @@ export function TokenInput({
                 `${draft.slice(0, selectionStart ?? draft.length)}${pasted}${draft.slice(selectionEnd ?? draft.length)}`
               );
             }}
-            onKeyDown={(event) => {
+            onKeyDown={(event: BaseUIKeyEvent) => {
               if (event.key === 'Tab' && !event.shiftKey && picked !== undefined) {
                 event.preventDefault();
                 accept(picked.value);
               } else if (event.key === 'Enter' && draft !== '' && picked === undefined) {
                 event.preventDefault();
-                close();
+
+                if (canAddDraft || suggestions === undefined) {
+                  close();
+                } else {
+                  // Keep Base UI's suggestion list open so arrows can still pick from it after an incomplete Enter.
+                  event.preventBaseUIHandler?.();
+                }
               } else if (event.key === 'Backspace' && draft === '' && tokens.length > 0) {
                 event.preventDefault();
-                setTyped(tokens.at(-1) ?? '');
+
+                const last = tokens.at(-1) ?? '';
+                const rest = tokens.slice(0, -1);
+                const included = canInclude(last);
+                const nextValue = included ? [...rest, last] : rest;
+
+                setDraftState({ typed: last, included, tokens: rest });
+
+                if (!sameTokens(nextValue, value)) {
+                  onValueChange(nextValue);
+                }
               }
             }}
             onFocus={(event) => {
@@ -226,16 +285,17 @@ export function TokenInput({
               onFocus?.(event);
             }}
             onBlur={(event) => {
+              // Chip removal moves focus inside the field container before returning it to the input.
+              if (event.relatedTarget instanceof Node && field.current?.contains(event.relatedTarget) === true) {
+                return;
+              }
+
               setListOpen(false);
               close();
               onBlur?.(event);
             }}
             {...props}
-            aria-describedby={
-              listShown && (draft !== '' || picked !== undefined)
-                ? [props['aria-describedby'], footerId].filter((id) => id !== undefined).join(' ')
-                : props['aria-describedby']
-            }
+            aria-describedby={describedBy === '' ? undefined : describedBy}
           />
         </div>
         {description}

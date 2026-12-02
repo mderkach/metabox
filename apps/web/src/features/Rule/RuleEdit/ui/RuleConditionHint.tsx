@@ -19,11 +19,11 @@ export function RuleConditionHint({
   return (
     <>
       {error === undefined ? (
-        <p id={id} className='text-xs text-muted-foreground'>
+        <p key='hint' id={id} className='text-xs text-muted-foreground'>
           {t('field.conditions.hint')}
         </p>
       ) : (
-        <p id={id} role='alert' className='text-xs text-destructive'>
+        <p key='error' id={id} role='alert' className='text-xs text-destructive'>
           {t(error)}
         </p>
       )}

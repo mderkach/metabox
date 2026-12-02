@@ -419,6 +419,7 @@
     "suggestionCount_few": "{{count}} подсказки",
     "suggestionCount_many": "{{count}} подсказок",
     "enterHint": "Enter добавит <value>{{value}}</value> · ↓ — выбрать из списка",
+    "enterIncomplete": "Enter добавит только полное значение · ↓ — выбрать из списка",
     "enterPick": "Enter добавит <value>{{value}}</value> · Esc — закрыть список"
   }
 }

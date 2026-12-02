@@ -9,6 +9,28 @@ import { TokenInputOption } from './TokenInputOption';
 /** The tallest the list gets, as in its `max-h` class; a longer list scrolls inside. */
 const LIST_MAX_REM = 18;
 
+type FooterKey = 'tokenInput.enterPick' | 'tokenInput.enterHint' | 'tokenInput.enterIncomplete';
+
+function footerMessage(
+  highlighted: TokenSuggestion | null,
+  typed: string,
+  canAddTyped: boolean
+): { key: FooterKey; value?: string; isLabel: boolean } {
+  if (highlighted !== null) {
+    return {
+      key: 'tokenInput.enterPick',
+      value: highlighted.label ?? highlighted.value,
+      isLabel: highlighted.label !== undefined,
+    };
+  }
+
+  if (canAddTyped) {
+    return { key: 'tokenInput.enterHint', value: typed, isLabel: false };
+  }
+
+  return { key: 'tokenInput.enterIncomplete', isLabel: false };
+}
+
 /**
  * The suggestion list of `TokenInput`. It wraps the field: the input inside
  * becomes the list's combobox. The list opens under `anchor` (the chip frame
@@ -23,6 +45,7 @@ export function TokenInputSuggestions({
   items,
   label,
   typed,
+  canAddTyped,
   open,
   highlighted,
   footerId,
@@ -35,6 +58,7 @@ export function TokenInputSuggestions({
   items: readonly TokenSuggestion[] | undefined;
   label: string;
   typed: string;
+  canAddTyped: boolean;
   open: boolean;
   highlighted: TokenSuggestion | null;
   /** The footer says what Enter does; the input lists it in `aria-describedby`. */
@@ -49,6 +73,7 @@ export function TokenInputSuggestions({
   const popup = useRef<HTMLDivElement | null>(null);
   const shown = open && items !== undefined && items.length > 0;
   const hasFooter = typed !== '' || highlighted !== null;
+  const footer = footerMessage(highlighted, typed, canAddTyped);
   // The source builds new suggestion objects on every render; the list gets new
   // groups only when what they show changes, or it re-highlights without end.
   const signature = JSON.stringify(items ?? []);
@@ -143,12 +168,22 @@ export function TokenInputSuggestions({
                 id={footerId}
                 className='sticky bottom-0 border-t border-border bg-popover px-3 py-1.5 text-xs text-pretty text-muted-foreground'
               >
-                <Trans
-                  t={t}
-                  i18nKey={highlighted === null ? 'tokenInput.enterHint' : 'tokenInput.enterPick'}
-                  values={{ value: highlighted === null ? typed : (highlighted.label ?? highlighted.value) }}
-                  components={{ value: <code className='font-mono text-foreground' /> }}
-                />
+                {footer.value === undefined ? (
+                  t(footer.key)
+                ) : (
+                  <Trans
+                    t={t}
+                    i18nKey={footer.key}
+                    values={{ value: footer.value }}
+                    components={{
+                      value: footer.isLabel ? (
+                        <span className='font-medium text-foreground' />
+                      ) : (
+                        <code className='font-mono break-all text-foreground' />
+                      ),
+                    }}
+                  />
+                )}
               </p>
             )}
           </AutocompletePrimitive.Popup>

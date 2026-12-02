@@ -79,17 +79,65 @@ describe('rule conditions in the form', () => {
     });
   });
 
-  it('a port that is not a number gives an error and writes no edit', async () => {
+  it('a port that is not a number gives an error once committed and writes no edit', async () => {
     const user = userEvent.setup();
     const rule = loadRule({ port: [443], outbound: 'proxy' });
 
     renderWithQuery(<RuleEditForm rule={rule} outbounds={['direct', 'proxy']} ruleSets={RULE_SETS} />);
 
-    await user.type(screen.getByRole('combobox', { name: 'Порт' }), 'https');
+    const port = screen.getByRole('combobox', { name: 'Порт' });
+
+    await user.type(port, 'https');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    await user.type(port, ' {Escape}');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Порт — число от 0 до 65535');
 
     expect(ConfigDocumentState.getState().draft).toBeNull();
+  });
+
+  it('distinguishes an incomplete source address from committed conditions across highlight states', async () => {
+    const user = userEvent.setup();
+    const rule = loadRule({ source_ip_cidr: ['192.168.1.100/32'], outbound: 'direct' });
+
+    renderWithQuery(<RuleEditForm rule={rule} outbounds={['direct', 'proxy']} ruleSets={RULE_SETS} />);
+
+    const source = screen.getByRole('combobox', { name: 'Устройство или адрес источника' });
+
+    await user.click(source);
+    expect(source).toHaveAccessibleDescription(
+      'Enter, запятая или пробел добавляют значение, вставленный список разбивается сам'
+    );
+
+    await user.type(source, '192.168.');
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(source).toHaveAttribute('aria-invalid', 'false');
+    expect(source).toHaveAccessibleDescription('Enter добавит только полное значение · ↓ — выбрать из списка');
+    expect(screen.queryByText(/Enter добавит 192\.168\./)).not.toBeInTheDocument();
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+
+    await user.keyboard('{Enter}');
+
+    expect(source).toHaveValue('192.168.');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+
+    await user.keyboard('{ArrowDown}');
+
+    expect(source).toHaveAccessibleDescription('Enter добавит 192.168.1.36/32 · Esc — закрыть список');
+
+    await user.keyboard('{Enter}{Escape}');
+
+    expect(source).toHaveValue('');
+    expect(
+      within(screen.getByRole('list', { name: 'Устройство или адрес источника: значения' })).getAllByRole('listitem')
+    ).toHaveLength(2);
+    expect(draftRule()).toEqual({
+      source_ip_cidr: ['192.168.1.100/32', '192.168.1.36/32'],
+      outbound: 'direct',
+    });
   });
 
   it('marks a value that is not an address and names the error under the field', async () => {

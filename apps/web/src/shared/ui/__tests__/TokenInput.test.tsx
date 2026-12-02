@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { TokenInput } from '../TokenInput';
@@ -18,14 +18,20 @@ function Harness({
   isValid,
   lines = false,
   suggestions,
+  hint,
+  error,
 }: {
   initial?: string[];
   onChange?: (value: string[]) => void;
   isValid?: (token: string) => boolean;
   lines?: boolean;
   suggestions?: TokenSuggestion[];
+  hint?: string;
+  error?: string;
 }) {
   const [value, setValue] = useState(initial);
+  const hintId = useId();
+  const errorId = useId();
 
   return (
     <TokenInput
@@ -35,6 +41,19 @@ function Harness({
       isValid={isValid}
       separator={lines ? /\n/ : undefined}
       distinct={!lines}
+      hintId={hint === undefined ? undefined : hintId}
+      aria-describedby={error === undefined ? undefined : errorId}
+      aria-invalid={error !== undefined}
+      description={
+        <>
+          {hint !== undefined && <p id={hintId}>{hint}</p>}
+          {error !== undefined && (
+            <p id={errorId} role='alert'>
+              {error}
+            </p>
+          )}
+        </>
+      }
       suggestions={suggestions === undefined ? undefined : () => suggestions}
       onValueChange={(next) => {
         setValue(next);
@@ -369,5 +388,88 @@ describe('TokenInput suggestions', () => {
 
     expect(chips()).toEqual(['192.168.1.60/32']);
     expect(field()).toHaveFocus();
+  });
+
+  it('keeps an incomplete invalid draft out of value and does not commit it on Enter', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn<(value: string[]) => void>();
+
+    render(
+      <Harness initial={['443']} suggestions={PORTS} isValid={(token) => /^\d+$/.test(token)} onChange={onChange} />
+    );
+    await user.type(field(), 'ht');
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByText(/только полное значение/)).toHaveTextContent(
+      'Enter добавит только полное значение · ↓ — выбрать из списка'
+    );
+    expect(screen.queryByText(/Enter добавит 443|Enter добавит ht/)).not.toBeInTheDocument();
+
+    await user.keyboard('{Enter}');
+
+    expect(field()).toHaveValue('ht');
+    expect(onChange).not.toHaveBeenCalled();
+
+    await user.keyboard('{ArrowDown}{Enter}{Escape}');
+
+    expect(chips()).toEqual(['443', '80']);
+    expect(field()).toHaveValue('');
+    expect(onChange).toHaveBeenLastCalledWith(['443', '80']);
+  });
+
+  it('commits an incomplete draft as an invalid chip when focus leaves and takes it back on Backspace', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn<(value: string[]) => void>();
+
+    render(<Harness initial={['443']} isValid={(token) => /^\d+$/.test(token)} onChange={onChange} />);
+    const textbox = screen.getByRole('textbox', { name: 'Домен' });
+
+    await user.type(textbox, 'ht');
+    expect(onChange).not.toHaveBeenCalled();
+
+    await user.tab();
+
+    expect(chips()).toEqual(['443', 'ht, ошибка']);
+    expect(onChange).toHaveBeenLastCalledWith(['443', 'ht']);
+
+    await user.click(textbox);
+    await user.keyboard('{Backspace}');
+
+    expect(chips()).toEqual(['443']);
+    expect(textbox).toHaveValue('ht');
+    expect(onChange).toHaveBeenLastCalledWith(['443']);
+  });
+
+  it('replaces the field Enter hint with the popup footer in aria-describedby and keeps errors', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <Harness
+        suggestions={PORTS}
+        isValid={(token) => /^\d+$/.test(token)}
+        hint='Enter, запятая или пробел добавляют значение'
+      />
+    );
+
+    expect(field()).toHaveAccessibleDescription('Enter, запятая или пробел добавляют значение');
+
+    await user.click(field());
+    expect(field()).toHaveAccessibleDescription('Enter, запятая или пробел добавляют значение');
+
+    await user.type(field(), 'ht');
+    expect(field()).toHaveAccessibleDescription('Enter добавит только полное значение · ↓ — выбрать из списка');
+
+    await user.keyboard('{ArrowDown}');
+    expect(field()).toHaveAccessibleDescription('Enter добавит 443 · Esc — закрыть список');
+
+    rerender(
+      <Harness
+        suggestions={PORTS}
+        isValid={(token) => /^\d+$/.test(token)}
+        hint='Enter, запятая или пробел добавляют значение'
+        error='Неверный порт'
+      />
+    );
+
+    expect(field()).toHaveAccessibleDescription('Неверный порт Enter добавит 443 · Esc — закрыть список');
   });
 });

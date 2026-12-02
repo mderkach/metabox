@@ -411,6 +411,7 @@
     "suggestionCount_one": "{{count}} suggestion",
     "suggestionCount_other": "{{count}} suggestions",
     "enterHint": "Enter adds <value>{{value}}</value> · ↓ to pick from the list",
+    "enterIncomplete": "Enter adds only a complete value · ↓ to pick from the list",
     "enterPick": "Enter adds <value>{{value}}</value> · Esc to close the list"
   }
 }
