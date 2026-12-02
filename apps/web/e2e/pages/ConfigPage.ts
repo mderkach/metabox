@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
 import { RULE_EDIT_NS } from '../../src/features/Rule/RuleEdit/i18n/RuleEdit.namespace.generated.ts';
+import { EDITOR_NS } from '../../src/pages/Editor/i18n/Editor.namespace.generated.ts';
 import { SHARED_NS } from '../../src/shared/i18n/Shared.namespace.generated.ts';
 import { RULE_TABLE_NS } from '../../src/widgets/Rule/RuleTable/i18n/RuleTable.namespace.generated.ts';
 import { translate } from '../lib/i18n.ts';
@@ -9,11 +10,32 @@ export class ConfigPage {
   readonly page: Page;
   readonly rules: Locator;
   readonly ruleName: Locator;
+  readonly ruleSearch: Locator;
+  readonly ruleStatus: Locator;
+  readonly deviceFacetTrigger: Locator;
+  readonly deviceFacetList: Locator;
+  readonly deviceFacetSearch: Locator;
+  readonly targetFacetTrigger: Locator;
+  readonly targetFacetList: Locator;
+  readonly facetReset: Locator;
 
   constructor(page: Page) {
     this.page = page;
     this.rules = page.getByRole('table', { name: translate(RULE_TABLE_NS, 'label') });
     this.ruleName = page.getByLabel(translate(RULE_EDIT_NS, 'field.name.label'), { exact: true });
+    this.ruleSearch = page.getByRole('textbox', { name: translate(EDITOR_NS, 'search.label'), exact: true });
+    this.ruleStatus = page.getByRole('main').getByRole('status');
+    const devicesLabel = translate(EDITOR_NS, 'devices.label');
+    const targetsLabel = translate(EDITOR_NS, 'targets.label');
+    this.deviceFacetTrigger = page.getByRole('button', { name: new RegExp(`^${devicesLabel}(:|$)`) });
+    this.deviceFacetList = page.getByRole('listbox', { name: devicesLabel, exact: true });
+    this.deviceFacetSearch = page.getByRole('textbox', {
+      name: translate(SHARED_NS, 'facet.searchLabel', { facet: devicesLabel }),
+      exact: true,
+    });
+    this.targetFacetTrigger = page.getByRole('button', { name: new RegExp(`^${targetsLabel}(:|$)`) });
+    this.targetFacetList = page.getByRole('listbox', { name: targetsLabel, exact: true });
+    this.facetReset = page.getByRole('button', { name: translate(SHARED_NS, 'facet.reset'), exact: true });
   }
 
   async goto() {

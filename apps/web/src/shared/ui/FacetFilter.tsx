@@ -21,7 +21,7 @@ export interface FacetText {
 }
 
 /** Touch target on a phone is at least 44px. */
-const TOUCH_TARGET = 'max-md:h-11';
+const TOUCH_TARGET = 'max-w-full max-md:h-11';
 
 const OPTION =
   'flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 max-md:min-h-11';
@@ -53,12 +53,14 @@ export function FacetFilter({
   values,
   selected,
   describe,
+  emptyMessage,
   onSelectedChange,
 }: {
   label: string;
   values: readonly FacetValue[];
   selected: readonly string[];
   describe: (value: string) => FacetText;
+  emptyMessage?: string;
   onSelectedChange: (values: readonly string[]) => void;
 }) {
   const { t } = useTranslation(SHARED_NS);
@@ -76,9 +78,15 @@ export function FacetFilter({
       return values;
     }
 
-    return values.filter(
-      ({ value }) => describe(value).label.toLowerCase().includes(needle) || value.toLowerCase().includes(needle)
-    );
+    return values.filter(({ value }) => {
+      const text = describe(value);
+
+      return (
+        text.label.toLowerCase().includes(needle) ||
+        (text.detail?.toLowerCase().includes(needle) ?? false) ||
+        value.toLowerCase().includes(needle)
+      );
+    });
   }, [describe, query, values]);
   const focusable = Math.min(current, shown.length - 1);
 
@@ -154,7 +162,12 @@ export function FacetFilter({
             <span aria-hidden className='text-muted-foreground'>
               ·
             </span>
-            <span className={cn('max-w-32 truncate', !single && 'font-mono tabular-nums')}>{summary}</span>
+            <span
+              className={cn('max-w-32 truncate', !single && 'font-mono tabular-nums')}
+              title={single ? summary : undefined}
+            >
+              {summary}
+            </span>
           </>
         )}
         <ChevronDown className='text-muted-foreground' />
@@ -184,7 +197,9 @@ export function FacetFilter({
         </div>
 
         {shown.length === 0 ? (
-          <p className='px-3 py-4 text-center text-xs text-muted-foreground'>{t('facet.nothing')}</p>
+          <p className='px-3 py-4 text-center text-xs text-muted-foreground'>
+            {query.trim() === '' && emptyMessage !== undefined ? emptyMessage : t('facet.nothing')}
+          </p>
         ) : (
           <div
             ref={listRef}
@@ -224,11 +239,16 @@ export function FacetFilter({
                   >
                     {checked && <Check className='size-3' />}
                   </span>
-                  <span className='min-w-0 grow truncate' title={text.detail ?? text.label}>
+                  <span className='min-w-0 grow truncate' title={text.label}>
                     {text.label}
                   </span>
                   {text.detail !== null && (
-                    <span className='shrink-0 font-mono text-xs text-muted-foreground'>{text.detail}</span>
+                    <span
+                      className='max-w-32 shrink-0 truncate font-mono text-xs text-muted-foreground'
+                      title={text.detail}
+                    >
+                      {text.detail}
+                    </span>
                   )}
                   <span className='shrink-0 font-mono text-xs text-muted-foreground tabular-nums'>{count}</span>
                 </div>

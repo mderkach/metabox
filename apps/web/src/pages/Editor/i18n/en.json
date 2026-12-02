@@ -3,11 +3,16 @@
     "short": "Rules are checked <accent>top to bottom, the first match wins</accent>."
   },
   "search": {
-    "placeholder": "Domain, IP or outbound",
+    "placeholder": "Domain, device, IP or outbound",
     "label": "Search the rules"
   },
   "targets": {
     "label": "Rule actions"
+  },
+  "devices": {
+    "label": "Devices",
+    "empty": "No LAN devices",
+    "unavailable": "Could not load the device list"
   },
   "ruleSet": {
     "label": "set",

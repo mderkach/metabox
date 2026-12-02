@@ -20,8 +20,27 @@ export {
   RULE_SET_MATCHER,
 } from './model/Rule.constants';
 export type { NamedRuleAction, NamedRuleMatcher } from './model/Rule.constants';
-export { filterRules, parseRuleSearch, toTargetFilter, toTargetGroups, toTargetParam } from './model/Rule.filter';
-export type { RuleSearch, RuleSetFilter, RuleTargetFilter, RuleTargetGroup } from './model/Rule.filter';
+export {
+  filterRules,
+  parseRuleSearch,
+  resolveRuleDeviceTarget,
+  toDeviceFilter,
+  toDeviceGroups,
+  toDeviceParam,
+  toTargetFilter,
+  toTargetGroups,
+  toTargetParam,
+} from './model/Rule.filter';
+export type {
+  RuleDeviceFilter,
+  RuleDeviceFilterContext,
+  RuleDeviceGroup,
+  RuleDeviceOption,
+  RuleSearch,
+  RuleSetFilter,
+  RuleTargetFilter,
+  RuleTargetGroup,
+} from './model/Rule.filter';
 export { newRulePlace, RULE_TARGET, ruleSetReferencesOf, ruleSetsOf, toNewRuleRow } from './model/Rule.model';
 export type { NewRulePlace, RuleBranch, RuleGroup, RuleMatcher, RuleRow, RuleTargetKind } from './model/Rule.model';
 export { useRuleTitle } from './ui/Rule.title';
@@ -32,6 +51,6 @@ export {
   parseRuleAddress,
   readPlainRouteConditions,
 } from './model/Rule.conditions';
-export { DEVICE_RULE_MATCH, filterRulesByDevice, matchRuleToDevice } from './model/Rule.device';
+export { DEVICE_RULE_MATCH, filterRulesByDevice, matchRuleToDevice, ruleMatchesDevice } from './model/Rule.device';
 export type { DeviceMatchedRule, DeviceRuleMatch, RuleDeviceTarget } from './model/Rule.device';
 export { ruleActionLabel } from './ui/Rule.target';

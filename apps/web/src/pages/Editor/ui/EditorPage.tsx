@@ -15,6 +15,7 @@ import { useRuleFilter } from '../lib/Editor.filter';
 import { useRuleMarks } from '../lib/Editor.marks';
 import { toSelectedRuleId, useRuleSelection } from '../lib/Editor.selection';
 import { EditorConfigNotParsed } from './EditorConfigNotParsed';
+import { EditorDeviceFacets } from './EditorDeviceFacets';
 import { EditorFilteredEmpty } from './EditorFilteredEmpty';
 import { EditorNoRules } from './EditorNoRules';
 import { EditorOrderHint } from './EditorOrderHint';
@@ -141,6 +142,7 @@ export function EditorPage() {
                   <>
                     <EditorRuleSearch filter={filter} />
                     <EditorTargetFacets filter={filter} />
+                    <EditorDeviceFacets filter={filter} />
                     <EditorRuleSetChip filter={filter} />
                   </>
                 }
