@@ -28,15 +28,6 @@ const NO_EDITS: ReadonlySet<string> = new Set();
 
 const NO_OUTBOUND_TYPES: ReadonlyMap<string, string> = new Map();
 
-function revealFocusedEditor(expandedId: string | undefined): boolean {
-  const editor = expandedId === undefined ? null : document.getElementById(expandedId);
-  const focused = document.activeElement;
-  if (!(focused instanceof HTMLElement) || editor?.contains(focused) !== true) return false;
-
-  focused.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  return true;
-}
-
 /**
  * Rule list in file order: toolbar, column header, virtualized rows
  * and a footer with a counter.
@@ -155,20 +146,33 @@ export function RuleTable({
   const followSelection = useRef(true);
   const lastViewportHeight = useRef(viewportHeight);
 
-  function keepFocusedEditorVisible() {
-    if (followSelection.current) {
-      revealFocusedEditor(expandedId);
-    }
-  }
+  const revealFocusedEditor = useCallback(
+    function revealFocusedEditor() {
+      const scroller = scrollRef.current;
+      const editor = expandedId === undefined ? null : document.getElementById(expandedId);
+      const focused = document.activeElement;
+      if (scroller === null || !(focused instanceof HTMLElement) || editor?.contains(focused) !== true) return false;
+
+      const previousOffset = scroller.scrollTop;
+      focused.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (scroller.scrollTop !== previousOffset) {
+        // An absolute target discards the virtualizer's pending adjustment for the old layout.
+        virtualizer.scrollToOffset(scroller.scrollTop);
+      }
+
+      return true;
+    },
+    [expandedId, virtualizer]
+  );
 
   // Measuring the expanded row can move its heading after the initial focus scroll.
   useLayoutEffect(
     function keepEditorFocusVisible() {
       if (followSelection.current && selectedRowStart !== undefined) {
-        revealFocusedEditor(expandedId);
+        revealFocusedEditor();
       }
     },
-    [expandedId, selectedRowStart]
+    [revealFocusedEditor, selectedRowStart]
   );
 
   // The first input on the list ends the load: after that the person decides where it is scrolled.
@@ -200,11 +204,11 @@ export function RuleTable({
   const revealSelection = useCallback(
     function revealSelection() {
       // Aligning the whole expanded row to the bottom can scroll its focused heading out of view.
-      if (selectedPosition >= 0 && !revealFocusedEditor(expandedId)) {
+      if (selectedPosition >= 0 && !revealFocusedEditor()) {
         virtualizer.scrollToIndex(selectedPosition, { align: expandedId === undefined ? 'auto' : 'start' });
       }
     },
-    [expandedId, selectedPosition, virtualizer]
+    [expandedId, revealFocusedEditor, selectedPosition, virtualizer]
   );
 
   useEffect(
@@ -250,7 +254,6 @@ export function RuleTable({
           role='table'
           tabIndex={-1}
           onKeyDown={moveRowFocus}
-          onScroll={keepFocusedEditorVisible}
           aria-label={t('label')}
           aria-rowcount={rules.length + HEADER_ROWS}
           className='min-h-0 grow overflow-y-auto focus:outline-none'
