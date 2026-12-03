@@ -1,4 +1,4 @@
-import { useSearch } from '@tanstack/react-router';
+import { useLocation, useSearch } from '@tanstack/react-router';
 import { useCallback, useRef } from 'react';
 
 import { CONFIG_SECTION } from '@entities/Config';
@@ -32,12 +32,13 @@ export function EditorPage() {
   const marks = useRuleMarks(editor);
   const asSheet = usePanelAsSheet();
   const { rule, ruleEtag } = useSearch({ strict: false });
+  const applyRuleRequest = useLocation({ select: ({ state }) => state.applyRuleRequest });
   // A new applied revision invalidates a position already open from this link.
   const guardedLink =
     rule !== undefined && ruleEtag !== undefined ? JSON.stringify([rule, ruleEtag, editor.appliedEtag]) : undefined;
   const matchesDocument = ruleEtag === undefined || (ruleEtag === editor.appliedEtag && editor.isAppliedDocument);
   const currentRule = matchesDocument ? rule : undefined;
-  const selection = useRuleSelection(toSelectedRuleId(currentRule), editor.rules, guardedLink);
+  const selection = useRuleSelection(toSelectedRuleId(currentRule), editor.rules, guardedLink, applyRuleRequest);
   const { reset: resetFilter } = filter;
   const { startAdding, onCreated } = selection;
 

@@ -50,6 +50,9 @@ class TestResizeObserver implements ResizeObserver {
 
 globalThis.ResizeObserver = TestResizeObserver;
 
+// jsdom has no rendered layout and does not implement element scrolling.
+Element.prototype.scrollIntoView = vi.fn<Element['scrollIntoView']>();
+
 /**
  * jsdom has no Web Animations API, and the Base UI scroll area asks the
  * viewport for current animations on a timer — after the test has ended,

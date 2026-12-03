@@ -140,7 +140,8 @@ export function RulePanel({
               tabIndex={-1}
               className={cn(
                 '-mx-1.5 -my-0.5 rounded-md px-1.5 py-0.5 wrap-anywhere outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-                SECTION_HEADING
+                SECTION_HEADING,
+                inline && 'scroll-mt-2 scroll-mb-20'
               )}
             >
               {title}
