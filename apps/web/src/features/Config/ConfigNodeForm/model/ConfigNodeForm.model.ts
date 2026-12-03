@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import { compactNode, ConfigDocumentStore, hasSubscriptionTagConflict, selectConfigCurrent } from '@entities/Config';
 import { isRecord } from '@shared/lib/isRecord';
-import { BOOLEAN_GROUP_FLAG, type FieldPlan } from '@shared/lib/schemaShape';
+import { BOOLEAN_GROUP_FLAG, FIELD_KIND, type FieldPlan } from '@shared/lib/schemaShape';
 
 import { overrideIssues, type NodeOverride } from './ConfigNodeForm.overrides';
 
@@ -24,6 +24,32 @@ export const SUBSCRIPTION_TAG_CONFLICT = 'subscriptionTagConflict';
  * entry in the document (`compactNode`).
  */
 export const UNSET = null;
+
+/**
+ * A Controller falls back to its initial value when a reactive reset omits its field.
+ * Use the form's cleared value for missing fields and leave raw JSON subtrees intact.
+ */
+export function toNodeFormValues(plan: readonly FieldPlan[], node: ConfigNodeFormModel): ConfigNodeFormModel {
+  const values = structuredClone(node);
+  fillUnsetFields(plan, values);
+
+  return values;
+}
+
+function fillUnsetFields(plan: readonly FieldPlan[], values: ConfigNodeFormModel) {
+  for (const field of plan) {
+    const value = values[field.key];
+
+    if (field.children !== undefined && (field.kind === FIELD_KIND.Group || isRecord(value))) {
+      const group = isRecord(value) ? value : {};
+
+      fillUnsetFields(field.children, group);
+      values[field.key] = group;
+    } else if (value === undefined && field.kind !== FIELD_KIND.Literal) {
+      values[field.key] = UNSET;
+    }
+  }
+}
 
 /** A field without a value: cleared or not set in the node. */
 export function isUnset(value: unknown): value is null | undefined {
@@ -152,7 +178,7 @@ export function isSameValue(left: unknown, right: unknown): boolean {
 
 /** A group in which something is set: such a one opens right away. */
 export function isFilledGroup(value: unknown): boolean {
-  return typeof value === 'object' && value !== null && Object.keys(value).length > 0;
+  return isRecord(value) && Object.values(value).some(isSetValue);
 }
 
 /** A value that puts a key into the node: `null`, `''`, `[]` and an empty object do not (`compactNode`). */

@@ -13,6 +13,7 @@ import {
   splitFieldsSinceOpen,
   toFieldName,
   toNodeFormResolver,
+  toNodeFormValues,
   writeNodeForm,
   type ConfigNodeFormModel,
   type NodeOverride,
@@ -43,8 +44,7 @@ export function ConfigNodeFormBody({
   const [failures] = useState(() => new Map<string, unknown>());
   // Dirty state is rebased when focus leaves the form: a field changed since opening keeps its place by this set.
   const [changed] = useState(() => new Set<string>());
-  // RHF retains prototype-less parsed objects by reference; clone them so field edits do not mutate the baseline.
-  const values = useMemo(() => structuredClone(node), [node]);
+  const values = useMemo(() => toNodeFormValues(plan, node), [plan, node]);
 
   const form = useForm<ConfigNodeFormModel, ConfigNodeFormModel>({
     defaultValues: values,
