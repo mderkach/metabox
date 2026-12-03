@@ -50,6 +50,7 @@ export function SectionPanel({
     <ConfigNodePanelSheet
       open={open}
       title={title}
+      fitContent={picked === null}
       actions={
         picked === null ? undefined : <SectionPanelActions section={section} picked={picked} onDeleted={onDeleted} />
       }
