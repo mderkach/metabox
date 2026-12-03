@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 
 import { cn } from '@shared/lib/utils';
 import { SHEET_BOTTOM, Sheet, SheetContent } from '@shared/ui';
@@ -23,6 +23,8 @@ export function ConfigNodePanelSheet({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
   return (
     <Sheet
       open={open}
@@ -32,8 +34,13 @@ export function ConfigNodePanelSheet({
         }
       }}
     >
-      <SheetContent side='bottom' showCloseButton={false} className={cn(SHEET_BOTTOM, 'max-h-[85svh] gap-0 p-0')}>
-        <ConfigNodePanel title={title} actions={actions} sheet onClose={onClose}>
+      <SheetContent
+        side='bottom'
+        showCloseButton={false}
+        initialFocus={titleRef}
+        className={cn(SHEET_BOTTOM, 'max-h-[85svh] gap-0 p-0')}
+      >
+        <ConfigNodePanel title={title} actions={actions} sheetTitleRef={titleRef} onClose={onClose}>
           {children}
         </ConfigNodePanel>
       </SheetContent>
