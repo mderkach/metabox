@@ -422,7 +422,8 @@ func (s *Server) routes() http.Handler {
 	}
 
 	if s.plane != nil {
-		mux.HandleFunc("PUT /api/dataplane", s.handleDataplaneChange)
+		mux.HandleFunc("PUT /api/dataplane", noStore(s.handleDataplaneChange))
+		mux.HandleFunc("POST /api/dataplane/preview", noStore(s.handleDataplanePreview))
 		mux.HandleFunc("GET /api/dataplane/apply/{id}", s.handleDataplaneState)
 		mux.HandleFunc("POST /api/dataplane/apply/{id}/confirm", s.handleDataplaneConfirm)
 	}

@@ -6,7 +6,7 @@
     "mac": "MAC",
     "lease": "Lease",
     "online": "Online",
-    "route": "Through the core"
+    "route": "Interception"
   },
   "nameSource": {
     "custom": "name set in the panel",

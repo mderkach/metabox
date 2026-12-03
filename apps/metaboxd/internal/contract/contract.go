@@ -448,12 +448,54 @@ type Dataplane struct {
 	AppliedReason AppliedReason `json:"applied_reason,omitempty"`
 }
 
-// DataplaneChange is the body of `PUT /api/dataplane`: the model in the same form as the
-// model field of the `GET /api/dataplane` response. Written whole: a missing field is a
-// zero value, not "leave as is".
+// DataplaneChange is the body of `PUT /api/dataplane` and `POST /api/dataplane/preview`.
+// It contains the full model, in the form returned by `GET /api/dataplane`.
 type DataplaneChange struct {
 	Model Model `json:"model"`
 }
+
+// DataplanePreview reports the assessment without starting a transaction.
+type DataplanePreview struct {
+	Impact InterceptionImpact `json:"interception_impact"`
+}
+
+// DataplaneApply adds a request-scoped assessment to the accepted transaction.
+type DataplaneApply struct {
+	Transaction
+	Impact InterceptionImpact `json:"interception_impact"`
+}
+
+// InterceptionImpact describes the effect of the proposed ACL on the request source.
+type InterceptionImpact struct {
+	Status  InterceptionImpactStatus `json:"status"`
+	Reason  InterceptionImpactReason `json:"reason,omitempty"`
+	Address string                   `json:"address,omitempty"`
+	Subnet  string                   `json:"subnet,omitempty"`
+}
+
+// InterceptionImpactStatus is the assessment of the submitted interception rules.
+type InterceptionImpactStatus string
+
+// Interception assessment outcomes.
+const (
+	ImpactRemoved       InterceptionImpactStatus = "removed"
+	ImpactRetained      InterceptionImpactStatus = "retained"
+	ImpactUnknown       InterceptionImpactStatus = "unknown"
+	ImpactNotApplicable InterceptionImpactStatus = "not_applicable"
+)
+
+// InterceptionImpactReason explains a removal or an uncertain assessment.
+type InterceptionImpactReason string
+
+// Interception assessment reasons.
+const (
+	ImpactExplicitExclusion  InterceptionImpactReason = "explicit_exclusion"
+	ImpactLostSubnet         InterceptionImpactReason = "no_longer_listed_by_subnet"
+	ImpactLostAddress        InterceptionImpactReason = "no_longer_listed_by_address"
+	ImpactUnavailableAddress InterceptionImpactReason = "unavailable_address"
+	ImpactMACDependent       InterceptionImpactReason = "mac_dependent"
+	ImpactUnreadablePrevious InterceptionImpactReason = "unreadable_previous"
+)
 
 // DataplaneDetails are the fields of the `dataplane_invalid` failure.
 type DataplaneDetails struct {

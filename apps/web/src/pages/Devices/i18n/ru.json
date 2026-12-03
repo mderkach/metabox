@@ -6,7 +6,7 @@
     "mac": "MAC",
     "lease": "Аренда",
     "online": "В сети",
-    "route": "Через ядро"
+    "route": "Перехват"
   },
   "nameSource": {
     "custom": "имя задано в панели",

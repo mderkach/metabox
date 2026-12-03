@@ -6,9 +6,8 @@ import {
   DATAPLANE_QUERY,
   useDataplane,
   useDataplaneTransaction,
-  withDeviceRoute,
+  type DataplaneChange,
   type DataplaneModel,
-  type RouteSource,
 } from '@entities/Dataplane';
 
 import { useChangeDeviceRoute, useConfirmDeviceRoute } from '../api';
@@ -89,9 +88,8 @@ export interface DeviceRouteState {
   /** `null` means there were no model changes in this daemon lifetime. */
   transaction: ApplyTransaction | null;
   isConfirming: boolean;
-  route: (source: RouteSource, routed: boolean) => void;
-  /** Writes the whole `source_ip` list. */
-  setSourceIp: (sourceIp: string[]) => void;
+  etag: string | null;
+  apply: (change: DataplaneChange) => void;
   confirm: () => void;
 }
 
@@ -107,36 +105,28 @@ export function useDeviceRoute(): DeviceRouteState {
   const model = dataplane.data?.model ?? null;
   const etag = dataplane.data?.etag ?? null;
 
+  const locked =
+    model === null ||
+    etag === null ||
+    change.isPending ||
+    isApplyActive(transaction?.phase) ||
+    isApplyActive(status.data?.transaction?.phase);
   const mutate = change.mutate;
-  const onRoute = useCallback(
-    (source: RouteSource, routed: boolean) => {
-      if (model === null) return;
-
-      mutate({ model: withDeviceRoute(model, source, routed), base: etag });
+  const apply = useCallback(
+    (candidate: DataplaneChange) => {
+      if (!locked && candidate.base === etag) mutate(candidate);
     },
-    [model, etag, mutate]
-  );
-  const onSourceIp = useCallback(
-    (sourceIp: string[]) => {
-      if (model === null) return;
-
-      mutate({ model: { ...model, sourceIp }, base: etag });
-    },
-    [model, etag, mutate]
+    [locked, etag, mutate]
   );
 
   return {
     model,
     modelQuery: dataplane,
-    locked:
-      model === null ||
-      change.isPending ||
-      isApplyActive(transaction?.phase) ||
-      isApplyActive(status.data?.transaction?.phase),
+    locked,
     transaction,
     isConfirming,
-    route: onRoute,
-    setSourceIp: onSourceIp,
+    etag,
+    apply,
     confirm,
   };
 }

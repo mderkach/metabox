@@ -143,47 +143,70 @@ var planeLog = windowLog{
 	clearFinished:      "clear finished dataplane state",
 }
 
-// Start checks the model, takes the apply and moves the change into a background
-// goroutine. base is the Snapshot.Sum of the section the model was built from; empty means
-// a change without a check. client is the address the request came from: a change that
-// takes it out of interception is noted in the log but goes through the same protocol.
-func (p *Plane) Start(ctx context.Context, model dataplane.Model, base string, client netip.Addr) (Transaction, error) {
+// PlaneClient distinguishes the observed peer from the address usable for assessment.
+type PlaneClient struct {
+	Peer netip.Addr
+	// Indirect marks a proxy connection or an address of the router itself.
+	Indirect bool
+}
+
+// PlaneStart carries the immediate assessment separately from the persisted transaction.
+type PlaneStart struct {
+	Transaction
+	Impact InterceptionImpact
+}
+
+// Preview checks the candidate against the section the client read. It does not take the Apply lock.
+func (p *Plane) Preview(ctx context.Context, model dataplane.Model, base string, client PlaneClient) (InterceptionImpact, error) {
 	next, err := dataplane.Normalize(model)
 	if err != nil {
-		return Transaction{}, err
+		return InterceptionImpact{}, err
+	}
+
+	previous, err := p.snapshotForChange(ctx, base)
+	if err != nil {
+		return InterceptionImpact{}, err
+	}
+
+	prev, err := previous.Model()
+
+	return assessInterception(prev, err, next, client), nil
+}
+
+// Start checks the base fingerprint under the Apply lock. The change outlives the request.
+func (p *Plane) Start(ctx context.Context, model dataplane.Model, base string, client PlaneClient) (PlaneStart, error) {
+	next, err := dataplane.Normalize(model)
+	if err != nil {
+		return PlaneStart{}, err
 	}
 
 	token, err := p.gate.reserveExclusive()
 	if err != nil {
-		return Transaction{}, err
+		return PlaneStart{}, err
 	}
 
-	previous, err := p.editor.Snapshot(ctx)
+	previous, err := p.snapshotForChange(ctx, base)
 	if err != nil {
 		p.gate.unreserve(token)
 
-		return Transaction{}, fmt.Errorf("dataplane model snapshot: %w", err)
+		return PlaneStart{}, err
 	}
 
-	if base != "" && previous.Sum() != base {
-		p.gate.unreserve(token)
-
-		return Transaction{}, ErrDataplaneModified
-	}
-
+	prev, modelErr := previous.Model()
+	impact := assessInterception(prev, modelErr, next, client)
 	tx := Transaction{ID: rand.Text(), Phase: PhaseApplying, Window: p.opts.Window}
 
 	if err := p.persist(ctx, tx, previous); err != nil {
 		p.gate.unreserve(token)
 
-		return Transaction{}, err
+		return PlaneStart{}, err
 	}
 
 	log := p.log.With("transaction_id", tx.ID)
 
-	if prev, err := previous.Model(); err == nil && leavesClient(prev, next, client) {
+	if modelErr == nil && leavesClient(prev, next, client.Peer) {
 		log.Warn("the ACL change takes the request address out of interception; without confirmation it rolls back when the window ends",
-			"client", client.String())
+			"client", client.Peer.String())
 	}
 
 	runCtx, cancel := context.WithCancel(context.Background())
@@ -207,7 +230,20 @@ func (p *Plane) Start(ctx context.Context, model dataplane.Model, base string, c
 		p.cycle(runCtx, log, previous, next, confirmed)
 	}()
 
-	return tx, nil
+	return PlaneStart{Transaction: tx, Impact: impact}, nil
+}
+
+func (p *Plane) snapshotForChange(ctx context.Context, base string) (dataplane.Snapshot, error) {
+	previous, err := p.editor.Snapshot(ctx)
+	if err != nil {
+		return dataplane.Snapshot{}, fmt.Errorf("dataplane model snapshot: %w", err)
+	}
+
+	if base != "" && previous.Sum() != base {
+		return dataplane.Snapshot{}, ErrDataplaneModified
+	}
+
+	return previous, nil
 }
 
 // leavesClient: before the change the client address went through sing-box, and after it the

@@ -4,6 +4,7 @@ export {
   changeDataplane,
   confirmDataplaneChange,
   getDataplaneOptions,
+  previewDataplaneChange,
   useDataplane,
   useDataplaneTransaction,
   useSaveDataplaneTransaction,

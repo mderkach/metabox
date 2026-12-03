@@ -11,9 +11,15 @@ import { CACHE_TIME, POLL_INTERVAL, decodeResponse } from '@shared/api';
 
 import { toDataplane, toDataplaneChange } from '../model/Dataplane.adapter';
 import type { DataplaneModel } from '../model/Dataplane.model';
-import { confirmDataplane, getDataplane, getDataplaneApplyState, putDataplane } from './Dataplane.api';
+import {
+  confirmDataplane,
+  getDataplane,
+  getDataplaneApplyState,
+  postDataplanePreview,
+  putDataplane,
+} from './Dataplane.api';
 import { DATAPLANE_ENDPOINT } from './Dataplane.endpoints';
-import { DataplaneSchema } from './Dataplane.schema';
+import { DataplaneAssessmentSchema, DataplaneSchema } from './Dataplane.schema';
 
 export const DATAPLANE_QUERY = {
   all: ['dataplane'] as const,
@@ -95,6 +101,12 @@ export interface DataplaneChange {
   model: DataplaneModel;
   /** `Dataplane.etag` of the model the change was built from. */
   base: string | null;
+}
+
+export async function previewDataplaneChange({ model, base }: DataplaneChange & { base: string }) {
+  const body = await postDataplanePreview(toDataplaneChange(model), base);
+
+  return decodeResponse(DataplaneAssessmentSchema, body, 'dataplane preview').interception_impact;
 }
 
 /** The model is written entirely: the daemon reads a missing field as zero, not "leave as is". */

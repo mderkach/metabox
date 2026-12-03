@@ -1,8 +1,25 @@
+import type { Page, TestInfo } from '@playwright/test';
+
+import { DEVICE_ROUTE_NS } from '../src/features/Device/DeviceRoute/i18n/DeviceRoute.namespace.generated.ts';
 import { RULE_CUSTOM_ADD_NS } from '../src/features/Rule/RuleCustomAdd/i18n/RuleCustomAdd.namespace.generated.ts';
 import { DEVICES_NS } from '../src/pages/Devices/i18n/Devices.namespace.generated.ts';
 import { SIMPLE_ROUTES_NS } from '../src/pages/SimpleRoutes/i18n/SimpleRoutes.namespace.generated.ts';
+import type { InterceptionImpactWire } from '../src/shared/api/daemon.generated.ts';
 import { SHARED_NS } from '../src/shared/i18n/Shared.namespace.generated.ts';
+import type { Language } from '../src/shared/lib/i18nConfig.ts';
 import { E2E_TAG, expect, test, translate } from './fixtures/index.ts';
+import {
+  DATAPLANE_PREVIEW_PATH,
+  INTERCEPTION_THEMES,
+  INTERCEPTION_VIEWPORTS,
+  OTHER_ADDRESS,
+  SUBNET_FIXTURE,
+  TV_ADDRESS,
+  TV_SUBNET,
+  mockInterceptionPreview,
+  reviewedCandidate,
+  watchInterceptionRequests,
+} from './lib/interceptionPreview.ts';
 
 const DESKTOP = { width: 1280, height: 800 };
 const PHONE = { width: 375, height: 812 };
@@ -239,3 +256,235 @@ for (const theme of THEMES) {
     );
   });
 }
+
+const TV = 'tv-living';
+const LAPTOP = 'laptop';
+const EXACT_IMPACT = {
+  status: 'removed',
+  reason: 'no_longer_listed_by_address',
+  address: TV_ADDRESS,
+} satisfies InterceptionImpactWire;
+const UNKNOWN_IMPACT = { status: 'unknown', reason: 'unavailable_address' } satisfies InterceptionImpactWire;
+const PRECONDITION_FAILED = 412;
+const SERVER_ERROR = 500;
+
+function devicesInterception(page: Page, language: Language = 'en') {
+  const text = (key: string, values?: Partial<Record<string, string | number>>) =>
+    translate(DEVICE_ROUTE_NS, key, values, language);
+  const dialog = page.getByRole('alertdialog');
+
+  return {
+    dialog,
+    text,
+    toggle: (device: string) => page.getByRole('switch', { name: text('switch.label', { device }), exact: true }),
+    apply: dialog.getByRole('button', { name: text('dialog.apply'), exact: true }),
+    cancel: dialog.getByRole('button', { name: text('dialog.cancel'), exact: true }),
+    notice: dialog.getByRole('status'),
+    keep: page.getByRole('button', { name: text('bar.submit'), exact: true }),
+    applyList: page.getByRole('button', { name: text('subnets.apply'), exact: true }),
+  };
+}
+
+async function captureReview(page: Page, testInfo: TestInfo, state: string) {
+  const path = testInfo.outputPath(`${state}.png`);
+  await page.screenshot({ path });
+  await testInfo.attach(state, { path, contentType: 'image/png' });
+}
+
+for (const viewport of INTERCEPTION_VIEWPORTS) {
+  for (const theme of INTERCEPTION_THEMES) {
+    const language: Language = theme === 'dark' ? 'ru' : 'en';
+
+    test.describe(`Devices interception at ${String(viewport.width)} px in ${theme}`, () => {
+      test.use({ viewport, colorScheme: theme, locale: language });
+
+      test('reviews each interception impact before any write', { tag: E2E_TAG.Mock }, async ({ page }, testInfo) => {
+        const requests = watchInterceptionRequests(page);
+        const devices = devicesInterception(page, language);
+        const tv = devices.toggle(TV);
+        let impact: InterceptionImpactWire = EXACT_IMPACT;
+        await page.addInitScript((value) => {
+          localStorage.setItem('theme', value);
+        }, theme);
+        await mockInterceptionPreview(page, () => impact);
+        await page.goto('/devices');
+        await expect(page.locator('html')).toHaveAttribute('lang', language);
+        await expect(page.locator('html')).toHaveCSS('color-scheme', theme);
+
+        await test.step('review removal of the current device address and cancel with the keyboard', async () => {
+          await expect(tv).toBeEnabled();
+          await tv.press('Space');
+          await expect(devices.dialog).toHaveAccessibleName(devices.text('dialog.off', { device: TV }));
+          await expect(devices.notice).toHaveAttribute('aria-live', 'polite');
+          await expect(devices.notice).toContainText(devices.text('preview.removed'));
+          await expect(devices.notice).toContainText(devices.text('preview.removedAddress', { address: TV_ADDRESS }));
+          await expect(devices.apply).toBeInViewport();
+          await expect(devices.cancel).toBeInViewport();
+          await expect(devices.cancel).toBeFocused();
+          await captureReview(page, testInfo, 'exact-address-removal');
+          await page.keyboard.press('Tab');
+          await expect(devices.apply).toBeFocused();
+          await page.keyboard.press('Shift+Tab');
+          await expect(devices.cancel).toBeFocused();
+          await page.keyboard.press('Shift+Tab');
+          await expect(devices.apply).toBeFocused();
+          await page.keyboard.press('Escape');
+          await expect(devices.dialog).toBeHidden();
+          await expect(tv).toBeFocused();
+          await expect(tv).toBeChecked();
+          expect(requests.writes).toHaveLength(0);
+        });
+
+        await test.step('keep the normal confirmation when this device stays intercepted', async () => {
+          impact = { status: 'retained' };
+          const laptop = devices.toggle(LAPTOP);
+          await laptop.click();
+          await expect(devices.apply).toBeEnabled();
+          await expect(devices.notice).toBeEmpty();
+          await captureReview(page, testInfo, 'retained');
+          await devices.cancel.click();
+          await expect(devices.dialog).toBeHidden();
+          await expect(laptop).toBeFocused();
+          expect(requests.writes).toHaveLength(0);
+        });
+
+        await test.step('show uncertainty without guessing a client address', async () => {
+          impact = UNKNOWN_IMPACT;
+          await tv.click();
+          await expect(devices.notice).toContainText(devices.text('preview.unknown'));
+          await expect(devices.notice).toContainText(devices.text('preview.unavailableAddress'));
+          await expect(devices.notice).not.toContainText(TV_ADDRESS);
+          await expect(devices.apply).toBeEnabled();
+          await captureReview(page, testInfo, 'unavailable-address');
+          await devices.cancel.click();
+          await expect(devices.dialog).toBeHidden();
+          expect(requests.writes).toHaveLength(0);
+        });
+
+        await test.step('explain both exclusion from a kept subnet and removal of its last matching subnet', async () => {
+          impact = { status: 'removed', reason: 'explicit_exclusion', address: TV_ADDRESS, subnet: TV_SUBNET };
+          await page.goto(SUBNET_FIXTURE);
+          await expect(tv).toBeEnabled();
+          await tv.click();
+          await expect(devices.notice).toContainText(
+            devices.text('preview.excludedByAddressInSubnet', { address: TV_ADDRESS, subnet: TV_SUBNET })
+          );
+          expect(reviewedCandidate(requests.previews.at(-1))).toMatchObject({
+            base: '"dataplane-1"',
+            body: { model: { source_ip: [TV_SUBNET], source_ip_exclude: [`${TV_ADDRESS}/32`] } },
+          });
+          await captureReview(page, testInfo, 'explicit-exclusion-from-subnet');
+          await devices.cancel.click();
+          await expect(devices.dialog).toBeHidden();
+
+          impact = { status: 'removed', reason: 'no_longer_listed_by_subnet', address: TV_ADDRESS, subnet: TV_SUBNET };
+          await page
+            .getByRole('button', {
+              name: translate(SHARED_NS, 'tokenInput.remove', { value: TV_SUBNET }, language),
+              exact: true,
+            })
+            .click();
+          await devices.applyList.click();
+          await expect(devices.notice).toContainText(
+            devices.text('preview.removedSubnet', { address: TV_ADDRESS, subnet: TV_SUBNET })
+          );
+          expect(reviewedCandidate(requests.previews.at(-1))).toMatchObject({
+            base: '"dataplane-1"',
+            body: { model: { source_ip: [] } },
+          });
+          await captureReview(page, testInfo, 'last-matching-subnet-removed');
+          await devices.cancel.click();
+          await expect(devices.dialog).toBeHidden();
+          expect(requests.writes).toHaveLength(0);
+        });
+
+        await test.step('write the exact model and version reviewed, then confirm the change', async () => {
+          impact = EXACT_IMPACT;
+          await page.goto('/devices');
+          await expect(tv).toBeEnabled();
+          await tv.click();
+          await expect(devices.notice).toContainText(devices.text('preview.removed'));
+          const reviewed = reviewedCandidate(requests.previews.at(-1));
+          expect(reviewed).toMatchObject({ base: '"dataplane-1"', body: { model: { source_ip: [OTHER_ADDRESS] } } });
+          await devices.apply.click();
+          await expect(devices.keep).toBeInViewport();
+          expect(requests.writes).toHaveLength(1);
+          expect(reviewedCandidate(requests.writes[0])).toEqual(reviewed);
+          await devices.keep.click();
+          await expect(devices.keep).toBeHidden();
+          await expect(tv).not.toBeChecked();
+        });
+      });
+    });
+  }
+}
+
+test(
+  'keeps Apply blocked after a failed or stale preview and ignores a superseded result',
+  { tag: E2E_TAG.Mock },
+  async ({ page }) => {
+    const requests = watchInterceptionRequests(page);
+    const devices = devicesInterception(page);
+    const tv = devices.toggle(TV);
+    let response: Parameters<typeof mockInterceptionPreview>[1] = () => ({ status: SERVER_ERROR, code: 'internal' });
+    await mockInterceptionPreview(page, async () => response());
+    await page.goto('/devices');
+
+    await test.step('offer a retry without submitting the candidate', async () => {
+      await expect(tv).toBeEnabled();
+      await tv.click();
+      await expect(devices.notice).toContainText(devices.text('preview.failed'));
+      await expect(devices.apply).toBeDisabled();
+      const failed = reviewedCandidate(requests.previews.at(-1));
+      response = () => EXACT_IMPACT;
+      await devices.dialog.getByRole('button', { name: devices.text('preview.retry'), exact: true }).click();
+      await expect(devices.notice).toContainText(devices.text('preview.removed'));
+      expect(reviewedCandidate(requests.previews.at(-1))).toEqual(failed);
+      await devices.cancel.click();
+      await expect(devices.dialog).toBeHidden();
+    });
+
+    await test.step('require a new review after a stale version', async () => {
+      response = () => ({ status: PRECONDITION_FAILED, code: 'dataplane_modified' });
+      await tv.click();
+      await expect(devices.notice).toContainText(devices.text('scope.reviewChanged'));
+      await expect(devices.apply).toBeDisabled();
+      await expect(devices.dialog.getByRole('button', { name: devices.text('preview.retry') })).toBeHidden();
+      await devices.cancel.click();
+      await expect(devices.dialog).toBeHidden();
+    });
+
+    await test.step('cancel a pending preview, reopen and ignore the previous response', async () => {
+      let releasePreview!: (impact: InterceptionImpactWire) => void;
+      const pending = new Promise<InterceptionImpactWire>((resolve) => {
+        releasePreview = resolve;
+      });
+      let entered = false;
+      response = async () => {
+        entered = true;
+        return pending;
+      };
+      await tv.press('Space');
+      await expect.poll(() => entered).toBe(true);
+      await expect(devices.notice).toHaveText(devices.text('preview.checking'));
+      await expect(devices.apply).toBeDisabled();
+      await expect(devices.cancel).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(tv).toBeFocused();
+
+      response = () => UNKNOWN_IMPACT;
+      await tv.press('Space');
+      await expect(devices.notice).toContainText(devices.text('preview.unknown'));
+      const completed = page.waitForResponse(
+        (result) => result.request().method() === 'POST' && new URL(result.url()).pathname === DATAPLANE_PREVIEW_PATH
+      );
+      releasePreview(EXACT_IMPACT);
+      expect(await (await completed).json()).toEqual({ interception_impact: EXACT_IMPACT });
+      await expect(devices.notice).toContainText(devices.text('preview.unknown'));
+      await expect(devices.notice).not.toContainText(devices.text('preview.removed'));
+      await expect(devices.cancel).toBeFocused();
+      await expect(devices.apply).toBeEnabled();
+      expect(requests.writes).toHaveLength(0);
+    });
+  }
+);

@@ -1,5 +1,6 @@
-import { useState, type ComponentProps, type ReactElement, type ReactNode } from 'react';
+import { useId, useState, type ComponentProps, type ReactElement, type ReactNode } from 'react';
 
+import { cn } from '../lib/utils';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,6 +26,11 @@ export function ConfirmDialog({
   description,
   cancelLabel,
   confirmLabel,
+  confirmDisabled,
+  confirmDescription,
+  cancelRef,
+  contentClassName,
+  children,
   destructive = false,
   finalFocus,
   onConfirm,
@@ -36,6 +42,11 @@ export function ConfirmDialog({
   description: ReactNode;
   cancelLabel: string;
   confirmLabel: string;
+  confirmDisabled?: boolean;
+  confirmDescription?: string;
+  cancelRef?: ComponentProps<typeof AlertDialogCancel>['ref'];
+  contentClassName?: string;
+  children?: ReactNode;
   destructive?: boolean;
   /** Focus after closing when the trigger is gone, as with a menu item. */
   finalFocus?: ComponentProps<typeof AlertDialogContent>['finalFocus'];
@@ -43,6 +54,7 @@ export function ConfirmDialog({
 }) {
   const [ownOpen, setOwnOpen] = useState(false);
   const shown = open ?? ownOpen;
+  const descriptionId = useId();
 
   function setShown(next: boolean) {
     setOwnOpen(next);
@@ -53,16 +65,24 @@ export function ConfirmDialog({
     <AlertDialog open={shown} onOpenChange={setShown}>
       {trigger !== undefined && <AlertDialogTrigger render={trigger} />}
 
-      <AlertDialogContent finalFocus={finalFocus} className='data-[size=default]:max-w-[calc(100%-2rem)]'>
+      <AlertDialogContent
+        finalFocus={finalFocus}
+        {...(confirmDescription !== undefined && { 'aria-describedby': `${descriptionId} ${confirmDescription}` })}
+        className={cn('data-[size=default]:max-w-[calc(100%-2rem)]', contentClassName)}
+      >
         <AlertDialogHeader className='place-items-start text-left'>
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
+          <AlertDialogDescription id={descriptionId}>{description}</AlertDialogDescription>
         </AlertDialogHeader>
 
+        {children}
+
         <AlertDialogFooter>
-          <AlertDialogCancel>{cancelLabel}</AlertDialogCancel>
+          <AlertDialogCancel ref={cancelRef}>{cancelLabel}</AlertDialogCancel>
           <AlertDialogAction
             variant={destructive ? 'destructive' : 'default'}
+            disabled={confirmDisabled}
+            aria-describedby={confirmDescription}
             onClick={() => {
               setShown(false);
               onConfirm();

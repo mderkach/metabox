@@ -318,7 +318,7 @@ func aclChange() dataplane.Model {
 	return m
 }
 
-var admin = netip.MustParseAddr("192.168.1.10")
+var admin = apply.PlaneClient{Peer: netip.MustParseAddr("192.168.1.10")}
 
 func TestPlaneConfirm(t *testing.T) {
 	h := newPlaneHarness(t, nil, validConfig, slog.New(slog.DiscardHandler))

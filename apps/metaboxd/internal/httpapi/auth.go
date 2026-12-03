@@ -145,8 +145,7 @@ func clearSession(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// noStore keeps login answers out of the browser and proxy caches: a cached
-// `{"authenticated":true}` or a cached Set-Cookie would outlive the session it describes.
+// noStore keeps request-scoped responses out of the browser and proxy caches.
 func noStore(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")

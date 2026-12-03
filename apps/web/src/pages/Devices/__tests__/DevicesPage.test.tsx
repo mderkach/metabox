@@ -1,7 +1,7 @@
 import { linkOptions } from '@tanstack/react-router';
 import { renderWithRouter } from '@test/renderWithRouter';
 import { server } from '@test/server';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,10 +13,10 @@ import { CONNECTIONS_FIXTURE } from '@entities/Connection/__tests__/Connection.f
 import { DAEMON_ENDPOINT, SERVICE_STATUS } from '@entities/Daemon';
 import { DAEMON_STATUS_FIXTURE } from '@entities/Daemon/__tests__/Daemon.fixture';
 import { createStatefulDaemonHandlers } from '@entities/Daemon/__tests__/Daemon.handlers';
-import { DATAPLANE_ENDPOINT } from '@entities/Dataplane';
+import { DATAPLANE_ENDPOINT, getDataplaneOptions } from '@entities/Dataplane';
 import { DATAPLANE_FIXTURE } from '@entities/Dataplane/__tests__/Dataplane.fixture';
 import { createDataplaneMock } from '@entities/Dataplane/__tests__/Dataplane.handlers';
-import { DEVICE_ENDPOINT } from '@entities/Device';
+import { DEVICE_ENDPOINT, getDevicesOptions } from '@entities/Device';
 import { DEVICES_FIXTURE } from '@entities/Device/__tests__/Device.fixture';
 import { createDeviceHandlers } from '@entities/Device/__tests__/Device.handlers';
 import { createStatefulProxyHandlers } from '@entities/Proxy/__tests__/Proxy.handlers';
@@ -37,7 +37,7 @@ function isLocked(toggle: HTMLElement): boolean {
 }
 
 async function readySwitch(device: string): Promise<HTMLElement> {
-  const toggle = await screen.findByRole('switch', { name: `Через ядро: ${device}` });
+  const toggle = await screen.findByRole('switch', { name: `Перехват трафика: ${device}` });
 
   await waitFor(() => {
     expect(isLocked(toggle)).toBe(false);
@@ -47,7 +47,7 @@ async function readySwitch(device: string): Promise<HTMLElement> {
 }
 
 async function readySwitchChecked(device: string): Promise<HTMLElement> {
-  const toggle = await screen.findByRole('switch', { name: `Через ядро: ${device}` });
+  const toggle = await screen.findByRole('switch', { name: `Перехват трафика: ${device}` });
 
   await waitFor(() => {
     expect(toggle).toBeChecked();
@@ -83,6 +83,12 @@ function renderScreen(focusedAddress?: string, openDetails = false) {
   return renderWithRouter(() => <DevicesWithRouteBar focusedAddress={focusedAddress} openDetails={openDetails} />, {
     path: '/devices',
   });
+}
+
+async function readyApply(dialog: HTMLElement) {
+  const button = within(dialog).getByRole('button', { name: /^Применить$/ });
+  await waitFor(() => expect(button).toBeEnabled());
+  return button;
 }
 
 function rowOf(label: string): HTMLElement {
@@ -348,16 +354,16 @@ describe('devices screen', () => {
       server.use(...createDeviceHandlers());
       renderScreen();
 
-      expect(await screen.findByRole('switch', { name: 'Через ядро: iphone-guest' })).toBeChecked();
-      expect(await screen.findByRole('switch', { name: 'Через ядро: tv-living' })).toBeChecked();
-      expect(screen.getByRole('switch', { name: 'Через ядро: Ноутбук' })).not.toBeChecked();
+      expect(await screen.findByRole('switch', { name: 'Перехват трафика: iphone-guest' })).toBeChecked();
+      expect(await screen.findByRole('switch', { name: 'Перехват трафика: tv-living' })).toBeChecked();
+      expect(screen.getByRole('switch', { name: 'Перехват трафика: Ноутбук' })).not.toBeChecked();
 
       expect(within(rowOf('iphone-guest')).getByText('по MAC')).toBeInTheDocument();
-      expect(screen.getByRole('switch', { name: 'Через ядро: iphone-guest' })).toHaveAccessibleDescription(
+      expect(screen.getByRole('switch', { name: 'Перехват трафика: iphone-guest' })).toHaveAccessibleDescription(
         'MAC устройства записан в список перехвата'
       );
       expect(within(rowOf('tv-living')).getByText('по адресу')).toBeInTheDocument();
-      expect(screen.getByRole('switch', { name: 'Через ядро: Ноутбук' })).not.toHaveAccessibleDescription();
+      expect(screen.getByRole('switch', { name: 'Перехват трафика: Ноутбук' })).not.toHaveAccessibleDescription();
     });
 
     it('shows a device from a source_ip subnet as enabled, available and names the subnet', async () => {
@@ -388,15 +394,15 @@ describe('devices screen', () => {
       expect(laptop).toHaveAccessibleDescription(
         'Устройство входит в подсеть 192.168.1.60/31 из списка перехвата. Выключение исключит его из подсети.'
       );
-      expect(screen.getByRole('switch', { name: 'Через ядро: iphone-guest' })).toBeChecked();
-      expect(screen.getByRole('switch', { name: 'Через ядро: tv-living' })).toBeChecked();
+      expect(screen.getByRole('switch', { name: 'Перехват трафика: iphone-guest' })).toBeChecked();
+      expect(screen.getByRole('switch', { name: 'Перехват трафика: tv-living' })).toBeChecked();
 
       // A /32 host does not count as a subnet: its toggle clears it.
       const host = await readySwitch('192.168.1.36');
 
       expect(host).toBeChecked();
       expect(within(rowOf('aa:bb:cc:00:00:40')).getByText('по адресу')).toBeInTheDocument();
-      expect(screen.getByRole('switch', { name: 'Через ядро: Принтер' })).not.toBeChecked();
+      expect(screen.getByRole('switch', { name: 'Перехват трафика: Принтер' })).not.toBeChecked();
     });
 
     it('after the warning sends a model with the MAC in source_mac and opens the confirmation window', async () => {
@@ -414,14 +420,14 @@ describe('devices screen', () => {
       await user.click(await readySwitch('192.168.1.36'));
 
       const dialog = await screen.findByRole('alertdialog', {
-        name: 'Направить трафик устройства 192.168.1.36 через ядро?',
+        name: 'Включить перехват трафика для «192.168.1.36»?',
       });
 
-      expect(dialog).toHaveTextContent('Ядро перезапустится, и соединения всех устройств оборвутся');
-      expect(dialog).toHaveTextContent('Иначе вернутся прежние настройки.');
+      expect(dialog).toHaveTextContent('Текущие соединения всех устройств прервутся.');
+      expect(dialog).toHaveTextContent('Иначе роутер вернёт прежние настройки.');
       expect(changed).not.toHaveBeenCalled();
 
-      await user.click(within(dialog).getByRole('button', { name: 'Применить' }));
+      await user.click(await readyApply(dialog));
 
       await waitFor(() => {
         expect(changed).toHaveBeenCalledTimes(1);
@@ -439,9 +445,9 @@ describe('devices screen', () => {
       expect(bar).toHaveTextContent('Перехват изменён');
       expect(within(bar).getByRole('button', { name: 'Связь есть, оставить' })).toBeEnabled();
       // While a change awaits confirmation, a second cannot start.
-      expect(isLocked(screen.getByRole('switch', { name: 'Через ядро: Ноутбук' }))).toBe(true);
+      expect(isLocked(screen.getByRole('switch', { name: 'Перехват трафика: Ноутбук' }))).toBe(true);
       await waitFor(() => {
-        expect(screen.getByRole('switch', { name: 'Через ядро: 192.168.1.36' })).toBeChecked();
+        expect(screen.getByRole('switch', { name: 'Перехват трафика: 192.168.1.36' })).toBeChecked();
       });
     });
 
@@ -459,13 +465,8 @@ describe('devices screen', () => {
       renderScreen();
 
       await user.click(await readySwitch('Ноутбук'));
-      await user.click(
-        within(
-          await screen.findByRole('alertdialog', { name: 'Направить трафик устройства Ноутбук в обход ядра?' })
-        ).getByRole('button', {
-          name: 'Применить',
-        })
-      );
+      const review = await screen.findByRole('alertdialog', { name: 'Выключить перехват трафика для «Ноутбук»?' });
+      await user.click(await readyApply(review));
 
       await waitFor(() => {
         expect(changed).toHaveBeenCalledWith({
@@ -491,7 +492,7 @@ describe('devices screen', () => {
 
       expect(laptop).not.toBeChecked();
       expect(within(rowOf('Ноутбук')).getByText('исключено из 192.168.1.0/24')).toBeInTheDocument();
-      expect(screen.getByRole('switch', { name: 'Через ядро: iphone-guest' })).toBeChecked();
+      expect(screen.getByRole('switch', { name: 'Перехват трафика: iphone-guest' })).toBeChecked();
     });
 
     it('an exclusion wider than the device keeps the toggle off and unavailable, and names the subnet', async () => {
@@ -502,7 +503,7 @@ describe('devices screen', () => {
       });
       renderScreen();
 
-      const laptop = await screen.findByRole('switch', { name: 'Через ядро: Ноутбук' });
+      const laptop = await screen.findByRole('switch', { name: 'Перехват трафика: Ноутбук' });
 
       expect(within(rowOf('Ноутбук')).getByText('в исключениях: 192.168.1.0/26')).toBeInTheDocument();
       expect(laptop).not.toBeChecked();
@@ -524,6 +525,75 @@ describe('devices screen', () => {
       expect(screen.queryByRole('switch')).not.toBeInTheDocument();
     });
 
+    it.each([
+      ['an older daemon', 404, { code: 'not_found', message: 'not found' }, true],
+      ['an intermediary 404', 404, { message: 'not available' }, false],
+      ['a rejected method', 405, { code: 'method_not_allowed' }, false],
+      ['an incomplete result', 200, { interception_impact: { status: 'removed' } }, false],
+      ['an unfamiliar result', 200, { interception_impact: { status: 'misspelled' } }, false],
+    ])(
+      'only allows Apply after a usable preview or a compatibility notice for %s',
+      async (_scenario, status, body, allowed) => {
+        const user = userEvent.setup();
+
+        server.use(
+          ...createDeviceHandlers(),
+          http.post(DATAPLANE_ENDPOINT.preview(), () => HttpResponse.json(body, { status }))
+        );
+        renderScreen();
+
+        await user.click(await readySwitch('tv-living'));
+        const review = await screen.findByRole('alertdialog');
+        const expected = allowed
+          ? 'Не удалось проверить, продолжат ли правила metabox действовать для вашего трафика'
+          : 'Не удалось проверить изменение. Повторите проверку.';
+        expect(await within(review).findByText(expected)).toBeVisible();
+        const apply = within(review).getByRole('button', { name: /^Применить$/ });
+
+        expect(apply.matches(':disabled')).toBe(!allowed);
+      }
+    );
+
+    it('requires a new review when the selected device address changes', async () => {
+      const user = userEvent.setup();
+      server.use(...createDeviceHandlers());
+      const { queryClient } = renderScreen();
+
+      await user.click(await readySwitch('tv-living'));
+      const review = await screen.findByRole('alertdialog');
+      const apply = await readyApply(review);
+
+      act(() => {
+        queryClient.setQueryData(getDevicesOptions().queryKey, {
+          devices: DEVICES_FIXTURE.devices.map((device) =>
+            device.name === 'tv-living' ? { ...device, ip: '192.168.1.181' } : device
+          ),
+        });
+      });
+
+      expect(await within(review).findByText(/Закройте окно и проверьте актуальный охват/)).toBeVisible();
+      expect(apply).toBeDisabled();
+    });
+
+    it('returns to the row details control when the interception switch becomes unavailable', async () => {
+      const user = userEvent.setup();
+      server.use(...createDeviceHandlers());
+      const { queryClient } = renderScreen();
+
+      await user.click(await readySwitch('tv-living'));
+      await readyApply(await screen.findByRole('alertdialog'));
+      act(() => {
+        queryClient.setQueryData(getDataplaneOptions().queryKey, {
+          body: { ...DATAPLANE_FIXTURE, model: { ...DATAPLANE_FIXTURE.model, acl_mode: 'all' } },
+          etag: '"dataplane-2"',
+        });
+      });
+
+      await user.keyboard('{Escape}');
+      const details = screen.getByRole('button', { name: 'Детали маршрутизации для tv-living' });
+      await waitFor(() => expect(details).toHaveFocus());
+    });
+
     it('confirmation sends POST and closes the window', async () => {
       const confirmed = vi.fn<(path: string) => void>();
       const user = userEvent.setup();
@@ -537,7 +607,7 @@ describe('devices screen', () => {
       renderScreen();
 
       await user.click(await readySwitch('192.168.1.36'));
-      await user.click(await screen.findByRole('button', { name: 'Применить' }));
+      await user.click(await readyApply(await screen.findByRole('alertdialog')));
       await user.click(await screen.findByRole('button', { name: 'Связь есть, оставить' }));
 
       await waitFor(() => {
@@ -587,7 +657,7 @@ describe('devices screen', () => {
         expect(within(rowOf('Ноутбук')).getByText('перехват для всех')).toBeInTheDocument();
       });
 
-      const toggle = screen.getByRole('switch', { name: 'Через ядро: Ноутбук' });
+      const toggle = screen.getByRole('switch', { name: 'Перехват трафика: Ноутбук' });
 
       expect(isLocked(toggle)).toBe(true);
       expect(toggle).toBeChecked();
@@ -611,14 +681,14 @@ describe('devices screen', () => {
       renderScreen();
 
       await user.click(await readySwitch('192.168.1.36'));
-      await user.click(await screen.findByRole('button', { name: 'Применить' }));
+      await user.click(await readyApply(await screen.findByRole('alertdialog')));
 
       await waitFor(() => {
         expect(rejected).toHaveBeenCalledTimes(1);
       });
       await readySwitch('192.168.1.36');
       expect(screen.queryByRole('region', { name: 'Смена перехвата' })).not.toBeInTheDocument();
-      expect(screen.getByRole('switch', { name: 'Через ядро: 192.168.1.36' })).not.toBeChecked();
+      expect(screen.getByRole('switch', { name: 'Перехват трафика: 192.168.1.36' })).not.toBeChecked();
     });
   });
 
@@ -635,19 +705,19 @@ describe('devices screen', () => {
       );
       renderScreen();
 
-      const list = await screen.findByRole('list', { name: 'Адреса и подсети через ядро: значения' });
+      const list = await screen.findByRole('list', { name: 'Адреса и подсети для перехвата: значения' });
 
       expect(within(list).getByText('192.168.1.180')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Применить список' })).toBeDisabled();
 
-      await user.type(screen.getByRole('textbox', { name: 'Адреса и подсети через ядро' }), '10.0.0.0/8{Enter}');
+      await user.type(screen.getByRole('textbox', { name: 'Адреса и подсети для перехвата' }), '10.0.0.0/8{Enter}');
       await user.click(screen.getByRole('button', { name: 'Применить список' }));
 
       const dialog = await screen.findByRole('alertdialog', { name: 'Применить новый список адресов и подсетей?' });
 
       expect(changed).not.toHaveBeenCalled();
 
-      await user.click(within(dialog).getByRole('button', { name: 'Применить' }));
+      await user.click(await readyApply(dialog));
 
       await waitFor(() => {
         expect(changed).toHaveBeenCalledWith({
@@ -668,7 +738,7 @@ describe('devices screen', () => {
       );
       renderScreen();
 
-      const input = await screen.findByRole('textbox', { name: 'Адреса и подсети через ядро' });
+      const input = await screen.findByRole('textbox', { name: 'Адреса и подсети для перехвата' });
 
       await user.type(input, '192.168.1.5/24{Enter}');
 
@@ -688,7 +758,7 @@ describe('devices screen', () => {
       server.use(...createDeviceHandlers());
       renderScreen();
 
-      await user.type(await screen.findByRole('textbox', { name: 'Адреса и подсети через ядро' }), 'fd00::1{Enter}');
+      await user.type(await screen.findByRole('textbox', { name: 'Адреса и подсети для перехвата' }), 'fd00::1{Enter}');
 
       expect(await screen.findByRole('alert')).toHaveTextContent('«fd00::1» — не IPv4-адрес и не подсеть.');
 

@@ -1,10 +1,10 @@
 import { Link } from '@tanstack/react-router';
 import type { ParseKeys } from 'i18next';
 import { ChevronDown, ChevronRight, Pencil } from 'lucide-react';
-import { memo, useId } from 'react';
+import { memo, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { DataplaneModel, RouteSource } from '@entities/Dataplane';
+import type { DataplaneChange, DataplaneModel } from '@entities/Dataplane';
 import { isNameSource, type Device, type NameSource } from '@entities/Device';
 import { DeviceRenameForm } from '@features/Device/DeviceRename';
 import { DeviceRouteSwitch } from '@features/Device/DeviceRoute';
@@ -50,6 +50,7 @@ function DevicesRowProto({
   onToggleDetails,
   registerToggle,
   routeModel,
+  routeEtag,
   routeLocked,
   onRoute,
   now,
@@ -68,13 +69,15 @@ function DevicesRowProto({
   registerToggle: (mac: string, node: HTMLButtonElement | null) => void;
   /** Dataplane model; `null` means not read, and the toggle is unavailable. */
   routeModel: DataplaneModel | null;
+  routeEtag: string | null;
   routeLocked: boolean;
-  onRoute: (source: RouteSource, routed: boolean) => void;
+  onRoute: (change: DataplaneChange) => void;
   /** Moment of the list snapshot in milliseconds: the remaining lease time is counted from it. */
   now: number;
 }) {
   const { t } = useTranslation(DEVICES_NS);
   const sourceId = useId();
+  const details = useRef<HTMLButtonElement>(null);
   const sourceKey = isNameSource(device.nameSource) ? NAME_SOURCE_KEY[device.nameSource] : null;
   const sourceText = sourceKey === null ? undefined : t(sourceKey);
 
@@ -108,6 +111,7 @@ function DevicesRowProto({
       <span role='cell' className={DEVICES_COLUMN.Label}>
         <Button
           ref={(node) => {
+            details.current = node;
             registerToggle(device.mac, node);
           }}
           type='button'
@@ -192,7 +196,9 @@ function DevicesRowProto({
           source={device}
           label={device.label}
           model={routeModel}
+          etag={routeEtag}
           locked={routeLocked}
+          fallbackFocus={details}
           onRoute={onRoute}
         />
       </span>
