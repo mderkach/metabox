@@ -275,21 +275,32 @@ describe('ConfigDocumentState rebase onto the device text', () => {
   const CLASH_API = ['experimental', 'clash_api'];
   const SENT = '{\n  "log": { "level": "debug" }\n}';
   const DEVICE =
-    '{\n  "log": { "level": "debug" },\n  "experimental": { "clash_api": { "external_controller": "127.0.0.1:9090" } }\n}';
+    '{\n  "experimental":{"clash_api":{"external_controller":"127.0.0.1:9090","secret":"test-secret"}},\n  "log": { "level": "debug" }\n}';
 
   beforeEach(() => {
     state().reset();
     state().load('{\n  "log": { "level": "info" }\n}');
   });
 
-  it('carries what the device added onto the draft and bases it on the device text', () => {
+  it('preserves the text of the device-added clash_api and bases the draft on the device text', () => {
     state().replace('{\n  "log": { "level": "trace" }\n}');
     state().rebase(SENT);
     state().rebase(SENT, DEVICE, CLASH_API);
 
-    expect(findValue(state().draft ?? '', ['log', 'level'])).toBe('trace');
-    expect(findValue(state().draft ?? '', ['experimental', 'clash_api', 'external_controller'])).toBe('127.0.0.1:9090');
+    expect(state().draft).toBe(DEVICE.replace('"debug"', '"trace"'));
     expect(state().draftBase).toBe(fingerprint(DEVICE));
+  });
+
+  it('clears the config draft when the device addition is its only difference', () => {
+    state().replace(SENT);
+    state().editList('rules/work.json', '{"rules":[]}');
+    state().rebase(SENT);
+    state().rebase(SENT, DEVICE, CLASH_API);
+    state().load(DEVICE);
+
+    expect(state().draft).toBeNull();
+    expect(selectConfigCurrent(state())).toBe(DEVICE);
+    expect(selectListChanges(state()).put).toEqual({ 'rules/work.json': '{"rules":[]}' });
   });
 
   it('keeps a leaf the draft changed and merges a section the draft added next to the device one', () => {
@@ -301,17 +312,22 @@ describe('ConfigDocumentState rebase onto the device text', () => {
 
     expect(findValue(state().draft ?? '', ['experimental'])).toEqual({
       cache_file: { enabled: true },
-      clash_api: { external_controller: '0.0.0.0:9090' },
+      clash_api: { external_controller: '0.0.0.0:9090', secret: 'test-secret' },
     });
   });
 
   it('carries only the node at the path: another change of the device text is not taken into the draft', () => {
     state().replace('{\n  "log": { "level": "debug" },\n  "route": { "final": "direct" }\n}');
     state().rebase(SENT);
-    state().rebase(SENT, DEVICE.replace('"debug"', '"warn"'), CLASH_API);
+    const device = DEVICE.replace('"debug"', '"warn"').replace('"experimental":{', '"experimental":{"cache_file":{},');
+    state().rebase(SENT, device, CLASH_API);
 
     expect(findValue(state().draft ?? '', ['log', 'level'])).toBe('debug');
-    expect(findValue(state().draft ?? '', ['experimental', 'clash_api', 'external_controller'])).toBe('127.0.0.1:9090');
+    expect(findValue(state().draft ?? '', CLASH_API)).toEqual({
+      external_controller: '127.0.0.1:9090',
+      secret: 'test-secret',
+    });
+    expect(findValue(state().draft ?? '', ['experimental', 'cache_file'])).toBeUndefined();
   });
 
   it('leaves a draft based on another text alone', () => {

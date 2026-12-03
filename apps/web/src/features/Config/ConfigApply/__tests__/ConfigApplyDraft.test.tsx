@@ -6,7 +6,7 @@ import { http, HttpResponse } from 'msw';
 import type { FunctionComponent } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CONFIG_ENDPOINT, ConfigDocumentState, findValue, selectConfigStale } from '@entities/Config';
+import { CONFIG_ENDPOINT, ConfigDocumentState, selectConfigStale } from '@entities/Config';
 import { DAEMON_ENDPOINT } from '@entities/Daemon';
 import { DAEMON_STATUS_FIXTURE } from '@entities/Daemon/__tests__/Daemon.fixture';
 import { fingerprint } from '@shared/lib/fingerprint';
@@ -124,9 +124,10 @@ describe('ConfigApply draft after the cycle ends', () => {
   });
 
   it('carries the clash_api the daemon added onto edits typed during the Apply: the device config is not stale', async () => {
-    const withClashApi = DRAFT.replace(
-      '\n}',
-      ',\n  "experimental": { "clash_api": { "external_controller": "127.0.0.1:9090" } }\n}'
+    const sent = DRAFT.replace('\n}', ',\n  "experimental": {\n    "cache_file": {"enabled":true}\n  }\n}');
+    const withClashApi = sent.replace(
+      '"experimental": {',
+      '"experimental": {\n    "clash_api":{"external_controller":"127.0.0.1:9090","secret":"test-secret"},'
     );
     let device = APPLIED;
 
@@ -143,14 +144,14 @@ describe('ConfigApply draft after the cycle ends', () => {
       ),
       http.get(DAEMON_ENDPOINT.applyState(AWAITING.id), () => HttpResponse.json({ ...AWAITING, clash_api_added: true }))
     );
-    ConfigDocumentState.getState().replace(DRAFT);
+    ConfigDocumentState.getState().replace(sent);
     await renderScreen(Screen);
 
     await applyFromSummary();
     const confirm = await screen.findByRole('button', { name: 'Связь есть, оставить' });
 
     act(() => {
-      ConfigDocumentState.getState().replace(NEWER_DRAFT);
+      ConfigDocumentState.getState().replace(sent.replace('"debug"', '"trace"'));
     });
     await userEvent.click(confirm);
 
@@ -161,9 +162,6 @@ describe('ConfigApply draft after the cycle ends', () => {
       expect(selectConfigStale(ConfigDocumentState.getState())).toBe(false);
     });
 
-    const draft = ConfigDocumentState.getState().draft ?? '';
-
-    expect(findValue(draft, ['log', 'level'])).toBe('trace');
-    expect(findValue(draft, ['experimental', 'clash_api', 'external_controller'])).toBe('127.0.0.1:9090');
+    expect(ConfigDocumentState.getState().draft).toBe(withClashApi.replace('"debug"', '"trace"'));
   });
 });

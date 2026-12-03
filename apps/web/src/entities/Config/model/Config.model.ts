@@ -7,6 +7,7 @@ import {
   type FormattingOptions,
   type JSONPath,
   type ModificationOptions,
+  type Node,
   type ParseError,
 } from 'jsonc-parser';
 import { z } from 'zod';
@@ -41,6 +42,54 @@ function isValidDocument(text: string): boolean {
  */
 export function setValue(text: string, path: JSONPath, value: unknown): string {
   return edit(text, path, value);
+}
+
+/**
+ * Copies the device's spelling of a rebased value. A missing parent can travel with it
+ * when it only wraps that value. Other shapes use the regular document edit.
+ */
+export function copyDeviceValue(draft: string, device: string, path: JSONPath): string | null {
+  const draftTree = parseTree(draft);
+  const deviceTree = parseTree(device);
+  if (draftTree === undefined || deviceTree === undefined) return null;
+
+  let source = findNodeAtLocation(deviceTree, path);
+  if (source === undefined) return null;
+
+  const target = findNodeAtLocation(draftTree, path);
+  if (target !== undefined) {
+    const content = device.slice(source.offset, source.offset + source.length);
+    return applyEdits(draft, [{ offset: target.offset, length: target.length, content }]);
+  }
+
+  let parentPath = path.slice(0, -1);
+  let targetParent = findNodeAtLocation(draftTree, parentPath);
+  while (targetParent === undefined) {
+    const wrapper: Node | undefined = source.parent?.parent;
+    if (wrapper?.type !== 'object' || wrapper.children?.length !== 1) return null;
+
+    source = wrapper;
+    parentPath = parentPath.slice(0, -1);
+    targetParent = findNodeAtLocation(draftTree, parentPath);
+  }
+
+  const property = source.parent;
+  const sourceParent = property?.parent;
+  if (property?.type !== 'property' || sourceParent?.type !== 'object' || targetParent.type !== 'object') {
+    return null;
+  }
+
+  const before = device.slice(sourceParent.offset + 1, property.offset);
+  const whitespace = before.slice(before.trimEnd().length);
+  const member = whitespace + device.slice(property.offset, property.offset + property.length);
+  const last = targetParent.children?.at(-1);
+  if (sourceParent.children?.[0] !== property && last !== undefined) {
+    return applyEdits(draft, [{ offset: last.offset + last.length, length: 0, content: ',' + member }]);
+  }
+
+  const offset = targetParent.offset + 1;
+  const comma = draft.slice(offset).trimStart().startsWith('}') ? '' : ',';
+  return applyEdits(draft, [{ offset, length: 0, content: member + comma }]);
 }
 
 /**
