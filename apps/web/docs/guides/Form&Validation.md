@@ -205,9 +205,11 @@ So the diff after editing one field is one line, and comments inside the node ar
 ### Form and draft
 
 ```ts
+const values = toNodeFormValues(plan, node);
+
 useForm<ConfigNodeFormModel>({
-  defaultValues: node,
-  values: node,
+  defaultValues: values,
+  values,
   resetOptions: { keepDirtyValues: true },
   mode: 'onChange',
   resolver: toNodeFormResolver(schema),
@@ -216,7 +218,7 @@ useForm<ConfigNodeFormModel>({
 
 `values` pulls into the form an external edit of the same node (as text in the neighbouring tab), and `keepDirtyValues` keeps it from erasing what the user has already typed. When focus leaves the form and everything is written, `useWriteOnChange` makes the written values the new baseline (`reset` with `keepValues` and `keepDirtyValues: false`): otherwise a field changed once would stay dirty for the life of the form, and a later text edit of it would neither reach the form nor survive its next write. A form with an invalid field is not rebased until it is valid again. The node form keeps a field changed since opening in its place by the names of user changes (`watch`, type `change`), not by the dirty state, which the rebase clears.
 
-The node comes from text parsing as objects without a prototype: RHF does not copy those, and editing a field would also rewrite the original values, so the form would not know it was touched. That is why `values` is a copy of the node (`structuredClone`).
+The node comes from text parsing as objects without a prototype: RHF does not copy those, and editing a field would also rewrite the original values, so the form would not know it was touched. That is why `toNodeFormValues` clones the node before it prepares `values`.
 
 The resolver is the node type schema, and it checks what will go into the document: cleared fields drop out before the check, otherwise an empty duration would fail the pattern. The generated schema carries no failure codes, so the renderer's `ui` translates the error by the Zod issue code: `invalid_format` is a duration not in Go format, `too_small` is a negative number, `too_big` is a number above the Go type of the field (a port above 65535), `invalid_type` is a value of the wrong type. `sing-box check` on apply stays the arbiter of validity: the binary can still reject a node that is valid by the schema.
 
@@ -230,7 +232,7 @@ This is also a decision made in advance: `useFieldArray` is not used in the pane
 
 ## Default values
 
-`defaultValues` are filled from the config node as is. A field absent in the config stays absent: an empty string is not written into the model in its place, and `handleSubmit` does not output it.
+The form derives `defaultValues` and reactive `values` from the config node. Rendered fields absent from the node use `null` in the form so React Hook Form does not fall back to the value captured when the field mounted. The resolver and draft writer drop these empty values.
 
 The reason: after editing one field, the diff with the original file must contain only that edit. A form that diligently fills in defaults breaks this requirement silently.
 

@@ -89,6 +89,96 @@ describe('section node', () => {
     expect(screen.getByRole('textbox', { name: 'Сервер' })).toHaveValue('c.example');
   });
 
+  it('clears a server removed in JSON and saves only the new address typed in the form', async () => {
+    const user = userEvent.setup();
+    const withoutServer = { type: VLESS.type, tag: VLESS.tag };
+
+    render(<LiveOutboundNode />);
+
+    expect(screen.getByRole('textbox', { name: 'Сервер' })).toHaveValue(VLESS.server);
+    await user.click(screen.getByRole('tab', { name: 'JSON' }));
+
+    const jsonInput = screen.getByRole('textbox', { name: 'Запись hk-01 текстом' });
+
+    await user.clear(jsonInput);
+    await user.type(jsonInput, JSON.stringify(withoutServer).replaceAll('{', '{{'));
+
+    await waitFor(() => {
+      expect(findValue(ConfigDocumentState.getState().draft ?? '', ['outbounds', 0])).toEqual(withoutServer);
+    });
+
+    await user.click(screen.getByRole('tab', { name: 'Форма' }));
+
+    const server = screen.getByRole('textbox', { name: 'Сервер' });
+
+    expect(server).toHaveValue('');
+    await user.type(server, 'new.example');
+    await user.tab();
+
+    expect(findValue(ConfigDocumentState.getState().draft ?? '', ['outbounds', 0])).toEqual({
+      ...withoutServer,
+      server: 'new.example',
+    });
+  });
+
+  it('keeps an unfinished port edit when JSON removes the TLS group', async () => {
+    const user = userEvent.setup();
+    const initial = { ...VLESS, server_port: 443, tls: { enabled: true, server_name: 'tls.example' } };
+    const withoutTls = { ...VLESS, server_port: initial.server_port };
+
+    ConfigDocumentState.getState().load(JSON.stringify({ outbounds: [initial] }));
+    render(<LiveOutboundNode />);
+
+    const port = screen.getByRole('spinbutton', { name: 'Порт сервера' });
+    const serverName = screen.getByRole('textbox', { name: 'Имя сервера (SNI)' });
+
+    expect(serverName).toHaveValue(initial.tls.server_name);
+    await user.clear(port);
+    await user.type(port, '99999');
+    await user.click(screen.getByRole('tab', { name: 'JSON' }));
+
+    const jsonInput = screen.getByRole('textbox', { name: 'Запись hk-01 текстом' });
+
+    await user.clear(jsonInput);
+    await user.type(jsonInput, JSON.stringify(withoutTls).replaceAll('{', '{{'));
+
+    await waitFor(() => {
+      expect(findValue(ConfigDocumentState.getState().draft ?? '', ['outbounds', 0])).toEqual(withoutTls);
+    });
+
+    await user.click(screen.getByRole('tab', { name: 'Форма' }));
+    expect(port).toHaveValue(99999);
+    expect(serverName).toHaveValue('');
+
+    await user.clear(port);
+    await user.type(port, '8443');
+    await user.tab();
+
+    expect(findValue(ConfigDocumentState.getState().draft ?? '', ['outbounds', 0])).toEqual({
+      ...withoutTls,
+      server_port: 8443,
+    });
+  });
+
+  it('writes the first address for a node opened without a server', async () => {
+    const user = userEvent.setup();
+    const withoutServer = { type: VLESS.type, tag: VLESS.tag };
+
+    ConfigDocumentState.getState().load(JSON.stringify({ outbounds: [withoutServer] }));
+    render(<LiveOutboundNode />);
+
+    const server = screen.getByRole('textbox', { name: 'Сервер' });
+
+    expect(server).toHaveValue('');
+    await user.type(server, 'first.example');
+    await user.tab();
+
+    expect(findValue(ConfigDocumentState.getState().draft ?? '', ['outbounds', 0])).toEqual({
+      ...withoutServer,
+      server: 'first.example',
+    });
+  });
+
   it('preserves invalid JSON input and its validation association across tab switches', async () => {
     const user = userEvent.setup();
 

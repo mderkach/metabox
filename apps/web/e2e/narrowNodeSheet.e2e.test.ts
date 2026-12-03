@@ -1,4 +1,5 @@
 import { CONFIG_NODE_FORM_NS } from '../src/features/Config/ConfigNodeForm/i18n/ConfigNodeForm.namespace.generated.ts';
+import { CONFIG_NODE_NS } from '../src/widgets/Config/ConfigNode/i18n/ConfigNode.namespace.generated.ts';
 import { E2E_TAG, expect, test, translate } from './fixtures/index.ts';
 
 const NODE = 'node-a-vless-reality';
@@ -58,6 +59,38 @@ for (const width of Object.values(SHEET_WIDTH)) {
           await server.fill('node-b.example.invalid');
           await server.blur();
           await expect(required).toBeHidden();
+        });
+
+        await test.step('short JSON keeps the sheet and its tabs in place', async () => {
+          const formTab = sheet.getByRole('tab', { name: translate(CONFIG_NODE_NS, 'tab.form') });
+          const jsonTab = sheet.getByRole('tab', { name: 'JSON' });
+          const json = sheet.getByRole('textbox', {
+            name: translate(CONFIG_NODE_NS, 'editor.label', { name: NODE }),
+          });
+          const compactNode = JSON.stringify({ type: 'vless', tag: NODE });
+
+          async function readGeometry() {
+            return Promise.all([sheet.boundingBox(), heading.boundingBox(), formTab.boundingBox()]);
+          }
+
+          await formTab.focus();
+          const geometry = await readGeometry();
+
+          await page.keyboard.press('ArrowRight');
+          await page.keyboard.press('Enter');
+          await expect(json).toBeVisible();
+          await json.fill(compactNode);
+          await expect(json).not.toHaveAttribute('aria-invalid', 'true');
+
+          await expect.poll(readGeometry).toEqual(geometry);
+
+          await jsonTab.focus();
+          await page.keyboard.press('ArrowLeft');
+          await page.keyboard.press('Enter');
+          await expect(formTab).toBeFocused();
+          await expect(formTab).toHaveAttribute('aria-selected', 'true');
+          await expect(sectionPage.serverField(NODE)).toHaveValue('');
+          await expect.poll(readGeometry).toEqual(geometry);
         });
 
         await test.step('Escape closes the sheet and restores focus to the node row', async () => {

@@ -6,19 +6,20 @@ import { SHEET_BOTTOM, Sheet, SheetContent } from '@shared/ui';
 import { ConfigNodePanel } from './ConfigNodePanel';
 
 /**
- * Node panel as a sheet on top of the list — on a narrow screen, where there is no room for it
- * beside the list. The sheet slides away with an animation after closing, so the page
- * gives the title and form to the closed sheet too: otherwise it would slide away empty.
+ * The sheet keeps its last title and body through the closing animation.
+ * A fixed editor height keeps the title and tabs in place when switching to short JSON.
  */
 export function ConfigNodePanelSheet({
   open,
   title,
+  fitContent,
   actions,
   onClose,
   children,
 }: {
   open: boolean;
   title: string;
+  fitContent: boolean;
   actions?: ReactNode;
   onClose: () => void;
   children: ReactNode;
@@ -38,7 +39,7 @@ export function ConfigNodePanelSheet({
         side='bottom'
         showCloseButton={false}
         initialFocus={titleRef}
-        className={cn(SHEET_BOTTOM, 'max-h-[85svh] gap-0 p-0')}
+        className={cn(SHEET_BOTTOM, 'max-h-[85svh] gap-0 p-0', !fitContent && 'min-h-[85svh]')}
       >
         <ConfigNodePanel title={title} actions={actions} sheetTitleRef={titleRef} onClose={onClose}>
           {children}

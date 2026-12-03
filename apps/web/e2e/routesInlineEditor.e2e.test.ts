@@ -3,6 +3,7 @@ import { RULE_RAW_NS } from '../src/features/Rule/RuleRaw/i18n/RuleRaw.namespace
 import { SHARED_NS } from '../src/shared/i18n/Shared.namespace.generated.ts';
 import { RULE_PANEL_NS } from '../src/widgets/Rule/RulePanel/i18n/RulePanel.namespace.generated.ts';
 import { E2E_TAG, expect, test, translate } from './fixtures/index.ts';
+import { FOCUS_METER } from './lib/focus.ts';
 
 const RULE = { title: '192.168.1.100/32 → direct', index: 4 };
 const DESKTOP = { width: 1440, height: 900 };
@@ -11,6 +12,13 @@ const MIN_FILTERED_ROWS = 3;
 const TARGET_ROW_INDEX = 2;
 const NEXT_ROW_INDEX = 3;
 const TAB_SWITCH_TRANSITIONS = 2;
+const TEXT_CONTRAST_AA = 4.5;
+
+declare const window: { focusMeter: { textContrast: (element: unknown) => Promise<number | null> } };
+
+async function measureTextContrast(element: unknown) {
+  return window.focusMeter.textContrast(element);
+}
 
 interface SelectionSnapshot {
   start: number;
@@ -184,6 +192,32 @@ test(
     await expect(applyBar.dirty).toBeVisible();
   }
 );
+
+for (const theme of ['light', 'dark'] as const) {
+  test(
+    `the inline rule link to the whole config meets AA text contrast in the ${theme} theme`,
+    { tag: E2E_TAG.Mock },
+    async ({ page, configPage }) => {
+      await page.setViewportSize(PHONE);
+      await page.addInitScript({ content: FOCUS_METER });
+      await page.addInitScript((value) => {
+        localStorage.setItem('theme', value);
+      }, theme);
+      await configPage.goto();
+      await configPage.openRule(RULE.title, RULE.index);
+      await expect(page.locator('html')).toHaveCSS('color-scheme', theme);
+
+      const editor = configPage.rules.getByRole('region', { name: RULE.title });
+      const link = editor.getByRole('link', { name: translate(RULE_PANEL_NS, 'openInRaw') });
+
+      expect(await link.evaluate(measureTextContrast)).toBeGreaterThanOrEqual(TEXT_CONTRAST_AA);
+      await expect(link).toHaveCSS('text-decoration-line', 'underline');
+
+      await link.hover();
+      expect(await link.evaluate(measureTextContrast)).toBeGreaterThanOrEqual(TEXT_CONTRAST_AA);
+    }
+  );
+}
 
 test(
   'inline rule editor preserves invalid JSON, validation state, and ViewTransitions across keyboard tab switches',

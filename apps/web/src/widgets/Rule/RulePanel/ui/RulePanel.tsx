@@ -202,7 +202,7 @@ export function RulePanel({
                 <Link
                   to='/config/raw'
                   search={{ rule: rule.index }}
-                  className='ml-auto inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:min-h-11'
+                  className='ml-auto inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-foreground underline decoration-muted-foreground underline-offset-4 hover:decoration-current focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:min-h-11'
                 >
                   <FileCode2 aria-hidden='true' className='size-3.5 shrink-0' />
                   {t('openInRaw')}
