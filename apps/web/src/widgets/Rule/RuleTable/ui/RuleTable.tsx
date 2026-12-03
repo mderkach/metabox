@@ -1,5 +1,5 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useRuleTitle, type RuleRow as RuleRowModel } from '@entities/Rule';
@@ -141,8 +141,39 @@ export function RuleTable({
   );
 
   const viewportHeight = virtualizer.scrollRect?.height ?? 0;
+  const virtualRows = virtualizer.getVirtualItems();
+  const selectedRowStart = virtualRows.find((row) => row.index === selectedPosition)?.start;
   const followSelection = useRef(true);
   const lastViewportHeight = useRef(viewportHeight);
+
+  const revealFocusedEditor = useCallback(
+    function revealFocusedEditor() {
+      const scroller = scrollRef.current;
+      const editor = expandedId === undefined ? null : document.getElementById(expandedId);
+      const focused = document.activeElement;
+      if (scroller === null || !(focused instanceof HTMLElement) || editor?.contains(focused) !== true) return false;
+
+      const previousOffset = scroller.scrollTop;
+      focused.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (scroller.scrollTop !== previousOffset) {
+        // An absolute target discards the virtualizer's pending adjustment for the old layout.
+        virtualizer.scrollToOffset(scroller.scrollTop);
+      }
+
+      return true;
+    },
+    [expandedId, virtualizer]
+  );
+
+  // Measuring the expanded row can move its heading after the initial focus scroll.
+  useLayoutEffect(
+    function keepEditorFocusVisible() {
+      if (followSelection.current && selectedRowStart !== undefined) {
+        revealFocusedEditor();
+      }
+    },
+    [revealFocusedEditor, selectedRowStart]
+  );
 
   // The first input on the list ends the load: after that the person decides where it is scrolled.
   useEffect(
@@ -170,17 +201,22 @@ export function RuleTable({
     [listed]
   );
 
-  // The selected row may be outside the window: a new rule at the end, a moved
-  // one, a link to a rule far down. `auto` leaves a visible row where it is.
+  const revealSelection = useCallback(
+    function revealSelection() {
+      // Aligning the whole expanded row to the bottom can scroll its focused heading out of view.
+      if (selectedPosition >= 0 && !revealFocusedEditor()) {
+        virtualizer.scrollToIndex(selectedPosition, { align: expandedId === undefined ? 'auto' : 'start' });
+      }
+    },
+    [expandedId, revealFocusedEditor, selectedPosition, virtualizer]
+  );
+
   useEffect(
     function revealSelected() {
       followSelection.current = true;
-
-      if (selectedPosition >= 0) {
-        virtualizer.scrollToIndex(selectedPosition, { align: 'auto' });
-      }
+      revealSelection();
     },
-    [selectedPosition, virtualizer]
+    [expandedKey, revealSelection]
   );
 
   // The window shrinks while the blocks above it load and pushes the selected row out;
@@ -191,11 +227,11 @@ export function RuleTable({
 
       lastViewportHeight.current = viewportHeight;
 
-      if (shrank && followSelection.current && selectedPosition >= 0) {
-        virtualizer.scrollToIndex(selectedPosition, { align: 'auto' });
+      if (shrank && followSelection.current) {
+        revealSelection();
       }
     },
-    [viewportHeight, selectedPosition, virtualizer]
+    [viewportHeight, revealSelection]
   );
 
   return (
@@ -221,11 +257,12 @@ export function RuleTable({
           aria-label={t('label')}
           aria-rowcount={rules.length + HEADER_ROWS}
           className='min-h-0 grow overflow-y-auto focus:outline-none'
+          style={{ scrollPaddingBlockStart: headerHeight }}
         >
           <RuleTableHeader hits={counts !== null} />
 
           <div role='rowgroup' className='relative' style={{ height: `${String(virtualizer.getTotalSize())}px` }}>
-            {virtualizer.getVirtualItems().map((item) => {
+            {virtualRows.map((item) => {
               const rule = rules[item.index];
               const isSelected = rule.id === selectedId;
               const isExpanded = isSelected && expanded !== null;

@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode, RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { SHARED_NS } from '@shared/i18n';
@@ -8,6 +8,10 @@ import { cn } from '@shared/lib/utils';
 import { Button, SECTION_HEADING, SURFACE, SURFACE_HEAD, SheetTitle } from '@shared/ui';
 
 const PANEL_STEP: Readonly<Partial<Record<string, 1 | -1>>> = { ArrowDown: 1, ArrowUp: -1 };
+const HEADING = cn(
+  '-mx-1.5 -my-0.5 min-w-0 grow rounded-md px-1.5 py-0.5 wrap-anywhere outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+  SECTION_HEADING
+);
 
 /**
  * Section node panel beside the list: the add form and the picked node open in it,
@@ -18,8 +22,7 @@ const PANEL_STEP: Readonly<Partial<Record<string, 1 | -1>>> = { ArrowDown: 1, Ar
  * The panel has no dictionary of its own: the title is named by the page, which knows
  * which form is open, and the close label is shared with the other panels.
  *
- * `sheet` — the panel stands inside a sheet on top of the list: the sheet holds the frame and focus,
- * and the panel title becomes its title.
+ * The sheet takes initial focus through `sheetTitleRef`.
  *
  * `onStep` moves to the neighbouring node with the up and down arrows while the title has focus,
  * as it has on opening: inside the form the arrows belong to the fields and tabs.
@@ -27,7 +30,7 @@ const PANEL_STEP: Readonly<Partial<Record<string, 1 | -1>>> = { ArrowDown: 1, Ar
 export function ConfigNodePanel({
   title,
   actions,
-  sheet = false,
+  sheetTitleRef,
   onClose,
   onStep,
   children,
@@ -35,7 +38,7 @@ export function ConfigNodePanel({
   title: string;
   /** Actions on the open node: header, before the close button. */
   actions?: ReactNode;
-  sheet?: boolean;
+  sheetTitleRef?: RefObject<HTMLHeadingElement | null>;
   onClose: () => void;
   onStep?: (step: 1 | -1) => void;
   /** The add form or the editor of the picked node. */
@@ -43,6 +46,7 @@ export function ConfigNodePanel({
 }) {
   const { t } = useTranslation(SHARED_NS);
   const headingRef = useFocusReturn<HTMLHeadingElement>();
+  const sheet = sheetTitleRef !== undefined;
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.key === 'Escape') {
@@ -71,16 +75,11 @@ export function ConfigNodePanel({
     >
       <header className={cn('flex items-center gap-2.5', SURFACE_HEAD)}>
         {sheet ? (
-          <SheetTitle className={cn('min-w-0 grow', SECTION_HEADING)}>{title}</SheetTitle>
+          <SheetTitle ref={sheetTitleRef} tabIndex={-1} className={HEADING}>
+            {title}
+          </SheetTitle>
         ) : (
-          <h2
-            ref={headingRef}
-            tabIndex={-1}
-            className={cn(
-              '-mx-1.5 -my-0.5 min-w-0 grow rounded-md px-1.5 py-0.5 wrap-anywhere outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-              SECTION_HEADING
-            )}
-          >
+          <h2 ref={headingRef} tabIndex={-1} className={HEADING}>
             {title}
           </h2>
         )}

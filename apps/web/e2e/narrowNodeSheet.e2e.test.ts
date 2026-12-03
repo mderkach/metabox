@@ -4,10 +4,11 @@ import { E2E_TAG, expect, test, translate } from './fixtures/index.ts';
 const NODE = 'node-a-vless-reality';
 // The longest enum list of the mock VLESS node: its last value is wider than a phone sheet allows in one row.
 const ENUM_LIST = /curve_preferences/;
-const PHONE_WIDTH = { Small: 375, Common: 400 } as const;
+const SHEET_WIDTH = { Small: 375, Common: 400, Tablet: 768 } as const;
 const PHONE_HEIGHT = 812;
+const FOCUS_INSIDE_DIALOG = 'Boolean(document.activeElement?.closest(\'[role="dialog"]\'))';
 
-for (const width of Object.values(PHONE_WIDTH)) {
+for (const width of Object.values(SHEET_WIDTH)) {
   for (const theme of ['dark', 'light'] as const) {
     test(
       `the node panel opens as a sheet that holds the form at ${String(width)} px, ${theme} theme`,
@@ -19,22 +20,31 @@ for (const width of Object.values(PHONE_WIDTH)) {
         }, theme);
         await sectionPage.goto('outbounds');
 
-        await test.step('the node opens in a bottom sheet without widening the page', async () => {
-          await sectionPage.openNode(NODE);
+        const opener = page.getByRole('button', { name: NODE, exact: true });
+        const sheet = sectionPage.sheet(NODE);
+        const heading = sheet.getByRole('heading', { name: NODE, exact: true });
 
-          await expect(page.getByRole('dialog', { name: NODE })).toBeVisible();
+        await test.step('the node opens in a bottom sheet without widening the page', async () => {
+          await opener.press('Enter');
+
+          await expect(heading).toBeFocused();
           await expect(page.locator('html')).toHaveCSS('color-scheme', theme);
           expect(await page.evaluate<number>('document.documentElement.scrollWidth')).toBeLessThanOrEqual(width);
         });
 
+        await test.step('reverse Tab stays inside the sheet', async () => {
+          await page.keyboard.press('Shift+Tab');
+          await expect.poll(async () => page.evaluate<boolean>(FOCUS_INSIDE_DIALOG)).toBe(true);
+        });
+
         await test.step('an enum list wraps inside the sheet', async () => {
-          const sheet = await page.getByRole('dialog', { name: NODE }).boundingBox();
+          const sheetBox = await sheet.boundingBox();
           const values = page.getByRole('group', { name: ENUM_LIST }).getByRole('button');
           const last = await values.last().boundingBox();
 
-          expect(sheet).not.toBeNull();
+          expect(sheetBox).not.toBeNull();
           expect(last).not.toBeNull();
-          expect((last?.x ?? 0) + (last?.width ?? 0)).toBeLessThanOrEqual((sheet?.x ?? 0) + (sheet?.width ?? 0));
+          expect((last?.x ?? 0) + (last?.width ?? 0)).toBeLessThanOrEqual((sheetBox?.x ?? 0) + (sheetBox?.width ?? 0));
         });
 
         await test.step('a required field cleared in the sheet is reported, and a new value is written', async () => {
@@ -48,6 +58,13 @@ for (const width of Object.values(PHONE_WIDTH)) {
           await server.fill('node-b.example.invalid');
           await server.blur();
           await expect(required).toBeHidden();
+        });
+
+        await test.step('Escape closes the sheet and restores focus to the node row', async () => {
+          await sectionPage.closePanel.press('Escape');
+
+          await expect(sheet).toBeHidden();
+          await expect(opener).toBeFocused();
         });
       }
     );

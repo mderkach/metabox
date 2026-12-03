@@ -64,13 +64,14 @@ export interface RuleSelection extends RuleSelectionState {
  * where the selection points to the old position while a neighboring node is already under it, and the panel
  * would show someone else's rule.
  *
- * `requestedId` is the rule from the address: it opens when it changes, and
- * otherwise the screen owns the selection, so a closed panel stays closed.
+ * The screen owns selection between link activations. Apply carries each activation in
+ * history state because opening the same link can leave the address unchanged.
  */
 export function useRuleSelection(
   requestedId: string | null,
   rules: readonly RuleRow[],
-  guardedLink?: string
+  guardedLink?: string,
+  applyRuleRequest?: number
 ): RuleSelection {
   const [selection, setSelection] = useState<RuleSelectionState>({
     id: requestedId,
@@ -79,7 +80,7 @@ export function useRuleSelection(
     created: null,
     inPanel: false,
   });
-  const [requested, setRequested] = useState({ id: requestedId, guardedLink });
+  const [requested, setRequested] = useState({ id: requestedId, guardedLink, applyRuleRequest });
 
   const { created } = selection;
 
@@ -88,10 +89,13 @@ export function useRuleSelection(
   }
 
   const openedGuardedLink = guardedLink !== undefined && requested.guardedLink !== guardedLink;
-  if (requested.id !== requestedId || requested.guardedLink !== guardedLink) {
-    setRequested({ id: requestedId, guardedLink });
+  const changedAddress = requested.id !== requestedId || requested.guardedLink !== guardedLink;
+  const changedApplyRequest = requested.applyRuleRequest !== applyRuleRequest;
+  if (changedAddress || changedApplyRequest) {
+    setRequested({ id: requestedId, guardedLink, applyRuleRequest });
 
-    if (requestedId !== null || openedGuardedLink) {
+    const openedApplyLink = applyRuleRequest !== undefined && changedApplyRequest;
+    if (openedGuardedLink || (requestedId !== null && (changedAddress || openedApplyLink))) {
       setSelection({ id: requestedId, key: selection.key + 1, pending: null, created: null, inPanel: false });
     }
   }
