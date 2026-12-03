@@ -4,7 +4,7 @@ import { fingerprint } from '@shared/lib/fingerprint';
 import { parseJsonc } from '@shared/lib/jsonc';
 import { createReactSelectors, stateCreator } from '@shared/lib/state';
 
-import { findValue, insertValue, moveValue, nameValue, removeValue, setValue } from './Config.model';
+import { copyDeviceValue, findValue, insertValue, moveValue, nameValue, removeValue, setValue } from './Config.model';
 import { rebaseEdits, type NodeEdit } from './Config.patch';
 import { selectConfigCurrent, selectConfigStale } from './Config.selectors';
 import { readStoredDraft, writeStoredDraft } from './Config.storage';
@@ -182,7 +182,10 @@ function rebaseDraft(
   if ([base, device, draft].some((text) => parseJsonc(text).failure !== null)) return state;
 
   const [from, to, mine] = [base, device, draft].map((text) => findValue(text, path));
-  const next = rebaseEdits(path, from, to, mine).reduce((text, { path, value }) => setValue(text, path, value), draft);
+  const next = rebaseEdits(path, from, to, mine).reduce(
+    (text, { path, value }) => copyDeviceValue(text, device, path) ?? setValue(text, path, value),
+    draft
+  );
 
   return next === device
     ? { draft: null, draftBase: null, revision: state.revision + 1 }
