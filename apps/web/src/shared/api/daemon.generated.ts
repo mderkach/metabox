@@ -107,6 +107,22 @@ export const APPLIED_REASON = [
   'nft_unparsed',
 ] as const
 
+export const INTERCEPTION_IMPACT_STATUS = [
+  'removed',
+  'retained',
+  'unknown',
+  'not_applicable',
+] as const
+
+export const INTERCEPTION_IMPACT_REASON = [
+  'explicit_exclusion',
+  'no_longer_listed_by_subnet',
+  'no_longer_listed_by_address',
+  'unavailable_address',
+  'mac_dependent',
+  'unreadable_previous',
+] as const
+
 export const FIELD_REASON = [
   'invalid',
   'out_of_range',
@@ -634,9 +650,22 @@ export const DataplaneSchema = z.object({
   applied_reason: z.string().optional(),
 })
 
-/** DataplaneChange is the body of `PUT /api/dataplane`: the model in the same form as the model field of the `GET /api/dataplane` response. Written whole: a missing field is a zero value, not "leave as is". */
+/** DataplaneChange is the body of `PUT /api/dataplane` and `POST /api/dataplane/preview`. It contains the full model, in the form returned by `GET /api/dataplane`. */
 export const DataplaneChangeSchema = z.object({
   model: ModelSchema,
+})
+
+/** InterceptionImpact describes the effect of the proposed ACL on the request source. */
+export const InterceptionImpactSchema = z.object({
+  status: z.string(),
+  reason: z.string().optional(),
+  address: z.string().optional(),
+  subnet: z.string().optional(),
+})
+
+/** DataplanePreview reports the assessment without starting a transaction. */
+export const DataplanePreviewSchema = z.object({
+  interception_impact: InterceptionImpactSchema,
 })
 
 /** FieldError is one value that was not accepted. */
@@ -1102,6 +1131,7 @@ export type CoreWire = z.infer<typeof CoreSchema>
 export type DaemonWire = z.infer<typeof DaemonSchema>
 export type DataplaneChangeWire = z.infer<typeof DataplaneChangeSchema>
 export type DataplaneDetailsWire = z.infer<typeof DataplaneDetailsSchema>
+export type DataplanePreviewWire = z.infer<typeof DataplanePreviewSchema>
 export type DataplaneWire = z.infer<typeof DataplaneSchema>
 export type DeviceNameWire = z.infer<typeof DeviceNameSchema>
 export type DevicePointWire = z.infer<typeof DevicePointSchema>
@@ -1115,6 +1145,7 @@ export type FieldErrorWire = z.infer<typeof FieldErrorSchema>
 export type HealthWire = z.infer<typeof HealthSchema>
 export type HistoryWire = z.infer<typeof HistorySchema>
 export type HitsWire = z.infer<typeof HitsSchema>
+export type InterceptionImpactWire = z.infer<typeof InterceptionImpactSchema>
 export type LatencyHistoryWire = z.infer<typeof LatencyHistorySchema>
 export type LatencyMedianWire = z.infer<typeof LatencyMedianSchema>
 export type LatencyResultWire = z.infer<typeof LatencyResultSchema>

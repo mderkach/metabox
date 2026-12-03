@@ -39,6 +39,12 @@ function serveScope(model = DATAPLANE_FIXTURE.model, applied = true) {
   return mock;
 }
 
+async function readyScopeApply(dialog: HTMLElement) {
+  const apply = within(dialog).getByRole('button', { name: 'Применить перехват' });
+  await waitFor(() => expect(apply).toBeEnabled());
+  return apply;
+}
+
 describe('interception scope', () => {
   it('keeps the selected device after a stale write and previews untouched new selectors before retry', async () => {
     const mock = serveScope();
@@ -51,9 +57,10 @@ describe('interception scope', () => {
     const original = screen.getByRole('dialog');
     expect(within(original).getAllByText(/iphone-guest · AA:BB:CC:00:01:04/)).toHaveLength(2);
     expect(within(original).getByText('Ноутбук · 192.168.1.60/32')).toBeVisible();
+    const applyOriginal = await readyScopeApply(original);
     const offline = 'AA:BB:CC:00:02:77';
     mock.edit({ ...DATAPLANE_FIXTURE.model, source_mac: [offline], acl_mode: 'all', dns_hijack: false });
-    await user.click(within(original).getByRole('button', { name: 'Применить перехват' }));
+    await user.click(applyOriginal);
     expect(await screen.findByRole('alert')).toHaveTextContent('Ваш выбор сохранён');
     expect(await screen.findByRole('checkbox', { name: new RegExp(offline) })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: /Ноутбук/ })).toBeChecked();
@@ -64,7 +71,7 @@ describe('interception scope', () => {
     expect(within(fresh).getByText(offline)).toBeVisible();
     expect(within(fresh).getByText('Ноутбук · 192.168.1.60/32')).toBeVisible();
     expect(within(fresh).queryByText(/iphone-guest/)).not.toBeInTheDocument();
-    await user.click(within(fresh).getByRole('button', { name: 'Применить перехват' }));
+    await user.click(await readyScopeApply(fresh));
     expect(await screen.findByText(/Уже применяется изменение/)).toBeVisible();
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Текущий охват' })).toHaveFocus());
     const response = await fetch(new URL(DATAPLANE_ENDPOINT.dataplane(), window.location.href));
@@ -180,7 +187,9 @@ describe('interception scope', () => {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false, gcTime: 0 } },
       mutationCache: new MutationCache({
-        onSettled: async () => settled,
+        onSettled: async (result) => {
+          if (result !== null && typeof result === 'object' && 'id' in result) await settled;
+        },
       }),
     });
     render(
@@ -192,7 +201,7 @@ describe('interception scope', () => {
     await user.click(screen.getByRole('button', { name: 'Проверить изменение охвата' }));
     let progressBar: HTMLElement;
     try {
-      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Применить перехват' }));
+      await user.click(await readyScopeApply(screen.getByRole('dialog')));
       progressBar = await screen.findByRole('region', { name: 'Смена перехвата' });
       expect(progressBar).toBeVisible();
       await waitFor(() => expect(screen.getByRole('heading', { name: 'Текущий охват' })).toHaveFocus());
@@ -221,7 +230,7 @@ describe('interception scope', () => {
     );
     await user.click(await screen.findByRole('radio', { name: 'Всех устройств' }));
     await user.click(screen.getByRole('button', { name: 'Проверить изменение охвата' }));
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Применить перехват' }));
+    await user.click(await readyScopeApply(screen.getByRole('dialog')));
     expect(await screen.findByText(/Уже применяется изменение/)).toBeVisible();
     const currentScope = await screen.findByRole('heading', { name: 'Текущий охват' });
     await waitFor(() => expect(currentScope).toHaveFocus());

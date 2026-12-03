@@ -129,7 +129,7 @@ export function DevicesPage({
 
       <div className='flex min-h-0 grow flex-col gap-5 overflow-y-auto px-4 py-5 *:shrink-0 sm:px-6'>
         {route.model !== null && (
-          <DeviceRouteSubnets model={route.model} locked={route.locked} onApply={route.setSourceIp} />
+          <DeviceRouteSubnets model={route.model} etag={route.etag} locked={route.locked} onApply={route.apply} />
         )}
 
         {route.modelQuery.isLoadingError && <QueryFailure messageKey='source.dataplane' query={route.modelQuery} />}
@@ -178,8 +178,9 @@ export function DevicesPage({
                         onToggleDetails={onToggleDetails}
                         registerToggle={registerToggle}
                         routeModel={route.model}
+                        routeEtag={route.etag}
                         routeLocked={route.locked}
-                        onRoute={route.route}
+                        onRoute={route.apply}
                         now={devices.dataUpdatedAt}
                       />
                       {expanded && (

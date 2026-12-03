@@ -166,6 +166,7 @@ const sendDaemonOrigin: ProxyOptions['configure'] = (proxy) => {
 const daemonProxy: ProxyOptions = {
   target: daemonTarget,
   changeOrigin: true,
+  xfwd: true,
   secure: false,
   configure: sendDaemonOrigin,
 };

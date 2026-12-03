@@ -2,6 +2,7 @@ import type { AxiosRequestConfig } from 'axios';
 
 import type { ApplyTransactionWire } from '@entities/Daemon/@x/dataplane';
 import { ApiClientInstance, type TaggedResponse } from '@shared/api';
+import type { DataplanePreviewWire } from '@shared/api/daemon.generated';
 
 import { DATAPLANE_ENDPOINT } from './Dataplane.endpoints';
 import type { DataplaneChangeWire, DataplaneWire } from './Dataplane.schema';
@@ -9,6 +10,12 @@ import type { DataplaneChangeWire, DataplaneWire } from './Dataplane.schema';
 /** `ETag` of the response is the UCI section fingerprint; it goes into the change `If-Match`. */
 export async function getDataplane(config?: AxiosRequestConfig): Promise<TaggedResponse<DataplaneWire>> {
   return ApiClientInstance.getTagged<DataplaneWire>(DATAPLANE_ENDPOINT.dataplane(), config);
+}
+
+export async function postDataplanePreview(change: DataplaneChangeWire, base: string): Promise<DataplanePreviewWire> {
+  return ApiClientInstance.post<DataplanePreviewWire, DataplaneChangeWire>(DATAPLANE_ENDPOINT.preview(), change, {
+    headers: { 'If-Match': base },
+  });
 }
 
 /**

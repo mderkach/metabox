@@ -1,6 +1,6 @@
 {
   "switch": {
-    "label": "Through the core: {{device}}",
+    "label": "Traffic interception: {{device}}",
     "forAll": "interception for everyone"
   },
   "reason": {
@@ -16,15 +16,15 @@
     "excludedSubnetFull": "The {{subnet}} subnet is in the exclusion list, so the device goes direct. The toggle cannot lift it: the exclusion covers other devices of the subnet too. To change it, remove {{subnet}} from source_ip_exclude in the UCI section metabox.dataplane on the router."
   },
   "dialog": {
-    "on": "Route {{device}} through the core?",
-    "off": "Route {{device}} around the core?",
-    "description": "The core restarts and all devices lose their connections. Confirm that the connection works before the countdown ends. Otherwise, the previous settings will be restored.",
+    "on": "Turn on traffic interception for “{{device}}”?",
+    "off": "Turn off traffic interception for “{{device}}”?",
+    "description": "Current connections on all devices will drop. Confirm that the connection works before the countdown ends. Otherwise, the router will restore the previous settings.",
     "apply": "Apply",
     "cancel": "Cancel"
   },
   "bar": {
     "label": "Interception change",
-    "applying": "Changing interception and restarting the core…",
+    "applying": "Applying interception settings…",
     "prompt": "Interception changed. Confirm the connection works,",
     "left": "<time>{{seconds}} s</time> left",
     "rollback": "otherwise the daemon restores the previous one",
@@ -47,8 +47,8 @@
     }
   },
   "subnets": {
-    "title": "Addresses and subnets through the core",
-    "description": "Traffic from devices with addresses on this list goes through the core. <code>192.168.1.20</code> matches one device and <code>192.168.1.0/24</code> matches the whole 192.168.1.x range. To exclude a device in a subnet, use its switch below.",
+    "title": "Addresses and subnets for interception",
+    "description": "The routing rules in metabox apply to traffic from devices on this list. <code>192.168.1.20</code> matches one device and <code>192.168.1.0/24</code> matches the whole 192.168.1.x range. To exclude a device in a subnet, use its switch below.",
     "forAll": "Interception for everyone is on: the list takes effect only when interception is limited to listed devices.",
     "placeholder": "192.168.1.0/24",
     "hint": "Enter, a comma or a space adds an entry. To change one, remove it and type it again.",
@@ -59,6 +59,19 @@
     "apply": "Apply the list",
     "reset": "Reset",
     "dialog": "Apply the new list of addresses and subnets?"
+  },
+  "preview": {
+    "checking": "Checking how interception will change…",
+    "failed": "Couldn’t check the change. Try again.",
+    "retry": "Check again",
+    "removed": "Traffic interception will turn off for the device you’re using",
+    "consequence": "metabox will stop applying its rules to traffic from this device.",
+    "removedAddress": "The new list no longer covers {{address}}.",
+    "removedSubnet": "Removing {{subnet}} leaves {{address}} outside the list.",
+    "excludedByAddress": "The new settings exclude {{address}}.",
+    "excludedByAddressInSubnet": "The new settings exclude {{address}} even though {{subnet}} stays on the list.",
+    "unknown": "Couldn’t check whether metabox’s rules will still apply to your traffic",
+    "unavailableAddress": "The address of the device you’re using is unknown."
   },
   "scope": {
     "current": "Current scope",

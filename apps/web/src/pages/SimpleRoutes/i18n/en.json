@@ -27,7 +27,7 @@
   },
   "help": {
     "label": "Help about {{section}}",
-    "interception": "Traffic from the devices in scope goes through the core, where routing rules can act on it.",
+    "interception": "When interception is on, metabox applies its rules to the device’s traffic. For example, a rule can send traffic for a particular site through a proxy.",
     "dns": "A DNS resolver translates a site name into an IP address.",
     "outbounds": "An outbound tells the core how to send a connection, for example directly or through a proxy server or group.",
     "rules": "Rules match traffic by conditions such as the site or device and determine how the core handles it.",

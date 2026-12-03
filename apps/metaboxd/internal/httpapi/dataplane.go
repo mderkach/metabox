@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/netip"
+	"strings"
 
 	"metabox/internal/apply"
 	"metabox/internal/contract"
@@ -19,54 +21,123 @@ const maxDataplaneBytes = 256 << 10
 // PlaneApplier is a dataplane model change by the apply protocol. The interface
 // is declared here, at the consumer.
 type PlaneApplier interface {
-	Start(ctx context.Context, model dataplane.Model, base string, client netip.Addr) (apply.Transaction, error)
+	Preview(ctx context.Context, model dataplane.Model, base string, client apply.PlaneClient) (apply.InterceptionImpact, error)
+	Start(ctx context.Context, model dataplane.Model, base string, client apply.PlaneClient) (apply.PlaneStart, error)
 	Confirm(ctx context.Context, id string) (apply.Transaction, error)
 	Current() apply.Transaction
 }
 
-// handleDataplaneChange starts a model change. The response goes after the model
-// check, before the write: the change, like a config apply, lives longer than the request.
-//
-// The client address is taken from RemoteAddr: behind the dev test bench proxy it is the proxy address, and
-// the warning about taking the administrator out of interception does not fire there.
-//
-// If-Match is required, unlike the config Apply: a config without the header
-// keeps the check against what the daemon wrote itself, while a UCI section has no such base.
-func (s *Server) handleDataplaneChange(w http.ResponseWriter, r *http.Request) {
-	match := r.Header.Get("If-Match")
-	if match == "" {
+func (s *Server) handleDataplanePreview(w http.ResponseWriter, r *http.Request) {
+	model, base, err := readDataplaneChange(w, r)
+	if err != nil {
+		fail(s.log, w, r, err)
+
+		return
+	}
+
+	if base == "" {
 		fail(s.log, w, r, errDataplaneBaseMissing)
 
 		return
 	}
 
-	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxDataplaneBytes))
+	impact, err := s.plane.Preview(r.Context(), model, base, dataplaneClient(r))
 	if err != nil {
 		fail(s.log, w, r, err)
 
 		return
+	}
+
+	writeJSON(s.log, w, http.StatusOK, contract.DataplanePreview{Impact: impactOut(impact)})
+}
+
+func (s *Server) handleDataplaneChange(w http.ResponseWriter, r *http.Request) {
+	model, base, err := readDataplaneChange(w, r)
+	if err != nil {
+		fail(s.log, w, r, err)
+
+		return
+	}
+
+	result, err := s.plane.Start(r.Context(), model, base, dataplaneClient(r))
+	if err != nil {
+		fail(s.log, w, r, err)
+
+		return
+	}
+
+	writeJSON(s.log, w, http.StatusAccepted, contract.DataplaneApply{
+		Transaction: *transactionOut(result.Transaction),
+		Impact:      impactOut(result.Impact),
+	})
+}
+
+func readDataplaneChange(w http.ResponseWriter, r *http.Request) (dataplane.Model, string, error) {
+	match := r.Header.Get("If-Match")
+	if match == "" {
+		return dataplane.Model{}, "", errDataplaneBaseMissing
+	}
+
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxDataplaneBytes))
+	if err != nil {
+		return dataplane.Model{}, "", err
 	}
 
 	var req contract.DataplaneChange
 	if err := json.Unmarshal(body, &req); err != nil {
-		fail(s.log, w, r, errors.Join(errBadDataplaneBody, err))
-
-		return
+		return dataplane.Model{}, "", errors.Join(errBadDataplaneBody, err)
 	}
 
-	var client netip.Addr
-	if addr, err := netip.ParseAddrPort(r.RemoteAddr); err == nil {
-		client = addr.Addr()
-	}
+	return modelIn(req.Model), baseSum(match), nil
+}
 
-	tx, err := s.plane.Start(r.Context(), modelIn(req.Model), baseSum(match), client)
+// Forwarding headers may show that the peer is an intermediary. Their values
+// never supply a device address, even if they name a local IP.
+func dataplaneClient(r *http.Request) apply.PlaneClient {
+	peer, err := netip.ParseAddrPort(r.RemoteAddr)
 	if err != nil {
-		fail(s.log, w, r, err)
-
-		return
+		return apply.PlaneClient{}
 	}
 
-	writeJSON(s.log, w, http.StatusAccepted, transactionOut(tx))
+	addr := peer.Addr().Unmap()
+	for name := range r.Header {
+		name = strings.ToLower(name)
+		if name == "forwarded" || name == "x-real-ip" || name == "via" || strings.HasPrefix(name, "x-forwarded-") {
+			return apply.PlaneClient{Peer: peer.Addr(), Indirect: true}
+		}
+	}
+
+	return apply.PlaneClient{Peer: peer.Addr(), Indirect: addr.Is4() && addr.IsGlobalUnicast() && routerAddress(r, addr)}
+}
+
+func routerAddress(r *http.Request, peer netip.Addr) bool {
+	if local, ok := r.Context().Value(http.LocalAddrContextKey).(*net.TCPAddr); ok && local.AddrPort().Addr().Unmap() == peer {
+		return true
+	}
+
+	addresses, err := net.InterfaceAddrs()
+	if err != nil {
+		return true
+	}
+
+	for _, local := range addresses {
+		if ip, ok := local.(*net.IPNet); ok {
+			if addr, ok := netip.AddrFromSlice(ip.IP); ok && addr.Unmap() == peer {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+func impactOut(impact apply.InterceptionImpact) contract.InterceptionImpact {
+	return contract.InterceptionImpact{
+		Status:  contract.InterceptionImpactStatus(impact.Status),
+		Reason:  contract.InterceptionImpactReason(impact.Reason),
+		Address: impact.Address,
+		Subnet:  impact.Subnet,
+	}
 }
 
 func (s *Server) handleDataplaneState(w http.ResponseWriter, r *http.Request) {

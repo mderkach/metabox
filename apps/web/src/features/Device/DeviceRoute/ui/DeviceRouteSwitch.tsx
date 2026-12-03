@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -6,12 +6,16 @@ import {
   ROUTE_REASON,
   isRouted,
   routeReason,
+  withDeviceRoute,
+  type DataplaneChange,
   type DataplaneModel,
   type RouteSource,
 } from '@entities/Dataplane';
-import { ConfirmDialog, Switch } from '@shared/ui';
+import { Switch } from '@shared/ui';
 
+import { useDeviceRoutePreview } from '../api/DeviceRoutePreview.api';
 import { DEVICE_ROUTE_NS } from '../i18n/DeviceRoute.namespace.generated';
+import { DeviceRouteConfirm } from './DeviceRouteConfirm';
 import { DeviceRouteReason } from './DeviceRouteReason';
 
 /**
@@ -23,7 +27,9 @@ export function DeviceRouteSwitch({
   source,
   label,
   model,
+  etag,
   locked,
+  fallbackFocus,
   onRoute,
 }: {
   source: RouteSource;
@@ -31,25 +37,25 @@ export function DeviceRouteSwitch({
   label: string;
   /** `null` renders nothing: the screen shows the model read state itself. */
   model: DataplaneModel | null;
+  etag: string | null;
   locked: boolean;
-  onRoute: (source: RouteSource, routed: boolean) => void;
+  fallbackFocus: RefObject<HTMLElement | null>;
+  onRoute: (change: DataplaneChange) => void;
 }) {
   const { t } = useTranslation(DEVICE_ROUTE_NS);
-  const [target, setTarget] = useState<boolean | null>(null);
+  const [selection, setSelection] = useState<{ source: RouteSource; routed: boolean; label: string } | null>(null);
   const noteId = useId();
+  const trigger = useRef<HTMLElement>(null);
+  const selected = selection?.source;
+  const sourceChanged =
+    selected !== undefined &&
+    (selected.ip !== source.ip || selected.mac !== source.mac || selected.static !== source.static);
+  const review = useDeviceRoutePreview(etag, sourceChanged);
   if (model === null) return null;
 
   const reason = routeReason(model, source);
 
-  if (model.aclMode === ACL_MODE.All) {
-    return (
-      <span className='flex items-center gap-2'>
-        <Switch checked disabled aria-label={t('switch.label', { device: label })} />
-        <span className='text-xs text-muted-foreground'>{t('switch.forAll')}</span>
-      </span>
-    );
-  }
-
+  const all = model.aclMode === ACL_MODE.All;
   const note = reason === null ? null : <DeviceRouteReason id={noteId} reason={reason} />;
   const describedBy = reason === null ? undefined : noteId;
 
@@ -57,27 +63,26 @@ export function DeviceRouteSwitch({
     <>
       <span className='flex items-center gap-2'>
         <Switch
-          checked={isRouted(reason)}
+          ref={trigger}
+          checked={all || isRouted(reason)}
           disabled={locked || model.aclMode !== ACL_MODE.Listed || reason?.kind === ROUTE_REASON.ExcludedSubnet}
           aria-label={t('switch.label', { device: label })}
-          aria-describedby={describedBy}
-          onCheckedChange={setTarget}
+          aria-describedby={all ? undefined : describedBy}
+          onCheckedChange={(routed) => {
+            setSelection({ source, routed, label });
+            review.start({ model: withDeviceRoute(model, source, routed), base: etag });
+          }}
         />
-        {note}
+        {all ? <span className='text-xs text-muted-foreground'>{t('switch.forAll')}</span> : note}
       </span>
 
-      <ConfirmDialog
-        open={target !== null}
-        onOpenChange={(open) => {
-          if (!open) setTarget(null);
-        }}
-        title={t(target === true ? 'dialog.on' : 'dialog.off', { device: label })}
-        description={t('dialog.description')}
-        cancelLabel={t('dialog.cancel')}
-        confirmLabel={t('dialog.apply')}
-        onConfirm={() => {
-          if (target !== null) onRoute(source, target);
-        }}
+      <DeviceRouteConfirm
+        title={t(selection?.routed === true ? 'dialog.on' : 'dialog.off', { device: selection?.label ?? label })}
+        review={review}
+        locked={locked}
+        trigger={trigger}
+        fallbackFocus={fallbackFocus}
+        onApply={onRoute}
       />
     </>
   );

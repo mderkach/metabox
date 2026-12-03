@@ -1,14 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 
-import { ACL_MODE, sourceIpError, type DataplaneModel } from '@entities/Dataplane';
+import { ACL_MODE, sourceIpError, type DataplaneChange, type DataplaneModel } from '@entities/Dataplane';
 import { cn } from '@shared/lib/utils';
-import { Button, CARD_TITLE, ConfirmDialog, FORM_ACTIONS, SURFACE, TokenInput } from '@shared/ui';
+import { Button, CARD_TITLE, FORM_ACTIONS, SURFACE, TokenInput } from '@shared/ui';
 
+import { useDeviceRoutePreview } from '../api/DeviceRoutePreview.api';
 import { DEVICE_ROUTE_NS } from '../i18n/DeviceRoute.namespace.generated';
 import { DEVICE_ROUTE_ERROR, DeviceRouteSubnetsSchema, type DeviceRouteSubnetsModel } from '../model';
+import { DeviceRouteConfirm } from './DeviceRouteConfirm';
 import { DeviceRouteSubnetsError } from './DeviceRouteSubnetsError';
 
 function isValidEntry(entry: string): boolean {
@@ -24,17 +26,21 @@ function isValidEntry(entry: string): boolean {
  */
 export function DeviceRouteSubnets({
   model,
+  etag,
   locked,
   onApply,
 }: {
   model: DataplaneModel;
+  etag: string | null;
   locked: boolean;
-  onApply: (sourceIp: string[]) => void;
+  onApply: (change: DataplaneChange) => void;
 }) {
   const { t } = useTranslation(DEVICE_ROUTE_NS);
   const titleId = useId();
   const hintId = useId();
-  const [confirming, setConfirming] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const review = useDeviceRoutePreview(etag);
   const applied = useMemo(() => ({ sourceIp: [...model.sourceIp] }), [model.sourceIp]);
   const form = useForm<DeviceRouteSubnetsModel>({
     defaultValues: applied,
@@ -48,7 +54,7 @@ export function DeviceRouteSubnets({
   return (
     <section aria-labelledby={titleId} className={cn('flex flex-col gap-3 px-4 py-3.5', SURFACE)}>
       <div className='flex flex-col gap-1'>
-        <h2 id={titleId} className={CARD_TITLE}>
+        <h2 id={titleId} ref={heading} tabIndex={-1} className={CARD_TITLE}>
           {t('subnets.title')}
         </h2>
         <p className='max-w-help-text text-xs text-pretty text-muted-foreground'>
@@ -64,8 +70,8 @@ export function DeviceRouteSubnets({
         noValidate
         className='flex flex-col gap-2'
         onSubmit={(event) => {
-          void form.handleSubmit(function askConfirmation() {
-            setConfirming(true);
+          void form.handleSubmit(function askConfirmation({ sourceIp }) {
+            if (!locked) review.start({ model: { ...model, sourceIp: [...sourceIp] }, base: etag });
           })(event);
         }}
       >
@@ -115,22 +121,19 @@ export function DeviceRouteSubnets({
               {t('subnets.reset')}
             </Button>
           )}
-          <Button type='submit' disabled={locked || !isDirty}>
+          <Button ref={trigger} type='submit' disabled={locked || !isDirty}>
             {t('subnets.apply')}
           </Button>
         </div>
       </form>
 
-      <ConfirmDialog
-        open={confirming}
-        onOpenChange={setConfirming}
+      <DeviceRouteConfirm
         title={t('subnets.dialog')}
-        description={t('dialog.description')}
-        cancelLabel={t('dialog.cancel')}
-        confirmLabel={t('dialog.apply')}
-        onConfirm={() => {
-          onApply(form.getValues('sourceIp'));
-        }}
+        review={review}
+        locked={locked}
+        trigger={trigger}
+        fallbackFocus={heading}
+        onApply={onApply}
       />
     </section>
   );
