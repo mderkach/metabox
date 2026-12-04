@@ -5,6 +5,14 @@
     "hijack-dns": "hijack DNS",
     "sniff": "sniff the protocol"
   },
+  "actionChange": {
+    "warning": "Switching to “{{action}}” removes these fields.",
+    "confirm": "Change action",
+    "changed": "Rule action changed in the draft",
+    "undo": "Undo",
+    "restored": "Previous rule restored in the draft",
+    "undoUnavailable": "The config has changed since then. This action change can no longer be undone."
+  },
   "field": {
     "name": {
       "label": "Name",

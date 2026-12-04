@@ -77,6 +77,8 @@ Under **Where servers come from**, subscriptions list their servers alongside an
 
 In **Routes** → **Editor**, selecting a rule opens its editor directly below that row at both desktop and phone widths so its position and neighbours remain visible. Switch between **Form** and **JSON** over the same draft without applying, or follow **Open in whole config** to jump to that rule in the full JSON editor.
 
+If a new action would remove populated fields, the form lists them under **What to do**. Confirm the change or cancel to keep the rule. **Undo** in the confirmation message restores the previous rule while the action change is the latest config edit.
+
 In **Routes** → **Simple**, select an outbound tile to see its rules. The tile shows the rule count, and the rule list offers **Clear filter**. A single outbound selection carries between **Simple** and **Editor**. If an Editor facet cannot carry over, Simple shows all its rules and offers a way back to that filter.
 
 ### Blocked connections on Overview

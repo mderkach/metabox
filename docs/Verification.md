@@ -1182,6 +1182,18 @@ The mock browser run covers Chromium and simulated API responses. Live intercept
 | AC-129 | e2e     | `apps/web/e2e/simpleRoutes.e2e.test.ts`                                | `Explain an Editor filter that Simple cannot represent`                                                              |
 | AC-129 | e2e     | `apps/web/e2e/simpleRoutes.e2e.test.ts`                                | `clear all rule filters in one action`                                                                               |
 
+### Rule action changes
+
+| ID     | Kind   | File                                                                          | Check                                                                                     |
+| ------ | ------ | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| AC-130 | vitest | `apps/web/src/features/Rule/RuleEdit/__tests__/RuleEditForm.browser.test.tsx` | `previews populated fields before cancelling or confirming a change from route to reject` |
+| AC-130 | vitest | `apps/web/src/features/Rule/RuleEdit/__tests__/RuleEditForm.browser.test.tsx` | `changes the action without a warning when no populated fields would be removed`          |
+| AC-130 | vitest | `apps/web/src/features/Rule/RuleEdit/__tests__/RuleEdit.draft.test.ts`        | `undo restores exact rule text and keeps earlier draft edits`                             |
+| AC-130 | vitest | `apps/web/src/features/Rule/RuleEdit/__tests__/RuleEdit.draft.test.ts`        | `undo restores the draft and its base after a return to applied text (stale: %s)`         |
+| AC-130 | vitest | `apps/web/src/features/Rule/RuleEdit/__tests__/RuleEdit.draft.test.ts`        | `undo cannot overwrite a later config edit`                                               |
+| AC-130 | vitest | `apps/web/src/features/Rule/RuleEdit/__tests__/RuleEditForm.browser.test.tsx` | `previews fields added in JSON while an action change waits for a required outbound`      |
+| AC-130 | e2e    | `apps/web/e2e/routesInlineEditor.e2e.test.ts`                                 | `previews, confirms and undoes a destructive rule action change on a phone`               |
+
 ### Device routing details
 
 | ID     | Kind   | File                                                                              | Check                                                                                                                                      |

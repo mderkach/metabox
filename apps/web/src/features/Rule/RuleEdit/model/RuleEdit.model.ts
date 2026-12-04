@@ -43,6 +43,43 @@ export function toRuleEditValues(rule: RuleRow): RuleEditModel {
   };
 }
 
+export interface RuleActionRemoval {
+  action: RuleEditModel['action'];
+  fields: readonly string[];
+}
+
+interface RuleEditOptions {
+  onCreate?: (node: Record<string, unknown>, name: string) => void;
+  canRemoveActionFields?: (before: RuleEditModel['action'], removal: RuleActionRemoval) => boolean;
+  onActionFieldsRemoved?: (undo: () => boolean, before: Pick<RuleEditModel, 'action' | 'outbound'>) => void;
+}
+
+export function previewRuleActionRemoval(index: number, action: RuleEditModel['action']): string[] {
+  const text = selectConfigCurrent(ConfigDocumentStore.getState());
+  const node = text === null ? undefined : findValue(text, ruleNodePath(index));
+
+  return actionFieldsToRemove(node, action).filter((field) => isPopulatedActionField(node, field));
+}
+
+function actionFieldsToRemove(node: unknown, action: RuleEditModel['action']): string[] {
+  if (typeof node !== 'object' || node === null) return [];
+
+  const previous: unknown = Reflect.get(node, 'action');
+  const kept = schemaActionFields(action);
+
+  return schemaActionFields(typeof previous === 'string' ? previous : RULE_ACTION.Route).filter(
+    (field) => Object.hasOwn(node, field) && !kept.includes(field)
+  );
+}
+
+function isPopulatedActionField(node: unknown, field: string): boolean {
+  if (typeof node !== 'object' || node === null) return false;
+
+  const value: unknown = Reflect.get(node, field);
+
+  return value !== undefined && value !== null && value !== '' && (!Array.isArray(value) || value.length > 0);
+}
+
 /**
  * Writes the fields that differ from the rule in the draft text right now:
  * parsed rows lag the text by a frame, and a value typed and erased back
@@ -58,7 +95,7 @@ export function writeRuleEdit(
   patch: RuleEditPatch,
   values: RuleEditModel,
   withRemovals: boolean,
-  onCreate?: (node: Record<string, unknown>, name: string) => void
+  { onCreate, canRemoveActionFields, onActionFieldsRemoved }: RuleEditOptions = {}
 ): boolean {
   if (onCreate !== undefined) {
     const node = toNewRuleNode(patch);
@@ -67,6 +104,8 @@ export function writeRuleEdit(
 
     return false;
   }
+
+  if (patch.action !== values.action) return false;
 
   const path = ruleNodePath(index);
   const document = ConfigDocumentStore.getState();
@@ -80,6 +119,17 @@ export function writeRuleEdit(
   }
 
   const before = toRuleEditValues(current);
+  const actionChanged = values.action !== before.action;
+  const removedFields = actionChanged ? actionFieldsToRemove(node, values.action) : [];
+  const populatedFields = removedFields.filter((field) => isPopulatedActionField(node, field));
+
+  if (
+    populatedFields.length > 0 &&
+    canRemoveActionFields?.(before.action, { action: values.action, fields: populatedFields }) === false
+  ) {
+    return false;
+  }
+
   let held = false;
 
   const named = toElementName(values.name) === before.name ? text : nameValue(text, path, values.name);
@@ -89,21 +139,16 @@ export function writeRuleEdit(
   }
 
   // `route` without an `action` key is the norm: the key is written only when the action changed.
-  if (values.action !== before.action) {
+  if (actionChanged) {
     edit([...path, 'action'], patch.action);
 
-    // The schema branch of each action is strict: a field left from the previous one makes the node invalid.
-    const kept = schemaActionFields(values.action);
-
-    for (const field of schemaActionFields(before.action)) {
-      if (!kept.includes(field) && typeof node === 'object' && node !== null && field in node) {
-        edit([...path, field], undefined);
-      }
+    for (const field of removedFields) {
+      edit([...path, field], undefined);
     }
   }
 
-  if (values.action !== before.action || values.outbound !== before.outbound) {
-    edit([...path, 'outbound'], 'outbound' in patch ? patch.outbound : undefined);
+  if ('outbound' in patch && (actionChanged || values.outbound !== before.outbound)) {
+    edit([...path, 'outbound'], patch.outbound);
   }
 
   const ruleSet = 'rule_set' in patch ? patch.rule_set : undefined;
@@ -130,7 +175,13 @@ export function writeRuleEdit(
     }
   }
 
-  if (next !== text) document.replace(next);
+  if (next !== text) {
+    document.replace(next);
+
+    if (populatedFields.length > 0) {
+      onActionFieldsRemoved?.(() => ConfigDocumentStore.getState().undoReplace(document, next), before);
+    }
+  }
   if (named === null) showQueryError({ showError: true, errorMessageKey: 'toast.rule.rename.failed' }, null);
   return held;
 }
