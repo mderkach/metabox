@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { findValue, setValue } from '@entities/Config';
+import { canStartManagedConfig, findValue, planManagedStarter, setValue } from '@entities/Config';
 import type { RuleSetList } from '@entities/RuleSet';
 
 import { getCatalogResolvers, planCatalogService, type CatalogSelection } from '../model/RuleCatalogAdd.plan';
@@ -285,5 +285,128 @@ describe('catalog route and DNS preview', () => {
       reason: 'ingress',
     });
     expect(preview(setValue(TEXT, ['inbounds', 1, 'network'], 'tcp'))).toMatchObject({ ok: false, reason: 'ingress' });
+  });
+});
+
+const MANAGED_PLANE = { redirectPort: 5331, tproxyPort: 5332, dnsPort: 5333, selfMark: 100 };
+const FIRST_SERVER = {
+  type: 'vless',
+  tag: 'first-relay',
+  server: '192.0.2.7',
+  server_port: 443,
+  uuid: '01234567-89ab-4cde-8123-456789abcdef',
+};
+const UPSTREAM = '192.0.2.53';
+const CLASH_API = { external_controller: '127.0.0.1:9090' };
+
+function managedConfig() {
+  const text = planManagedStarter(JSON.stringify({ outbounds: [FIRST_SERVER] }), UPSTREAM, MANAGED_PLANE);
+  if (text === null) throw new Error('Expected a supported managed starter');
+  return text;
+}
+
+describe('catalog on a managed starter configuration', () => {
+  it('stages listeners, bypass and both DNS paths without changing the stored server or Clash API', () => {
+    const before = JSON.stringify(
+      { outbounds: [FIRST_SERVER], experimental: { clash_api: CLASH_API } },
+      null,
+      2
+    ).replace('"uuid"', '// server note\n      "uuid"');
+    const text = planManagedStarter(before, UPSTREAM, MANAGED_PLANE);
+
+    expect(canStartManagedConfig(before, MANAGED_PLANE)).toBe(true);
+    if (text === null) throw new Error('Expected a supported managed starter');
+    expect(text).toContain('// server note');
+    expect(findValue(text, ['outbounds'])).toEqual([FIRST_SERVER, { type: 'direct', tag: 'direct' }]);
+    expect(findValue(text, ['experimental', 'clash_api'])).toEqual(CLASH_API);
+    expect(findValue(text, ['inbounds'])).toEqual([
+      { type: 'redirect', tag: 'redirect-in', listen: '0.0.0.0', listen_port: MANAGED_PLANE.redirectPort },
+      { type: 'tproxy', tag: 'tproxy-in', listen: '0.0.0.0', listen_port: MANAGED_PLANE.tproxyPort, network: 'udp' },
+      { type: 'direct', tag: 'dns-in', listen: '127.0.0.1', listen_port: MANAGED_PLANE.dnsPort, network: 'udp' },
+    ]);
+    expect(findValue(text, ['route'])).toMatchObject({
+      final: 'direct',
+      default_mark: MANAGED_PLANE.selfMark,
+      default_domain_resolver: 'dns-direct',
+    });
+    expect(findValue(text, ['dns'])).toEqual({
+      final: 'dns-direct',
+      servers: [
+        { type: 'tcp', tag: 'dns-direct', server: UPSTREAM, detour: 'direct' },
+        { type: 'tcp', tag: 'dns-proxy', server: UPSTREAM, detour: FIRST_SERVER.tag },
+      ],
+    });
+  });
+
+  it.each([
+    { outbounds: [{ ...FIRST_SERVER, server: 'relay.test' }] },
+    { outbounds: [{ ...FIRST_SERVER, tls: { enabled: true } }] },
+    { outbounds: [{ ...FIRST_SERVER, uuid: 'unsupported-id' }] },
+    { outbounds: [{ ...FIRST_SERVER, future_setting: true }] },
+    { outbounds: [{ ...FIRST_SERVER, tag: 'direct' }] },
+    { outbounds: [FIRST_SERVER], route: { final: 'old-proxy' } },
+    { outbounds: [FIRST_SERVER], experimental: { cache_file: { enabled: true } } },
+  ])('preserves an unsupported or already configured draft %#', (config) => {
+    const before = JSON.stringify(config);
+    expect(canStartManagedConfig(before, MANAGED_PLANE)).toBe(false);
+    expect(planManagedStarter(before, UPSTREAM, MANAGED_PLANE)).toBeNull();
+  });
+
+  it('requires the explicit IPv4 upstream and distinct current ports', () => {
+    const before = JSON.stringify({ outbounds: [FIRST_SERVER] });
+    const conflictingPorts = { ...MANAGED_PLANE, dnsPort: MANAGED_PLANE.tproxyPort };
+    expect(planManagedStarter(before, 'resolver.test', MANAGED_PLANE)).toBeNull();
+    expect(planManagedStarter(before, UPSTREAM, conflictingPorts)).toBeNull();
+  });
+
+  it('pairs the chosen service with the exact VLESS exit behind the managed ingress rules', () => {
+    const text = managedConfig();
+    const outbound = FIRST_SERVER.tag;
+    const plane = MANAGED_PLANE;
+
+    expect(getCatalogResolvers(text, outbound, plane)).toEqual(['dns-proxy']);
+    expect(preview(text, { outbound, plane, resolver: 'dns-direct' })).toMatchObject({ ok: false, reason: 'resolver' });
+    const result = preview(text, { outbound, plane, resolver: 'dns-proxy' });
+
+    expect(result).toMatchObject({
+      ok: true,
+      managed: true,
+      route: { position: 3, reused: false },
+      dns: { position: 1, reused: false },
+    });
+    if (!result.ok) throw new Error(result.reason);
+    expect(findValue(result.text, ['route', 'rules'])).toEqual([
+      { inbound: ['dns-in'], action: 'hijack-dns' },
+      { inbound: ['redirect-in', 'tproxy-in'], action: 'sniff', sniffer: ['http', 'tls'] },
+      { action: 'route', rule_set: ['geosite-video'], outbound },
+    ]);
+    expect(findValue(result.text, ['dns', 'rules'])).toEqual([
+      { action: 'route', rule_set: ['geosite-video'], server: 'dns-proxy' },
+    ]);
+    expect(preview(result.text, { outbound, plane, resolver: '' })).toMatchObject({ ok: true, text: result.text });
+  });
+
+  it.each([
+    { path: ['inbounds', 2, 'listen_port'], value: 1234 },
+    { path: ['route', 'default_mark'], value: 42 },
+    { path: ['route', 'rules', 1, 'sniffer'], value: ['dns'] },
+    { path: ['route', 'final'], value: FIRST_SERVER.tag },
+    { path: ['dns', 'servers', 1, 'detour'], value: 'direct' },
+    { path: ['outbounds', 0, 'server'], value: 'unverified.test' },
+  ])('blocks pairing after the managed configuration changes at $path', ({ path, value }) => {
+    const text = setValue(managedConfig(), path, value);
+    expect(getCatalogResolvers(text, FIRST_SERVER.tag, MANAGED_PLANE)).toEqual([]);
+    expect(preview(text, { outbound: FIRST_SERVER.tag, resolver: 'dns-proxy', plane: MANAGED_PLANE })).toMatchObject({
+      ok: false,
+    });
+  });
+
+  it('requires a current dataplane with the saved ports and bypass mark', () => {
+    const text = managedConfig();
+    const changed = { ...MANAGED_PLANE, selfMark: 42 };
+    const outbound = FIRST_SERVER.tag;
+    expect(getCatalogResolvers(text, outbound)).toEqual([]);
+    expect(getCatalogResolvers(text, outbound, changed)).toEqual([]);
+    expect(preview(text, { outbound, resolver: 'dns-proxy', plane: changed })).toMatchObject({ ok: false });
   });
 });

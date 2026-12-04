@@ -3,7 +3,8 @@ import { ArrowLeft } from 'lucide-react';
 import { use, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { ConfigDocumentState, useConfigDocument } from '@entities/Config';
+import { canStartManagedConfig, ConfigDocumentState, managedStarterExit, useConfigDocument } from '@entities/Config';
+import { useDataplane } from '@entities/Dataplane';
 import { ConfigNodeAddDialogContext } from '@features/Config/ConfigNodeAdd';
 import { cn } from '@shared/lib/utils';
 import {
@@ -22,11 +23,13 @@ import {
 } from '@shared/ui';
 
 import { SIMPLE_ROUTES_NS } from '../i18n/SimpleRoutes.namespace.generated';
+import { canConfigureFirstSetup } from '../model/SimpleRoutes.firstSetup';
 import type { SimpleRuleNavigation, SimpleRoutesLinks } from '../model/SimpleRoutes.links';
 import { toSimpleRoutes } from '../model/SimpleRoutes.model';
 import { SimpleRoutesAddDialog } from './SimpleRoutesAddDialog';
 import { SimpleRoutesAddTrigger } from './SimpleRoutesAddTrigger';
 import { SimpleRoutesDns } from './SimpleRoutesDns';
+import { SimpleRoutesFirstSetup } from './SimpleRoutesFirstSetup';
 import { SimpleRoutesHelp } from './SimpleRoutesHelp';
 import { SimpleRoutesInterception } from './SimpleRoutesInterception';
 import { SimpleRoutesOutbounds } from './SimpleRoutesOutbounds';
@@ -53,6 +56,7 @@ export function SimpleRoutesPage({
 }) {
   const { t } = useTranslation(SIMPLE_ROUTES_NS);
   const document = useConfigDocument();
+  const dataplane = useDataplane();
   const addDialog = use(ConfigNodeAddDialogContext);
   const starterId = useId();
   const starterTrigger = useRef<HTMLButtonElement>(null);
@@ -71,6 +75,24 @@ export function SimpleRoutesPage({
     [config, text, appliedText, appliedEtag]
   );
   const modelReady = model !== null;
+  const source = document.query.data;
+  const appliedConfig = source?.config ?? null;
+  const sourceEmpty = appliedConfig !== null && source?.unknown.length === 0 && Object.keys(appliedConfig).length === 0;
+  const plane = dataplane.data?.model;
+  const needsFirstSetup =
+    sourceEmpty || (appliedText !== null && plane !== undefined && canStartManagedConfig(appliedText, plane));
+  const canEnableInterception =
+    appliedConfig !== null &&
+    source?.unknown.length === 0 &&
+    canConfigureFirstSetup(dataplane.data) &&
+    !dataplane.data.model.enabled &&
+    managedStarterExit(appliedConfig, dataplane.data.model) !== undefined;
+  const starterStaged = needsFirstSetup && config !== null && managedStarterExit(config, plane) !== undefined;
+  const canSelectBeforeApply =
+    needsFirstSetup &&
+    canConfigureFirstSetup(dataplane.data) &&
+    (starterStaged || (text !== null && canStartManagedConfig(text, dataplane.data.model)));
+  const firstServer = config?.outbounds?.[0]?.tag;
   const setDialogReady = addDialog?.setReady;
 
   useLayoutEffect(
@@ -160,7 +182,13 @@ export function SimpleRoutesPage({
                 </section>
               )}
 
-              <SimpleRoutesInterception inbounds={model.inbounds} appliedConfig={document.query.data?.config ?? null} />
+              <SimpleRoutesInterception
+                inbounds={model.inbounds}
+                appliedConfig={appliedConfig}
+                waitForConfig={needsFirstSetup}
+                canSelectBeforeApply={canSelectBeforeApply}
+                canEnableInterception={canEnableInterception}
+              />
               {text !== null && (
                 <SimpleRoutesDns
                   ref={dnsSection}
@@ -169,7 +197,16 @@ export function SimpleRoutesPage({
                   rules={model.dnsRules}
                   final={model.dnsFinal}
                   rawLink={links.raw}
-                />
+                >
+                  {needsFirstSetup && firstServer !== undefined && firstServer !== '' && (
+                    <SimpleRoutesFirstSetup
+                      text={text}
+                      appliedText={appliedText}
+                      server={firstServer}
+                      starterStaged={starterStaged}
+                    />
+                  )}
+                </SimpleRoutesDns>
               )}
               <SimpleRoutesOutbounds
                 proxiesTo={links.proxies}

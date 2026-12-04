@@ -73,7 +73,9 @@ export function DeviceRouteScopeReview({
         >
           <DialogHeader>
             <DialogTitle>{t('scope.review')}</DialogTitle>
-            <DialogDescription id={descriptionId}>{t('dialog.description')}</DialogDescription>
+            <DialogDescription id={descriptionId}>
+              {t(review.current.enabled || !review.change.model.dnsHijack ? 'dialog.description' : 'scope.enableDns')}
+            </DialogDescription>
           </DialogHeader>
           {disabled && !preview.stale && <p role='status'>{t('scope.reviewChanged')}</p>}
           <DeviceRoutePreviewNotice
@@ -112,7 +114,7 @@ export function DeviceRouteScopeReview({
                 setOpen(false);
               }}
             >
-              {t('scope.apply')}
+              {t(review.current.enabled ? 'scope.apply' : 'scope.enable')}
             </Button>
           </DialogFooter>
         </DialogContent>

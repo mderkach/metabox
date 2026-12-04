@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { SHARED_NS } from '@shared/i18n';
 import { SHORTCUT } from '@shared/lib/shortcuts';
+import { cn } from '@shared/lib/utils';
 import {
   Button,
   Dialog,
@@ -55,20 +56,24 @@ export function ConfigApplyDiff({
         />
       </DialogTrigger>
 
-      <DialogContent showCloseButton={false} className={DIALOG_SIZE.Document}>
+      <DialogContent
+        showCloseButton={false}
+        className={cn(DIALOG_SIZE.Document, 'flex max-h-[calc(100dvh-2rem)] flex-col')}
+      >
         <DialogCloseButton label={t('action.close', { ns: SHARED_NS })} />
         <DialogHeader>
           <DialogTitle>{t('diff.title')}</DialogTitle>
           <ConfigApplyDiffDescription />
         </DialogHeader>
 
-        <ConfigApplyRuleChanges ChangeLink={ChangeLink} onNavigate={close} />
-        <ConfigApplyChanges ChangeLink={ChangeLink} onNavigate={close} />
-        <ConfigApplyListChanges />
+        <div className='grid min-h-0 min-w-0 gap-4 overflow-y-auto overscroll-contain'>
+          <ConfigApplyRuleChanges ChangeLink={ChangeLink} onNavigate={close} />
+          <ConfigApplyChanges ChangeLink={ChangeLink} onNavigate={close} />
+          <ConfigApplyListChanges />
+          <ConfigApplyDiffText folded={summarized} />
+        </div>
 
-        <ConfigApplyDiffText folded={summarized} />
-
-        <DialogFooter className='sm:items-center'>
+        <DialogFooter className='shrink-0 sm:items-center'>
           {blocked !== null && <ConfigApplyBlocked blocked={blocked} className='sm:mr-auto' />}
           <DialogClose render={<Button variant='outline' size='sm' />}>
             {t('action.cancel', { ns: SHARED_NS })}

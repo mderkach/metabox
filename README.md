@@ -54,6 +54,15 @@ metabox installs on the router as one apk package. It contains the `metaboxd` da
 
 Open **Routes** → **Simple** with an empty, editable config.
 
+If you have a plain TCP VLESS link with an IPv4 server address and a managed OpenWrt router in listed mode with no devices selected, you can complete setup in **Simple**:
+
+1. Import the link through **Server or subscription**. Open **Interception settings** and choose the devices for your rules.
+2. Under **Set up DNS and interception**, enter the IPv4 address of a DNS server that accepts TCP and choose **Add setup to draft**. Other traffic and DNS use the direct connection.
+3. In **Rules**, choose **Add service**. Select the catalog source, your server and its DNS resolver. Review the paired changes and add them to the draft.
+4. Apply and keep the configuration. Then review and apply the device selection. If interception was off, the second review offers **Enable interception**. Confirm the second change too.
+
+For other links and existing custom setups, use the supported paths below.
+
 1. Under **First steps**, choose **Server or subscription** and paste a server link or an HTTPS subscription URL. Review the recognized settings and any skipped parameters for a server. For a subscription, review its name, group and refresh interval. Select **Add to draft**. The router fetches a new subscription on **Apply**.
 2. If the draft only has the imported connection, prepare a supported traffic and DNS path in **Editor**. One supported setup uses a SOCKS or mixed inbound for traffic addressed by domain, and a dedicated direct inbound that the first routing rule sends to the `hijack-dns` action. For a direct service route, use a plain direct outbound and a TCP DNS resolver with an IPv4 address and no detour. Set the first resolver in **DNS servers & options**.
 3. Back in **Simple**, select a suggested service in **Rules** or choose **Add service**. Pick the service and its catalog source, then choose an eligible outbound in **Send traffic through** and check **DNS resolver**. If you imported a subscription, use a separate supported outbound for the catalog pair, such as a direct connection or a compatible SOCKS5 server. If there is no compatible service assignment, select an eligible resolver. Review the positions of both rules under **Draft changes**, then select **Add to draft** to stage the pair together.

@@ -31,6 +31,7 @@ import {
   useDaemonStatus,
   type ApplyTransaction,
 } from '@entities/Daemon';
+import { DATAPLANE_QUERY } from '@entities/Dataplane';
 import { PROXY_QUERY } from '@entities/Proxy';
 import { ROUTE_QUERY } from '@entities/Route';
 import { toRuleChanges, toRuleRowsFromNodes, type RuleChange, type RuleRow } from '@entities/Rule';
@@ -86,6 +87,7 @@ function useDocumentRefresh(transaction: ApplyTransaction | null) {
         void queryClient.invalidateQueries({ queryKey: ROUTE_QUERY.all });
         void queryClient.invalidateQueries({ queryKey: DAEMON_QUERY.clashConfigs() });
         void queryClient.invalidateQueries({ queryKey: DAEMON_QUERY.service() });
+        void queryClient.invalidateQueries({ queryKey: DATAPLANE_QUERY.model() });
       }
 
       const submitted = ConfigApplyStore.getState().settle(transaction.id);

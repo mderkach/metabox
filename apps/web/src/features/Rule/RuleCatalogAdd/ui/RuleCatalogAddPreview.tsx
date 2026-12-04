@@ -45,7 +45,7 @@ export function RuleCatalogAddPreview({
           <span className='font-mono'>{plan.resolver}</span> · {plan.dns.reused ? t('reused') : t('added')}
         </dd>
       </dl>
-      <p className='mt-2 text-sm text-muted-foreground'>{t('allDevices')}</p>
+      <p className='mt-2 text-sm text-muted-foreground'>{t(plan.managed ? 'managedLanDns' : 'allDevices')}</p>
     </section>
   );
 }

@@ -122,6 +122,14 @@ export {
   strings,
 } from './model/Config.dnsPath';
 export {
+  canStartManagedConfig,
+  hasManagedCatalogIngress,
+  managedCatalogPath,
+  managedStarterExit,
+  planManagedStarter,
+  type ManagedDnsPlane,
+} from './model/Config.dnsPathManaged';
+export {
   ALIGNMENT_MATCHER_KEYS,
   analyzeDnsRouteAlignment,
   comparePathEndpoints,

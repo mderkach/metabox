@@ -11,6 +11,7 @@ export class SimpleInterception {
   readonly review: Locator;
   readonly preview: Locator;
   readonly start: Locator;
+  readonly enable: Locator;
   readonly listed: Locator;
   readonly all: Locator;
   readonly reset: Locator;
@@ -31,6 +32,7 @@ export class SimpleInterception {
     this.review = scope.getByRole('button', { name: text('scope.review'), exact: true });
     this.preview = page.getByRole('dialog', { name: text('scope.review') });
     this.start = this.preview.getByRole('button', { name: text('scope.apply'), exact: true });
+    this.enable = this.preview.getByRole('button', { name: text('scope.enable'), exact: true });
     this.reset = scope.getByRole('button', { name: text('scope.reset') });
     this.progress = page.getByRole('region', { name: text('bar.label') });
     this.keep = this.progress.getByRole('button', { name: text('bar.submit') });

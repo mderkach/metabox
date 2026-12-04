@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMemo, type ComponentProps } from 'react';
+import { useMemo, useRef, type ComponentProps } from 'react';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -21,7 +21,7 @@ import {
 import { RULE_CATALOG_ADD_NS } from '../i18n/RuleCatalogAdd.namespace.generated';
 import { useRuleCatalogDraft } from '../model/RuleCatalogAdd.draft';
 import { RuleCatalogFormSchema, searchCatalog, type RuleCatalogForm } from '../model/RuleCatalogAdd.form';
-import { getCatalogResolvers, planCatalogService } from '../model/RuleCatalogAdd.plan';
+import { getCatalogResolvers, getCatalogStarterExit, planCatalogService } from '../model/RuleCatalogAdd.plan';
 import { RuleCatalogAddPreview } from './RuleCatalogAddPreview';
 import { RuleCatalogAddSearch } from './RuleCatalogAddSearch';
 import { RuleCatalogAddSelect } from './RuleCatalogAddSelect';
@@ -52,7 +52,8 @@ export function RuleCatalogAddDialog({
 }: RuleCatalogAddDialogProps) {
   const { t } = useTranslation([RULE_CATALOG_ADD_NS, SHARED_NS]);
   const catalog = useRuleSetCatalog();
-  const { coreVersion, stage, stale } = useRuleCatalogDraft(text);
+  const dialog = useRef<HTMLDivElement>(null);
+  const { coreVersion, plane, stage, stale } = useRuleCatalogDraft(text);
   const outboundItems = useMemo(() => {
     const tags = new Set(outbounds.flatMap(({ tag }) => (tag !== undefined && tag !== '' ? [tag] : [])));
     return Array.from(tags, (value) => ({
@@ -73,9 +74,10 @@ export function RuleCatalogAddDialog({
     control: form.control,
     name: ['search', 'service', 'outbound', 'resolver'],
   });
+  const starterExit = useMemo(() => getCatalogStarterExit(text, plane), [text, plane]);
   const inheritedOutbound =
     outboundItems.find(({ value }) => value === initialOutbound)?.value ??
-    (outboundItems.length === 1 ? outboundItems[0].value : undefined);
+    (outboundItems.length === 1 ? outboundItems[0].value : starterExit);
   const outbound = chosenOutbound === '' ? (inheritedOutbound ?? '') : chosenOutbound;
   const choices = useMemo(() => searchCatalog(catalog.data, search), [catalog.data, search]);
   const selected = choices.find((choice) => choice.id === service) ?? choices.at(0);
@@ -86,7 +88,7 @@ export function RuleCatalogAddDialog({
     (selectedExit?.type === 'selector' || selectedExit?.type === 'urltest') &&
     (usesAllProviders || providerRefs.length > 0);
   const showSubscriptionStatus = outbound === '' || subscriptionGroup;
-  const resolvers = useMemo(() => getCatalogResolvers(text, outbound), [text, outbound]);
+  const resolvers = useMemo(() => getCatalogResolvers(text, outbound, plane), [text, outbound, plane]);
   const plan = useMemo(
     () =>
       selected !== undefined && outbound
@@ -97,26 +99,39 @@ export function RuleCatalogAddDialog({
             category: selected.category,
             outbound,
             resolver,
+            plane,
           })
         : undefined,
-    [text, coreVersion, selected, outbound, resolver]
+    [text, coreVersion, selected, outbound, resolver, plane]
   );
   const showResolver = outbound !== '' && !(plan?.ok === false && plan.reason === 'exit');
 
-  const submit = form.handleSubmit(() => {
+  function stillReviewing() {
+    return dialog.current?.hasAttribute('data-open') === true;
+  }
+
+  async function submit() {
     if (selected === undefined || plan?.ok !== true) return;
-    if (stage({ list: selected.list, category: selected.category, outbound, resolver }, plan.text)) {
+    if (
+      await stage(
+        { list: selected.list, category: selected.category, outbound, resolver },
+        plan.text,
+        plan.managed,
+        stillReviewing
+      )
+    ) {
       onAdded();
       if (initialOutbound !== undefined && outbound !== initialOutbound && plan.text !== text) {
         toast.success(t('toast.rule.stagedOutsideFilter', { ns: SHARED_NS, outbound }));
       }
-    } else {
+    } else if (stillReviewing()) {
       form.setError('root', { type: 'stale' });
     }
-  });
+  }
 
   return (
     <DialogContent
+      ref={dialog}
       finalFocus={finalFocus}
       showCloseButton={false}
       className='max-h-[calc(100dvh-2rem)] min-w-0 overflow-y-auto overscroll-contain sm:max-w-lg'
@@ -129,7 +144,7 @@ export function RuleCatalogAddDialog({
         <form
           className='grid min-w-0 gap-3'
           onSubmit={(event) => {
-            void submit(event);
+            void form.handleSubmit(submit)(event);
           }}
         >
           {catalog.isLoadingError ? (
@@ -186,7 +201,7 @@ export function RuleCatalogAddDialog({
           )}
           <div className='flex flex-wrap justify-end gap-2 pt-1'>
             <DialogClose render={<Button variant='ghost' type='button' />}>{t('cancel')}</DialogClose>
-            <Button type='submit' disabled={stale || plan?.ok !== true}>
+            <Button type='submit' disabled={stale || form.formState.isSubmitting || plan?.ok !== true}>
               {plan?.ok === true && plan.text === text ? t('done') : t('submit')}
             </Button>
           </div>

@@ -14,9 +14,15 @@ import { SimpleRoutesSection } from './SimpleRoutesSection';
 export function SimpleRoutesInterception({
   inbounds,
   appliedConfig,
+  waitForConfig,
+  canSelectBeforeApply,
+  canEnableInterception,
 }: {
   inbounds: number;
   appliedConfig: ConfigDocument | null;
+  waitForConfig: boolean;
+  canSelectBeforeApply: boolean;
+  canEnableInterception: boolean;
 }) {
   const { t } = useTranslation(SIMPLE_ROUTES_NS);
   const [opened, setOpened] = useState(false);
@@ -59,7 +65,16 @@ export function SimpleRoutesInterception({
                   <h3 className='font-semibold'>{t('interception.automatic')}</h3>
                   <p className='max-w-prose text-pretty text-muted-foreground'>{t('interception.description')}</p>
                 </div>
-                {opened && <DeviceRouteScope />}
+                {opened && (
+                  <DeviceRouteScope
+                    pendingConfig={
+                      waitForConfig
+                        ? { message: t('firstSetup.waitForConfig'), canSelect: canSelectBeforeApply }
+                        : undefined
+                    }
+                    canEnableInterception={canEnableInterception}
+                  />
+                )}
               </section>
               <SimpleRoutesProxyAccess config={appliedConfig} />
             </div>

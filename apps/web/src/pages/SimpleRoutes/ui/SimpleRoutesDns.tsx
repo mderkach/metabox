@@ -1,5 +1,5 @@
 import { ChevronDown } from 'lucide-react';
-import { useState, type Ref } from 'react';
+import { useState, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -21,6 +21,7 @@ export function SimpleRoutesDns({
   rules,
   final,
   rawLink,
+  children,
 }: {
   ref?: Ref<HTMLElement> | undefined;
   text: string;
@@ -28,12 +29,14 @@ export function SimpleRoutesDns({
   rules: number;
   final?: string;
   rawLink?: (search: DnsAlignmentRawSearch) => PageLink;
+  children?: ReactNode;
 }) {
   const { t } = useTranslation(SIMPLE_ROUTES_NS);
   const [opened, setOpened] = useState(false);
 
   return (
     <SimpleRoutesSection ref={ref} section='dns'>
+      {children}
       <ConfigDnsAlignmentBanner
         text={text}
         rawFindingLink={rawLink === undefined ? undefined : (finding) => rawLink(findingRawSearch(finding))}

@@ -23,6 +23,7 @@
   "subscriptionGroupLoaded_zero": "The core lists no subscription servers in this group yet.",
   "subscriptionGroupLoaded_one": "The core lists {{count}} subscription server in this group.",
   "subscriptionGroupLoaded_other": "The core lists {{count}} subscription servers in this group.",
+  "managedLanDns": "With managed DNS interception on, DNS requests from any LAN device can use this rule. The selected device scope controls traffic routing.",
   "allDevices": "The rules cover all devices whose traffic passes through the core.",
   "resolver": "DNS resolver",
   "selectResolver": "Choose a resolver",
