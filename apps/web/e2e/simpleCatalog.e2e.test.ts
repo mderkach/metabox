@@ -395,9 +395,11 @@ test(
     await routes.simpleView.click();
     await tile.press('Enter');
     await expect(page).toHaveURL(`/config/simple?outbound=${FIRST_SERVER}`);
-    await suggestion.evaluate('(button) => button.scrollIntoView({ block: "center" })');
+    await suggestion.focus();
+    await suggestion.scrollIntoViewIfNeeded();
+    await expect(suggestion).toBeInViewport({ ratio: 1 });
     const position = await suggestion.boundingBox();
-    await suggestion.press('Enter');
+    await page.keyboard.press('Enter');
     await expect(catalog.search).toHaveValue('YouTube');
     await expect(catalog.service(CATEGORY, 'v2fly')).toBeVisible();
     await expect(catalog.outbound).toContainText(FIRST_SERVER);
