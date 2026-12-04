@@ -66,6 +66,8 @@ export class SimpleRoutesPage {
   readonly dnsHelp: Locator;
   readonly openHistory: Locator;
   readonly closeHistory: Locator;
+  readonly firstSetupAddress: Locator;
+  readonly stageFirstSetup: Locator;
   readonly history: Locator;
 
   constructor(page: Page) {
@@ -82,6 +84,8 @@ export class SimpleRoutesPage {
       exact: true,
     });
     this.dns = page.getByRole('region', { name: translate(SIMPLE_ROUTES_NS, 'sections.dns'), exact: true });
+    this.firstSetupAddress = this.dns.getByRole('textbox', { name: translate(SIMPLE_ROUTES_NS, 'firstSetup.address') });
+    this.stageFirstSetup = this.dns.getByRole('button', { name: translate(SIMPLE_ROUTES_NS, 'firstSetup.stage') });
     this.outbounds = page.getByRole('region', { name: translate(SIMPLE_ROUTES_NS, 'sections.outbounds'), exact: true });
     this.rules = page.getByRole('region', { name: translate(SIMPLE_ROUTES_NS, 'sections.rules'), exact: true });
     this.starter = page.getByRole('region', { name: translate(SIMPLE_ROUTES_NS, 'starter.title'), exact: true });

@@ -30,7 +30,13 @@ import { DeviceRouteScopePicker } from './DeviceRouteScopePicker';
 import { DeviceRouteScopeReview } from './DeviceRouteScopeReview';
 import { DeviceRouteScopeValue } from './DeviceRouteScopeValue';
 
-export function DeviceRouteScope() {
+export function DeviceRouteScope({
+  pendingConfig,
+  canEnableInterception = false,
+}: {
+  canEnableInterception?: boolean;
+  pendingConfig?: { message: string; canSelect: boolean } | undefined;
+}) {
   const { t } = useTranslation(DEVICE_ROUTE_NS);
   useRuntimeStream();
   const scopeId = useId();
@@ -72,15 +78,24 @@ export function DeviceRouteScope() {
   const { model, etag } = data;
   const managed =
     service.data?.managed === true && !service.isError && toConfirmedStatus(service.data) === SERVICE_STATUS.Running;
-  const restriction = scopeRestriction(model, etag, data.applied, managed);
+  const localOnly = pendingConfig !== undefined;
+  const canSelectLocally = pendingConfig?.canSelect === true;
+  const availableModel = canSelectLocally || canEnableInterception ? { ...model, enabled: true } : model;
+  const restriction = scopeRestriction(
+    availableModel,
+    etag,
+    data.applied || canSelectLocally || canEnableInterception,
+    managed || canSelectLocally
+  );
   const active =
     isApplyActive(transaction.data?.phase ?? planeTransaction?.phase) || isApplyActive(status.data?.transaction?.phase);
   const selectedMode = mode ?? model.aclMode;
-  const proposed = proposedScope(model, selectedMode, edits);
+  const proposed = proposedScope(availableModel, selectedMode, edits);
   const devices = inventory.data ?? [];
   const staleLease = selectedMode === ACL_MODE.Listed ? conflictingLease(edits, devices) : undefined;
   const empty = selectedMode === ACL_MODE.Listed && proposed.sourceMac.length + proposed.sourceIp.length === 0;
   const dirty =
+    proposed.enabled !== model.enabled ||
     proposed.aclMode !== model.aclMode ||
     proposed.sourceIp !== model.sourceIp ||
     proposed.sourceMac !== model.sourceMac;
@@ -101,12 +116,22 @@ export function DeviceRouteScope() {
     setMode(selectedMode);
     setEdits((previous) => {
       const kept = previous.filter((edit) => edit.device.key !== device.key);
-      return deviceSelected(model, device) === checked ? kept : [...kept, { device, checked }];
+      return deviceSelected(availableModel, device) === checked ? kept : [...kept, { device, checked }];
     });
   }
 
   function apply(next: DataplaneChange) {
-    if (locked || !dirty || empty || staleLease !== undefined || restriction !== null || next.base !== etag) return;
+    if (
+      locked ||
+      localOnly ||
+      !dirty ||
+      empty ||
+      staleLease !== undefined ||
+      restriction !== null ||
+      next.base !== etag ||
+      next.model.enabled !== proposed.enabled
+    )
+      return;
     setOwnTransaction(null);
     change.mutate(next, {
       onSuccess: (started) => {
@@ -129,10 +154,11 @@ export function DeviceRouteScope() {
         <DeviceRouteScopeValue model={model} devices={devices} />
       </div>
       {active && <p role='status'>{t('scope.busy')}</p>}
-      {restriction !== null && (
+      {pendingConfig !== undefined && <p className='text-pretty text-muted-foreground'>{pendingConfig.message}</p>}
+      {!localOnly && restriction !== null && (
         <p className='text-pretty text-muted-foreground'>{t(`scope.restriction.${restriction}`)}</p>
       )}
-      {restriction === null && (
+      {restriction === null && (!localOnly || canSelectLocally) && (
         <>
           <fieldset disabled={locked} className='grid min-w-0 gap-2'>
             <legend className='mb-1 font-medium'>{t('scope.question')}</legend>
@@ -185,6 +211,7 @@ export function DeviceRouteScope() {
               focus={focus}
               disabled={
                 locked ||
+                localOnly ||
                 !dirty ||
                 empty ||
                 staleLease !== undefined ||

@@ -46,7 +46,7 @@ const CONFIG = {
   route: { rules: [HIJACK] },
 };
 
-async function openEmptyApplyStand(page: Page) {
+async function openEmptyApplyStand(page: Page, starter = false) {
   await page.route(
     (url) => url.pathname === '/mocks/browser.ts',
     async (route) => {
@@ -55,6 +55,13 @@ async function openEmptyApplyStand(page: Page) {
         response,
         body: `${await response.text()}
           import { DAEMON_STATUS_FIXTURE } from '/src/entities/Daemon/__tests__/Daemon.fixture.ts';
+          import { DATAPLANE_FIXTURE } from '/src/entities/Dataplane/__tests__/Dataplane.fixture.ts';
+          import { createDataplaneMock } from '/src/entities/Dataplane/__tests__/Dataplane.handlers.ts';
+          const plane = ${starter} ? createDataplaneMock({
+            ...DATAPLANE_FIXTURE,
+            model: { ...DATAPLANE_FIXTURE.model, enabled: false, source_ip: [], source_mac: [] }
+          }) : null;
+          if (plane !== null) worker.use(...plane.handlers);
           let applied = '{}';
           let pending = applied;
           let transaction = null;
@@ -91,7 +98,8 @@ async function openEmptyApplyStand(page: Page) {
               ...DAEMON_STATUS_FIXTURE,
               core: { ...DAEMON_STATUS_FIXTURE.core, version: '${CORE_VERSION}' },
               singbox_version: '${CORE_VERSION}',
-              ...status()
+              ...status(),
+              ...plane?.status()
             })),
             http.post('/api/apply', async ({ request }) => {
               const candidate = await request.text();
@@ -134,7 +142,7 @@ async function openEmptyApplyStand(page: Page) {
       });
     }
   );
-  await page.goto('/config/simple');
+  await page.goto(starter ? '/overview' : '/config/simple');
 }
 
 test(
@@ -387,9 +395,11 @@ test(
     await routes.simpleView.click();
     await tile.press('Enter');
     await expect(page).toHaveURL(`/config/simple?outbound=${FIRST_SERVER}`);
-    await suggestion.evaluate('(button) => button.scrollIntoView({ block: "center" })');
+    await suggestion.focus();
+    await suggestion.scrollIntoViewIfNeeded();
+    await expect(suggestion).toBeInViewport({ ratio: 1 });
     const position = await suggestion.boundingBox();
-    await suggestion.press('Enter');
+    await page.keyboard.press('Enter');
     await expect(catalog.search).toHaveValue('YouTube');
     await expect(catalog.service(CATEGORY, 'v2fly')).toBeVisible();
     await expect(catalog.outbound).toContainText(FIRST_SERVER);
@@ -517,6 +527,73 @@ test(
     });
   }
 );
+
+for (const viewport of [{ width: 1440, height: 900 }, PHONE]) {
+  for (const theme of ['light', 'dark'] as const) {
+    test(
+      `Simple starts managed routing from an empty config at ${String(viewport.width)} px in ${theme}`,
+      { tag: E2E_TAG.Mock },
+      async ({ page, simpleRoutesPage: routes, interception, simpleCatalog: catalog, applyBar }) => {
+        await page.setViewportSize(viewport);
+        await page.addInitScript((value) => {
+          localStorage.setItem('theme', value);
+        }, theme);
+        await openEmptyApplyStand(page, true);
+        const link = SERVER_LINK.replace('server.example.invalid', '198.51.100.44');
+
+        await test.step('find Simple from Overview, import the server and select a device locally', async () => {
+          await routes.configNav.click();
+          await expect(routes.starter).toBeVisible();
+          await expect(page.locator('html')).toHaveCSS('color-scheme', theme);
+          await routes.addFromStarter.click();
+          await routes.stageServer(link);
+          await interception.settings.click();
+          await interception.picker.click();
+          await interception.device('laptop').check();
+          await expect(interception.review).toBeDisabled();
+          await expect(routes.interception).toContainText(translate(SIMPLE_ROUTES_NS, 'firstSetup.waitForConfig'));
+        });
+
+        await test.step('configure DNS and stage the service with a verified path through the first server', async () => {
+          await routes.firstSetupAddress.fill('192.0.2.53');
+          await routes.stageFirstSetup.click();
+          await expect(routes.dns).toContainText(translate(SIMPLE_ROUTES_NS, 'firstSetup.staged'));
+          await catalog.trigger.click();
+          await catalog.search.fill('YouTube');
+          await catalog.service(CATEGORY, 'v2fly').click();
+          await expect(catalog.outbound).toContainText(FIRST_SERVER);
+          await catalog.select(catalog.resolver, 'dns-proxy');
+          await expect(catalog.dialog).toContainText(translate(RULE_CATALOG_ADD_NS, 'routeRow', { position: 3 }));
+          await expect(catalog.dialog).toContainText(translate(RULE_CATALOG_ADD_NS, 'dnsRow', { position: 1 }));
+          await catalog.submit.click();
+        });
+
+        await test.step('review and keep both config changes, then review and keep the device scope', async () => {
+          await applyBar.apply();
+          await expect(applyBar.ruleChanges).toContainText(SET_TAG);
+          await applyBar.showChangesText();
+          await expect(applyBar.diff).toContainText(new RegExp(`"outbound":\\s*"${FIRST_SERVER}"`));
+          await expect(applyBar.diff).toContainText(/"server":\s*"dns-proxy"/);
+          await expect
+            .poll(async () => page.evaluate<number>('document.documentElement.scrollWidth'))
+            .toBeLessThanOrEqual(viewport.width);
+          await applyBar.confirmDiff();
+          await expect(applyBar.confirmPrompt).toBeVisible();
+          await applyBar.keep();
+          await expect(applyBar.confirmed).toBeVisible();
+          await interception.review.click();
+          await expect(interception.preview).toContainText('laptop');
+          await interception.enable.click();
+          await expect(interception.keep).toBeVisible();
+          await interception.keep.click();
+          await expect(interception.keep).toBeHidden();
+          await expect(interception.review).toBeDisabled();
+          await expect(interception.scope).toContainText('laptop');
+        });
+      }
+    );
+  }
+}
 
 test.describe('phone', () => {
   test.use({ hasTouch: true, viewport: PHONE });

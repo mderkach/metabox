@@ -90,6 +90,8 @@
     "noDevices": "The router has no devices in its inventory.",
     "empty": "Select at least one device to apply this scope.",
     "review": "Review scope change",
+    "enableDns": "Enabling interception also redirects LAN DNS to the configured core resolver. This can affect devices outside the proposed traffic scope.",
+    "enable": "Enable interception",
     "reviewChanged": "Settings or transaction status changed. Close this preview and review the latest scope.",
     "apply": "Apply interception",
     "reset": "Discard selection",

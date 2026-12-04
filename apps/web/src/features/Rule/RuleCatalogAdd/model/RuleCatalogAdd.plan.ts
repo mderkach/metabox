@@ -5,6 +5,8 @@ import {
   eligibleResolvers,
   hasDomainDnsIngress,
   hasVerifiedDnsCore,
+  managedCatalogPath,
+  managedStarterExit,
   onlyKeys,
   strings,
   insertValue,
@@ -13,6 +15,7 @@ import {
   RULES_PATH,
   ruleSetNodePath,
   sectionNodePath,
+  type ManagedDnsPlane,
 } from '@entities/Config';
 import {
   buildRuleSetURL,
@@ -25,9 +28,18 @@ import {
 import { isRecord } from '@shared/lib/isRecord';
 import { hasDuplicateJsoncKeys } from '@shared/lib/jsonc';
 
-export function getCatalogResolvers(text: string, outbound: string): string[] {
+export function getCatalogResolvers(text: string, outbound: string, plane?: ManagedDnsPlane): string[] {
   const { config } = parseConfig(text);
-  return config === null ? [] : eligibleResolvers(config, outbound);
+  return config === null
+    ? []
+    : (managedCatalogPath(config, outbound, plane)?.resolvers ?? eligibleResolvers(config, outbound));
+}
+
+export function getCatalogStarterExit(text: string, plane: ManagedDnsPlane | undefined): string | undefined {
+  if (plane === undefined) return undefined;
+
+  const { config } = parseConfig(text);
+  return config === null ? undefined : managedStarterExit(config, plane);
 }
 
 export interface CatalogSelection {
@@ -37,6 +49,7 @@ export interface CatalogSelection {
   category: string;
   outbound: string;
   resolver: string;
+  plane?: ManagedDnsPlane | undefined;
 }
 
 interface RulePosition {
@@ -75,10 +88,11 @@ function positionFor(
   rules: readonly unknown[],
   kind: 'route' | 'dns',
   setTag: string,
-  target: string
+  target: string,
+  start = kind === 'route' ? 1 : 0
 ): RulePosition | ReturnType<typeof blocked> {
   const field = kind === 'route' ? 'outbound' : 'server';
-  for (let index = kind === 'route' ? 1 : 0; index < rules.length; index++) {
+  for (let index = start; index < rules.length; index++) {
     const rule = rules[index];
     const position = index + 1;
     if (
@@ -106,7 +120,7 @@ function positionFor(
   return { position: rules.length + 1, reused: false };
 }
 
-export function planCatalogService({ text, coreVersion, list, category, outbound, resolver }: CatalogSelection) {
+export function planCatalogService({ text, coreVersion, list, category, outbound, resolver, plane }: CatalogSelection) {
   if (!hasVerifiedDnsCore(coreVersion)) return blocked('core', coreVersion);
   if (list.kind !== RULE_SET_LIST_KIND.Geosite || !isCatalogCategory(list, category) || !list.mirrors.length) {
     return blocked('service', category);
@@ -116,9 +130,12 @@ export function planCatalogService({ text, coreVersion, list, category, outbound
   if (!config || hasDuplicateJsoncKeys(text) || parsed.unknown.some(({ path }) => path === 'route' || path === 'dns')) {
     return blocked('draft');
   }
-  const override = dnsPathOverride(config);
-  if (override !== undefined) return blocked('draft', override);
-  if (!eligibleDnsExit(config, outbound)) return blocked('exit', outbound);
+  const managed = managedCatalogPath(config, outbound, plane);
+  if (managed === undefined) {
+    const override = dnsPathOverride(config);
+    if (override !== undefined) return blocked('draft', override);
+    if (!eligibleDnsExit(config, outbound)) return blocked('exit', outbound);
+  }
 
   const urls = list.mirrors.map(({ id }) => buildRuleSetURL(list, id, category));
   const sets = config.route?.rule_set ?? [];
@@ -153,12 +170,12 @@ export function planCatalogService({ text, coreVersion, list, category, outbound
     ]).has(setTag)
   )
     return blocked('setConflict', setTag);
-  if (!hasDomainDnsIngress(config)) return blocked('ingress');
+  if (managed === undefined && !hasDomainDnsIngress(config)) return blocked('ingress');
 
-  const route = positionFor(routes, 'route', setTag, outbound);
+  const route = positionFor(routes, 'route', setTag, outbound, managed?.routeStart);
   if ('ok' in route) return route;
 
-  const eligible = eligibleResolvers(config, outbound);
+  const eligible = managed?.resolvers ?? eligibleResolvers(config, outbound);
   const assigned: unknown = dnsRules.find((node) => 'rule_set' in node && strings(node.rule_set).includes(setTag));
   const server = resolver || (isRecord(assigned) && typeof assigned.server === 'string' ? assigned.server : '');
   if (!eligible.includes(server)) return blocked('resolver', outbound);
@@ -188,5 +205,14 @@ export function planCatalogService({ text, coreVersion, list, category, outbound
     });
   }
   if (candidate === null || parseConfig(candidate).config === null) return blocked('draft');
-  return { ok: true, text: candidate, setTag, addSet, route, dns, resolver: server } as const;
+  return {
+    ok: true,
+    text: candidate,
+    setTag,
+    addSet,
+    route,
+    dns,
+    resolver: server,
+    managed: managed !== undefined,
+  } as const;
 }

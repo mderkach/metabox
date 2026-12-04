@@ -42,9 +42,13 @@ export function getDataplaneOptions() {
   });
 }
 
-export function useDataplane({ refreshObservation = false }: { refreshObservation?: boolean } = {}) {
+export function useDataplane({
+  refreshObservation = false,
+  enabled = true,
+}: { refreshObservation?: boolean; enabled?: boolean } = {}) {
   return useQuery({
     ...getDataplaneOptions(),
+    enabled,
     ...(refreshObservation && { refetchOnMount: 'always', meta: { showError: false } }),
     select: toDataplane,
   });
