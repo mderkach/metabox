@@ -29,6 +29,8 @@ export interface ConfigDocumentState {
   load: (text: string, etag?: string | null) => void;
   loadLists: (files: Record<string, string>, etag: string | null) => void;
   replace: (text: string) => void;
+  /** Restores the text before an edit only while its draft and document revision still match. */
+  undoReplace: (before: Pick<ConfigDocumentState, 'draft' | 'draftBase' | 'revision'>, after: string) => boolean;
   edit: (path: JSONPath, value: unknown) => void;
   /** Applies a batch atomically so subscribers never see intermediate text. */
   editMany: (edits: readonly NodeEdit[]) => void;
@@ -113,6 +115,14 @@ const ConfigDocumentStateProto = stateCreator<ConfigDocumentState>((set, get) =>
 
         return draft === state.draft ? state : { draft, draftBase: draft === null ? null : baseOf(state) };
       });
+    },
+
+    undoReplace: (before, after) => {
+      const state = get();
+      if (selectConfigCurrent(state) !== after || state.revision !== before.revision) return false;
+
+      set({ draft: before.draft, draftBase: before.draftBase });
+      return true;
     },
 
     edit: (path, value) => {

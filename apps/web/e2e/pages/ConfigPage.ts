@@ -10,6 +10,10 @@ export class ConfigPage {
   readonly page: Page;
   readonly rules: Locator;
   readonly ruleName: Locator;
+  readonly ruleAction: Locator;
+  readonly ruleOutbound: Locator;
+  readonly ruleActionWarning: Locator;
+  readonly confirmRuleAction: Locator;
   readonly ruleSearch: Locator;
   readonly ruleStatus: Locator;
   readonly deviceFacetTrigger: Locator;
@@ -23,6 +27,10 @@ export class ConfigPage {
     this.page = page;
     this.rules = page.getByRole('table', { name: translate(RULE_TABLE_NS, 'label') });
     this.ruleName = page.getByLabel(translate(RULE_EDIT_NS, 'field.name.label'), { exact: true });
+    this.ruleAction = this.rules.getByRole('combobox', { name: translate(RULE_EDIT_NS, 'field.action.label') });
+    this.ruleOutbound = this.rules.getByRole('combobox', { name: translate(RULE_EDIT_NS, 'field.outbound.label') });
+    this.ruleActionWarning = this.rules.getByRole('alert');
+    this.confirmRuleAction = this.rules.getByRole('button', { name: translate(RULE_EDIT_NS, 'actionChange.confirm') });
     this.ruleSearch = page.getByRole('textbox', { name: translate(EDITOR_NS, 'search.label'), exact: true });
     this.ruleStatus = page.getByRole('main').getByRole('status');
     const devicesLabel = translate(EDITOR_NS, 'devices.label');

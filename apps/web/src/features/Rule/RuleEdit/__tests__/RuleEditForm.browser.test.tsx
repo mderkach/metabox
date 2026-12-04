@@ -39,17 +39,56 @@ describe('rule edit form picked with the mouse', () => {
     });
   });
 
-  it('changing the action to non-routing removes the outbound from the node instead of zeroing it', async () => {
-    renderWithQuery(<RuleEditForm rule={RULE} outbounds={['direct', 'proxy']} ruleSets={RULE_SETS} />);
+  it('previews populated fields before cancelling or confirming a change from route to reject', async () => {
+    const original = {
+      rule_set: 'github',
+      port: 443,
+      outbound: 'proxy',
+      override_port: 53,
+      udp_disable_domain_unmapping: false,
+    };
+    const rule = loadRule(original);
+    ConfigDocumentState.getState().edit(['log', 'level'], 'debug');
+    const before = ConfigDocumentState.getState().draft;
+
+    renderWithQuery(<RuleEditForm rule={rule} outbounds={['direct', 'proxy']} ruleSets={RULE_SETS} />);
+
+    const action = screen.getByRole('combobox', { name: 'Что делать' });
+    await pick(action, 'оборвать');
+
+    const warning = await screen.findByRole('alert');
+    expect(
+      within(warning)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent)
+    ).toEqual(['Куда отправить (outbound)', 'override_port', 'udp_disable_domain_unmapping']);
+    expect(within(action).getByText('направить через выход')).toBeVisible();
+    expect(ConfigDocumentState.getState().draft).toBe(before);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Отмена' }));
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(action).toHaveFocus();
+    expect(within(action).getByText('направить через выход')).toBeVisible();
+    expect(within(screen.getByRole('combobox', { name: 'Куда отправить' })).getByText('proxy')).toBeVisible();
+    expect(ConfigDocumentState.getState().draft).toBe(before);
+
+    await pick(action, 'оборвать');
+    await userEvent.click(screen.getByRole('button', { name: 'Сменить действие' }));
+
+    expect(screen.queryByRole('combobox', { name: 'Куда отправить' })).not.toBeInTheDocument();
+    expect(draftRule()).toEqual({ rule_set: 'github', port: 443, action: 'reject' });
+  });
+
+  it('changes the action without a warning when no populated fields would be removed', async () => {
+    const rule = loadRule({ rule_set: ['github'], action: 'sniff', sniffer: [] });
+
+    renderWithQuery(<RuleEditForm rule={rule} outbounds={['direct', 'proxy']} ruleSets={RULE_SETS} />);
 
     await pick(screen.getByRole('combobox', { name: 'Что делать' }), 'оборвать');
 
-    expect(screen.queryByRole('combobox', { name: 'Куда отправить' })).not.toBeInTheDocument();
-
-    expect(findValue(ConfigDocumentState.getState().draft ?? '', ['route', 'rules', 0])).toEqual({
-      rule_set: ['github'],
-      action: 'reject',
-    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(draftRule()).toEqual({ rule_set: ['github'], action: 'reject' });
   });
 
   it('removes the fields of the previous action: the schema branch of the new one does not have them', async () => {
@@ -62,6 +101,8 @@ describe('rule edit form picked with the mouse', () => {
     renderWithQuery(<RuleEditForm rule={rule} outbounds={['direct', 'proxy']} ruleSets={RULE_SETS} />);
 
     await pick(screen.getByRole('combobox', { name: 'Что делать' }), 'направить через выход');
+    expect(within(await screen.findByRole('alert')).getByRole('listitem')).toHaveTextContent('method');
+    await userEvent.click(screen.getByRole('button', { name: 'Сменить действие' }));
     await pick(screen.getByRole('combobox', { name: 'Куда отправить' }), 'proxy');
 
     expect(draftRule()).toEqual({
@@ -71,7 +112,28 @@ describe('rule edit form picked with the mouse', () => {
     });
   });
 
-  it('removes the sniffing fields when sniffing turns into rejecting', async () => {
+  it('previews fields added in JSON while an action change waits for a required outbound', async () => {
+    const rule = loadRule({ rule_set: ['github'], action: 'reject' });
+
+    renderWithQuery(<RuleEditForm rule={rule} outbounds={['direct', 'proxy']} ruleSets={RULE_SETS} />);
+
+    const action = screen.getByRole('combobox', { name: 'Что делать' });
+    await pick(action, 'направить через выход');
+    ConfigDocumentState.getState().edit(['route', 'rules', 0, 'method'], 'drop');
+    const before = ConfigDocumentState.getState().draft;
+
+    await pick(screen.getByRole('combobox', { name: 'Куда отправить' }), 'proxy');
+
+    expect(within(await screen.findByRole('alert')).getByRole('listitem')).toHaveTextContent('method');
+    expect(within(action).getByText('оборвать')).toBeVisible();
+    expect(ConfigDocumentState.getState().draft).toBe(before);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Сменить действие' }));
+
+    expect(draftRule()).toEqual({ rule_set: ['github'], action: 'route', outbound: 'proxy' });
+  });
+
+  it('lists all populated sniffing fields when sniffing turns into rejecting', async () => {
     const rule = loadRule({
       rule_set: ['github'],
       action: 'sniff',
@@ -83,19 +145,13 @@ describe('rule edit form picked with the mouse', () => {
 
     await pick(screen.getByRole('combobox', { name: 'Что делать' }), 'оборвать');
 
-    expect(draftRule()).toEqual({ rule_set: ['github'], action: 'reject' });
-  });
-
-  it('removes the routing fields when routing turns into another action', async () => {
-    const rule = loadRule({
-      rule_set: ['github'],
-      outbound: 'proxy',
-      override_port: 53,
-    });
-
-    renderWithQuery(<RuleEditForm rule={rule} outbounds={['direct', 'proxy']} ruleSets={RULE_SETS} />);
-
-    await pick(screen.getByRole('combobox', { name: 'Что делать' }), 'оборвать');
+    const warning = await screen.findByRole('alert');
+    expect(
+      within(warning)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent)
+    ).toEqual(['sniffer', 'timeout']);
+    await userEvent.click(screen.getByRole('button', { name: 'Сменить действие' }));
 
     expect(draftRule()).toEqual({ rule_set: ['github'], action: 'reject' });
   });

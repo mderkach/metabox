@@ -193,6 +193,56 @@ test(
   }
 );
 
+test(
+  'previews, confirms and undoes a destructive rule action change on a phone',
+  { tag: E2E_TAG.Mock },
+  async ({ page, configPage, applyBar }, testInfo) => {
+    await page.setViewportSize(PHONE);
+    await configPage.goto();
+    await configPage.openRule(RULE.title, RULE.index);
+
+    const reject = translate(RULE_EDIT_NS, 'action.reject');
+    const route = translate(RULE_EDIT_NS, 'action.route');
+    await configPage.ruleAction.click();
+    await page.getByRole('option', { name: reject, exact: true }).click();
+
+    await expect(configPage.ruleActionWarning).toContainText(
+      translate(RULE_EDIT_NS, 'actionChange.warning', { action: reject })
+    );
+    await expect(configPage.ruleActionWarning.getByRole('listitem')).toHaveText('Where to send (outbound)');
+    await expect(configPage.ruleAction.getByText(route, { exact: true })).toBeVisible();
+    await expect(configPage.ruleOutbound.getByText('direct', { exact: true })).toBeVisible();
+    await expect(applyBar.dirty).toBeHidden();
+    expect(await page.evaluate<boolean>(HAS_HORIZONTAL_OVERFLOW)).toBe(false);
+
+    await expect(configPage.ruleActionWarning).toBeInViewport({ ratio: 1 });
+    await expect(configPage.confirmRuleAction).toBeInViewport({ ratio: 1 });
+    await testInfo.attach('rule-action-warning-375px', { body: await page.screenshot(), contentType: 'image/png' });
+    await configPage.confirmRuleAction.click();
+
+    await expect(configPage.ruleAction.getByText(reject, { exact: true })).toBeVisible();
+    await expect(configPage.ruleOutbound).toBeHidden();
+    await expect(applyBar.dirty).toBeVisible();
+
+    await configPage.rules.getByRole('tab', { name: 'JSON' }).click();
+    const jsonInput = configPage.rules.getByRole('textbox', {
+      name: translate(RULE_RAW_NS, 'editor.label', { index: RULE.index }),
+    });
+    const incomplete = '{ "action": ';
+    await jsonInput.fill(incomplete);
+    await expect(jsonInput).toHaveAttribute('aria-invalid', 'true');
+
+    await page.getByRole('button', { name: translate(RULE_EDIT_NS, 'actionChange.undo'), exact: true }).click();
+
+    await expect(jsonInput).toHaveValue(incomplete);
+    await expect(jsonInput).toHaveAttribute('aria-invalid', 'true');
+    await configPage.rules.getByRole('tab', { name: translate(RULE_PANEL_NS, 'tab.form') }).click();
+    await expect(configPage.ruleAction.getByText(route, { exact: true })).toBeVisible();
+    await expect(configPage.ruleOutbound.getByText('direct', { exact: true })).toBeVisible();
+    await expect(applyBar.dirty).toBeHidden();
+  }
+);
+
 for (const theme of ['light', 'dark'] as const) {
   test(
     `the inline rule link to the whole config meets AA text contrast in the ${theme} theme`,
