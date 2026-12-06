@@ -195,7 +195,57 @@ describe('parseShareLink', () => {
       type: 'xhttp',
       path: '/x',
       mode: 'auto',
+      x_padding_bytes: '100-1000',
     });
+  });
+
+  it.each([
+    ['', '100-1000'],
+    ['&x_padding_bytes=120-800', '120-800'],
+    ['&xPaddingBytes=256', '256'],
+    ['&extra=%7B%22xPaddingBytes%22%3A%22180-600%22%7D', '180-600'],
+    [`&extra=${toBase64('{"xPaddingBytes":"200-700"}').replace(/=+$/, '')}`, '200-700'],
+  ])('keeps XHTTP padding or supplies the default for %s', (query, expected) => {
+    const text = `vless://${UUID}@example.com:443?security=reality&pbk=${REALITY_KEY}&type=xhttp${query}`;
+
+    expect(nodeOf(text)).toHaveProperty('transport.x_padding_bytes', expected);
+    expect(linkOf(text).omittedParams).toEqual([]);
+  });
+
+  it('keeps the padding from a partially mapped extra on a SplitHTTP link', () => {
+    const extra = encodeURIComponent(JSON.stringify({ xPaddingBytes: '240-840', scMaxEachPostBytes: '300-600' }));
+    const text = `vless://${UUID}@example.com:443?security=reality&pbk=${REALITY_KEY}&type=splithttp&extra=${extra}&spx=%2F`;
+
+    expect(nodeOf(text).transport).toEqual({ type: 'xhttp', x_padding_bytes: '240-840' });
+    expect(linkOf(text).omittedParams).toEqual(['extra', 'spx']);
+  });
+
+  it.each([
+    ['x_padding_bytes=', 'x_padding_bytes'],
+    ['x_padding_bytes=0', 'x_padding_bytes'],
+    ['xPaddingBytes=800-120', 'xPaddingBytes'],
+    ['x_padding_bytes=9007199254740992', 'x_padding_bytes'],
+    ['extra=invalid-json', 'extra'],
+  ])('warns and uses the default for unusable XHTTP padding in %s', (query, omitted) => {
+    const text = `vless://${UUID}@example.com:443?type=xhttp&${query}`;
+
+    expect(nodeOf(text)).toHaveProperty('transport.x_padding_bytes', '100-1000');
+    expect(linkOf(text).omittedParams).toEqual([omitted]);
+  });
+
+  it('prefers a valid direct XHTTP padding parameter over extra', () => {
+    const extra = encodeURIComponent(JSON.stringify({ xPaddingBytes: '400-800' }));
+    const text = `vless://${UUID}@example.com:443?type=xhttp&x_padding_bytes=120-180&extra=${extra}`;
+
+    expect(nodeOf(text)).toHaveProperty('transport.x_padding_bytes', '120-180');
+    expect(linkOf(text).omittedParams).toEqual(['extra']);
+  });
+
+  it('reports XHTTP padding on a VLESS link with a different transport', () => {
+    const text = `vless://${UUID}@example.com:443?type=ws&x_padding_bytes=120-800`;
+
+    expect(nodeOf(text).transport).toEqual({ type: 'ws' });
+    expect(linkOf(text).omittedParams).toEqual(['x_padding_bytes']);
   });
 
   it('reads an IPv6 server in brackets', () => {

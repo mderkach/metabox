@@ -1,4 +1,10 @@
-import { compactNode, supportsVlessRealityHybridKeyShare } from '@entities/Config';
+import {
+  compactNode,
+  DEFAULT_XHTTP_PADDING,
+  isValidXhttpPadding,
+  supportsVlessRealityHybridKeyShare,
+} from '@entities/Config';
+import { isRecord } from '@shared/lib/isRecord';
 
 /** Failure codes of share link parsing: the `ui` substitutes the text by them. */
 export const NODE_LINK_ERROR = {
@@ -228,6 +234,35 @@ function toHttp(params: LinkQuery): Record<string, unknown> {
   return { type: 'http', host: toListable(params.get('host')), path: params.get('path') };
 }
 
+function xhttpPaddingFromExtra(params: LinkQuery) {
+  const value = params.get('extra', () => false);
+
+  if (value === null) return undefined;
+
+  try {
+    const extra: unknown = JSON.parse(decodeBase64(value) ?? value);
+
+    if (!isRecord(extra) || !isValidXhttpPadding(extra.xPaddingBytes)) return undefined;
+
+    // Only suppress the warning when every setting in extra was imported.
+    if (Object.keys(extra).length === 1) params.get('extra');
+
+    return extra.xPaddingBytes;
+  } catch {
+    return undefined;
+  }
+}
+
+function xhttpPadding(params: LinkQuery) {
+  for (const key of ['x_padding_bytes', 'xPaddingBytes']) {
+    const value = params.get(key, isValidXhttpPadding);
+
+    if (isValidXhttpPadding(value)) return value;
+  }
+
+  return xhttpPaddingFromExtra(params) ?? DEFAULT_XHTTP_PADDING;
+}
+
 /**
  * Transport by the link `type` (`net` in VMess). `undefined` means plain TCP,
  * `null` means a transport the fork does not have.
@@ -312,7 +347,10 @@ function parseXrayLink(
     server: host,
     server_port: serverPort,
     ...toFields(userinfo, host, query),
-    transport,
+    transport:
+      type === 'vless' && transport?.type === 'xhttp'
+        ? { ...transport, x_padding_bytes: xhttpPadding(query) }
+        : transport,
   };
   const omittedParams =
     type === 'vless' ? [...new Set(params.keys())].filter((key) => key !== '' && !used.has(key)) : [];

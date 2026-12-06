@@ -1,4 +1,11 @@
-import { NODE_REGISTRY, nodePreset, VLESS_XHTTP_SCHEMA, type NodeRegistry } from '@entities/Config';
+import {
+  DEFAULT_XHTTP_PADDING,
+  isValidXhttpPadding,
+  NODE_REGISTRY,
+  nodePreset,
+  VLESS_XHTTP_SCHEMA,
+  type NodeRegistry,
+} from '@entities/Config';
 import { isRecord } from '@shared/lib/isRecord';
 import { FIELD_KIND } from '@shared/lib/schemaShape';
 
@@ -12,8 +19,6 @@ import {
 
 const NODE_TYPE = 'vless';
 const TRANSPORT = 'xhttp';
-// The decoder rejects omitted padding before the transport can use its runtime default.
-const XHTTP_PADDING = '100-1000';
 const XHTTP_MODES = ['auto', 'packet-up', 'stream-up', 'stream-one'];
 export const HAS_VLESS_XHTTP_FORM = VLESS_XHTTP_SCHEMA !== null;
 
@@ -42,7 +47,7 @@ export function isVlessRealityXhttp(registry: NodeRegistry, node: Readonly<Recor
 export function vlessRealityXhttpPreset() {
   return {
     ...nodePreset(NODE_REGISTRY.Outbound, NODE_TYPE, ''),
-    transport: { type: TRANSPORT, x_padding_bytes: XHTTP_PADDING },
+    transport: { type: TRANSPORT, x_padding_bytes: DEFAULT_XHTTP_PADDING },
   };
 }
 
@@ -52,7 +57,7 @@ export function withVlessXhttpDefaults(node: Record<string, unknown>): Record<st
   if (!isRecord(transport)) return node;
 
   const { download } = transport;
-  const padding = { x_padding_bytes: XHTTP_PADDING };
+  const padding = { x_padding_bytes: DEFAULT_XHTTP_PADDING };
 
   return {
     ...node,
@@ -62,27 +67,6 @@ export function withVlessXhttpDefaults(node: Record<string, unknown>): Record<st
       ...(isRecord(download) ? { download: { ...padding, ...download } } : {}),
     },
   };
-}
-
-function isPositivePadding(value: unknown): boolean {
-  if (typeof value === 'number') return Number.isSafeInteger(value) && value > 0;
-
-  if (typeof value === 'string' && /^\+?\d+(?:-\+?\d+)?$/.test(value)) {
-    const [start, end = start] = value.split('-');
-    const from = Number(start);
-    const to = Number(end);
-
-    return isPositivePadding(from) && isPositivePadding(to) && from <= to;
-  }
-
-  return (
-    isRecord(value) &&
-    typeof value.from === 'number' &&
-    typeof value.to === 'number' &&
-    isPositivePadding(value.from) &&
-    isPositivePadding(value.to) &&
-    value.from <= value.to
-  );
 }
 
 export function vlessXhttpOverride(creating: boolean): NodeOverride {
@@ -136,7 +120,7 @@ export function vlessXhttpOverride(creating: boolean): NodeOverride {
         const previous = readField(before, name);
         const edited = JSON.stringify(value) !== JSON.stringify(previous);
 
-        if ((creating ? value !== undefined : edited) && !isPositivePadding(value)) {
+        if ((creating ? value !== undefined : edited) && !isValidXhttpPadding(value)) {
           issues.push({ name, code: NODE_OVERRIDE_ERROR.XhttpPadding });
         }
       }
