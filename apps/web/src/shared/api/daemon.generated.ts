@@ -62,6 +62,7 @@ export const ERROR_CODE = [
   'workdir_mismatch',
   'device_invalid',
   'outbound_invalid',
+  'dataplane_unavailable',
   'dataplane_invalid',
   'dataplane_modified',
   'log_unavailable',
@@ -105,6 +106,12 @@ export const ACCESS_MODE = [
 export const APPLIED_REASON = [
   'nft_unavailable',
   'nft_unparsed',
+] as const
+
+export const NETWORK_ROLE = [
+  'local',
+  'uplink',
+  'unknown',
 ] as const
 
 export const INTERCEPTION_IMPACT_STATUS = [
@@ -650,6 +657,21 @@ export const DataplaneSchema = z.object({
   applied_reason: z.string().optional(),
 })
 
+/** Network groups logical names with the same resolved incoming-interface device. Unresolved networks remain separate; aliases exclude Name. */
+export const NetworkSchema = z.object({
+  name: z.string(),
+  device: z.string(),
+  base_device: z.string(),
+  aliases: z.array(z.string()),
+  active: z.boolean(),
+  role: z.string(),
+})
+
+/** DataplaneNetworks is the response of `GET /api/dataplane/networks`. An empty inventory is an empty array, not an unavailable read. */
+export const DataplaneNetworksSchema = z.object({
+  networks: z.array(NetworkSchema),
+})
+
 /** DataplaneChange is the body of `PUT /api/dataplane` and `POST /api/dataplane/preview`. It contains the full model, in the form returned by `GET /api/dataplane`. */
 export const DataplaneChangeSchema = z.object({
   model: ModelSchema,
@@ -1131,6 +1153,7 @@ export type CoreWire = z.infer<typeof CoreSchema>
 export type DaemonWire = z.infer<typeof DaemonSchema>
 export type DataplaneChangeWire = z.infer<typeof DataplaneChangeSchema>
 export type DataplaneDetailsWire = z.infer<typeof DataplaneDetailsSchema>
+export type DataplaneNetworksWire = z.infer<typeof DataplaneNetworksSchema>
 export type DataplanePreviewWire = z.infer<typeof DataplanePreviewSchema>
 export type DataplaneWire = z.infer<typeof DataplaneSchema>
 export type DeviceNameWire = z.infer<typeof DeviceNameSchema>
@@ -1163,6 +1186,7 @@ export type MatchWire = z.infer<typeof MatchSchema>
 export type MemoryWire = z.infer<typeof MemorySchema>
 export type MirrorWire = z.infer<typeof MirrorSchema>
 export type ModelWire = z.infer<typeof ModelSchema>
+export type NetworkWire = z.infer<typeof NetworkSchema>
 export type OutboundMetadataEditWire = z.infer<typeof OutboundMetadataEditSchema>
 export type OutboundMetadataWire = z.infer<typeof OutboundMetadataSchema>
 export type OutboundTrafficWire = z.infer<typeof OutboundTrafficSchema>

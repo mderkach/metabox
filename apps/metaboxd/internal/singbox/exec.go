@@ -54,6 +54,16 @@ func (e *Exec) Command(ctx context.Context, name string, args ...string) (string
 	return res.Stdout, res.ExitCode, err
 }
 
+// CompleteCommandOutput rejects truncated stdout for consumers that read structured data.
+func (e *Exec) CompleteCommandOutput(ctx context.Context, name string, args ...string) (string, string, int, error) {
+	res, err := e.Run(ctx, name, args...)
+	if err == nil && strings.HasSuffix(res.Stdout, cutMark) {
+		err = fmt.Errorf("read %s: command output exceeds limit", name)
+	}
+
+	return res.Stdout, res.Stderr, res.ExitCode, err
+}
+
 // CommandInput is Command with input on stdin, in the form of dataplane.BatchRunner.
 func (e *Exec) CommandInput(ctx context.Context, input, name string, args ...string) (string, int, error) {
 	res, err := e.RunInput(ctx, input, name, args...)

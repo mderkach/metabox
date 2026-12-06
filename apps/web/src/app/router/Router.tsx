@@ -20,7 +20,7 @@ import {
 } from '@entities/Config';
 import { parseConnectionSearch } from '@entities/Connection';
 import { getTrafficHistoryOptions } from '@entities/Daemon';
-import { getDataplaneOptions } from '@entities/Dataplane';
+import { getDataplaneNetworksOptions, getDataplaneOptions } from '@entities/Dataplane';
 import { getDevicesOptions } from '@entities/Device';
 import { parseDiagnosticsSearch, type DiagnosticsSearch } from '@entities/Diag';
 import { DEFAULT_LOG_LEVEL, getLogTailOptions } from '@entities/Log';
@@ -37,6 +37,7 @@ import { CONFIG_NODE_DELETE_NS } from '@features/Config/ConfigNodeDelete';
 import { CONFIG_NODE_FORM_NS } from '@features/Config/ConfigNodeForm';
 import { CONNECTION_CLOSE_NS } from '@features/Connection/ConnectionClose';
 import { DAEMON_CONTROL_NS } from '@features/Daemon/DaemonControl';
+import { DATAPLANE_SETTINGS_NS } from '@features/Dataplane/DataplaneSettings';
 import { DEVICE_RENAME_NS } from '@features/Device/DeviceRename';
 import { DEVICE_ROUTE_NS } from '@features/Device/DeviceRoute';
 import { LOG_CLEAR_NS } from '@features/Log/LogClear';
@@ -334,11 +335,21 @@ export const overviewRoute = createRoute({
   path: OVERVIEW_PATH,
 });
 
-/** Rare settings of the panel itself. The state is read by the sections, nothing is preloaded but texts. */
 export const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   loader: async () =>
-    preloadNamespaces([SETTINGS_NS, AUTH_PASSWORD_NS, MCP_ACCESS_NS, DAEMON_SERVICE_NS, DAEMON_CONTROL_NS]),
+    Promise.all([
+      preloadNamespaces([
+        SETTINGS_NS,
+        DATAPLANE_SETTINGS_NS,
+        AUTH_PASSWORD_NS,
+        MCP_ACCESS_NS,
+        DAEMON_SERVICE_NS,
+        DAEMON_CONTROL_NS,
+      ]),
+      QueryClientInstance.query(getDataplaneOptions()).catch(keepFailureForScreen),
+      QueryClientInstance.query(getDataplaneNetworksOptions()).catch(keepFailureForScreen),
+    ]),
   path: SETTINGS_PATH,
 });
 
@@ -498,7 +509,12 @@ overviewRoute.update({
 });
 
 settingsRoute.update({
-  component: bindPage(lazyRouteComponent(loadSettingsPage, 'SettingsPage'), () => ({ devicesTo: devicesRoute.to })),
+  component: bindPage(lazyRouteComponent(loadSettingsPage, 'SettingsPage'), () => ({
+    devicesTo: devicesRoute.to,
+    simpleTo: simpleRoutesRoute.to,
+    inboundsTo: linkOptions({ to: configSectionRoute.to, params: { section: CONFIG_SECTION.Inbounds } }),
+    routeTo: linkOptions({ to: configSectionRoute.to, params: { section: CONFIG_SECTION.Route } }),
+  })),
 });
 
 const routeTree = rootRoute.addChildren([

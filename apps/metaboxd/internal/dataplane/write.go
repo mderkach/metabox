@@ -126,9 +126,23 @@ func flagValue(v bool) string {
 // Snapshot takes the `metabox.dataplane` section as is. No `metabox` config
 // or section means a snapshot without it.
 func (r *Reader) Snapshot(ctx context.Context) (Snapshot, error) {
+	if err := ctx.Err(); err != nil {
+		return Snapshot{}, err
+	}
+	if r.uci == "" {
+		return Snapshot{}, ErrUnavailable
+	}
+
 	out, code, err := r.run(ctx, r.uci, "-q", "show", config)
+	if err := ctx.Err(); err != nil {
+		return Snapshot{}, err
+	}
 	if err != nil {
-		return Snapshot{}, fmt.Errorf("uci show %s: %w", config, err)
+		return Snapshot{}, fmt.Errorf("uci show %s: %w", config, uciReadError(err))
+	}
+
+	if code != 0 && code != 1 {
+		return Snapshot{}, fmt.Errorf("uci show %s: exit code %d", config, code)
 	}
 
 	if code != 0 {

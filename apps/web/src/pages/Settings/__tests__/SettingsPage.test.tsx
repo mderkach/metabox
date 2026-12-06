@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { createAuthHandlers } from '@entities/Auth/__tests__/Auth.handlers';
 import { DAEMON_ENDPOINT } from '@entities/Daemon';
 import { DAEMON_STATUS_FIXTURE, SERVICE_RUNNING_FIXTURE } from '@entities/Daemon/__tests__/Daemon.fixture';
+import { createDataplaneMock } from '@entities/Dataplane/__tests__/Dataplane.handlers';
 import { createMcpHandlers } from '@entities/Mcp/__tests__/Mcp.handlers';
 
 import { SettingsPage } from '../ui/SettingsPage';
@@ -17,11 +18,19 @@ describe('settings screen', () => {
     server.use(
       ...createAuthHandlers(),
       ...createMcpHandlers(),
+      ...createDataplaneMock().handlers,
       http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.json(DAEMON_STATUS_FIXTURE)),
       http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json(SERVICE_RUNNING_FIXTURE))
     );
 
-    renderWithRouter(() => <SettingsPage devicesTo='/devices' />);
+    renderWithRouter(() => (
+      <SettingsPage
+        devicesTo='/devices'
+        simpleTo='/config/simple'
+        inboundsTo={{ to: '/config/$section', params: { section: 'inbounds' } }}
+        routeTo={{ to: '/config/$section', params: { section: 'route' } }}
+      />
+    ));
 
     expect(await screen.findByRole('heading', { level: 2, name: 'Доступ' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Агенты' })).toBeInTheDocument();

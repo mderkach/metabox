@@ -6,6 +6,7 @@ import { ConnectionsPage } from '../pages/ConnectionsPage.ts';
 import { OverviewPage } from '../pages/OverviewPage.ts';
 import { ProxiesPage } from '../pages/ProxiesPage.ts';
 import { SectionPage } from '../pages/SectionPage.ts';
+import { SettingsInterception } from '../pages/SettingsInterception.ts';
 import { SettingsPage } from '../pages/SettingsPage.ts';
 import { SimpleCatalogDialog } from '../pages/SimpleCatalogDialog.ts';
 import { SimpleDnsSettings } from '../pages/SimpleDnsSettings.ts';
@@ -21,6 +22,7 @@ export const test = base.extend<{
   proxiesPage: ProxiesPage;
   sectionPage: SectionPage;
   settingsPage: SettingsPage;
+  settingsInterception: SettingsInterception;
   simpleCatalog: SimpleCatalogDialog;
   simpleDns: SimpleDnsSettings;
   simpleRuleControls: SimpleRuleControls;
@@ -44,6 +46,9 @@ export const test = base.extend<{
   },
   sectionPage: async ({ page }, use) => {
     await use(new SectionPage(page));
+  },
+  settingsInterception: async ({ page }, use) => {
+    await use(new SettingsInterception(page));
   },
   settingsPage: async ({ page }, use) => {
     await use(new SettingsPage(page));

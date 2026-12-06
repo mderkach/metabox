@@ -130,10 +130,11 @@ const (
 // the launch owner must not be imported here.
 type Runner func(ctx context.Context, name string, args ...string) (stdout string, exitCode int, err error)
 
-// Options are the paths the daemon receives by flags. Both are absolute: under procd
+// Options are the paths the daemon receives by flags. They are absolute: under procd
 // PATH is not the one in the shell.
 type Options struct {
-	UCI string
+	UCI  string
+	UBus string
 	// Batch runs uci with a script on stdin; nil means the model is only read.
 	Batch BatchRunner
 	// NFT: an empty path disables the check, and the applied flag is then always
@@ -147,21 +148,36 @@ type Reader struct {
 	run   Runner
 	batch BatchRunner
 	uci   string
+	ubus  string
 	nft   string
 }
 
 // New assembles the reader.
 func New(run Runner, opts Options) *Reader {
-	return &Reader{run: run, batch: opts.Batch, uci: opts.UCI, nft: opts.NFT}
+	return &Reader{run: run, batch: opts.Batch, uci: opts.UCI, ubus: opts.UBus, nft: opts.NFT}
 }
 
 // Model reads the `metabox.dataplane` section. No `metabox` config or section
 // of this type means the default model: the init script reads it the same way. Invalid
 // values are an *InvalidError with all fields at once.
 func (r *Reader) Model(ctx context.Context) (Model, error) {
+	if err := ctx.Err(); err != nil {
+		return Model{}, err
+	}
+	if r.uci == "" {
+		return Model{}, ErrUnavailable
+	}
+
 	out, code, err := r.run(ctx, r.uci, "-q", "show", config)
+	if err := ctx.Err(); err != nil {
+		return Model{}, err
+	}
 	if err != nil {
-		return Model{}, fmt.Errorf("uci show %s: %w", config, err)
+		return Model{}, fmt.Errorf("uci show %s: %w", config, uciReadError(err))
+	}
+
+	if code != 0 && code != 1 {
+		return Model{}, fmt.Errorf("uci show %s: exit code %d", config, code)
 	}
 
 	if code != 0 {

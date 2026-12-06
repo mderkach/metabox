@@ -20,3 +20,9 @@ export {
   withDeviceRoute,
 } from './model/Dataplane.model';
 export type { Dataplane, DataplaneModel, RouteReason, RouteSource, SourceIpError } from './model/Dataplane.model';
+
+export { getDataplaneNetworksOptions, useDataplaneNetworks } from './api/DataplaneNetworks.query';
+export { isDataplaneUnavailable } from './model/Dataplane.availability';
+export { toDataplaneNetworkChoices } from './model/DataplaneNetworks.model';
+export type { DataplaneNetwork, DataplaneNetworkChoice } from './model/DataplaneNetworks.model';
+export { toDataplane } from './model/Dataplane.adapter';

@@ -188,3 +188,13 @@ func TestExecCommandForms(t *testing.T) {
 		t.Errorf("CommandInput: got %q, %d, %v", out, code, err)
 	}
 }
+
+func TestCompleteCommandOutputRejectsTruncatedStdout(t *testing.T) {
+	t.Setenv(helperEnv, "1")
+	t.Setenv(helperStdout, "x")
+	t.Setenv(helperRepeat, strconv.Itoa(maxOutput+1))
+	_, _, code, err := NewExec(time.Minute).CompleteCommandOutput(t.Context(), os.Args[0], "-test.run=^TestHelperProcess$")
+	if code != 0 || err == nil {
+		t.Fatalf("exit %d, error %v, want exit 0 and a truncation error", code, err)
+	}
+}

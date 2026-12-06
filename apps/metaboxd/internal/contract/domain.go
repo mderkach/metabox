@@ -311,3 +311,26 @@ type Entry struct {
 	Level   Level  `json:"level,omitempty"`
 	Message string `json:"message"`
 }
+
+// NetworkRole describes evidence about a network, not its name or reachability.
+type NetworkRole string
+
+const (
+	// NetworkLocal has firewall forwarding toward a confirmed uplink and no conflicting role evidence.
+	NetworkLocal NetworkRole = "local"
+	// NetworkUplink has a default route or belongs to a masquerading or default-route zone.
+	NetworkUplink NetworkRole = "uplink"
+	// NetworkUnknown lacks sufficient or consistent metadata for local classification.
+	NetworkUnknown NetworkRole = "unknown"
+)
+
+// Network groups logical names with the same resolved incoming-interface device.
+// Unresolved networks remain separate; aliases exclude Name.
+type Network struct {
+	Name       string      `json:"name"`
+	Device     string      `json:"device"`
+	BaseDevice string      `json:"base_device"`
+	Aliases    []string    `json:"aliases"`
+	Active     bool        `json:"active"`
+	Role       NetworkRole `json:"role"`
+}

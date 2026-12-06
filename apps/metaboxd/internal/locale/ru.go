@@ -51,6 +51,7 @@ var ru = map[string]string{
 	"sign-in or password change body not parsed":                                           "тело входа или смены пароля не разобрано",
 	"the routing core rejected the configuration":                                          "ядро маршрутизации отклонило конфиг",
 	"the routing service working directory does not match the configuration directory":     "рабочий каталог службы маршрутизации не совпадает с каталогом конфига",
+	"dataplane is unavailable on this platform":                                            "перехват трафика недоступен на этой платформе",
 	"dataplane model rejected":                                                             "модель обвязки не принята",
 	"internal error":                                                                       "внутренняя ошибка",
 

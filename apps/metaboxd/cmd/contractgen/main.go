@@ -34,6 +34,7 @@ var roots = []rootType{
 	{pkg: "internal/contract", name: "Devices"},
 	{pkg: "internal/contract", name: "DeviceName"},
 	{pkg: "internal/contract", name: "Dataplane"},
+	{pkg: "internal/contract", name: "DataplaneNetworks"},
 	{pkg: "internal/contract", name: "DataplaneChange"},
 	{pkg: "internal/contract", name: "DataplanePreview"},
 	{pkg: "internal/contract", name: "DataplaneDetails"},
