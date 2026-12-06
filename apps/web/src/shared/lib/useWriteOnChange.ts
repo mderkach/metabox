@@ -31,7 +31,8 @@ const REBASE = {
 export function useWriteOnChange<TValues extends FieldValues, TContext, TOutput>(
   form: UseFormReturn<TValues, TContext, TOutput>,
   write: (output: TOutput, withRemovals: boolean) => boolean,
-  isReplaced: () => boolean
+  isReplaced: () => boolean,
+  enabled = true
 ): RefObject<HTMLFormElement | null> {
   const formRef = useRef<HTMLFormElement>(null);
   const latest = useRef({ write, isReplaced });
@@ -42,6 +43,8 @@ export function useWriteOnChange<TValues extends FieldValues, TContext, TOutput>
 
   useEffect(
     function writeOnChange() {
+      if (!enabled) return;
+
       let held = false;
       let pending = 0;
       let accepted = true;
@@ -101,7 +104,7 @@ export function useWriteOnChange<TValues extends FieldValues, TContext, TOutput>
         }
       };
     },
-    [form]
+    [enabled, form]
   );
 
   return formRef;

@@ -13,6 +13,7 @@ export function ConfigNodePanelSheet({
   open,
   title,
   fitContent,
+  bounded = false,
   actions,
   onClose,
   children,
@@ -20,6 +21,7 @@ export function ConfigNodePanelSheet({
   open: boolean;
   title: string;
   fitContent: boolean;
+  bounded?: boolean;
   actions?: ReactNode;
   onClose: () => void;
   children: ReactNode;
@@ -41,7 +43,7 @@ export function ConfigNodePanelSheet({
         initialFocus={titleRef}
         className={cn(SHEET_BOTTOM, 'max-h-[85svh] gap-0 p-0', !fitContent && 'min-h-[85svh]')}
       >
-        <ConfigNodePanel title={title} actions={actions} sheetTitleRef={titleRef} onClose={onClose}>
+        <ConfigNodePanel title={title} actions={actions} sheetTitleRef={titleRef} bounded={bounded} onClose={onClose}>
           {children}
         </ConfigNodePanel>
       </SheetContent>

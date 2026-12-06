@@ -167,5 +167,10 @@
   },
   "docs": {
     "link": "{{type}} in the fork documentation"
+  },
+  "guided": {
+    "profile": "VLESS · REALITY · XHTTP",
+    "back": "Back to add options",
+    "stage": "Add to draft"
   }
 }

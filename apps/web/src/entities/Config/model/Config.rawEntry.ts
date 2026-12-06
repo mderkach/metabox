@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { failureLine, parseJsonc } from '@shared/lib/jsonc';
 
 import { findValue } from './Config.model';
+import { diffNode } from './Config.patch';
 import { selectConfigCurrent } from './Config.selectors';
 import { ConfigDocumentState, ConfigDocumentStore } from './Config.store';
 
@@ -33,8 +34,14 @@ function readDraftEntry(path: JSONPath): unknown {
   return findValue(selectConfigCurrent(ConfigDocumentStore.getState()) ?? '', path);
 }
 
-export function useConfigRawEntry(path: JSONPath, node: unknown, check?: (entry: unknown) => readonly string[]) {
+export function useConfigRawEntry(
+  path: JSONPath,
+  node: unknown,
+  check?: (entry: unknown) => readonly string[],
+  preserveNodeText = false
+) {
   const edit = ConfigDocumentState.use.edit();
+  const editMany = ConfigDocumentState.use.editMany();
   const [entry, setEntry] = useState(() => entrySnapshot(node));
 
   if (entry.node !== node) {
@@ -58,7 +65,8 @@ export function useConfigRawEntry(path: JSONPath, node: unknown, check?: (entry:
       return;
     }
 
-    const current = JSON.stringify(readDraftEntry(path));
+    const currentValue = readDraftEntry(path);
+    const current = JSON.stringify(currentValue);
     const candidate = JSON.stringify(value);
 
     // The buffer can outlive several form edits, so compare with its last synchronized value.
@@ -71,7 +79,8 @@ export function useConfigRawEntry(path: JSONPath, node: unknown, check?: (entry:
     setEntry({ ...entry, base: candidate, text, issue: null, warning: check?.(value).join('\n') ?? '' });
 
     if (candidate !== current) {
-      edit(path, value);
+      if (preserveNodeText) editMany(diffNode(path, currentValue, value, true));
+      else edit(path, value);
     }
   }
 

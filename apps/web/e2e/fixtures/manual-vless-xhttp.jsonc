@@ -1,0 +1,64 @@
+{
+  // Device-owned config annotation.
+  "outbounds": [
+    {
+      "type": "direct",
+      "tag": "network-exit",
+    },
+    {
+      "type": "vless",
+      "tag": "provider-xhttp",
+      "server": "origin.example.net",
+      "server_port": 443,
+      "uuid": "01234567-89ab-4cde-8123-456789abcdef",
+      "detour": "network-exit",
+      "tls": {
+        "enabled": true,
+        "server_name": "reality.example.net",
+        "insecure": false,
+        "utls": {
+          // The router already chooses the fingerprint.
+          "enabled": true,
+        },
+        "reality": {
+          "enabled": true,
+          "public_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "short_id": "4a8f",
+        },
+      },
+      "transport": {
+        "type": "xhttp",
+        "mode": "auto",
+        "host": "uplink.example.net",
+        // Keep the provider path annotation.
+        "path": "/provider-uplink",
+        "no_grpc_header": false,
+        "x_padding_bytes": "120-800",
+        "xmux": {
+          "max_concurrency": "16-32",
+        },
+        "download": {
+          "server": "downlink.example.net",
+          "server_port": 9443,
+          "x_padding_bytes": "180-600",
+          "path": "/provider-downlink",
+        },
+      },
+    },
+    {
+      "type": "vless",
+      "tag": "provider-ws",
+      "server": "websocket.example.net",
+      "server_port": 443,
+      "uuid": "01234567-89ab-4cde-8123-456789abcdef",
+      "transport": {
+        "type": "ws",
+        "path": "/ws",
+      },
+    },
+    {
+      "type": "unrecognized",
+      "tag": "unknown-node",
+    },
+  ],
+}

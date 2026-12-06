@@ -167,5 +167,10 @@
   },
   "docs": {
     "link": "{{type}} в документации форка"
+  },
+  "guided": {
+    "profile": "VLESS · REALITY · XHTTP",
+    "back": "Назад к добавлению",
+    "stage": "Добавить в черновик"
   }
 }

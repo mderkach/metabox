@@ -9,14 +9,16 @@ export function ConfigNodeRawEditor({
   editorId,
   label,
   onReplace,
+  preserveNodeText = false,
 }: {
   path: JSONPath;
   node: unknown;
   editorId: string;
   label: string;
   onReplace?: () => void;
+  preserveNodeText?: boolean;
 }) {
-  const editor = useConfigRawEntry(path, node);
+  const editor = useConfigRawEntry(path, node, undefined, preserveNodeText);
 
   return <JsonDraftEntry editor={editor} editorId={editorId} label={label} onReplace={onReplace} />;
 }

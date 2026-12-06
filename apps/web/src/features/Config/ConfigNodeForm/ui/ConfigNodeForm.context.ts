@@ -22,6 +22,7 @@ export const NodeFieldScopeContext = createContext<{
   registry: string;
   type: string | undefined;
   prefix: string;
+  transport?: 'xhttp';
 }>({ registry: 'root', type: undefined, prefix: '' });
 
 export const LegacyNodeFieldsContext = createContext<{

@@ -2,7 +2,7 @@ import { Activity, startTransition, useLayoutEffect, useState, ViewTransition } 
 import { useTranslation } from 'react-i18next';
 
 import { sectionNodePath, type GenericSection } from '@entities/Config';
-import { ConfigNodeForm, ConfigSectionForm } from '@features/Config/ConfigNodeForm';
+import { ConfigNodeForm, ConfigSectionForm, isVlessRealityXhttp } from '@features/Config/ConfigNodeForm';
 import { ConfigNodeRawEditor } from '@features/Config/ConfigNodeRaw';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shared/ui';
 
@@ -41,6 +41,8 @@ export function ConfigNodeEditor({
   const [tab, setTab] = useState<string>(form.recognized ? TAB.Form : TAB.Raw);
   const [formVersion, setFormVersion] = useState(0);
   const activeTab = form.recognized ? tab : TAB.Raw;
+  const guided =
+    form.recognized && form.registry !== null && isNodeObject(node) && isVlessRealityXhttp(form.registry, node);
 
   useLayoutEffect(
     function restoreFocusToRawOnlyEditor() {
@@ -82,7 +84,7 @@ export function ConfigNodeEditor({
           <ViewTransition enter='fade-in' exit='fade-out' default='none'>
             {form.recognized && form.registry !== null && isNodeObject(node) && (
               <ConfigNodeForm
-                key={`${String(node.type)}:${String(formVersion)}`}
+                key={`${String(node.type)}:${String(guided)}:${String(formVersion)}`}
                 registry={form.registry}
                 path={path}
                 node={node}
@@ -105,6 +107,7 @@ export function ConfigNodeEditor({
               editorId={editorId}
               label={t('editor.label', { name })}
               onReplace={resetForm}
+              preserveNodeText={guided}
             />
           </ViewTransition>
         </Activity>

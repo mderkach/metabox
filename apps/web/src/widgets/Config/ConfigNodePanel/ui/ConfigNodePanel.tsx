@@ -34,8 +34,10 @@ export function ConfigNodePanel({
   onClose,
   onStep,
   children,
+  bounded = false,
 }: {
   title: string;
+  bounded?: boolean;
   /** Actions on the open node: header, before the close button. */
   actions?: ReactNode;
   sheetTitleRef?: RefObject<HTMLHeadingElement | null>;
@@ -47,6 +49,7 @@ export function ConfigNodePanel({
   const { t } = useTranslation(SHARED_NS);
   const headingRef = useFocusReturn<HTMLHeadingElement>();
   const sheet = sheetTitleRef !== undefined;
+  const headingClass = cn(HEADING, bounded && 'line-clamp-2');
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.key === 'Escape') {
@@ -70,16 +73,17 @@ export function ConfigNodePanel({
       onKeyDown={onKeyDown}
       className={cn(
         'flex min-h-0 flex-col overflow-hidden',
-        !sheet && ['w-full max-w-md shrink-0 max-lg:max-h-[70vh] lg:sticky lg:top-0', SURFACE]
+        !sheet && ['w-full max-w-md shrink-0 max-lg:max-h-[70vh] lg:sticky lg:top-0', SURFACE],
+        bounded && 'lg:max-h-[max(20rem,calc(100svh-14rem))]'
       )}
     >
       <header className={cn('flex items-center gap-2.5', SURFACE_HEAD)}>
         {sheet ? (
-          <SheetTitle ref={sheetTitleRef} tabIndex={-1} className={HEADING}>
+          <SheetTitle ref={sheetTitleRef} tabIndex={-1} className={headingClass} title={bounded ? title : undefined}>
             {title}
           </SheetTitle>
         ) : (
-          <h2 ref={headingRef} tabIndex={-1} className={HEADING}>
+          <h2 ref={headingRef} tabIndex={-1} className={headingClass} title={bounded ? title : undefined}>
             {title}
           </h2>
         )}
@@ -89,7 +93,9 @@ export function ConfigNodePanel({
         </Button>
       </header>
 
-      <div className='flex min-h-0 grow flex-col gap-4 overflow-y-auto p-4'>{children}</div>
+      <div className={cn('flex min-h-0 grow flex-col gap-4 overflow-y-auto p-4', bounded && 'scroll-pb-16')}>
+        {children}
+      </div>
     </aside>
   );
 }

@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { NODE_REGISTRY, registryOfSection, type GenericSection } from '@entities/Config';
 
 import { ConfigNodeAddDivider } from './ConfigNodeAddDivider';
@@ -20,12 +22,14 @@ export function ConfigNodeAddForm({
   takenTags,
   builtTags,
   onAdded,
+  manualProfile,
 }: {
   section: GenericSection;
   takenTags: readonly string[];
   builtTags: readonly string[] | null;
   /** The node went into the draft: its tag. */
   onAdded?: (tag: string) => void;
+  manualProfile?: ReactNode;
 }) {
   const registry = registryOfSection(section);
 
@@ -49,6 +53,7 @@ export function ConfigNodeAddForm({
     <div className='flex flex-col gap-5'>
       <ConfigNodeAddLink section={section} takenTags={takenTags} onAdded={onAdded} />
       <ConfigNodeAddDivider />
+      {manualProfile}
       <ConfigNodeAddManual
         section={section}
         registry={registry}
