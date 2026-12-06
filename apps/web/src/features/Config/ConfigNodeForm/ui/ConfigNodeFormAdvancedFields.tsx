@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react';
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@shared/lib/utils';
@@ -12,7 +12,19 @@ import { useHasError } from './ConfigNodeForm.error';
  * Disclosure of empty fields. Collapsed fields are not mounted, and form values are not lost.
  * `names` are the form names of the fields inside: a field with a remark keeps the disclosure open.
  */
-export function ConfigNodeFormAdvancedFields({ names, children }: { names: readonly string[]; children: ReactNode }) {
+export function ConfigNodeFormAdvancedFields({
+  names,
+  children,
+  label,
+  hint,
+  triggerRef,
+}: {
+  names: readonly string[];
+  children: ReactNode;
+  label?: string;
+  hint?: string;
+  triggerRef?: RefObject<HTMLButtonElement | null>;
+}) {
   const { t } = useTranslation(CONFIG_NODE_FORM_NS);
   const [open, setOpen] = useState(false);
   const hasError = useHasError(names);
@@ -27,6 +39,7 @@ export function ConfigNodeFormAdvancedFields({ names, children }: { names: reado
     <FieldSet className='min-w-0 gap-4 rounded-lg border border-border p-3'>
       <FieldLegend variant='label' className='mb-0 px-1'>
         <Button
+          ref={triggerRef}
           type='button'
           variant='ghost'
           size='sm'
@@ -38,9 +51,10 @@ export function ConfigNodeFormAdvancedFields({ names, children }: { names: reado
           }}
         >
           <ChevronRight className={cn('transition-transform motion-reduce:transition-none', open && 'rotate-90')} />
-          {t('advanced', { count: names.length })}
+          {label ?? t('advanced', { count: names.length })}
         </Button>
       </FieldLegend>
+      {hint !== undefined && <p className='text-xs text-muted-foreground'>{hint}</p>}
       <div id={contentId} hidden={!open} className='flex flex-col gap-5'>
         {open && children}
       </div>

@@ -1285,6 +1285,17 @@ The mock browser run covers Chromium and simulated API responses. Live intercept
 | AC-134 | vitest | `apps/web/src/features/RuleSet/RuleSetRemoteForm/__tests__/RuleSetEditForm.test.tsx` | `preserves an explicitly empty value and removes its key on request`                                                                                                        |
 | AC-134 | manual |                                                                                      | Run the pinned core's `sing-box check` against `apps/web/e2e/fixtures/deprecated-fields.json` before and after changing only the port, using an isolated OpenWrt container. |
 
+### Manual VLESS, REALITY and XHTTP
+
+| ID     | Kind   | File                                        | Check                                                                                                                                                                   |
+| ------ | ------ | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-135 | e2e    | `apps/web/e2e/manualVlessXhttp.e2e.test.ts` | `adds a VLESS REALITY XHTTP server from provider settings in one draft edit`                                                                                            |
+| AC-135 | e2e    | `apps/web/e2e/manualVlessXhttp.e2e.test.ts` | `reveals and focuses the incompatible XHTTP mode before staging the node`                                                                                               |
+| AC-135 | e2e    | `apps/web/e2e/manualVlessXhttp.e2e.test.ts` | `preserves existing node settings and comments across Form and JSON edits`                                                                                              |
+| AC-135 | e2e    | `apps/web/e2e/manualVlessXhttp.e2e.test.ts` | `keeps link import and existing editors available for other profiles`                                                                                                   |
+| AC-135 | manual |                                             | Check the minimum guided config with the pinned core in a disposable bench.                                                                                             |
+| AC-135 | manual |                                             | Compare add, edit and recovery with the approved interaction at desktop, 375 and 320 CSS px, both themes and languages, with long names, keyboard and 200% text resize. |
+
 ## Checked by hand on purpose
 
 These parts stay by hand: a test on the bench or in CI would not show them. A row names the scenario and why it cannot be automated.

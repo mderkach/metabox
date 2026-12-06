@@ -64,17 +64,18 @@ function isEqual(left: unknown, right: unknown): boolean {
  *
  * `base` is the node path in the document, leaf keys are appended to it. Empty
  * values are the same as in `compactNode`: a cleared field deletes the key.
+ * JSON edits preserve explicit empty values and remove only keys absent from the edit.
  */
-export function diffNode(base: JSONPath, before: unknown, after: unknown): NodeEdit[] {
+export function diffNode(base: JSONPath, before: unknown, after: unknown, preserveEmpty = false): NodeEdit[] {
   if (isRecord(before) && isRecord(after)) {
     const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
 
-    return [...keys].flatMap((key) => diffNode([...base, key], before[key], after[key]));
+    return [...keys].flatMap((key) => diffNode([...base, key], before[key], after[key], preserveEmpty));
   }
 
-  const next = compactNode(after);
+  const next = preserveEmpty ? after : compactNode(after);
 
-  if (compactNode(before) === undefined && next === undefined) {
+  if (!preserveEmpty && compactNode(before) === undefined && next === undefined) {
     return [];
   }
 

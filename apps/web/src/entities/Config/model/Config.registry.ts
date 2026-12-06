@@ -8,8 +8,10 @@ import {
   InboundSchema,
   OutboundRealityOptionsSchema,
   OutboundSchema,
+  OutboundVlessSchema,
   ProviderSchema,
   ServiceSchema,
+  V2RayTransportOptionsSchema,
 } from '@shared/api/generated';
 import { toVariants, type SchemaVariant } from '@shared/lib/schemaShape';
 
@@ -80,6 +82,10 @@ export function nodeVariants(registry: NodeRegistry): readonly SchemaVariant[] {
 export function nodeSchemaOf(registry: NodeRegistry, type: string): z.core.$ZodType | null {
   return nodeVariants(registry).find((variant) => variant.type === type)?.schema ?? null;
 }
+
+const xhttp = V2RayTransportOptionsSchema.options.find((option) => option.shape.type.value === 'xhttp');
+
+export const VLESS_XHTTP_SCHEMA = xhttp === undefined ? null : OutboundVlessSchema.extend({ transport: xhttp });
 
 /**
  * A node that its type schema accepts entirely. An unfamiliar field, a wrong

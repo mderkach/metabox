@@ -28,12 +28,30 @@
     "required": "Required field",
     "subscriptionTagConflict": "Another subscription, rule set, or endpoint already uses this tag",
     "realityPublicKey": "Reality key: base64url without padding, 32 bytes (43 characters)",
-    "realityShortId": "Short ID: hex, up to 16 characters, even length"
+    "realityShortId": "Short ID: hex, up to 16 characters, even length",
+    "serverPort": "Enter a port from 1 to 65535",
+    "xhttpPadding": "Enter a positive XHTTP padding size or range, for example 100-1000.",
+    "xhttpDownloadConflict": "stream-one cannot use separate download settings. Choose another mode or clear the download settings.",
+    "tagTaken": "This name is already in use. Choose a different name."
   },
   "unbuilt": "not in build: {{tag}}",
   "advanced": "More options ({{count}})",
   "group": {
     "filled_one": "{{count}} of {{total}} set",
     "filled_other": "{{count}} of {{total}} set"
+  },
+  "guided": {
+    "connection": "Connection",
+    "reality": "REALITY",
+    "xhttp": "XHTTP",
+    "advanced": "Advanced settings",
+    "jump": "Find Host, mode and other settings",
+    "help": "Use the values from your provider. Choose a name you will recognize in Metabox.",
+    "configured": "Contains saved settings",
+    "fixDownload": "Go to download settings",
+    "otherSettings": "Other settings",
+    "advancedHint": "Host, mode, download, uTLS and other settings",
+    "draft": "Edits are written to the draft. Apply the draft to use them.",
+    "pending": "Fix the highlighted fields to write these edits to the draft."
   }
 }

@@ -7,6 +7,9 @@ export const NODE_OVERRIDE_ERROR = {
   Required: 'required',
   RealityPublicKey: 'realityPublicKey',
   RealityShortId: 'realityShortId',
+  ServerPort: 'serverPort',
+  XhttpPadding: 'xhttpPadding',
+  XhttpDownloadConflict: 'xhttpDownloadConflict',
 } as const;
 
 export type NodeOverrideError = (typeof NODE_OVERRIDE_ERROR)[keyof typeof NODE_OVERRIDE_ERROR];

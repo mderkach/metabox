@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { GenericSection } from '@entities/Config';
+import { CONFIG_SECTION, NODE_REGISTRY, type GenericSection } from '@entities/Config';
+import { isVlessRealityXhttp } from '@features/Config/ConfigNodeForm';
+import { isRecord } from '@shared/lib/isRecord';
 import { ConfigNodePanel, ConfigNodePanelSheet } from '@widgets/Config/ConfigNodePanel';
 
 import { SECTION_NS } from '../i18n/Section.namespace.generated';
@@ -45,22 +48,34 @@ export function SectionPanel({
 }) {
   const { t } = useTranslation(SECTION_NS);
   const title = picked === null ? t('add.title') : picked.name;
+  const [guided, setGuided] = useState(false);
+  const bounded =
+    section === CONFIG_SECTION.Outbounds &&
+    (picked === null ? guided : isRecord(picked.node) && isVlessRealityXhttp(NODE_REGISTRY.Outbound, picked.node));
+
+  function close() {
+    setGuided(false);
+    onClose();
+  }
 
   return sheet ? (
     <ConfigNodePanelSheet
       open={open}
       title={title}
       fitContent={picked === null}
+      bounded={bounded}
       actions={
         picked === null ? undefined : <SectionPanelActions section={section} picked={picked} onDeleted={onDeleted} />
       }
-      onClose={onClose}
+      onClose={close}
     >
       <SectionPanelBody
         section={section}
         picked={picked}
         takenTags={takenTags}
         builtTags={builtTags}
+        guided={guided}
+        onGuidedChange={setGuided}
         onAdded={onAdded}
       />
     </ConfigNodePanelSheet>
@@ -68,10 +83,11 @@ export function SectionPanel({
     <ConfigNodePanel
       key={picked?.index ?? 'add'}
       title={title}
+      bounded={bounded}
       actions={
         picked === null ? undefined : <SectionPanelActions section={section} picked={picked} onDeleted={onDeleted} />
       }
-      onClose={onClose}
+      onClose={close}
       onStep={picked === null ? undefined : onStep}
     >
       <SectionPanelBody
@@ -79,6 +95,8 @@ export function SectionPanel({
         picked={picked}
         takenTags={takenTags}
         builtTags={builtTags}
+        guided={guided}
+        onGuidedChange={setGuided}
         onAdded={onAdded}
       />
     </ConfigNodePanel>

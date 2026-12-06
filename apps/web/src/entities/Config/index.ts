@@ -92,6 +92,7 @@ export {
   newSectionNode,
   NODE_REGISTRY,
   nodeSchemaOf,
+  VLESS_XHTTP_SCHEMA,
   nodeVariants,
   readNodeTags,
   registryOfSection,

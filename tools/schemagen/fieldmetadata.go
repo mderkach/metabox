@@ -225,6 +225,7 @@ func metadataCatalog(g *fieldGraph, groups []registryGroup, root *schema) map[st
 		{"rule-set", "RuleSetSchema", "type"},
 		{"rule", "RuleSchema", "action"},
 		{"dns-rule", "DNSRuleSchema", "action"},
+		{"transport", "V2RayTransportOptionsSchema", "type"},
 	} {
 		variants := map[string][]*schema{}
 		for _, form := range g.leaves(ref(scope.ref), map[string]bool{}) {

@@ -117,6 +117,31 @@ func TestFieldCatalogKeepsVariantMetadataSeparate(t *testing.T) {
 	}
 }
 
+func TestPanelFieldMetadataSeparatesXHTTPTransport(t *testing.T) {
+	out, err := generateBoth()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, want := range []string{
+		`"transport:xhttp:host"`,
+		`"transport:xhttp:path"`,
+		`"transport::mode"`,
+		`"transport::download"`,
+		`"Хост XHTTP (Host)"`,
+		`"Путь XHTTP"`,
+	} {
+		if !strings.Contains(out.metadata, want) {
+			t.Errorf("panel catalog is missing %s", want)
+		}
+	}
+	for _, key := range []string{"host", "path"} {
+		if strings.Contains(out.metadata, `"transport::`+key+`"`) {
+			t.Errorf("XHTTP metadata leaked into the common transport field %q", key)
+		}
+	}
+}
+
 func TestFieldMetadataMatchesPinnedForkAndManualLayer(t *testing.T) {
 	dir, err := forkDir()
 	if err != nil {

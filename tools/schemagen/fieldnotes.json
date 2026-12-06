@@ -240,10 +240,28 @@
       },
       "replacement": "stream_receive_window"
     },
+    "option.OutboundRealityOptions.PublicKey": {
+      "description": {
+        "en": "The server's REALITY public key. Copy the value labeled Public key or pbk in your provider's settings.",
+        "ru": "Публичный ключ сервера REALITY. Скопируйте значение из поля Public key или pbk в настройках провайдера."
+      }
+    },
+    "option.OutboundRealityOptions.ShortID": {
+      "description": {
+        "en": "Copy the Short ID if your provider supplied one. Leave it empty if the server accepts an empty ID.",
+        "ru": "Скопируйте Short ID из настроек провайдера, если он указан. Оставьте поле пустым, если сервер допускает пустой идентификатор."
+      }
+    },
     "option.OutboundRealityOptions.SupportX25519MLKEM768": {
       "description": {
         "en": "Required by some recent REALITY servers. The selected browser fingerprint must support hybrid key exchange.",
         "ru": "Нужен некоторым новым серверам REALITY. Выбранный отпечаток браузера должен поддерживать гибридный обмен ключами."
+      }
+    },
+    "option.OutboundTLSOptions.ServerName": {
+      "description": {
+        "en": "The server name the core uses for the TLS handshake (SNI) and certificate verification when enabled. Use the name supplied by your provider if it differs from the server address.",
+        "ru": "Имя сервера для рукопожатия TLS (SNI) и проверки сертификата, если она включена. Если провайдер указал имя, отличное от адреса сервера, используйте это имя."
       }
     },
     "option.ProviderRemoteOptions.DownloadDetour": {
@@ -336,6 +354,52 @@
       "label": {
         "en": "Check interval",
         "ru": "Интервал проверки"
+      }
+    },
+    "option.V2RayXHTTPBaseOptions.Host": {
+      "label": {
+        "en": "XHTTP host (Host)",
+        "ru": "Хост XHTTP (Host)"
+      },
+      "description": {
+        "en": "The host in the HTTP request. Set it if your provider supplied a separate Host. If empty, the core uses the TLS server name or the server address.",
+        "ru": "Хост в HTTP-запросе. Укажите Host, если провайдер дал его отдельно. Если поле пустое, ядро использует имя сервера TLS или адрес подключения."
+      }
+    },
+    "option.V2RayXHTTPBaseOptions.Path": {
+      "label": {
+        "en": "XHTTP path",
+        "ru": "Путь XHTTP"
+      },
+      "description": {
+        "en": "Copy the path from your provider's XHTTP settings. An empty path uses the root path (/).",
+        "ru": "Скопируйте путь из настроек XHTTP провайдера. Если поле пустое, используется корневой путь (/)."
+      }
+    },
+    "option.V2RayXHTTPOptions.Download": {
+      "label": {
+        "en": "XHTTP download settings",
+        "ru": "Настройки загрузки XHTTP"
+      },
+      "description": {
+        "en": "Set this only if your provider uses a separate download server. Separate download settings cannot be used with stream-one.",
+        "ru": "Заполните, если провайдер использует отдельный сервер загрузки. Отдельная загрузка несовместима с режимом stream-one."
+      }
+    },
+    "option.V2RayXHTTPOptions.Mode": {
+      "label": {
+        "en": "XHTTP mode",
+        "ru": "Режим XHTTP"
+      },
+      "description": {
+        "en": "Use the XHTTP mode supplied by your provider. If no mode is specified, the core uses auto.",
+        "ru": "Используйте режим XHTTP, указанный провайдером. Если режим не задан, ядро использует auto."
+      }
+    },
+    "option.VLESSOutboundOptions.UUID": {
+      "description": {
+        "en": "The account identifier in your provider's VLESS settings.",
+        "ru": "Идентификатор пользователя из настроек VLESS провайдера."
       }
     }
   },

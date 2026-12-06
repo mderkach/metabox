@@ -1,11 +1,12 @@
 import type { JSONPath } from 'jsonc-parser';
 import { useMemo } from 'react';
 
-import { nodeSchemaOf, type NodeRegistry } from '@entities/Config';
+import { nodeSchemaOf, VLESS_XHTTP_SCHEMA, type NodeRegistry } from '@entities/Config';
 
 import { nodeOverrideOf, type ConfigNodeFormModel } from '../model';
+import { isVlessRealityXhttp, vlessXhttpOverride } from '../model/ConfigNodeForm.vlessXhttp';
 import { NodeRegistryContext } from './ConfigNodeForm.context';
-import { ConfigNodeFormBody } from './ConfigNodeFormBody';
+import { ConfigNodeFormBody, type ConfigNodeCreation } from './ConfigNodeFormBody';
 
 /** Schema-driven node form with lossless leaf writes and optional type overrides. */
 export function ConfigNodeForm({
@@ -13,15 +14,27 @@ export function ConfigNodeForm({
   path,
   node,
   builtTags = null,
+  creation,
 }: {
   registry: NodeRegistry;
-  path: JSONPath;
+  path?: JSONPath;
   node: ConfigNodeFormModel;
   builtTags?: readonly string[] | null;
+  creation?: ConfigNodeCreation;
 }) {
   const type = typeof node.type === 'string' ? node.type : undefined;
-  const schema = useMemo(() => (type === undefined ? null : nodeSchemaOf(registry, type)), [registry, type]);
-  const override = type === undefined ? null : nodeOverrideOf(registry, type);
+  const guided = VLESS_XHTTP_SCHEMA !== null && isVlessRealityXhttp(registry, node);
+  const creating = creation !== undefined;
+  const schema = useMemo(() => {
+    if (guided) return VLESS_XHTTP_SCHEMA;
+
+    return type === undefined ? null : nodeSchemaOf(registry, type);
+  }, [guided, registry, type]);
+  const override = useMemo(() => {
+    if (guided) return vlessXhttpOverride(creating);
+
+    return type === undefined ? null : nodeOverrideOf(registry, type);
+  }, [creating, guided, registry, type]);
 
   if (schema === null || type === undefined) {
     return null;
@@ -37,6 +50,8 @@ export function ConfigNodeForm({
         builtTags={builtTags}
         registry={registry}
         type={type}
+        guided={guided}
+        creation={creation}
       />
     </NodeRegistryContext>
   );

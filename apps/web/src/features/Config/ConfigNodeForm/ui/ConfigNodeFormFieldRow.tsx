@@ -28,6 +28,7 @@ export function ConfigNodeFormFieldRow({
   return (
     <Field
       data-invalid={error !== null}
+      data-node-field={name}
       data-legacy-field={metadata.deprecated ? name : undefined}
       aria-describedby={deprecatedId}
       className='gap-1.5'

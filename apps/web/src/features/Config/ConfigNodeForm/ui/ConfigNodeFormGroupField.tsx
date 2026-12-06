@@ -48,6 +48,7 @@ export function ConfigNodeFormGroupField({ field, name, children }: NodeFieldPro
     return (
       <FieldSet
         aria-labelledby={labelId}
+        data-node-group={name}
         data-legacy-field={metadata.deprecated ? name : undefined}
         className='min-w-0 gap-4 border-l border-border pl-3'
       >
@@ -66,6 +67,7 @@ export function ConfigNodeFormGroupField({ field, name, children }: NodeFieldPro
   return (
     <FieldSet
       aria-labelledby={labelId}
+      data-node-group={name}
       data-legacy-field={metadata.deprecated ? name : undefined}
       className='min-w-0 gap-4 rounded-lg border border-border p-3'
     >

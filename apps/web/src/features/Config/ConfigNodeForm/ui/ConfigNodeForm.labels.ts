@@ -5,7 +5,14 @@ import { useConfigFieldMetadata } from '@entities/Config';
 import { NodeFieldScopeContext } from './ConfigNodeForm.context';
 
 export function useNodeFieldMetadata(name: string) {
-  const { registry, type, prefix } = use(NodeFieldScopeContext);
+  const { registry, type, prefix, transport } = use(NodeFieldScopeContext);
 
-  return useConfigFieldMetadata(registry, type, prefix + name);
+  const path = prefix + name;
+  const xhttp = transport === 'xhttp' && path.startsWith('transport.');
+
+  return useConfigFieldMetadata(
+    xhttp ? 'transport' : registry,
+    xhttp ? transport : type,
+    xhttp ? path.slice('transport.'.length) : path
+  );
 }

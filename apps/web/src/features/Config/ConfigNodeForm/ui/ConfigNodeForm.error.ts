@@ -13,6 +13,7 @@ import { RAW_PARSE_ERROR } from './ConfigNodeForm.context';
  * override checks put their own code there.
  */
 const ERROR_KEY: Readonly<Record<string, ParseKeys<typeof CONFIG_NODE_FORM_NS> | undefined>> = {
+  tagTaken: 'error.tagTaken',
   invalid_format: 'error.duration',
   too_small: 'error.tooSmall',
   too_big: 'error.tooBig',
@@ -21,6 +22,9 @@ const ERROR_KEY: Readonly<Record<string, ParseKeys<typeof CONFIG_NODE_FORM_NS> |
   [NODE_OVERRIDE_ERROR.Required]: 'error.required',
   [NODE_OVERRIDE_ERROR.RealityPublicKey]: 'error.realityPublicKey',
   [NODE_OVERRIDE_ERROR.RealityShortId]: 'error.realityShortId',
+  [NODE_OVERRIDE_ERROR.ServerPort]: 'error.serverPort',
+  [NODE_OVERRIDE_ERROR.XhttpPadding]: 'error.xhttpPadding',
+  [NODE_OVERRIDE_ERROR.XhttpDownloadConflict]: 'error.xhttpDownloadConflict',
 };
 
 export function errorText(t: TFunction<typeof CONFIG_NODE_FORM_NS>, error: FormFieldError | undefined): string | null {
