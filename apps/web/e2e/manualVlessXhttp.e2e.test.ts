@@ -216,6 +216,47 @@ test(
 );
 
 test(
+  'stages default and explicit XHTTP padding from VLESS links',
+  { tag: E2E_TAG.Mock },
+  async ({ page, sectionPage, simpleRoutesPage }, testInfo) => {
+    await page.setViewportSize(VIEWPORT);
+    await simpleRoutesPage.mockConfig({ outbounds: [] });
+    await sectionPage.goto('outbounds');
+    const extra = Buffer.from(JSON.stringify({ xPaddingBytes: '180-600', noGRPCHeader: true })).toString('base64url');
+
+    for (const [tag, settings] of [
+      ['default-padding', { type: 'xhttp' }],
+      ['explicit-padding', { type: 'splithttp', extra }],
+    ] as const) {
+      await page.getByRole('button', { name: translate(SECTION_NS, 'add.open'), exact: true }).click();
+      const panel = sectionPage.panel(translate(SECTION_NS, 'add.title'));
+      const link = new URL(`vless://${UUID}@${SERVER}:${PORT}#${tag}`);
+      link.search = new URLSearchParams({
+        security: 'reality',
+        sni: SNI,
+        pbk: PUBLIC_KEY,
+        path: PATH,
+        ...settings,
+      }).toString();
+      await panel.getByRole('textbox', { name: translate(CONFIG_NODE_ADD_NS, 'field.link.label') }).fill(link.href);
+      await panel.getByRole('button', { name: translate(CONFIG_NODE_ADD_NS, 'submitLink') }).click();
+      await expect(pathField(sectionPage.panel(tag))).toHaveValue(PATH);
+      await sectionPage.closePanel.click();
+    }
+
+    await simpleRoutesPage.jsonView.click();
+    const draft = await simpleRoutesPage.configText.inputValue();
+    expect(JSON.parse(draft)).toMatchObject({
+      outbounds: [
+        { tag: 'default-padding', transport: { type: 'xhttp', path: PATH, x_padding_bytes: '100-1000' } },
+        { tag: 'explicit-padding', transport: { type: 'xhttp', path: PATH, x_padding_bytes: '180-600' } },
+      ],
+    });
+    await testInfo.attach('xhttp-import-draft', { body: draft, contentType: 'application/json' });
+  }
+);
+
+test(
   'keeps link import and existing editors available for other profiles',
   { tag: E2E_TAG.Mock },
   async ({ page, sectionPage, simpleRoutesPage }) => {

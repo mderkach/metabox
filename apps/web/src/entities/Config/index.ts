@@ -75,6 +75,7 @@ export { hasSubscriptionTagConflict, readSubscriptionTagReservations } from './m
 export { CONFIG_SECRET_KEYS } from './model/Config.secrets';
 export { toElementName } from './model/Config.array';
 export { compactNode, diffNode } from './model/Config.patch';
+export { DEFAULT_XHTTP_PADDING, isValidXhttpPadding } from './model/Config.xhttp';
 export {
   isListSettingsSection,
   isSectionSettingsRecognized,
