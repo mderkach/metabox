@@ -60,3 +60,4 @@ export {
 export { DEVICE_RULE_MATCH, filterRulesByDevice, matchRuleToDevice, ruleMatchesDevice } from './model/Rule.device';
 export type { DeviceMatchedRule, DeviceRuleMatch, RuleDeviceTarget } from './model/Rule.device';
 export { ruleActionLabel } from './ui/Rule.target';
+export { RuleFieldCaption } from './ui/RuleFieldCaption';

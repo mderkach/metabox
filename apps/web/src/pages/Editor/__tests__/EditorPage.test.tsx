@@ -356,7 +356,7 @@ describe('rules screen', () => {
 
     await user.click(settings.getByRole('button', { name: 'Параметры маршрутизации' }));
     await user.click(settings.getByRole('button', { name: /^Ещё параметры/ }));
-    await user.type(settings.getByRole('textbox', { name: 'final' }), 'proxy');
+    await user.type(settings.getByRole('textbox', { name: 'Выход по умолчанию' }), 'proxy');
 
     await waitFor(() => {
       expect(findValue(ConfigDocumentState.getState().draft ?? '', ['route', 'final'])).toBe('proxy');

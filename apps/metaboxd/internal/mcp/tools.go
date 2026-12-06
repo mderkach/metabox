@@ -53,13 +53,11 @@ func (t tools) addRead(server *sdk.Server, log *slog.Logger) {
 
 	addTool(server, log, t.opts.Lang, &sdk.Tool{
 		Name: "metabox_config_field",
-		Description: locale.T(t.opts.Lang, "Reference for one sing-box config path, from the schema of the sing-box-extended fork the panel "+
-			"is built on (schema_version): the value type, the allowed values of an enum or a type discriminator, "+
-			"reference (the kind of node the value names by its tag: outbound, dns_server, rule_set and so on), "+
-			"when (the discriminator values along the path the field needs, for example type vless at outbounds.*), "+
-			"the fork's own field comment, a hand-written note where the schema is not enough, and the keys under "+
-			"the path. An array index may be a number or *, so a path from a real config works. The reference does "+
-			"not read the config on the router: use metabox_config_version for that."),
+		Description: locale.T(t.opts.Lang, "Reference for a config path from the pinned core schema (schema_version). The answer includes "+
+			"value types, allowed values, referenced node kinds, discriminator conditions and child keys. When applicable, "+
+			"it includes a localized name and description, deprecation and replacement, platform restrictions, "+
+			"a documentation link, the fork's Go comment and a manual note. An array index may be a number or *. "+
+			"This tool does not read the router config. Use metabox_config_version to read it."),
 	}, t.field)
 
 	if t.opts.Runtime != nil {

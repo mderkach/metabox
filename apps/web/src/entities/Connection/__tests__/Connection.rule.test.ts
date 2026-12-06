@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { routeOutboundOf, toActionText, toRuleText, toRuleTextParts } from '../model/Connection.rule';
+import { routeOutboundOf, toActionText, toRuleTextParts } from '../model/Connection.rule';
 
 describe('toRuleTextParts', () => {
   it('splits conditions at their keys', () => {
@@ -29,13 +29,7 @@ describe('routeOutboundOf', () => {
   });
 });
 
-describe('toRuleText and toActionText', () => {
-  it('names known conditions and keeps unknown ones as key=value', () => {
-    expect(toRuleText('rule_set=github wifi_bssid=aa', (key) => (key === 'rule_set' ? 'Сет правил' : null))).toBe(
-      'Сет правил: github, wifi_bssid=aa'
-    );
-  });
-
+describe('toActionText', () => {
   it('reads route(x) through via and names other actions', () => {
     const via = (outbound: string) => `через ${outbound}`;
     const nameOf = (action: string) => (action === 'reject' ? 'оборвать' : null);

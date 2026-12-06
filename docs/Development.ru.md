@@ -110,15 +110,15 @@ Go-модуля в корне репозитория нет. Сборка, ге�
 
 Сборка и генерация:
 
-| Команда              | Что делает                                                                                                                                          |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `make daemon`        | собирает панель и демон под текущую машину в `dist/metaboxd`                                                                                        |
-| `make daemon-device` | собирает панель и демон под роутер (`linux/arm64`, без cgo) в `dist/metaboxd-linux-arm64`                                                           |
-| `make daemon-target` | собирает демон внутри dev-контейнера; на macOS `make daemon` даёт darwin-бинарь                                                                     |
-| `make package`       | собирает пакет `dist/metaboxd.apk`                                                                                                                  |
-| `make schema`        | перегенерирует схему конфига в `apps/web/src/shared/api/generated.ts` и справочник полей для MCP в `apps/metaboxd/internal/mcp/fields.generated.go` |
-| `make schema-daemon` | перепечатывает контракт демона для панели в `apps/web/src/shared/api/daemon.generated.ts`                                                           |
-| `make clean`         | удаляет `dist/`, сборку фронта и скопированную в демон статику                                                                                      |
+| Команда              | Что делает                                                                                                                                                  |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `make daemon`        | собирает панель и демон под текущую машину в `dist/metaboxd`                                                                                                |
+| `make daemon-device` | собирает панель и демон под роутер (`linux/arm64`, без cgo) в `dist/metaboxd-linux-arm64`                                                                   |
+| `make daemon-target` | собирает демон внутри dev-контейнера; на macOS `make daemon` даёт darwin-бинарь                                                                             |
+| `make package`       | собирает пакет `dist/metaboxd.apk`                                                                                                                          |
+| `make schema`        | перегенерирует схему конфига и каталог полей панели в `apps/web/src/shared/api/`, а также справочник MCP в `apps/metaboxd/internal/mcp/fields.generated.go` |
+| `make schema-daemon` | перепечатывает контракт демона для панели в `apps/web/src/shared/api/daemon.generated.ts`                                                                   |
+| `make clean`         | удаляет `dist/`, сборку фронта и скопированную в демон статику                                                                                              |
 
 Фронтенд без стенда:
 

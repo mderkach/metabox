@@ -2,7 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import { memo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { ruleActionLabel, type RuleRow as RuleRowModel } from '@entities/Rule';
+import { RuleFieldCaption, ruleActionLabel, type RuleRow as RuleRowModel } from '@entities/Rule';
 import { SHARED_NS } from '@shared/i18n';
 import { ROW_FOCUS } from '@shared/lib/rowFocus';
 import { cn } from '@shared/lib/utils';
@@ -99,10 +99,7 @@ function RuleRowProto({
           >
             {rule.index}
           </TooltipTrigger>
-          <TooltipContent>
-            {rule.target}
-            {rule.targetDetail !== null && <> · {rule.targetDetail}</>}
-          </TooltipContent>
+          <TooltipContent>{rule.target}</TooltipContent>
         </Tooltip>
         {edited && (
           <span
@@ -142,10 +139,7 @@ function RuleRowProto({
       <span role='cell' className={RULE_COLUMN.TargetGroup}>
         <ArrowRight className={cn(RULE_COLUMN.Arrow, 'text-muted-foreground')} />
 
-        <span
-          ref={targetRef}
-          className={cn(RULE_COLUMN.Target, 'flex flex-col truncate font-mono text-sm font-medium')}
-        >
+        <span ref={targetRef} className={cn(RULE_COLUMN.Target, 'flex min-w-0 flex-col font-mono text-sm font-medium')}>
           <span
             className={cn(
               'truncate',
@@ -156,7 +150,14 @@ function RuleRowProto({
             {actionName ?? rule.target}
           </span>
           {rule.targetDetail !== null && (
-            <span className='truncate font-sans text-xs font-normal text-muted-foreground'>{rule.targetDetail}</span>
+            <span className='flex flex-wrap items-center gap-x-2 font-sans text-xs font-normal text-muted-foreground'>
+              {rule.targetDetail.map((option) => (
+                <span key={option.key} className='inline-flex min-w-0 items-center gap-1'>
+                  <RuleFieldCaption field={option.key} action={rule.target} />
+                  <span className='font-mono wrap-anywhere'>{option.values.join(', ')}</span>
+                </span>
+              ))}
+            </span>
           )}
         </span>
       </span>

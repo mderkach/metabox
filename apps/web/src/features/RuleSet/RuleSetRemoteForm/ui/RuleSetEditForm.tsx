@@ -1,15 +1,21 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import { ConfigDocumentState, ConfigDocumentStore } from '@entities/Config';
+import { ConfigDocumentState, ConfigDocumentStore, ruleSetNodePath } from '@entities/Config';
 import { SHARED_NS } from '@shared/i18n';
 import { useWriteOnChange } from '@shared/lib/useWriteOnChange';
 import { Button } from '@shared/ui';
 
 import { writeRuleSetEdit } from '../model/RuleSetEdit.draft';
-import { makeRuleSetEditSchema, ruleSetEditDefaults, type RuleSetEditModel } from '../model/RuleSetEdit.schema';
-import type { RuleSetRemoteFormModel } from '../model/RuleSetRemoteForm.schema';
+import {
+  makeRuleSetEditSchema,
+  ruleSetEditDefaults,
+  type RuleSetEditModel,
+  type RuleSetEditOutput,
+} from '../model/RuleSetEdit.schema';
+import { RuleSetEditDetourField } from './RuleSetEditDetourField';
 import { RuleSetEditFormatField } from './RuleSetEditFormatField';
 import { RuleSetEditUrlField } from './RuleSetEditUrlField';
 import { RuleSetRemoteExtraFields } from './RuleSetRemoteExtraFields';
@@ -40,13 +46,14 @@ export function RuleSetEditForm({
   const editMany = ConfigDocumentState.use.editMany();
   const revision = ConfigDocumentState.use.revision();
   const defaults = ruleSetEditDefaults(node);
+  const [removed, setRemoved] = useState('');
 
-  const form = useForm<RuleSetEditModel, unknown, RuleSetRemoteFormModel>({
+  const form = useForm<RuleSetEditModel, unknown, RuleSetEditOutput>({
     defaultValues: defaults,
     values: defaults,
     mode: 'onChange',
     shouldFocusError: false,
-    resolver: zodResolver(makeRuleSetEditSchema(takenTags, outbounds, defaults.tag)),
+    resolver: zodResolver(makeRuleSetEditSchema(takenTags, outbounds, defaults)),
   });
 
   const formRef = useWriteOnChange(
@@ -54,6 +61,14 @@ export function RuleSetEditForm({
     (data, withRemovals) => writeRuleSetEdit(editMany, index, data, withRemovals),
     () => ConfigDocumentStore.getState().revision !== revision
   );
+
+  function removeDetour(label: string) {
+    if (!ConfigDocumentStore.getState().remove([...ruleSetNodePath(index), 'download_detour'])) return;
+
+    form.resetField('detour', { defaultValue: '' });
+    form.setFocus('tag');
+    setRemoved(t('configField.removed', { name: label }));
+  }
 
   return (
     <FormProvider {...form}>
@@ -68,7 +83,13 @@ export function RuleSetEditForm({
         <RuleSetEditUrlField />
         <RuleSetRemoteTagField />
         <RuleSetEditFormatField />
-        <RuleSetRemoteExtraFields outbounds={outbounds} />
+        {Object.hasOwn(node, 'download_detour') && (
+          <RuleSetEditDetourField outbounds={outbounds} onRemove={removeDetour} />
+        )}
+        <RuleSetRemoteExtraFields />
+        <span role='status' className='sr-only'>
+          {removed}
+        </span>
 
         <Button type='button' variant='outline' className='self-start' onClick={onDone}>
           {t('action.done')}

@@ -64,21 +64,6 @@ export function connectionOutboundOf({ action, chain }: ConnectionRow): string |
   return chain.at(0) ?? routeOutboundOf(action);
 }
 
-/** Rule text with named conditions: `nameOf` gives a condition its interface name or `null`. */
-export function toRuleText(rule: string, nameOf: (key: string) => string | null): string {
-  return toRuleTextParts(rule)
-    .map((part) => {
-      const name = part.key === null ? null : nameOf(part.key);
-
-      if (part.key === null) {
-        return part.text;
-      }
-
-      return name === null ? `${part.key}=${part.text}` : `${name}: ${part.text}`;
-    })
-    .join(', ');
-}
-
 /** Action text: `route(x)` through `via`, a named action through `nameOf`, the rest as is. */
 export function toActionText(
   action: string,

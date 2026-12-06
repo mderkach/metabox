@@ -2,8 +2,9 @@ import { useId } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import { useConfigFieldMetadata } from '@entities/Config';
 import { type RuleSetCatalog } from '@entities/RuleSet';
-import { Input, Label } from '@shared/ui';
+import { ConfigFieldHelp, Input, Label } from '@shared/ui';
 
 import { RULE_SET_REMOTE_FORM_NS } from '../i18n/RuleSetRemoteForm.namespace.generated';
 import { CUSTOM_PROVIDER } from '../model/RuleSetAdd.constants';
@@ -22,12 +23,16 @@ export function RuleSetAddAddressField({ catalog }: { catalog: RuleSetCatalog })
   const { t } = useTranslation(RULE_SET_REMOTE_FORM_NS);
   const { control, setValue } = useFormContext<RuleSetRemoteFormModel>();
   const list = useSelectedList(catalog);
+  const metadata = useConfigFieldMetadata('rule-set', 'remote', 'url');
   const id = useId();
   const errorId = useId();
 
   return (
     <div className='flex flex-col gap-1.5'>
-      <Label htmlFor={id}>{t('field.url.label')}</Label>
+      <div className='flex items-center gap-1'>
+        <Label htmlFor={id}>{metadata.label}</Label>
+        <ConfigFieldHelp {...metadata} />
+      </div>
 
       <Controller
         control={control}

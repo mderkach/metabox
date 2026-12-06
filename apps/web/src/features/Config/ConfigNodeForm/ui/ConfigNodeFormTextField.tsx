@@ -10,7 +10,7 @@ import { errorText } from './ConfigNodeForm.error';
 import type { NodeFieldProps } from './ConfigNodeForm.field';
 import { ConfigNodeFormFieldRow } from './ConfigNodeFormFieldRow';
 
-export function ConfigNodeFormTextField({ field, name, placeholder }: NodeFieldProps & { placeholder?: string }) {
+export function ConfigNodeFormTextField({ name, placeholder }: NodeFieldProps & { placeholder?: string }) {
   const { t } = useTranslation(CONFIG_NODE_FORM_NS);
   const { control } = useFormContext<ConfigNodeFormModel>();
   const id = useId();
@@ -21,13 +21,7 @@ export function ConfigNodeFormTextField({ field, name, placeholder }: NodeFieldP
       control={control}
       name={name}
       render={({ field: input, fieldState }) => (
-        <ConfigNodeFormFieldRow
-          id={id}
-          name={name}
-          fieldKey={field.key}
-          errorId={errorId}
-          error={errorText(t, fieldState.error)}
-        >
+        <ConfigNodeFormFieldRow id={id} name={name} errorId={errorId} error={errorText(t, fieldState.error)}>
           <Input
             id={id}
             value={toInputText(input.value)}

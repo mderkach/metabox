@@ -44,7 +44,7 @@ const TEXT = `{
 }`;
 
 const VLESS: JSONPath = ['outbounds', 0];
-const REALITY_HYBRID_KEY_SHARE = 'Гибридный обмен ключами (X25519MLKEM768)';
+const REALITY_HYBRID_KEY_SHARE = 'Гибридный обмен ключами';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -87,21 +87,21 @@ describe('VLESS/Reality form override', () => {
     render(<NodeFromStore path={VLESS} />);
 
     const primary = [
-      screen.getByRole('textbox', { name: 'Имя записи' }),
-      screen.getByRole('textbox', { name: 'Сервер' }),
-      screen.getByRole('spinbutton', { name: 'Порт сервера' }),
+      screen.getByRole('textbox', { name: 'Имя' }),
+      screen.getByRole('textbox', { name: 'Адрес сервера' }),
+      screen.getByRole('spinbutton', { name: 'Порт' }),
       screen.getByLabelText(/^UUID пользователя/),
       screen.getByRole('combobox', { name: 'Режим XTLS' }),
-      screen.getByRole('textbox', { name: 'Имя сервера (SNI)' }),
-      screen.getByRole('combobox', { name: 'Отпечаток браузера' }),
-      screen.getByRole('textbox', { name: 'Публичный ключ Reality' }),
-      screen.getByRole('textbox', { name: 'Short ID Reality' }),
+      screen.getByRole('textbox', { name: 'Имя сервера' }),
+      screen.getByRole('combobox', { name: 'Отпечаток' }),
+      screen.getByRole('textbox', { name: 'Публичный ключ' }),
+      screen.getByRole('textbox', { name: 'Short ID' }),
       screen.getByRole('switch', { name: REALITY_HYBRID_KEY_SHARE }),
     ];
 
     expect(inDocumentOrder([...primary, screen.getByRole('button', { name: /^Ещё параметры/ })])).toBe(true);
     expect(screen.getByRole('button', { name: /^Ещё параметры/ })).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('combobox', { name: 'domain_strategy' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Domain strategy' })).not.toBeInTheDocument();
   });
 
   it('the collapsed group opens the remaining fields without repeating the main ones', async () => {
@@ -111,8 +111,9 @@ describe('VLESS/Reality form override', () => {
 
     await user.click(screen.getByRole('button', { name: /^Ещё параметры/ }));
 
-    expect(screen.getByRole('combobox', { name: 'domain_strategy' })).toBeInTheDocument();
-    expect(screen.getAllByRole('textbox', { name: 'Имя сервера (SNI)' })).toHaveLength(1);
+    expect(screen.getByRole('switch', { name: 'Tcp fast open' })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Domain strategy' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('textbox', { name: 'Имя сервера' })).toHaveLength(1);
   });
 
   it('edits the REALITY hybrid key share on an existing outbound in the draft only', async () => {
@@ -122,7 +123,9 @@ describe('VLESS/Reality form override', () => {
     render(<NodeFromStore path={VLESS} />);
 
     const flag = screen.getByRole('switch', { name: REALITY_HYBRID_KEY_SHARE });
-    expect(flag).toHaveAccessibleDescription(/отпечаток/i);
+    await user.click(screen.getByRole('button', { name: 'Справка о поле «Гибридный обмен ключами»' }));
+    expect(await screen.findByText(/отпечаток браузера должен поддерживать/i)).toBeInTheDocument();
+    await user.keyboard('{Escape}');
     expect(flag).not.toBeChecked();
 
     await user.click(flag);
@@ -163,12 +166,14 @@ describe('VLESS/Reality form override', () => {
         schema={schema}
         override={nodeOverrideOf(NODE_REGISTRY.Outbound, 'vless')}
         path={VLESS}
+        registry={NODE_REGISTRY.Outbound}
+        type='vless'
         node={node}
         builtTags={null}
       />
     );
 
-    expect(screen.getByRole('textbox', { name: 'Публичный ключ Reality' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Публичный ключ' })).toBeInTheDocument();
     expect(screen.queryByRole('switch', { name: REALITY_HYBRID_KEY_SHARE })).not.toBeInTheDocument();
   });
 
@@ -177,7 +182,7 @@ describe('VLESS/Reality form override', () => {
 
     render(<NodeFromStore path={VLESS} />);
 
-    await user.clear(screen.getByRole('textbox', { name: 'Сервер' }));
+    await user.clear(screen.getByRole('textbox', { name: 'Адрес сервера' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Обязательное поле');
     expect(ConfigDocumentState.getState().draft).toBeNull();
@@ -188,7 +193,7 @@ describe('VLESS/Reality form override', () => {
 
     render(<NodeFromStore path={VLESS} />);
 
-    const key = screen.getByRole('textbox', { name: 'Публичный ключ Reality' });
+    const key = screen.getByRole('textbox', { name: 'Публичный ключ' });
 
     await user.clear(key);
     await user.type(key, 'not-a-key');
@@ -212,7 +217,7 @@ describe('VLESS/Reality form override', () => {
 
     render(<NodeFromStore path={VLESS} />);
 
-    await user.type(screen.getByRole('textbox', { name: 'Имя записи' }), '-edited');
+    await user.type(screen.getByRole('textbox', { name: 'Имя' }), '-edited');
 
     await waitFor(() => {
       expect(findValue(draft(), [...VLESS, 'tag'])).toBe('hk-01-edited');
@@ -302,7 +307,7 @@ describe('api service override', () => {
     expect(screen.getByRole('textbox', { name: 'Адрес прослушивания' })).toHaveValue('127.0.0.1');
     expect(screen.getByRole('button', { name: 'TLS' })).toBeInTheDocument();
 
-    await user.type(screen.getByRole('textbox', { name: 'Имя записи' }), '-grpc');
+    await user.type(screen.getByRole('textbox', { name: 'Имя' }), '-grpc');
 
     await waitFor(() => {
       expect(findValue(draft(), [...API, 'tag'])).toBe('api-grpc');
@@ -393,12 +398,12 @@ describe('secret fields', () => {
 
     render(<NodeFromStore path={['providers', 0]} registry={NODE_REGISTRY.Provider} />);
 
-    const url = screen.getByRole('textbox', { name: 'url' });
+    const url = screen.getByRole('textbox', { name: 'Адрес' });
 
     expect(url).toHaveValue('https://sub.example/••••••');
     expect(url).toHaveAttribute('readonly');
 
-    await user.click(screen.getByRole('button', { name: 'Показать url' }));
+    await user.click(screen.getByRole('button', { name: 'Показать Адрес' }));
 
     expect(url).toHaveValue(full);
     expect(url).not.toHaveAttribute('readonly');
@@ -417,7 +422,7 @@ describe('secret fields', () => {
   it('a URL of only a host has nothing to hide: the field is editable at once', () => {
     render(<NodeFromStore path={['providers', 1]} registry={NODE_REGISTRY.Provider} />);
 
-    const url = screen.getByRole('textbox', { name: 'url' });
+    const url = screen.getByRole('textbox', { name: 'Адрес' });
 
     expect(url).toHaveValue('https://bare.example');
     expect(url).not.toHaveAttribute('readonly');
@@ -426,13 +431,13 @@ describe('secret fields', () => {
   it('a provider URL with its token in the path is hidden after the host', () => {
     render(<NodeFromStore path={['providers', 2]} registry={NODE_REGISTRY.Provider} />);
 
-    expect(screen.getByRole('textbox', { name: 'url' })).toHaveValue('https://sub.example/••••••');
+    expect(screen.getByRole('textbox', { name: 'Адрес' })).toHaveValue('https://sub.example/••••••');
   });
 
   it('a URL outside a provider is shown while it has no userinfo or query', () => {
     render(<NodeFromStore path={['outbounds', 1]} />);
 
-    const url = screen.getByRole('textbox', { name: 'url' });
+    const url = screen.getByRole('textbox', { name: 'Адрес' });
 
     expect(url).toHaveValue('https://probe.example/generate_204');
     expect(url).not.toHaveAttribute('readonly');
@@ -466,16 +471,16 @@ describe('secret fields', () => {
 }`);
     render(<NodeFromStore path={['outbounds', 0]} />);
 
-    const key = screen.getByRole('textbox', { name: 'private_key' });
+    const key = screen.getByRole('textbox', { name: 'Private key' });
 
     expect(key).toHaveAttribute('readonly');
     expect(key).toHaveValue('••••••\n••••••');
 
-    await user.click(screen.getByRole('button', { name: 'Показать private_key' }));
+    await user.click(screen.getByRole('button', { name: 'Показать Private key' }));
 
-    expect(screen.getByRole('textbox', { name: 'private_key' })).not.toHaveAttribute('readonly');
+    expect(screen.getByRole('textbox', { name: 'Private key' })).not.toHaveAttribute('readonly');
     expect(
-      within(screen.getByRole('list', { name: 'private_key: значения' }))
+      within(screen.getByRole('list', { name: 'Private key: значения' }))
         .getAllByRole('listitem')
         .map((item) => item.textContent)
     ).toEqual(['-----BEGIN KEY-----', 'k1']);

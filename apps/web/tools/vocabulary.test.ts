@@ -44,14 +44,6 @@ const EXCEPTIONS = new Map<string, string>([
   ['apps/web/src/pages/Proxies/i18n/ru.json providers.dropCollapsed_few: sing-box', 'the fork subscription provider'],
   ['apps/web/src/pages/Proxies/i18n/ru.json providers.dropCollapsed_many: sing-box', 'the fork subscription provider'],
   [
-    'apps/metaboxd/internal/locale/ru.go Reference for one sing-box config path…: sing-box',
-    'an MCP tool for agents: names the fork and its schema',
-  ],
-  [
-    'apps/metaboxd/internal/locale/ru.go Reference for one sing-box config path…: outbound',
-    'an MCP tool for agents: quotes schema keys such as outbounds.*',
-  ],
-  [
     'apps/web/src/features/Config/ConfigApply/i18n/en.json check.exitCode: exit',
     'a process exit code, not an outbound',
   ],

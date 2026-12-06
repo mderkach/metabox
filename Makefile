@@ -27,12 +27,13 @@ SINGBOX_DIR = $(or $(shell cd tools/schemagen && go mod download github.com/sage
 SCHEMA_TAGS = $(shell cat '$(SINGBOX_DIR)/release/DEFAULT_BUILD_TAGS'),with_purego
 SCHEMA_LDFLAGS = $(shell cat '$(SINGBOX_DIR)/release/LDFLAGS')
 
-schema: ## Generate the sing-box config schema and MCP field reference
+schema: ## Generate the sing-box config schema and field metadata
 	mkdir -p apps/web/src/shared/api
 	cd tools/schemagen && go run \
 		-tags "$(SCHEMA_TAGS)" -ldflags "$(SCHEMA_LDFLAGS)" . \
 		-out ../../apps/web/src/shared/api/generated.ts \
-		-fields ../../apps/metaboxd/internal/mcp/fields.generated.go
+		-fields ../../apps/metaboxd/internal/mcp/fields.generated.go \
+		-metadata ../../apps/web/src/shared/api/fieldMetadata.generated.ts
 
 schema-daemon: ## Generate the TypeScript contract for the daemon API
 	mkdir -p apps/web/src/shared/api

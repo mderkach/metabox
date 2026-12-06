@@ -23,10 +23,11 @@ const forkVersion = "v1.14.3-extended-2.7.3"
 func main() {
 	outPath := flag.String("out", "", "path of the generated schema file")
 	fieldsOut := flag.String("fields", "", "path of the generated field reference for the daemon's MCP package")
+	metadataOut := flag.String("metadata", "", "path of the generated panel field metadata")
 	flag.Parse()
 
-	if *outPath == "" || *fieldsOut == "" {
-		fmt.Fprintln(os.Stderr, "schemagen: -out and -fields are required")
+	if *outPath == "" || *fieldsOut == "" || *metadataOut == "" {
+		fmt.Fprintln(os.Stderr, "schemagen: -out, -fields and -metadata are required")
 		os.Exit(2)
 	}
 
@@ -36,23 +37,25 @@ func main() {
 		os.Exit(1)
 	}
 
-	if err := os.WriteFile(*outPath, []byte(out.schema), 0o644); err != nil {
-		fmt.Fprintln(os.Stderr, "schemagen:", err)
-		os.Exit(1)
-	}
-
-	if err := os.WriteFile(*fieldsOut, []byte(out.fields), 0o644); err != nil {
-		fmt.Fprintln(os.Stderr, "schemagen:", err)
-		os.Exit(1)
+	for _, file := range []struct{ path, content string }{
+		{*outPath, out.schema},
+		{*fieldsOut, out.fields},
+		{*metadataOut, out.metadata},
+	} {
+		if err := os.WriteFile(file.path, []byte(file.content), 0o644); err != nil {
+			fmt.Fprintln(os.Stderr, "schemagen:", err)
+			os.Exit(1)
+		}
 	}
 }
 
 // output is one generator run: the Zod file for the panel, the field reference for the
 // daemon's MCP package, and the secret catalogue both of them carry.
 type output struct {
-	schema  string
-	fields  string
-	secrets []string
+	schema   string
+	fields   string
+	metadata string
+	secrets  []string
 }
 
 // generateBoth builds the schema once and prints it twice: the Zod file for the panel and
@@ -78,7 +81,13 @@ func generateBoth() (*output, error) {
 		return nil, err
 	}
 
+	source, err := newMetadataSource(dir, groups)
+	if err != nil {
+		return nil, err
+	}
+
 	w := newWalker(readDocs(dir, docPackages))
+	w.metadata = source
 	w.registryUnions(groups)
 
 	root := w.build(reflect.TypeOf(option.Options{}), "root")
@@ -103,17 +112,27 @@ func generateBoth() (*output, error) {
 		return nil, err
 	}
 
+	if err := source.check(reference); err != nil {
+		return nil, err
+	}
+
 	secrets := secretCatalogue(optionRoots(groups))
 
-	fields, err := emitFields(reference, forkVersion, secrets)
+	fields, err := emitFields(reference, forkVersion, secrets, source.manual.Notes)
+	if err != nil {
+		return nil, err
+	}
+
+	metadata, err := emitPanelMetadata(metadataCatalog(reference, groups, root), forkVersion)
 	if err != nil {
 		return nil, err
 	}
 
 	return &output{
-		schema:  emit(w.set, root, forkVersion, gates, options, groups, tagReferences(w.set, root), secrets),
-		fields:  fields,
-		secrets: secrets,
+		metadata: metadata,
+		schema:   emit(w.set, root, forkVersion, gates, options, groups, tagReferences(w.set, root), secrets),
+		fields:   fields,
+		secrets:  secrets,
 	}, nil
 }
 

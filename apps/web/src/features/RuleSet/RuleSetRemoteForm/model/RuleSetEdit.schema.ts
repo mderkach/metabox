@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { defaultFormatOf } from '@entities/RuleSet';
 
-import { CUSTOM_PROVIDER } from './RuleSetAdd.constants';
+import { CUSTOM_PROVIDER, RULE_SET_ADD_ERROR } from './RuleSetAdd.constants';
 import {
   makeRuleSetRemoteFormSchema,
   RuleSetRemoteFormSchema,
@@ -17,21 +17,28 @@ import {
 export const RuleSetEditSchema = RuleSetRemoteFormSchema.extend({
   /** Address core downloads the set from; `null` means the field is cleared */
   url: z.string().nullable(),
+  detour: z.string(),
 });
 
 export type RuleSetEditModel = z.infer<typeof RuleSetEditSchema>;
 
-/**
- * The checks are the same as when adding: an empty address is cast to a string
- * and fails with the same code. The set's own tag does not count as taken.
- */
-export function makeRuleSetEditSchema(takenTags: readonly string[], outbounds: readonly string[], ownTag: string) {
-  return RuleSetEditSchema.transform((data) => ({ ...data, url: data.url ?? '' })).pipe(
-    makeRuleSetRemoteFormSchema(
-      takenTags.filter((tag) => tag !== ownTag),
-      outbounds
-    )
-  );
+export type RuleSetEditOutput = RuleSetRemoteFormModel & { detour: string };
+
+export function makeRuleSetEditSchema(
+  takenTags: readonly string[],
+  outbounds: readonly string[],
+  defaults: RuleSetEditModel
+) {
+  const remote = makeRuleSetRemoteFormSchema(takenTags.filter((tag) => tag !== defaults.tag));
+  const detour = z.object({ detour: z.string() }).superRefine(({ detour: value }, ctx) => {
+    const tag = value.trim();
+
+    if (value !== defaults.detour && tag !== '' && outbounds.length > 0 && !outbounds.includes(tag)) {
+      ctx.addIssue({ code: 'custom', path: ['detour'], message: RULE_SET_ADD_ERROR.DetourUnknown });
+    }
+  });
+
+  return RuleSetEditSchema.transform((data) => ({ ...data, url: data.url ?? '' })).pipe(z.intersection(remote, detour));
 }
 
 function readText(node: Readonly<Record<string, unknown>>, key: string): string {
@@ -66,7 +73,7 @@ export function ruleSetEditDefaults(node: Readonly<Record<string, unknown>>): Ru
  */
 export function toRuleSetEditNode(
   node: Readonly<Record<string, unknown>>,
-  data: RuleSetRemoteFormModel
+  data: RuleSetEditOutput
 ): Record<string, unknown> {
   const url = data.url.trim();
   const derived = defaultFormatOf(url);
@@ -77,6 +84,8 @@ export function toRuleSetEditNode(
     url,
     format: derived === '' || data.format === derived ? data.format : '',
     update_interval: data.updateInterval.trim(),
-    download_detour: data.detour.trim(),
+    // A write from the mounted form can finish after the key was removed in the draft.
+    ...(Object.hasOwn(node, 'download_detour') &&
+      data.detour !== readText(node, 'download_detour') && { download_detour: data.detour.trim() }),
   };
 }

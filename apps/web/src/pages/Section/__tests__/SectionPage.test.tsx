@@ -270,7 +270,7 @@ describe('section screen', () => {
     const node = within(await openNode(user, 'hk-01'));
 
     expect(node.getByRole('tab', { name: 'Форма' })).toHaveAttribute('aria-selected', 'true');
-    expect(node.getByRole('textbox', { name: 'Сервер' })).toHaveValue('a.example');
+    expect(node.getByRole('textbox', { name: 'Адрес сервера' })).toHaveValue('a.example');
 
     await user.click(node.getByRole('tab', { name: 'JSON' }));
 
@@ -287,7 +287,7 @@ describe('section screen', () => {
 
     const node = within(await openNode(user, 'hk-01'));
 
-    const server = node.getByRole('textbox', { name: 'Сервер' });
+    const server = node.getByRole('textbox', { name: 'Адрес сервера' });
 
     await user.clear(server);
     await user.type(server, 'b.example');
@@ -382,8 +382,8 @@ describe('section screen', () => {
     expect(screen.getByRole('button', { name: 'local' })).toBeInTheDocument();
 
     await user.click(settings.getByRole('button', { name: 'Параметры DNS' }));
-    await user.clear(settings.getByRole('textbox', { name: 'final' }));
-    await user.type(settings.getByRole('textbox', { name: 'final' }), 'remote');
+    await user.clear(settings.getByRole('textbox', { name: 'DNS-сервер по умолчанию' }));
+    await user.type(settings.getByRole('textbox', { name: 'DNS-сервер по умолчанию' }), 'remote');
 
     await waitFor(() => {
       expect(findValue(draft(), ['dns', 'final'])).toBe('remote');
@@ -410,7 +410,7 @@ describe('section screen', () => {
     renderWithRouter(ExperimentalSection);
 
     const node = within(await screen.findByRole('region', { name: 'experimental' }));
-    const secret = node.getByLabelText('secret');
+    const secret = node.getByLabelText('Секрет');
 
     expect(screen.getAllByRole('region')).toHaveLength(1);
     expect(secret).toHaveAttribute('type', 'password');
@@ -528,7 +528,7 @@ describe('section screen', () => {
 
     const node = within(await screen.findByRole('complementary', { name: 'nl-01' }));
 
-    expect(await node.findByRole('textbox', { name: 'Сервер' })).toHaveValue('b.example');
+    expect(await node.findByRole('textbox', { name: 'Адрес сервера' })).toHaveValue('b.example');
   });
 
   it('names a link it cannot read and writes nothing', async () => {

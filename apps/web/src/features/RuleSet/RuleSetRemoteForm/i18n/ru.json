@@ -13,27 +13,21 @@
       "label": "Зеркало"
     },
     "url": {
-      "label": "Адрес сета",
       "placeholder": "https://example.com/list.srs"
     },
     "tag": {
-      "label": "Имя сета",
       "placeholder": "geosite-google"
     },
     "format": {
-      "label": "Формат файла",
       "placeholder": "выберите формат",
       "hint": "У адреса нет расширения .srs или .json — укажите формат."
     },
     "interval": {
-      "label": "Как часто обновлять",
       "placeholder": "1d",
       "hint": "Пусто — ядро перекачивает раз в сутки. Формат: 12h, 3d, 1w."
     },
     "detour": {
-      "label": "Качать через выход",
-      "placeholder": "тег выхода",
-      "hint": "Пусто — напрямую. Пригодится, когда источник недоступен без прокси."
+      "placeholder": "тег выхода"
     },
     "kind": {
       "label": "Что в списке"

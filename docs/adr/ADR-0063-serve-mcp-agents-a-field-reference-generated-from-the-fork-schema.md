@@ -4,6 +4,8 @@
 - Date: 2026-10-24
 - Deciders: repository owner
 
+The current metadata sources and localization rules are recorded in [ADR-0101](./ADR-0101-generate-one-config-field-catalog-for-the-panel-and-mcp.md). The renderer and reference decisions in this record still apply.
+
 ## Context and problem statement
 
 An MCP agent reads config versions through `metabox_config_version` ([ADR-0055](./ADR-0055-embed-a-read-only-mcp-server-in-the-daemon-with-the-official-go-sdk.md)) but has no way to learn what a field is: its type, the values an enum allows, which node a tag names, which `type` of an outbound has the field. It guesses from the field name or from upstream sing-box documentation, which differs from the `sing-box-extended` fork the panel targets ([ADR-0038](./ADR-0038-target-the-sing-box-extended-fork-schema-only.md)). ADR-0055 deferred "a field reference for agents, generated from the fork schema with manual notes"; issue #56 asks for it.

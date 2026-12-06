@@ -27,6 +27,7 @@ export * from './shadcn/toggle';
 export * from './shadcn/toggle-group';
 export * from './shadcn/tooltip';
 export { Autocomplete } from './Autocomplete';
+export { ConfigFieldHelp } from './ConfigFieldHelp';
 export { ConfirmDialog } from './ConfirmDialog';
 export { DialogCloseButton } from './DialogCloseButton';
 export { FacetFilter } from './FacetFilter';

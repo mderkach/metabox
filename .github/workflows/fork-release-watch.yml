@@ -114,7 +114,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -c "$BRANCH"
-          git add tools/schemagen apps/web/src/shared/api/generated.ts apps/metaboxd/internal/mcp/fields.generated.go
+          git add tools/schemagen apps/web/src/shared/api/generated.ts apps/web/src/shared/api/fieldMetadata.generated.ts apps/metaboxd/internal/mcp/fields.generated.go
           git commit -m "$title"
           git push origin "$BRANCH"
 

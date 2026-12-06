@@ -117,15 +117,15 @@ func schemaBody(t *testing.T, out, name string) string {
 // Generation must be deterministic: otherwise make schema gives a different
 // file on the same fork and the diff stops meaning anything.
 func TestGenerateIsStable(t *testing.T) {
-	first, err := generate()
+	first, err := generateBoth()
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := generate()
+	second, err := generateBoth()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if first != second {
+	if !reflect.DeepEqual(first, second) {
 		t.Error("two generator runs gave different results")
 	}
 }

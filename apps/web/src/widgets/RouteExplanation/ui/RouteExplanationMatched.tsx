@@ -1,10 +1,10 @@
 import { Link } from '@tanstack/react-router';
 import { Trans, useTranslation } from 'react-i18next';
 
-import { toActionText, toRuleText } from '@entities/Connection';
+import { ConnectionRuleText, toActionText } from '@entities/Connection';
 import { ROUTE_MATCH, type RouteExplanation as RouteExplanationModel, type RuleEditorSearch } from '@entities/Route';
 import { RouteOriginBadge } from '@entities/Route';
-import { isNamedRuleAction, isNamedRuleMatcher } from '@entities/Rule';
+import { isNamedRuleAction } from '@entities/Rule';
 import { SHARED_NS } from '@shared/i18n';
 import type { StaticPagePath } from '@shared/lib/navigation';
 import { cn } from '@shared/lib/utils';
@@ -49,10 +49,6 @@ export function RouteExplanationMatched({
     return <RouteExplanationUnknown reason={unknownReason(t, match)} />;
   }
 
-  const conditions =
-    match.conditions.length > 0
-      ? toRuleText(match.conditions, (key) => (isNamedRuleMatcher(key) ? t(`matcher.${key}`, { ns: SHARED_NS }) : null))
-      : t('rule.unconditional', { ns: SHARED_NS });
   const action = toActionText(
     match.action,
     (outbound) => t('route.via', { ns: SHARED_NS, outbound }),
@@ -72,8 +68,7 @@ export function RouteExplanationMatched({
         {ruleName !== null && <RouteExplanationRow label={t('matched.name')} value={ruleName} raw={ruleName} />}
         <RouteExplanationRow
           label={t('rule.conditions', { ns: SHARED_NS })}
-          value={conditions}
-          raw={match.conditions}
+          value={<ConnectionRuleText rule={match.conditions} />}
         />
         <RouteExplanationRow label={t('matched.action')} value={action} raw={match.action} />
       </dl>

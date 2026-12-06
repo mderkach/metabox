@@ -65,11 +65,11 @@ describe('rule set edit form', () => {
 
     renderForm();
 
-    const url = screen.getByRole('textbox', { name: 'url' });
+    const url = screen.getByRole('textbox', { name: 'Адрес скачивания' });
 
     expect(url).toHaveValue('https://lists.example.com/••••••');
 
-    await user.click(screen.getByRole('button', { name: 'Показать url' }));
+    await user.click(screen.getByRole('button', { name: 'Показать Адрес скачивания' }));
 
     expect(url).toHaveValue(URL_WITH_TOKEN);
   });
@@ -87,7 +87,7 @@ describe('rule set edit form', () => {
       />
     );
 
-    const url = screen.getByRole('textbox', { name: 'url' });
+    const url = screen.getByRole('textbox', { name: 'Адрес скачивания' });
 
     expect(url).toHaveValue(open);
     expect(url).not.toHaveAttribute('readonly');
@@ -98,8 +98,8 @@ describe('rule set edit form', () => {
 
     renderForm();
 
-    await user.clear(screen.getByLabelText('Имя сета'));
-    await user.type(screen.getByLabelText('Имя сета'), 'ads-new');
+    await user.clear(screen.getByLabelText('Имя'));
+    await user.type(screen.getByLabelText('Имя'), 'ads-new');
 
     await waitFor(() => {
       expect(changedLines(TEXT, draft())).toEqual(['        "tag": "ads-new",']);
@@ -114,9 +114,12 @@ describe('rule set edit form', () => {
 
     renderForm();
 
-    await user.click(screen.getByRole('button', { name: 'Показать url' }));
-    await user.clear(screen.getByRole('textbox', { name: 'url' }));
-    await user.type(screen.getByRole('textbox', { name: 'url' }), 'https://cdn.example.com/a/ads.srs?key=k');
+    await user.click(screen.getByRole('button', { name: 'Показать Адрес скачивания' }));
+    await user.clear(screen.getByRole('textbox', { name: 'Адрес скачивания' }));
+    await user.type(
+      screen.getByRole('textbox', { name: 'Адрес скачивания' }),
+      'https://cdn.example.com/a/ads.srs?key=k'
+    );
 
     await waitFor(() => {
       expect(findValue(draft(), ['route', 'rule_set', INDEX, 'url'])).toBe('https://cdn.example.com/a/ads.srs?key=k');
@@ -128,8 +131,8 @@ describe('rule set edit form', () => {
 
     renderForm();
 
-    await user.clear(screen.getByLabelText('Имя сета'));
-    await user.type(screen.getByLabelText('Имя сета'), 'own');
+    await user.clear(screen.getByLabelText('Имя'));
+    await user.type(screen.getByLabelText('Имя'), 'own');
 
     expect(await screen.findByText('такое имя уже использует сет правил или подписка')).toBeInTheDocument();
     expect(findValue(draft(), ['route', 'rule_set', INDEX, 'tag'])).not.toBe('own');
@@ -140,8 +143,8 @@ describe('rule set edit form', () => {
 
     renderForm();
 
-    await user.click(screen.getByRole('button', { name: 'Показать url' }));
-    await user.clear(screen.getByRole('textbox', { name: 'url' }));
+    await user.click(screen.getByRole('button', { name: 'Показать Адрес скачивания' }));
+    await user.clear(screen.getByRole('textbox', { name: 'Адрес скачивания' }));
     await user.tab();
 
     expect(ConfigDocumentState.getState().draft).toBeNull();
@@ -164,7 +167,7 @@ describe('rule set edit form', () => {
       />
     );
 
-    const url = screen.getByRole('textbox', { name: 'url' });
+    const url = screen.getByRole('textbox', { name: 'Адрес скачивания' });
 
     await user.clear(url);
     await user.type(url, 'https://lists.example.com/ads.json');
@@ -193,7 +196,7 @@ describe('rule set edit form', () => {
       />
     );
 
-    await user.type(screen.getByLabelText('Имя сета'), '-2');
+    await user.type(screen.getByLabelText('Имя'), '-2');
     await user.click(document.body);
 
     await waitFor(() => {
@@ -239,8 +242,8 @@ describe('rule set form document synchronization', () => {
     const user = userEvent.setup();
 
     render(<LiveRuleSetForm />);
-    await user.clear(screen.getByLabelText('Имя сета'));
-    await user.type(screen.getByLabelText('Имя сета'), 'ads-new');
+    await user.clear(screen.getByLabelText('Имя'));
+    await user.type(screen.getByLabelText('Имя'), 'ads-new');
     await waitFor(() => {
       expect(findValue(draft(), ['route', 'rule_set', INDEX, 'tag'])).toBe('ads-new');
     });
@@ -249,11 +252,11 @@ describe('rule set form document synchronization', () => {
       ConfigDocumentState.getState().discard();
     });
     await waitFor(() => {
-      expect(screen.getByLabelText('Имя сета')).toHaveValue('ads');
+      expect(screen.getByLabelText('Имя')).toHaveValue('ads');
     });
     await user.click(screen.getByRole('button', { name: 'Ещё настройки' }));
-    await user.clear(screen.getByLabelText('Как часто обновлять'));
-    await user.type(screen.getByLabelText('Как часто обновлять'), '2d');
+    await user.clear(screen.getByLabelText('Интервал обновления'));
+    await user.type(screen.getByLabelText('Интервал обновления'), '2d');
     await waitFor(() => {
       expect(findValue(draft(), ['route', 'rule_set', INDEX, 'update_interval'])).toBe('2d');
     });
@@ -267,8 +270,44 @@ describe('rule set form document synchronization', () => {
       ConfigDocumentState.getState().load(TEXT.replace('"tag": "ads"', '"tag": "fresh"'));
     });
     await waitFor(() => {
-      expect(screen.getByLabelText('Имя сета')).toHaveValue('fresh');
+      expect(screen.getByLabelText('Имя')).toHaveValue('fresh');
     });
     expect(ConfigDocumentState.getState().draft).toBeNull();
+  });
+});
+
+describe('deprecated rule-set download outbound', () => {
+  const path = ['route', 'rule_set', INDEX, 'download_detour'];
+
+  beforeEach(() => {
+    ConfigDocumentState.getState().reset();
+  });
+
+  it('does not offer an absent old download outbound', async () => {
+    const user = userEvent.setup();
+    ConfigDocumentState.getState().load(TEXT);
+    render(<LiveRuleSetForm />);
+
+    await user.click(screen.getByRole('button', { name: 'Ещё настройки' }));
+
+    expect(screen.queryByLabelText('Выход для скачивания')).not.toBeInTheDocument();
+  });
+
+  it('preserves an explicitly empty value and removes its key on request', async () => {
+    const user = userEvent.setup();
+    ConfigDocumentState.getState().load(TEXT.replace('"http_client": "default"', '"download_detour": ""'));
+    render(<LiveRuleSetForm />);
+
+    expect(screen.getByLabelText('Выход для скачивания')).toHaveValue('');
+    expect(screen.getByText('Устарело')).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Имя'), '-new');
+    expect(findValue(draft(), path)).toBe('');
+
+    await user.click(screen.getByRole('button', { name: 'Удалить «Выход для скачивания»' }));
+    expect(findValue(draft(), path)).toBeUndefined();
+    expect(screen.getByLabelText('Имя')).toHaveValue('ads-new');
+    expect(screen.getByLabelText('Имя')).toHaveFocus();
+    expect(screen.queryByLabelText('Выход для скачивания')).not.toBeInTheDocument();
   });
 });

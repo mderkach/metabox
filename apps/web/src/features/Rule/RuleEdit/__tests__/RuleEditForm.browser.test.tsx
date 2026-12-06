@@ -61,7 +61,7 @@ describe('rule edit form picked with the mouse', () => {
       within(warning)
         .getAllByRole('listitem')
         .map((item) => item.textContent)
-    ).toEqual(['Куда отправить (outbound)', 'override_port', 'udp_disable_domain_unmapping']);
+    ).toEqual(['Куда отправить', 'Порт назначения', 'IP в ответах UDP']);
     expect(within(action).getByText('направить через выход')).toBeVisible();
     expect(ConfigDocumentState.getState().draft).toBe(before);
 
@@ -101,7 +101,7 @@ describe('rule edit form picked with the mouse', () => {
     renderWithQuery(<RuleEditForm rule={rule} outbounds={['direct', 'proxy']} ruleSets={RULE_SETS} />);
 
     await pick(screen.getByRole('combobox', { name: 'Что делать' }), 'направить через выход');
-    expect(within(await screen.findByRole('alert')).getByRole('listitem')).toHaveTextContent('method');
+    expect(within(await screen.findByRole('alert')).getByRole('listitem')).toHaveTextContent('Метод');
     await userEvent.click(screen.getByRole('button', { name: 'Сменить действие' }));
     await pick(screen.getByRole('combobox', { name: 'Куда отправить' }), 'proxy');
 
@@ -124,7 +124,7 @@ describe('rule edit form picked with the mouse', () => {
 
     await pick(screen.getByRole('combobox', { name: 'Куда отправить' }), 'proxy');
 
-    expect(within(await screen.findByRole('alert')).getByRole('listitem')).toHaveTextContent('method');
+    expect(within(await screen.findByRole('alert')).getByRole('listitem')).toHaveTextContent('Метод');
     expect(within(action).getByText('оборвать')).toBeVisible();
     expect(ConfigDocumentState.getState().draft).toBe(before);
 
@@ -150,7 +150,7 @@ describe('rule edit form picked with the mouse', () => {
       within(warning)
         .getAllByRole('listitem')
         .map((item) => item.textContent)
-    ).toEqual(['sniffer', 'timeout']);
+    ).toEqual(['Sniffer', 'Timeout']);
     await userEvent.click(screen.getByRole('button', { name: 'Сменить действие' }));
 
     expect(draftRule()).toEqual({ rule_set: ['github'], action: 'reject' });

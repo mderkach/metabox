@@ -3,35 +3,23 @@ import { useId, useState } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import { useConfigFieldMetadata } from '@entities/Config';
 import { cn } from '@shared/lib/utils';
-import { Autocomplete, Input, Label } from '@shared/ui';
+import { ConfigFieldHelp, Input, Label } from '@shared/ui';
 
 import { RULE_SET_REMOTE_FORM_NS } from '../i18n/RuleSetRemoteForm.namespace.generated';
-import { describedBy } from '../lib/RuleSetAdd.descriptions';
-import { matchOutbounds } from '../model/RuleSetAdd.search';
 import { type RuleSetRemoteFormModel } from '../model/RuleSetRemoteForm.schema';
 import { RuleSetRemoteFieldError } from './RuleSetRemoteFieldError';
 
-/**
- * Update interval and download node. Collapsed: both are rarely needed, and
- * expanded they take half the form on a narrow screen. A failure on either
- * expands the block forcibly, otherwise the message would stay under the
- * disclosure.
- */
-export function RuleSetRemoteExtraFields({ outbounds }: { outbounds: readonly string[] }) {
+export function RuleSetRemoteExtraFields() {
   const { t } = useTranslation(RULE_SET_REMOTE_FORM_NS);
   const { control, formState } = useFormContext<RuleSetRemoteFormModel>();
+  const metadata = useConfigFieldMetadata('rule-set', 'remote', 'update_interval');
   const [open, setOpen] = useState(false);
   const intervalId = useId();
-  const intervalHintId = useId();
   const intervalErrorId = useId();
-  const detourId = useId();
-  const detourHintId = useId();
-  const detourErrorId = useId();
   const panelId = useId();
-
-  const rejected = formState.errors.updateInterval !== undefined || formState.errors.detour !== undefined;
-  const expanded = open || rejected;
+  const expanded = open || formState.errors.updateInterval !== undefined;
 
   return (
     <div className='flex flex-col gap-3'>
@@ -55,7 +43,14 @@ export function RuleSetRemoteExtraFields({ outbounds }: { outbounds: readonly st
             name='updateInterval'
             render={({ field, fieldState }) => (
               <div className='flex flex-col gap-1.5'>
-                <Label htmlFor={intervalId}>{t('field.interval.label')}</Label>
+                <div className='flex items-center gap-1'>
+                  <Label htmlFor={intervalId}>{metadata.label}</Label>
+                  <ConfigFieldHelp
+                    {...metadata}
+                    description={metadata.description ?? t('field.interval.hint')}
+                    descriptionLanguage={metadata.description === undefined ? undefined : metadata.descriptionLanguage}
+                  />
+                </div>
                 <Input
                   ref={field.ref}
                   id={intervalId}
@@ -66,47 +61,9 @@ export function RuleSetRemoteExtraFields({ outbounds }: { outbounds: readonly st
                   autoComplete='off'
                   className='font-mono'
                   aria-invalid={fieldState.error !== undefined}
-                  aria-describedby={describedBy(
-                    intervalHintId,
-                    fieldState.error === undefined ? undefined : intervalErrorId
-                  )}
+                  aria-describedby={fieldState.error === undefined ? undefined : intervalErrorId}
                 />
-                <p id={intervalHintId} className='text-xs text-muted-foreground'>
-                  {t('field.interval.hint')}
-                </p>
                 <RuleSetRemoteFieldError id={intervalErrorId} message={fieldState.error?.message} />
-              </div>
-            )}
-          />
-
-          <Controller
-            control={control}
-            name='detour'
-            render={({ field, fieldState }) => (
-              <div className='flex flex-col gap-1.5'>
-                <Label htmlFor={detourId}>{t('field.detour.label')}</Label>
-                <Autocomplete
-                  ref={field.ref}
-                  id={detourId}
-                  items={matchOutbounds(outbounds, field.value)}
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  onBlur={field.onBlur}
-                  placeholder={t('field.detour.placeholder')}
-                  autoComplete='off'
-                  spellCheck={false}
-                  className='font-mono'
-                  listClassName='font-mono'
-                  aria-invalid={fieldState.error !== undefined}
-                  aria-describedby={describedBy(
-                    detourHintId,
-                    fieldState.error === undefined ? undefined : detourErrorId
-                  )}
-                />
-                <p id={detourHintId} className='text-xs text-muted-foreground'>
-                  {t('field.detour.hint')}
-                </p>
-                <RuleSetRemoteFieldError id={detourErrorId} message={fieldState.error?.message} />
               </div>
             )}
           />

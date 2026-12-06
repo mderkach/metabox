@@ -1,10 +1,9 @@
 import { Link } from '@tanstack/react-router';
 import { ArrowUpRight } from 'lucide-react';
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { toRuleText } from '@entities/Connection';
-import { isNamedRuleMatcher } from '@entities/Rule';
+import { ConnectionRuleText } from '@entities/Connection';
 import { SHARED_NS } from '@shared/i18n';
 import { formatBytes } from '@shared/lib/format';
 import type { PageLink } from '@shared/lib/navigation';
@@ -28,11 +27,11 @@ function formatConnectionRule(
   item: DeviceConnectionItem,
   t: ReturnType<typeof useTranslation<typeof DEVICES_NS>>['t'],
   tShared: ReturnType<typeof useTranslation<typeof SHARED_NS>>['t']
-): { text: string; unknown: boolean } {
+): { text: ReactNode; unknown: boolean } {
   switch (item.rule.kind) {
     case 'rule':
       return {
-        text: toRuleText(item.rule.raw, (key) => (isNamedRuleMatcher(key) ? tShared(`matcher.${key}`) : null)),
+        text: <ConnectionRuleText rule={item.rule.raw} />,
         unknown: false,
       };
     case 'unconditional':

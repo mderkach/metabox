@@ -14,11 +14,14 @@ import { ConfigNodeFormBody } from './ConfigNodeFormBody';
  * key, and the form would not save at all.
  */
 export function ConfigSectionForm({ section, settings }: { section: SettingsSection; settings: ConfigNodeFormModel }) {
+  const path = sectionSettingsPath(section);
+
   return (
     <ConfigNodeFormBody
       schema={sectionSettingsSchema(section)}
       override={null}
-      path={sectionSettingsPath(section)}
+      path={path}
+      prefix={path.join('.') + '.'}
       node={settings}
       builtTags={null}
     />

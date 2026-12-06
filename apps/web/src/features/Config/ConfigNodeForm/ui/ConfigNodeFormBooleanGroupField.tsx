@@ -1,5 +1,5 @@
 import { ChevronRight, RotateCcw } from 'lucide-react';
-import { useId, useState } from 'react';
+import { use, useId, useState } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
@@ -17,9 +17,11 @@ import {
   UNSET,
   type ConfigNodeFormModel,
 } from '../model';
+import { configuredLegacyChildren } from '../model/ConfigNodeForm.legacy';
+import { LegacyNodeFieldsContext } from './ConfigNodeForm.context';
 import { errorText, useHasError } from './ConfigNodeForm.error';
 import type { NodeFieldProps } from './ConfigNodeForm.field';
-import { useFieldLabel } from './ConfigNodeForm.labels';
+import { useNodeFieldMetadata } from './ConfigNodeForm.labels';
 import { ConfigNodeFormFieldRow } from './ConfigNodeFormFieldRow';
 import { ConfigNodeFormGroupCount } from './ConfigNodeFormGroupCount';
 
@@ -31,12 +33,16 @@ import { ConfigNodeFormGroupCount } from './ConfigNodeFormGroupCount';
  */
 export function ConfigNodeFormBooleanGroupField({ field, name, children }: NodeFieldProps) {
   const { t } = useTranslation(CONFIG_NODE_FORM_NS);
-  const label = useFieldLabel(name) ?? field.key;
+  const { label, deprecated } = useNodeFieldMetadata(name);
+  const { configured } = use(LegacyNodeFieldsContext);
+  const legacyChildren = configuredLegacyChildren(name, configured);
   const { control, getValues } = useFormContext<ConfigNodeFormModel>();
   const id = useId();
   const errorId = useId();
   const contentId = useId();
-  const [open, setOpen] = useState(() => countFilled(booleanGroupDetails(getValues(name))) > 0);
+  const [open, setOpen] = useState(
+    () => legacyChildren.size > 0 || countFilled(booleanGroupDetails(getValues(name))) > 0
+  );
   const hasError = useHasError([name]);
 
   if (hasError && !open) {
@@ -55,11 +61,11 @@ export function ConfigNodeFormBooleanGroupField({ field, name, children }: NodeF
             <ConfigNodeFormFieldRow
               id={id}
               name={name}
-              fieldKey={field.key}
               errorId={errorId}
               error={errorText(t, fieldState.error)}
               aside={
-                isBooleanGroupUnset(input.value) ? (
+                !deprecated &&
+                (isBooleanGroupUnset(input.value) ? (
                   <span className='text-xs text-muted-foreground'>{t('boolean.unset')}</span>
                 ) : (
                   <Button
@@ -74,7 +80,7 @@ export function ConfigNodeFormBooleanGroupField({ field, name, children }: NodeF
                   >
                     <RotateCcw />
                   </Button>
-                )
+                ))
               }
             >
               <Switch
@@ -107,7 +113,10 @@ export function ConfigNodeFormBooleanGroupField({ field, name, children }: NodeF
                   className={cn('transition-transform motion-reduce:transition-none', open && 'rotate-90')}
                 />
                 {t('booleanGroup.details')}
-                <ConfigNodeFormGroupCount filled={countFilled(details)} total={field.children?.length ?? 0} />
+                <ConfigNodeFormGroupCount
+                  filled={countFilled(details, legacyChildren)}
+                  total={field.children?.length ?? 0}
+                />
               </Button>
               <div id={contentId} hidden={!open} className='flex flex-col gap-5 border-l border-border pl-3'>
                 {open && details !== null && children}

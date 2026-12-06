@@ -49,11 +49,11 @@ func TestFieldReferenceDescribesFields(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		`\{Name: "final", Node: \d+, Reference: "outbound"\}`,
-		`\{Name: "flow", Node: \d+, When: \[\]fieldCondition\{\{"type", \[\]string\{"vless"\}\}\}\}`,
-		`\{Name: "outbound", Node: \d+, Reference: "outbound", When: \[\]fieldCondition\{\{"action", \[\]string\{"bypass", "route"\}\}\}\}`,
+		`\{Name: "final", Node: \d+, Reference: "outbound"(?:, Metadata: [^\n]+)?\}`,
+		`\{Name: "flow", Node: \d+, When: \[\]fieldCondition\{\{"type", \[\]string\{"vless"\}\}\}(?:, Metadata: [^\n]+)?\}`,
+		`\{Name: "outbound", Node: \d+, Reference: "outbound", When: \[\]fieldCondition\{\{"action", \[\]string\{"bypass", "route"\}\}\}(?:, Metadata: [^\n]+)?\}`,
 		`\{Type: "integer enum", Values: \[\]string\{"0", "1", "2", "3"\}\}`,
-		`\{Name: "geosite", Node: \d+, When: \[\]fieldCondition\{\{"type", \[\]string\{"default"\}\}\}, Doc: "Deprecated: removed in sing-box 1.12.0"\}`,
+		`\{Name: "geosite", Node: \d+, When: \[\]fieldCondition\{\{"type", \[\]string\{"default"\}\}\}, Doc: "Deprecated: removed in sing-box 1.12.0"(?:, Metadata: [^\n]+)?\}`,
 	} {
 		if !regexp.MustCompile(want).MatchString(out) {
 			t.Errorf("field reference lacks %s", want)

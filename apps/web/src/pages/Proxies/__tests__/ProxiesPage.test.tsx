@@ -448,7 +448,7 @@ describe('proxies screen', () => {
     await user.click(moreToggle);
     expect(
       within(proxyGroup).getByRole('link', {
-        name: 'загрузка веб-панели — открыть параметр experimental.clash_api.external_ui_download_detour',
+        name: 'загрузка веб-панели — открыть параметр',
       })
     ).toBeInTheDocument();
 

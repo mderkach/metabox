@@ -1,4 +1,3 @@
-import { CONFIG_NODE_FORM_NS } from '../src/features/Config/ConfigNodeForm/i18n/ConfigNodeForm.namespace.generated.ts';
 import { SHARED_NS } from '../src/shared/i18n/Shared.namespace.generated.ts';
 import { CONFIG_NODE_NS } from '../src/widgets/Config/ConfigNode/i18n/ConfigNode.namespace.generated.ts';
 import { E2E_TAG, expect, test, translate } from './fixtures/index.ts';
@@ -64,7 +63,7 @@ for (const { width, height, phone } of VIEWPORTS) {
           const jsonTab = container.getByRole('tab', { name: 'JSON' });
           const jsonLabel = translate(CONFIG_NODE_NS, 'editor.label', { name: NODE });
           const serverInput = container.getByRole('textbox', {
-            name: translate(CONFIG_NODE_FORM_NS, 'label.server'),
+            name: 'Server address',
             exact: true,
           });
           const jsonInput = container.getByRole('textbox', { name: jsonLabel });
@@ -168,7 +167,7 @@ test(
     const jsonTab = editor.getByRole('tab', { name: 'JSON' });
     const formTab = editor.getByRole('tab', { name: translate(CONFIG_NODE_NS, 'tab.form') });
     const jsonInput = editor.getByRole('textbox', { name: translate(CONFIG_NODE_NS, 'editor.label', { name: NODE }) });
-    const server = editor.getByRole('textbox', { name: translate(CONFIG_NODE_FORM_NS, 'label.server'), exact: true });
+    const server = editor.getByRole('textbox', { name: 'Server address', exact: true });
     const formServer = 'changed-in-form.example';
     const jsonServer = 'changed-in-json.example';
     const latestServer = 'latest-form-edit.example';
@@ -237,7 +236,7 @@ test(
     const candidate = JSON.stringify(rawOnly, null, JSON_INDENT);
     await input.fill(candidate.slice(0, -1));
     await form.click();
-    const port = panel.getByRole('spinbutton', { name: translate(CONFIG_NODE_FORM_NS, 'label.listenPort') });
+    const port = panel.getByRole('spinbutton', { name: 'Listen port' });
     await port.fill(String(nextPort));
     await port.blur();
 

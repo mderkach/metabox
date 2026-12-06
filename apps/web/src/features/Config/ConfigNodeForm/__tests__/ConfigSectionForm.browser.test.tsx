@@ -49,7 +49,7 @@ describe('section scalars form picked with the mouse', () => {
   it('a dns.strategy edit changes one line and keeps the comment and servers', async () => {
     render(<SettingsFromStore section={CONFIG_SECTION.Dns} />);
 
-    await userEvent.click(screen.getByRole('combobox', { name: 'strategy' }));
+    await userEvent.click(screen.getByRole('combobox', { name: 'Стратегия' }));
     await userEvent.click(await screen.findByRole('option', { name: 'ipv4_only' }));
 
     expect(changedLines(TEXT, draft())).toEqual(['    "strategy": "ipv4_only",']);

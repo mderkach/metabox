@@ -291,6 +291,17 @@
     "ago": "−{{value}} с"
   },
   "soon": "скоро",
+  "configField": {
+    "help": "Справка о поле «{{name}}»",
+    "closeHelp": "Закрыть подсказку",
+    "key": "Ключ в JSON",
+    "platform": "Платформа",
+    "replacement": "Чем заменить",
+    "deprecated": "Устарело",
+    "remove": "Удалить",
+    "removeNamed": "Удалить «{{name}}»",
+    "removed": "«{{name}}» удалено из черновика"
+  },
   "action": {
     "addToDraft": "Добавить в черновик",
     "cancel": "Отмена",

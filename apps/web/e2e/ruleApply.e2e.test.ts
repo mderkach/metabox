@@ -153,8 +153,14 @@ test(
       name: translate(RULE_EDIT_NS, 'condition.domain.label'),
       exact: true,
     });
+    await condition.click();
+    await expect(configPage.conditionSuggestions('domain')).toBeVisible();
     await condition.fill(domain);
     await condition.press('Enter');
+
+    // Staging can restore focus to Domain and reopen its live suggestions.
+    await expect(page.getByRole('button', { name, includeHidden: true })).toBeAttached();
+    await condition.blur();
 
     await expect(rules.getByRole('button', { name })).toBeVisible();
     await expect(ruleName).toHaveValue(name);

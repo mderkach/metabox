@@ -284,6 +284,17 @@
     "ago": "−{{value}} s"
   },
   "soon": "soon",
+  "configField": {
+    "help": "Help for {{name}}",
+    "closeHelp": "Close help",
+    "key": "JSON key",
+    "platform": "Platform",
+    "replacement": "Replacement",
+    "deprecated": "Deprecated",
+    "remove": "Remove",
+    "removeNamed": "Remove {{name}}",
+    "removed": "{{name}} removed from the draft"
+  },
   "action": {
     "addToDraft": "Add to draft",
     "cancel": "Cancel",

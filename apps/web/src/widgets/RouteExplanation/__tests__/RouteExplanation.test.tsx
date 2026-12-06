@@ -79,7 +79,10 @@ describe('RouteExplanation', () => {
     // Daemon indexes count from zero, rules on the screen are numbered from one.
     expect(await screen.findByText('Сработало правило 7')).toBeInTheDocument();
     expect(screen.getByText('Applied rule name')).toBeInTheDocument();
-    expect(screen.getByText('Сет правил: google-ip')).toHaveAttribute('title', 'rule_set=google-ip');
+    expect(screen.getByText('google-ip', { exact: true })).toBeVisible();
+    expect(screen.queryByText('rule_set', { exact: true })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Справка о поле «Сет правил»' }));
+    expect(await screen.findByText('rule_set', { exact: true })).toBeVisible();
     expect(screen.getAllByText('от ядра').length).toBeGreaterThan(0);
   });
 
@@ -131,7 +134,7 @@ describe('RouteExplanation', () => {
     expect(screen.queryByText('Сработало правило 7')).not.toBeInTheDocument();
     // The rule sing-box reported stays visible by its conditions, with its origin.
     expect(screen.getByText('Сработавшее правило по данным ядра')).toBeInTheDocument();
-    expect(screen.getByText('Сет правил: google-ip')).toBeInTheDocument();
+    expect(screen.getByText('google-ip', { exact: true })).toBeInTheDocument();
     expect(screen.queryByText('Правило не определено')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Открыть конфигурацию' })).toHaveAttribute('href', '/config');
     // Rule positions above are not those of the file either.
@@ -158,7 +161,7 @@ describe('RouteExplanation', () => {
     ));
 
     expect(await screen.findByText('Сработавшее правило по данным ядра')).toBeInTheDocument();
-    expect(screen.getByText('Сет правил: google-ip')).toBeInTheDocument();
+    expect(screen.getByText('google-ip', { exact: true })).toBeInTheDocument();
     expect(screen.getByTitle('route(alt-fallback)')).toBeInTheDocument();
     expect(screen.queryByText('Unverified rule name')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Открыть правило в редакторе' })).not.toBeInTheDocument();

@@ -4,7 +4,7 @@ import { E2E_TAG, expect, test, translate } from './fixtures/index.ts';
 
 const NODE = 'node-a-vless-reality';
 // The longest enum list of the mock VLESS node: its last value is wider than a phone sheet allows in one row.
-const ENUM_LIST = /curve_preferences/;
+const ENUM_LIST = 'Curve preferences';
 const SHEET_WIDTH = { Small: 375, Common: 400, Tablet: 768 } as const;
 const PHONE_HEIGHT = 812;
 const FOCUS_INSIDE_DIALOG = 'Boolean(document.activeElement?.closest(\'[role="dialog"]\'))';
@@ -40,7 +40,7 @@ for (const width of Object.values(SHEET_WIDTH)) {
 
         await test.step('an enum list wraps inside the sheet', async () => {
           const sheetBox = await sheet.boundingBox();
-          const values = page.getByRole('group', { name: ENUM_LIST }).getByRole('button');
+          const values = sheet.getByRole('group', { name: ENUM_LIST, exact: true }).getByRole('button');
           const last = await values.last().boundingBox();
 
           expect(sheetBox).not.toBeNull();
@@ -49,8 +49,8 @@ for (const width of Object.values(SHEET_WIDTH)) {
         });
 
         await test.step('a required field cleared in the sheet is reported, and a new value is written', async () => {
-          const server = sectionPage.serverField(NODE);
-          const required = sectionPage.panel(NODE).getByText(translate(CONFIG_NODE_FORM_NS, 'error.required'));
+          const server = sectionPage.serverAddressOnSheet(NODE);
+          const required = sheet.getByText(translate(CONFIG_NODE_FORM_NS, 'error.required'));
 
           await server.fill('');
           await server.blur();
@@ -89,7 +89,7 @@ for (const width of Object.values(SHEET_WIDTH)) {
           await page.keyboard.press('Enter');
           await expect(formTab).toBeFocused();
           await expect(formTab).toHaveAttribute('aria-selected', 'true');
-          await expect(sectionPage.serverField(NODE)).toHaveValue('');
+          await expect(sectionPage.serverAddressOnSheet(NODE)).toHaveValue('');
           await expect.poll(readGeometry).toEqual(geometry);
         });
 

@@ -1,5 +1,4 @@
 import { CONFIG_NODE_ADD_NS } from '../src/features/Config/ConfigNodeAdd/i18n/ConfigNodeAdd.namespace.generated.ts';
-import { CONFIG_NODE_FORM_NS } from '../src/features/Config/ConfigNodeForm/i18n/ConfigNodeForm.namespace.generated.ts';
 import { PROXY_REALITY_RECOVERY_NS } from '../src/features/Proxy/ProxyRealityRecovery/i18n/ProxyRealityRecovery.namespace.generated.ts';
 import { SECTION_NS } from '../src/pages/Section/i18n/Section.namespace.generated.ts';
 import { PROXY_GROUPS_NS } from '../src/widgets/ProxyGroups/i18n/ProxyGroups.namespace.generated.ts';
@@ -52,9 +51,7 @@ test(
     await expect(add).toBeFocused();
     await add.press('Enter');
 
-    await expect(
-      page.getByRole('switch', { name: translate(CONFIG_NODE_FORM_NS, 'label.realityHybridKeyShare') })
-    ).toBeChecked();
+    await expect(page.getByRole('switch', { name: 'Hybrid key exchange', exact: true })).toBeChecked();
     await sectionPage.closePanel.click();
     await expect(applyBar.dirty).toBeVisible();
   }

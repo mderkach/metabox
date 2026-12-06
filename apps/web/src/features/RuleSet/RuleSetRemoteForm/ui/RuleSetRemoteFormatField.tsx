@@ -2,11 +2,11 @@ import { useId } from 'react';
 import { Controller, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import { useConfigFieldMetadata } from '@entities/Config';
 import { defaultFormatOf } from '@entities/RuleSet';
-import { Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/ui';
+import { ConfigFieldHelp, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/ui';
 
 import { RULE_SET_REMOTE_FORM_NS } from '../i18n/RuleSetRemoteForm.namespace.generated';
-import { describedBy } from '../lib/RuleSetAdd.descriptions';
 import { RULE_SET_FORMAT_OPTIONS } from '../model/RuleSetAdd.constants';
 import { type RuleSetRemoteFormModel } from '../model/RuleSetRemoteForm.schema';
 import { RuleSetRemoteFieldError } from './RuleSetRemoteFieldError';
@@ -20,8 +20,8 @@ export function RuleSetRemoteFormatField() {
   const { t } = useTranslation(RULE_SET_REMOTE_FORM_NS);
   const { control } = useFormContext<RuleSetRemoteFormModel>();
   const url = useWatch({ control, name: 'url' });
+  const metadata = useConfigFieldMetadata('rule-set', 'remote', 'format');
   const id = useId();
-  const hintId = useId();
   const errorId = useId();
 
   if (url.trim() === '' || defaultFormatOf(url.trim()) !== '') {
@@ -34,7 +34,14 @@ export function RuleSetRemoteFormatField() {
       name='format'
       render={({ field, fieldState }) => (
         <div className='flex flex-col gap-1.5'>
-          <Label htmlFor={id}>{t('field.format.label')}</Label>
+          <div className='flex items-center gap-1'>
+            <Label htmlFor={id}>{metadata.label}</Label>
+            <ConfigFieldHelp
+              {...metadata}
+              description={metadata.description ?? t('field.format.hint')}
+              descriptionLanguage={metadata.description === undefined ? undefined : metadata.descriptionLanguage}
+            />
+          </div>
           <Select
             items={RULE_SET_FORMAT_OPTIONS.map((format) => ({ value: format, label: t(`format.${format}`) }))}
             value={field.value}
@@ -48,7 +55,7 @@ export function RuleSetRemoteFormatField() {
             <SelectTrigger
               ref={field.ref}
               id={id}
-              aria-describedby={describedBy(hintId, fieldState.error === undefined ? undefined : errorId)}
+              aria-describedby={fieldState.error === undefined ? undefined : errorId}
             >
               <SelectValue placeholder={t('field.format.placeholder')} />
             </SelectTrigger>
@@ -60,9 +67,6 @@ export function RuleSetRemoteFormatField() {
               ))}
             </SelectContent>
           </Select>
-          <p id={hintId} className='text-xs text-muted-foreground'>
-            {t('field.format.hint')}
-          </p>
           <RuleSetRemoteFieldError id={errorId} message={fieldState.error?.message} />
         </div>
       )}

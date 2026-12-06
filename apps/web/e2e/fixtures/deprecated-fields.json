@@ -1,0 +1,32 @@
+{
+  "outbounds": [
+    {
+      "type": "hysteria",
+      "tag": "legacy-hysteria",
+      "server": "192.0.2.10",
+      "server_port": 443,
+      "recv_window_conn": 0,
+      "disable_mtu_discovery": false,
+      "up_mbps": 20,
+      "down_mbps": 50,
+      "auth_str": "example",
+      "tls": { "enabled": true, "server_name": "hysteria.example" }
+    },
+    {
+      "type": "hysteria",
+      "tag": "current-hysteria",
+      "server": "192.0.2.11",
+      "server_port": 443,
+      "up_mbps": 20,
+      "down_mbps": 50,
+      "auth_str": "example",
+      "tls": { "enabled": true, "server_name": "hysteria.example" }
+    }
+  ],
+  "route": {
+    "rules": [{ "domain_suffix": ["example.test"], "outbound": "legacy-hysteria" }]
+  },
+  "experimental": {
+    "clash_api": { "external_controller": "127.0.0.1:9090" }
+  }
+}

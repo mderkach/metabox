@@ -15,6 +15,7 @@ type walker struct {
 	unknown  map[string][]string     // unrecognized type -> paths where it was met
 	byGoType map[string]*schema      // ready schemas: registry unions and rules by type
 	docs     *docSet                 // fork godoc: type and field descriptions
+	metadata *metadataSource
 }
 
 func newWalker(docs *docSet) *walker {
@@ -210,12 +211,14 @@ func (w *walker) appendFieldsAt(out *schema, t reflect.Type, path string, depth 
 			s = &marked
 		}
 
+		comment := w.docs.field(goTypeName(t), f.Name)
 		out.fields = append(out.fields, field{
 			name:     name,
 			schema:   s,
 			optional: true,
 			depth:    depth,
-			doc:      w.docs.field(goTypeName(t), f.Name),
+			doc:      comment,
+			metadata: w.metadata.field(t, f, name, comment),
 		})
 	}
 

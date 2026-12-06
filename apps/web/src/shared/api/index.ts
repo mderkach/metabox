@@ -1,3 +1,4 @@
+export { FIELD_METADATA } from './fieldMetadata.generated';
 export { ApiClient, ApiClientInstance } from './ApiClient';
 export type { TaggedResponse } from './ApiClient';
 export { API_FAILURE, ApiError, isSessionLost } from './ApiError';

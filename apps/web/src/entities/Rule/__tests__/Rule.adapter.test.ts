@@ -150,8 +150,8 @@ describe('actions other than route', () => {
       ])
     );
 
-    expect(rows[0]?.targetDetail).toBe('method: drop');
-    expect(rows[1]?.targetDetail).toBe('sniffer: tls, http');
+    expect(rows[0]?.targetDetail).toEqual([{ key: 'method', values: ['drop'] }]);
+    expect(rows[1]?.targetDetail).toEqual([{ key: 'sniffer', values: ['tls', 'http'] }]);
     expect(rows[2]?.targetDetail).toBeNull();
   });
 

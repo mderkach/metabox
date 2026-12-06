@@ -13,27 +13,21 @@
       "label": "Mirror"
     },
     "url": {
-      "label": "Set address",
       "placeholder": "https://example.com/list.srs"
     },
     "tag": {
-      "label": "Set name",
       "placeholder": "geosite-google"
     },
     "format": {
-      "label": "File format",
       "placeholder": "pick a format",
       "hint": "The URL has no .srs or .json extension, so pick the format."
     },
     "interval": {
-      "label": "Refresh every",
       "placeholder": "1d",
       "hint": "Empty — the core refetches once a day. Format: 12h, 3d, 1w."
     },
     "detour": {
-      "label": "Download through",
-      "placeholder": "outbound tag",
-      "hint": "Empty — straight out. Useful when the source is out of reach without a proxy."
+      "placeholder": "outbound tag"
     },
     "kind": {
       "label": "List contents"
