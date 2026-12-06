@@ -1204,6 +1204,20 @@ The mock browser run covers Chromium and simulated API responses. Live intercept
 | AC-131 | e2e    | `apps/web/e2e/simpleCatalog.e2e.test.ts`                                          | `Simple starts managed routing from an empty config at`                                                                                                                                                                                                                                                                                                                                                                          |
 | AC-131 | manual |                                                                                   | Disposable OpenWrt, pinned core, empty editable config and disabled listed model without sources. Import a synthetic TCP VLESS link, add a DNS upstream and catalog pair in Simple, keep the Apply, then enable and keep the selected device scope. Use a synthetic domain list, TCP DNS receiver and HTTP/TLS receiver. The receivers see the same relay peer for the matched name, and the router peer for the unmatched name. |
 
+### Domains from current connections
+
+| ID     | Kind   | File                                                                                       | Check                                                                                              |
+| ------ | ------ | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| AC-132 | vitest | `apps/web/src/entities/Connection/__tests__/Connection.domains.test.ts`                    | `offers the full destination name and ranks each name by its newest connection`                    |
+| AC-132 | vitest | `apps/web/src/entities/Connection/__tests__/Connection.domains.test.ts`                    | `takes the newest 50 distinct domains from a full snapshot`                                        |
+| AC-132 | vitest | `apps/web/src/entities/Connection/__tests__/Connection.store.test.ts`                      | `invalidates unavailable suggestions while retaining connection history and accepts a fresh frame` |
+| AC-132 | vitest | `apps/web/src/features/Rule/RuleEdit/__tests__/RuleEditDomainSuggestions.browser.test.tsx` | `filters, chooses and edits a complete name in`                                                    |
+| AC-132 | vitest | `apps/web/src/features/Rule/RuleEdit/__tests__/RuleEditDomainSuggestions.browser.test.tsx` | `holds the highlighted host and typed text across snapshots, then reads a new snapshot`            |
+| AC-132 | vitest | `apps/web/src/features/Rule/RuleEdit/__tests__/RuleEditDomainSuggestions.browser.test.tsx` | `keeps a search fragment out of the draft until explicitly confirmed`                              |
+| AC-132 | vitest | `apps/web/src/features/Rule/RuleEdit/__tests__/RuleEditDomainSuggestions.browser.test.tsx` | `keeps manual input when the source is empty or invalidated`                                       |
+| AC-132 | e2e    | `apps/web/e2e/ruleConditionDomains.e2e.test.ts`                                            | `opens one stream directly from the editor and suggests full hosts in both fields`                 |
+| AC-132 | e2e    | `apps/web/e2e/ruleDomainLoad.e2e.test.ts`                                                  | `keeps rule domain input responsive during 5000 live connections`                                  |
+
 ### Device routing details
 
 | ID     | Kind   | File                                                                              | Check                                                                                                                                      |

@@ -196,6 +196,6 @@ it('reveals a condition added through an external JSON edit without remounting',
     </QueryClientProvider>
   );
 
-  expect(await screen.findByRole('textbox', { name: 'Домен с поддоменами' })).toBeInTheDocument();
+  expect(await screen.findByRole('combobox', { name: 'Домен с поддоменами' })).toBeInTheDocument();
   expect(screen.getByRole('list', { name: 'Домен с поддоменами: значения' })).toHaveTextContent('added.example');
 });

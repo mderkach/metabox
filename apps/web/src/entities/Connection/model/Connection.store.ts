@@ -37,6 +37,10 @@ export const HISTORY_WINDOW_POINTS = HISTORY_WINDOW_SECONDS / HISTORY_STEP_SECON
  */
 const HISTORY_OFFSCREEN_POINTS = 2;
 
+/** Snapshots arrive once a second. The margin covers delayed frames. */
+const CONNECTION_STALE_SECONDS = 8;
+export const CONNECTION_STALE_AFTER = CONNECTION_STALE_SECONDS * MS_IN_SECOND;
+
 const HISTORY_POINTS = HISTORY_WINDOW_POINTS + HISTORY_OFFSCREEN_POINTS;
 
 /**
@@ -163,7 +167,7 @@ interface ConnectionState {
   historyAt: number | null;
   /** The current run of `history` is already filled from the daemon history. */
   historySeeded: boolean;
-  /** How many screens are watching the stream now: at zero the subscription closes. */
+  /** How many consumers are watching the stream now: at zero the subscription closes. */
   readers: number;
   /**
    * Outbound type of the applied config by its tag: the action tone is parsed
@@ -174,6 +178,8 @@ interface ConnectionState {
   dropped: number;
   /** When the previous parsed snapshot arrived: the speed is computed from it. */
   sampledAt: number | null;
+  hasCurrentSnapshot: boolean;
+  invalidateSnapshot: () => void;
   /**
    * `receivedAt` is when the snapshot came from the stream, not when the batch
    * timer applied it: the speed is the byte delta over the interval between
@@ -213,12 +219,16 @@ const ConnectionStateProto = stateCreator<ConnectionState>(
     outboundTypes: EMPTY_OUTBOUND_TYPES,
     dropped: 0,
     sampledAt: null,
+    hasCurrentSnapshot: false,
+    invalidateSnapshot: () => {
+      set((state) => (state.hasCurrentSnapshot ? { hasCurrentSnapshot: false } : state));
+    },
     apply: (frame, receivedAt = Date.now()) => {
       const snapshot = toConnectionsSnapshot(frame);
 
       set((state) => {
         if (snapshot === null) {
-          return { dropped: state.dropped + 1 };
+          return { dropped: state.dropped + 1, hasCurrentSnapshot: false };
         }
 
         const next = new Map<string, ConnectionRow>();
@@ -242,6 +252,7 @@ const ConnectionStateProto = stateCreator<ConnectionState>(
           // counters.
           const kept =
             previous !== undefined &&
+            previous.host === connection.host &&
             previous.upload === connection.upload &&
             previous.download === connection.download &&
             previous.downRate === rate.down &&
@@ -266,6 +277,7 @@ const ConnectionStateProto = stateCreator<ConnectionState>(
           active: rows,
           index: next,
           sampledAt: receivedAt,
+          hasCurrentSnapshot: true,
           summary: toSummary(rows),
           history,
           historyAt: receivedAt,
@@ -336,6 +348,7 @@ const ConnectionStateProto = stateCreator<ConnectionState>(
         historySeeded: false,
         dropped: 0,
         sampledAt: null,
+        hasCurrentSnapshot: false,
       });
     },
   }),

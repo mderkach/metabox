@@ -365,6 +365,8 @@ Keep entered values and the draft after an error. Explain known corrections next
 
 Preserve the selected item, open details, focus, and scroll position while they still serve the user's task. If a selected item disappears, explain it in the details. When users need time to read a continuously changing list, offer a pause or refresh frequency appropriate to the scenario.
 
+For autocomplete suggestions sourced from a live stream, keep the option set, order, and active highlight stable across stream updates while the list is open. Read the latest available snapshot when the list next opens.
+
 **Check.** Open a connection in the middle of the list and focus a control in its details. Add other connections on the mock stand, then close the selected connection. The first update preserves the details, focus, and list position. The second tells the user that the connection ended.
 
 ### Dialog focus

@@ -9,6 +9,7 @@ import type { ConnectionWire } from '../api/Connection.schema';
 import { toConnectionRow } from '../model/Connection.adapter';
 import { CLOSED_LIMIT, FINAL_ACTION, ROUTE_KIND, TOP_LIMIT, toRouteKind } from '../model/Connection.model';
 import {
+  CONNECTION_STALE_AFTER,
   ConnectionStore,
   HISTORY_STEP_SECONDS,
   HISTORY_WINDOW_POINTS,
@@ -62,6 +63,44 @@ describe('connections stream', () => {
     await vi.advanceTimersByTimeAsync(600);
 
     expect(ConnectionStore.getState().active).toHaveLength(0);
+  });
+
+  it('invalidates unavailable suggestions while retaining connection history and accepts a fresh frame', async () => {
+    const fake = fakeEventSource();
+    const unsubscribe = listenConnections(fake.source);
+    const snapshot = makeConnectionsSnapshot(3);
+
+    fake.send(RUNTIME_TOPIC.Connections, snapshot);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(ConnectionStore.getState().hasCurrentSnapshot).toBe(true);
+
+    await vi.advanceTimersByTimeAsync(CONNECTION_STALE_AFTER);
+    expect(ConnectionStore.getState().hasCurrentSnapshot).toBe(false);
+    expect(ConnectionStore.getState().active).toHaveLength(3);
+
+    fake.send(RUNTIME_TOPIC.Connections, snapshot);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(ConnectionStore.getState().hasCurrentSnapshot).toBe(true);
+
+    fake.send(RUNTIME_TOPIC.Connections, { connections: 'bad snapshot' });
+    await vi.advanceTimersByTimeAsync(500);
+    expect(ConnectionStore.getState().hasCurrentSnapshot).toBe(false);
+
+    fake.send(RUNTIME_TOPIC.Connections, snapshot);
+    await vi.advanceTimersByTimeAsync(500);
+    unsubscribe();
+    expect(ConnectionStore.getState().hasCurrentSnapshot).toBe(false);
+  });
+
+  it('updates the host of an existing connection even when its byte counters are unchanged', () => {
+    const store = ConnectionStore.getState();
+    const snapshot = makeConnectionsSnapshot(1);
+    const first = snapshot.connections[0];
+
+    store.apply(snapshot);
+    store.apply({ ...snapshot, connections: [{ ...first, host: 'observed.example.org:443' }] });
+
+    expect(ConnectionStore.getState().active[0].host).toBe('observed.example.org:443');
   });
 
   it('moves connections that vanished between snapshots to closed', async () => {

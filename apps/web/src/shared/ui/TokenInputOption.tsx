@@ -10,7 +10,13 @@ export function TokenInputOption({ suggestion }: { suggestion: TokenSuggestion }
       value={suggestion}
       className='flex min-h-8 w-full min-w-0 cursor-default items-center justify-between gap-3 rounded-md px-2 py-1 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground pointer-coarse:min-h-11'
     >
-      <span className={cn('min-w-0 truncate', suggestion.label === undefined && 'font-mono')}>
+      <span
+        className={cn(
+          'min-w-0',
+          suggestion.wrap === true ? 'wrap-anywhere' : 'truncate',
+          suggestion.label === undefined && 'font-mono'
+        )}
+      >
         {suggestion.label ?? suggestion.value}
       </span>
       {suggestion.hint !== undefined && (

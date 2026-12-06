@@ -6,7 +6,7 @@ import { useRuleTitle, type RuleRow as RuleRowModel } from '@entities/Rule';
 import { SHARED_NS } from '@shared/i18n';
 import { moveRowFocus } from '@shared/lib/rowFocus';
 import { cn } from '@shared/lib/utils';
-import { SURFACE } from '@shared/ui';
+import { SURFACE, TOKEN_SUGGESTION_SCROLL } from '@shared/ui';
 
 import { RULE_TABLE_NS } from '../i18n/RuleTable.namespace.generated';
 import { RULE_HITS_STATE, type RuleHitsColumn } from '../model';
@@ -153,6 +153,8 @@ export function RuleTable({
       const focused = document.activeElement;
       if (scroller === null || !(focused instanceof HTMLElement) || editor?.contains(focused) !== true) return false;
 
+      if (focused.closest('[data-token-suggestions-open]') !== null) return true;
+
       const previousOffset = scroller.scrollTop;
       focused.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       if (scroller.scrollTop !== previousOffset) {
@@ -188,17 +190,29 @@ export function RuleTable({
         followSelection.current = false;
       }
 
+      function revealSuggestions(event: Event) {
+        if (!(event instanceof CustomEvent) || typeof event.detail !== 'number') return;
+
+        event.preventDefault();
+        // An absolute target clears the virtualizer's deferred touch scroll adjustment.
+        virtualizer.scrollToOffset(event.detail);
+      }
+
       for (const event of USER_INPUT_EVENTS) {
         scroller.addEventListener(event, stopFollowing, { passive: true });
       }
 
+      scroller.addEventListener(TOKEN_SUGGESTION_SCROLL, revealSuggestions);
+
       return function resumeFollowing() {
+        scroller.removeEventListener(TOKEN_SUGGESTION_SCROLL, revealSuggestions);
+
         for (const event of USER_INPUT_EVENTS) {
           scroller.removeEventListener(event, stopFollowing);
         }
       };
     },
-    [listed]
+    [listed, virtualizer]
   );
 
   const revealSelection = useCallback(

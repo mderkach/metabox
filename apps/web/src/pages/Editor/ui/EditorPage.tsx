@@ -85,7 +85,10 @@ export function EditorPage() {
   // Below lg the list keeps a minimum height and does not fit on a short screen:
   // the whole screen scrolls there instead of being cut off under the apply bar.
   return (
-    <div className='flex min-h-0 grow flex-col gap-4 px-4 py-5 max-lg:overflow-y-auto sm:px-6'>
+    <div
+      data-token-suggestions-boundary=''
+      className='flex min-h-0 grow flex-col gap-4 px-4 py-5 max-lg:overflow-y-auto sm:px-6'
+    >
       <EditorOrderHint />
 
       {editor.source.isPending && <SkeletonRows className={SURFACE} />}
@@ -106,7 +109,10 @@ export function EditorPage() {
       )}
 
       {(editor.rules.length > 0 || panelSelected !== null) && (
-        <SidePanelLayout.Root open={panelSelected !== null && !asSheet} className='min-h-0 grow max-lg:min-h-96'>
+        <SidePanelLayout.Root
+          open={panelSelected !== null && !asSheet}
+          className='min-h-0 grow max-lg:min-h-96 max-lg:has-[[data-token-suggestions-open]]:min-h-144'
+        >
           <SidePanelLayout.Main>
             <div ref={listRef} className='flex min-h-0 grow flex-col'>
               <RuleTable

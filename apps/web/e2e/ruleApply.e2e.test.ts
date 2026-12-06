@@ -149,7 +149,7 @@ test(
 
     await page.getByRole('combobox', { name: translate(RULE_EDIT_NS, 'field.conditions.add') }).click();
     await page.getByRole('option', { name: translate(RULE_EDIT_NS, 'condition.domain.label'), exact: true }).click();
-    const condition = page.getByRole('textbox', {
+    const condition = page.getByRole('combobox', {
       name: translate(RULE_EDIT_NS, 'condition.domain.label'),
       exact: true,
     });

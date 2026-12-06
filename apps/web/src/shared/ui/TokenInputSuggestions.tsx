@@ -3,11 +3,58 @@ import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'reac
 import { Trans, useTranslation } from 'react-i18next';
 
 import { SHARED_NS } from '../i18n';
-import { groupSuggestions, scrollParentOf, type TokenSuggestion, type TokenSuggestionGroup } from './TokenInput.lib';
+import {
+  groupSuggestions,
+  scrollParentOf,
+  TOKEN_SUGGESTION_SCROLL,
+  type TokenSuggestion,
+  type TokenSuggestionGroup,
+} from './TokenInput.lib';
 import { TokenInputOption } from './TokenInputOption';
 
 /** The tallest the list gets, as in its `max-h` class; a longer list scrolls inside. */
 const LIST_MAX_REM = 18;
+const VIEWPORT_INSET_REM = 0.75;
+const LABEL_CLEARANCE_REM = 2.5;
+
+function revealSuggestions(field: HTMLElement, list: HTMLElement, boundary: HTMLElement | undefined): void {
+  const scroller = scrollParentOf(field);
+
+  if (scroller === null) return;
+
+  const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const height = Math.min(list.scrollHeight, LIST_MAX_REM * rem);
+  const clipped = height - list.clientHeight;
+
+  if (
+    boundary !== undefined &&
+    boundary !== scroller &&
+    boundary.contains(scroller) &&
+    boundary.scrollHeight > boundary.clientHeight
+  ) {
+    const bounds = boundary.getBoundingClientRect();
+    const fieldBounds = field.getBoundingClientRect();
+    const scrollerTop = scroller.getBoundingClientRect().top;
+    const viewportTop = bounds.top + VIEWPORT_INSET_REM * rem;
+    const labelClearance = LABEL_CLEARANCE_REM * rem;
+
+    if (fieldBounds.top < Math.max(viewportTop, scrollerTop) + labelClearance || clipped > 0) {
+      // Reveal the field and its list together inside the scrollable editor section.
+      boundary.scrollTop += Math.max(0, scrollerTop - viewportTop);
+      const top = Math.max(viewportTop, scroller.getBoundingClientRect().top) + labelClearance;
+
+      const offset = scroller.scrollTop + field.getBoundingClientRect().top - top;
+
+      if (scroller.dispatchEvent(new CustomEvent(TOKEN_SUGGESTION_SCROLL, { cancelable: true, detail: offset }))) {
+        scroller.scrollTop = offset;
+      }
+    }
+
+    return;
+  }
+
+  if (clipped > 0) scroller.scrollTop += clipped;
+}
 
 type FooterKey = 'tokenInput.enterPick' | 'tokenInput.enterHint' | 'tokenInput.enterIncomplete';
 
@@ -47,12 +94,14 @@ export function TokenInputSuggestions({
   typed,
   canAddTyped,
   open,
+  openOnInputClick,
   highlighted,
   footerId,
   onOpenChange,
   onAccept,
   onHighlight,
   anchor,
+  boundary,
   children,
 }: {
   items: readonly TokenSuggestion[] | undefined;
@@ -60,6 +109,7 @@ export function TokenInputSuggestions({
   typed: string;
   canAddTyped: boolean;
   open: boolean;
+  openOnInputClick?: boolean;
   highlighted: TokenSuggestion | null;
   /** The footer says what Enter does; the input lists it in `aria-describedby`. */
   footerId: string;
@@ -67,6 +117,7 @@ export function TokenInputSuggestions({
   onAccept: (value: string) => void;
   onHighlight: (suggestion: TokenSuggestion | null) => void;
   anchor: RefObject<HTMLElement | null>;
+  boundary?: HTMLElement;
   children: ReactNode;
 }) {
   const { t } = useTranslation(SHARED_NS);
@@ -86,23 +137,22 @@ export function TokenInputSuggestions({
         return;
       }
 
-      const frame = requestAnimationFrame(function revealList() {
-        const list = popup.current;
-        const field = anchor.current;
-        const tallest = LIST_MAX_REM * Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
-        const clipped = list === null ? 0 : Math.min(list.scrollHeight, tallest) - list.clientHeight;
-        const scroller = field === null || clipped <= 0 ? null : scrollParentOf(field);
+      let frame = requestAnimationFrame(function waitForRowMeasurement() {
+        frame = requestAnimationFrame(function revealList() {
+          const list = popup.current;
+          const field = anchor.current;
 
-        if (scroller !== null) {
-          scroller.scrollTop += clipped;
-        }
+          if (field !== null && list !== null) {
+            revealSuggestions(field, list, boundary);
+          }
+        });
       });
 
       return function cancelReveal() {
         cancelAnimationFrame(frame);
       };
     },
-    [anchor, shown, items?.length, hasFooter]
+    [anchor, boundary, shown, items?.length, hasFooter]
   );
 
   if (items === undefined) {
@@ -121,6 +171,7 @@ export function TokenInputSuggestions({
         }
       }}
       open={shown}
+      openOnInputClick={openOnInputClick}
       onOpenChange={(next, details) => {
         // The next value is picked from the same list: it stays open after a pick.
         if (next || details.reason !== 'item-press') {
@@ -138,6 +189,7 @@ export function TokenInputSuggestions({
           side='bottom'
           align='start'
           sideOffset={4}
+          collisionBoundary={boundary}
           // A flip or a shift would lay the list over the label or the hint above it.
           collisionAvoidance={{ side: 'none', align: 'shift', fallbackAxisSide: 'none' }}
           className='isolate z-50'

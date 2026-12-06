@@ -1,6 +1,6 @@
 import { ApiClientInstance, listenTopic, RUNTIME_TOPIC, type StreamSource } from '@shared/api';
 
-import { ConnectionStore } from '../model/Connection.store';
+import { CONNECTION_STALE_AFTER, ConnectionStore } from '../model/Connection.store';
 import { CONNECTION_ENDPOINT } from './Connection.endpoints';
 
 /**
@@ -30,6 +30,12 @@ export function listenConnections(source: StreamSource): () => void {
 
   const flush = () => {
     if (pending === null) {
+      const { sampledAt, hasCurrentSnapshot, invalidateSnapshot } = ConnectionStore.getState();
+
+      if (hasCurrentSnapshot && sampledAt !== null && Date.now() - sampledAt >= CONNECTION_STALE_AFTER) {
+        invalidateSnapshot();
+      }
+
       return;
     }
 
@@ -39,7 +45,13 @@ export function listenConnections(source: StreamSource): () => void {
     ConnectionStore.getState().apply(snapshot, receivedAt);
   };
 
+  function invalidate() {
+    pending = null;
+    ConnectionStore.getState().invalidateSnapshot();
+  }
+
   const timer = setInterval(flush, APPLY_INTERVAL);
+  source.addEventListener('error', invalidate);
 
   const unsubscribe = listenTopic(source, RUNTIME_TOPIC.Connections, (snapshot) => {
     pending = snapshot;
@@ -48,6 +60,8 @@ export function listenConnections(source: StreamSource): () => void {
 
   return () => {
     clearInterval(timer);
+    source.removeEventListener('error', invalidate);
     unsubscribe();
+    invalidate();
   };
 }
