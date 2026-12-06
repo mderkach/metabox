@@ -26,8 +26,12 @@ export class SectionPage {
     return this.page.getByRole('dialog', { name, exact: true });
   }
 
-  serverField(name: string): Locator {
-    return this.panel(name).getByRole('textbox', { name: 'Server address', exact: true });
+  dnsServerField(name: string): Locator {
+    return this.panel(name).getByRole('textbox', { name: 'Server', exact: true });
+  }
+
+  serverAddressOnSheet(name: string): Locator {
+    return this.sheet(name).getByRole('textbox', { name: 'Server address', exact: true });
   }
 
   async openNode(name: string) {

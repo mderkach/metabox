@@ -49,7 +49,7 @@ test(
 
     await test.step('editing a DNS server leaves an unapplied draft', async () => {
       await sectionPage.openNode(DNS_SERVER);
-      await sectionPage.serverField(DNS_SERVER).fill('1.0.0.1');
+      await sectionPage.dnsServerField(DNS_SERVER).fill('1.0.0.1');
       await sectionPage.closePanel.click();
 
       await expect(applyBar.dirty).toBeVisible();
@@ -61,7 +61,7 @@ test(
       await applyBar.nodeChanges.getByRole('link', { name: DNS_SERVER }).click();
 
       await expect(applyBar.diff).toBeHidden();
-      await expect(sectionPage.serverField(DNS_SERVER)).toHaveValue('1.0.0.1');
+      await expect(sectionPage.dnsServerField(DNS_SERVER)).toHaveValue('1.0.0.1');
     });
   }
 );
