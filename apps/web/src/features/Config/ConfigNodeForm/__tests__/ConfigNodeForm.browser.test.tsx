@@ -16,6 +16,7 @@ const TEXT = `{
       "tag": "hk-01",
       "server": "a.example",
       "server_port": 443,
+      "domain_strategy": "ipv4_only",
     },
   ],
 }`;
@@ -51,15 +52,13 @@ describe('node form picked with the mouse', () => {
 
   it('an enum value is chosen from the schema, the empty item clears the key', async () => {
     render(<NodeFromStore registry={NODE_REGISTRY.Outbound} path={VMESS} />);
-    await userEvent.click(screen.getByRole('button', { name: /^Ещё параметры/ }));
-
-    await pick(screen.getByRole('combobox', { name: 'domain_strategy' }), 'prefer_ipv4');
+    await pick(screen.getByRole('combobox', { name: 'Domain strategy' }), 'prefer_ipv4');
 
     await waitFor(() => {
       expect(findValue(draft(), [...VMESS, 'domain_strategy'])).toBe('prefer_ipv4');
     });
 
-    await pick(screen.getByRole('combobox', { name: 'domain_strategy' }), 'не задано');
+    await pick(screen.getByRole('combobox', { name: 'Domain strategy' }), 'не задано');
 
     await waitFor(() => {
       expect(findValue(draft(), VMESS)).not.toHaveProperty('domain_strategy');

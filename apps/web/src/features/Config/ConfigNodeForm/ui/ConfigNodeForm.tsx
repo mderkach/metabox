@@ -19,17 +19,25 @@ export function ConfigNodeForm({
   node: ConfigNodeFormModel;
   builtTags?: readonly string[] | null;
 }) {
-  const type = node.type;
-  const schema = useMemo(() => (typeof type === 'string' ? nodeSchemaOf(registry, type) : null), [registry, type]);
-  const override = typeof type === 'string' ? nodeOverrideOf(registry, type) : null;
+  const type = typeof node.type === 'string' ? node.type : undefined;
+  const schema = useMemo(() => (type === undefined ? null : nodeSchemaOf(registry, type)), [registry, type]);
+  const override = type === undefined ? null : nodeOverrideOf(registry, type);
 
-  if (schema === null) {
+  if (schema === null || type === undefined) {
     return null;
   }
 
   return (
     <NodeRegistryContext value={registry}>
-      <ConfigNodeFormBody schema={schema} override={override} path={path} node={node} builtTags={builtTags} />
+      <ConfigNodeFormBody
+        schema={schema}
+        override={override}
+        path={path}
+        node={node}
+        builtTags={builtTags}
+        registry={registry}
+        type={type}
+      />
     </NodeRegistryContext>
   );
 }

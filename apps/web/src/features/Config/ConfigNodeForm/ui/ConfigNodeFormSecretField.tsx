@@ -9,12 +9,12 @@ import { CONFIG_NODE_FORM_NS } from '../i18n/ConfigNodeForm.namespace.generated'
 import { toInputText, UNSET, type ConfigNodeFormModel } from '../model';
 import { errorText } from './ConfigNodeForm.error';
 import type { NodeFieldProps } from './ConfigNodeForm.field';
-import { useFieldLabel } from './ConfigNodeForm.labels';
+import { useNodeFieldMetadata } from './ConfigNodeForm.labels';
 import { ConfigNodeFormFieldRow } from './ConfigNodeFormFieldRow';
 
-export function ConfigNodeFormSecretField({ field, name, mask }: NodeFieldProps & { mask: SecretMask }) {
+export function ConfigNodeFormSecretField({ name, mask }: NodeFieldProps & { mask: SecretMask }) {
   const { t } = useTranslation(CONFIG_NODE_FORM_NS);
-  const label = useFieldLabel(name) ?? field.key;
+  const { label } = useNodeFieldMetadata(name);
   const { control } = useFormContext<ConfigNodeFormModel>();
   const id = useId();
   const errorId = useId();
@@ -24,13 +24,7 @@ export function ConfigNodeFormSecretField({ field, name, mask }: NodeFieldProps 
       control={control}
       name={name}
       render={({ field: input, fieldState }) => (
-        <ConfigNodeFormFieldRow
-          id={id}
-          name={name}
-          fieldKey={field.key}
-          errorId={errorId}
-          error={errorText(t, fieldState.error)}
-        >
+        <ConfigNodeFormFieldRow id={id} name={name} errorId={errorId} error={errorText(t, fieldState.error)}>
           <SecretInput
             id={id}
             label={label}

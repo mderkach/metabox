@@ -3,7 +3,8 @@ import type { TFunction } from 'i18next';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button, CardFooter } from '@shared/ui';
+import { useConfigFieldMetadata } from '@entities/Config';
+import { Button, CardFooter, ConfigFieldHelp } from '@shared/ui';
 
 import { PROXY_GROUPS_NS } from '../i18n/ProxyGroups.namespace.generated';
 import type { ProxyGroupUseItem, ProxyGroupUseState } from '../model/ProxyGroupDetails';
@@ -16,7 +17,7 @@ const UNKNOWN_REASON_KEY = {
   incompleteRuntime: 'use.unknownIncompleteRuntime',
 } as const;
 
-function toSettingText(t: TFunction<typeof PROXY_GROUPS_NS>, path: string) {
+function toSettingText(t: TFunction<typeof PROXY_GROUPS_NS>, path: string, fallback: string) {
   switch (path) {
     case 'experimental.clash_api.external_ui_download_detour':
       return t('use.settingUiDownload');
@@ -25,11 +26,18 @@ function toSettingText(t: TFunction<typeof PROXY_GROUPS_NS>, path: string) {
     case 'ntp.detour':
       return t('use.settingNtp');
     default:
-      return t('use.setting', { path });
+      return fallback;
   }
 }
 
-function useItemText(t: TFunction<typeof PROXY_GROUPS_NS>, item: ProxyGroupUseItem, groupName: string) {
+const USE_LINK =
+  'inline-flex items-center rounded-sm text-foreground underline underline-offset-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:min-h-11';
+
+function describeUseItem(
+  t: TFunction<typeof PROXY_GROUPS_NS>,
+  item: Exclude<ProxyGroupUseItem, { kind: 'setting' }>,
+  groupName: string
+) {
   switch (item.kind) {
     case 'rules': {
       const text = t('use.rules', { count: item.count });
@@ -80,32 +88,42 @@ function useItemText(t: TFunction<typeof PROXY_GROUPS_NS>, item: ProxyGroupUseIt
         text: t('use.node', { tag: item.tag }),
         label: t('use.nodeLink', { tag: item.tag }),
       };
-    case 'setting': {
-      const text = toSettingText(t, item.path);
-      return {
-        text,
-        label: t('use.settingLink', { setting: text, path: item.path }),
-      };
-    }
   }
 }
 
 function ProxyGroupUseEntry({ item, groupName }: { item: ProxyGroupUseItem; groupName: string }) {
   const { t } = useTranslation(PROXY_GROUPS_NS);
-  const { text, label } = useItemText(t, item, groupName);
+  if (item.kind === 'setting') return <ProxyGroupUseSetting item={item} />;
+
+  const { text, label } = describeUseItem(t, item, groupName);
 
   if (item.link === undefined) {
     return <span className='wrap-anywhere'>{text}</span>;
   }
 
   return (
-    <Link
-      {...item.link}
-      aria-label={label}
-      className='inline-flex items-center rounded-sm text-foreground underline underline-offset-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:min-h-11'
-    >
+    <Link {...item.link} aria-label={label} className={USE_LINK}>
       <span className='wrap-anywhere'>{text}</span>
     </Link>
+  );
+}
+
+function ProxyGroupUseSetting({ item }: { item: Extract<ProxyGroupUseItem, { kind: 'setting' }> }) {
+  const { t } = useTranslation(PROXY_GROUPS_NS);
+  const metadata = useConfigFieldMetadata('root', undefined, item.path);
+  const text = toSettingText(t, item.path, metadata.label);
+
+  return (
+    <span className='inline-flex items-center gap-0.5'>
+      {item.link === undefined ? (
+        <span className='wrap-anywhere'>{text}</span>
+      ) : (
+        <Link {...item.link} aria-label={t('use.settingLink', { setting: text })} className={USE_LINK}>
+          <span className='wrap-anywhere'>{text}</span>
+        </Link>
+      )}
+      <ConfigFieldHelp {...metadata} label={text} fieldKey={item.path} compact />
+    </span>
   );
 }
 

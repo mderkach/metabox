@@ -17,3 +17,14 @@ export const RawFailuresContext = createContext<Map<string, unknown>>(new Map())
 
 /** Registry of the node the form edits; `null` for a field outside a node form. */
 export const NodeRegistryContext = createContext<NodeRegistry | null>(null);
+
+export const NodeFieldScopeContext = createContext<{
+  registry: string;
+  type: string | undefined;
+  prefix: string;
+}>({ registry: 'root', type: undefined, prefix: '' });
+
+export const LegacyNodeFieldsContext = createContext<{
+  configured: ReadonlySet<string>;
+  remove: (name: string, label: string) => boolean;
+}>({ configured: new Set(), remove: () => false });

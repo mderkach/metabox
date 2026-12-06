@@ -1,9 +1,11 @@
 import type { JSONPath } from 'jsonc-parser';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
 
 import { ConfigDocumentState, ConfigDocumentStore } from '@entities/Config';
+import { SHARED_NS } from '@shared/i18n';
 import { toFieldPlan } from '@shared/lib/schemaShape';
 import { useWriteOnChange } from '@shared/lib/useWriteOnChange';
 
@@ -14,11 +16,18 @@ import {
   toFieldName,
   toNodeFormResolver,
   toNodeFormValues,
+  UNSET,
   writeNodeForm,
   type ConfigNodeFormModel,
   type NodeOverride,
 } from '../model';
-import { RAW_PARSE_ERROR, RawFailuresContext } from './ConfigNodeForm.context';
+import { configuredLegacyFields, deprecatedFieldNames, visibleNodeFields } from '../model/ConfigNodeForm.legacy';
+import {
+  LegacyNodeFieldsContext,
+  NodeFieldScopeContext,
+  RAW_PARSE_ERROR,
+  RawFailuresContext,
+} from './ConfigNodeForm.context';
 import { ConfigNodeFormAdvancedFields } from './ConfigNodeFormAdvancedFields';
 import { ConfigNodeFormNodeField } from './ConfigNodeFormNodeField';
 
@@ -28,17 +37,31 @@ export function ConfigNodeFormBody({
   path,
   node,
   builtTags,
+  registry = 'root',
+  type,
+  prefix = '',
 }: {
   schema: z.core.$ZodType;
   override: NodeOverride | null;
   path: JSONPath;
   node: ConfigNodeFormModel;
   builtTags: readonly string[] | null;
+  registry?: string;
+  type?: string;
+  prefix?: string;
 }) {
+  const { t } = useTranslation(SHARED_NS);
   const editMany = ConfigDocumentState.use.editMany();
   const revision = ConfigDocumentState.use.revision();
   const plan = useMemo(() => toFieldPlan(schema), [schema]);
-  const layout = useMemo(() => arrangePlan(plan, override, node), [plan, override, node]);
+  const scope = useMemo(() => ({ registry, type, prefix }), [registry, type, prefix]);
+  const deprecated = useMemo(() => deprecatedFieldNames(plan, registry, type, prefix), [plan, prefix, registry, type]);
+  const configured = useMemo(() => configuredLegacyFields(deprecated, node), [deprecated, node]);
+  const layout = useMemo(
+    () => arrangePlan(visibleNodeFields(plan, deprecated, configured), override, node),
+    [configured, deprecated, node, override, plan]
+  );
+  const [removed, setRemoved] = useState('');
   const [openedNode] = useState(node);
   const resolver = useMemo(() => toNodeFormResolver(schema, override, path), [schema, override, path]);
   const [failures] = useState(() => new Map<string, unknown>());
@@ -56,6 +79,21 @@ export function ConfigNodeFormBody({
     context: node,
     resolver,
   });
+
+  const remove = useCallback(
+    function removeLegacyField(name: string, label: string) {
+      if (!ConfigDocumentStore.getState().remove([...path, ...name.split('.')])) return false;
+
+      form.setValue(name, UNSET);
+      form.clearErrors(name);
+      failures.delete(name);
+      setRemoved(t('configField.removed', { name: label }));
+
+      return true;
+    },
+    [failures, form, path, t]
+  );
+  const legacy = useMemo(() => ({ configured, remove }), [configured, remove]);
 
   useEffect(
     function rememberChangedFields() {
@@ -88,40 +126,50 @@ export function ConfigNodeFormBody({
         form.setError(name, { type: RAW_PARSE_ERROR });
       }
 
-      return unparsed.length === 0 && writeNodeForm(editMany, path, plan, node, form.getValues(), withRemovals);
+      return (
+        unparsed.length === 0 && writeNodeForm(editMany, path, plan, node, form.getValues(), withRemovals, deprecated)
+      );
     },
     () => ConfigDocumentStore.getState().revision !== revision
   );
 
   return (
     <FormProvider {...form}>
-      <RawFailuresContext value={failures}>
-        <form
-          ref={formRef}
-          noValidate
-          // A port or a timeout stretched over a wide screen reads as a long value.
-          className='flex max-w-3xl flex-col gap-5'
-          onSubmit={(event) => {
-            event.preventDefault();
-          }}
-        >
-          {layout.primary.map((field) => (
-            <ConfigNodeFormNodeField key={field.key} field={field} builtTags={builtTags} />
-          ))}
-
-          {rest.filled.map((field) => (
-            <ConfigNodeFormNodeField key={field.key} field={field} builtTags={builtTags} />
-          ))}
-
-          {rest.empty.length > 0 && (
-            <ConfigNodeFormAdvancedFields names={rest.empty.map((field) => toFieldName(field.path))}>
-              {rest.empty.map((field) => (
+      <NodeFieldScopeContext value={scope}>
+        <LegacyNodeFieldsContext value={legacy}>
+          <RawFailuresContext value={failures}>
+            <form
+              ref={formRef}
+              noValidate
+              // A port or a timeout stretched over a wide screen reads as a long value.
+              className='flex max-w-3xl flex-col gap-5'
+              tabIndex={-1}
+              onSubmit={(event) => {
+                event.preventDefault();
+              }}
+            >
+              {layout.primary.map((field) => (
                 <ConfigNodeFormNodeField key={field.key} field={field} builtTags={builtTags} />
               ))}
-            </ConfigNodeFormAdvancedFields>
-          )}
-        </form>
-      </RawFailuresContext>
+
+              {rest.filled.map((field) => (
+                <ConfigNodeFormNodeField key={field.key} field={field} builtTags={builtTags} />
+              ))}
+
+              {rest.empty.length > 0 && (
+                <ConfigNodeFormAdvancedFields names={rest.empty.map((field) => toFieldName(field.path))}>
+                  {rest.empty.map((field) => (
+                    <ConfigNodeFormNodeField key={field.key} field={field} builtTags={builtTags} />
+                  ))}
+                </ConfigNodeFormAdvancedFields>
+              )}
+              <span role='status' className='sr-only'>
+                {removed}
+              </span>
+            </form>
+          </RawFailuresContext>
+        </LegacyNodeFieldsContext>
+      </NodeFieldScopeContext>
     </FormProvider>
   );
 }

@@ -561,12 +561,12 @@ describe('rule set panel', () => {
     const panel = await screen.findByRole('complementary', { name: 'Сет geoip-ru' });
 
     expect(within(panel).getByRole('heading', { name: 'Сет geoip-ru' })).toHaveFocus();
-    expect(within(panel).getByLabelText('Имя сета')).toHaveValue('geoip-ru');
+    expect(within(panel).getByLabelText('Имя')).toHaveValue('geoip-ru');
 
-    await user.clear(within(panel).getByLabelText('Имя сета'));
-    await user.type(within(panel).getByLabelText('Имя сета'), 'geoip-russia');
+    await user.clear(within(panel).getByLabelText('Имя'));
+    await user.type(within(panel).getByLabelText('Имя'), 'geoip-russia');
 
-    expect(within(panel).getByLabelText('Имя сета')).toHaveFocus();
+    expect(within(panel).getByLabelText('Имя')).toHaveFocus();
     await waitFor(() => {
       expect(findValue(ConfigDocumentState.getState().draft ?? '', ['route', 'rule_set', 1, 'tag'])).toBe(
         'geoip-russia'

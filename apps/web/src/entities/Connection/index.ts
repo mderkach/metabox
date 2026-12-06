@@ -9,7 +9,6 @@ export {
   connectionRuleMatch,
   routeOutboundOf,
   toActionText,
-  toRuleText,
   toRuleTextParts,
 } from './model/Connection.rule';
 export type { RuleTextPart } from './model/Connection.rule';
@@ -60,3 +59,4 @@ export {
   toHistoryTimes,
   useConnectionCounts,
 } from './model/Connection.store';
+export { ConnectionRuleText } from './ui/ConnectionRuleText';

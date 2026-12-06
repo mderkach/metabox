@@ -11,7 +11,7 @@ import type { NodeFieldProps } from './ConfigNodeForm.field';
 import { ConfigNodeFormFieldRow } from './ConfigNodeFormFieldRow';
 
 /** String or number in one field: `routing_mark` can be both `255` and `"0xff"`. */
-export function ConfigNodeFormScalarField({ field, name }: NodeFieldProps) {
+export function ConfigNodeFormScalarField({ name }: NodeFieldProps) {
   const { t } = useTranslation(CONFIG_NODE_FORM_NS);
   const { control } = useFormContext<ConfigNodeFormModel>();
   const id = useId();
@@ -22,13 +22,7 @@ export function ConfigNodeFormScalarField({ field, name }: NodeFieldProps) {
       control={control}
       name={name}
       render={({ field: input, fieldState }) => (
-        <ConfigNodeFormFieldRow
-          id={id}
-          name={name}
-          fieldKey={field.key}
-          errorId={errorId}
-          error={errorText(t, fieldState.error)}
-        >
+        <ConfigNodeFormFieldRow id={id} name={name} errorId={errorId} error={errorText(t, fieldState.error)}>
           <Input
             id={id}
             value={toInputText(input.value)}

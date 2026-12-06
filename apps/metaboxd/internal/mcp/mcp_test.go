@@ -964,7 +964,14 @@ type fieldOut struct {
 	Values        []string         `json:"values"`
 	Reference     string           `json:"reference"`
 	When          []fieldCondition `json:"when"`
+	Doc           string           `json:"doc"`
 	Note          string           `json:"note"`
+	Label         string           `json:"label"`
+	Description   string           `json:"description"`
+	Deprecated    *bool            `json:"deprecated"`
+	Replacement   string           `json:"replacement"`
+	Platform      string           `json:"platform"`
+	Source        string           `json:"source"`
 	Keys          []string         `json:"keys"`
 	SchemaVersion string           `json:"schema_version"`
 }
@@ -1077,6 +1084,85 @@ func TestConfigField(t *testing.T) {
 	})
 }
 
+func TestConfigFieldCatalog(t *testing.T) {
+	english := newBenchIn(t, nil, &memoryStore{}, locale.English, nil)
+	russian := newBenchIn(t, nil, &memoryStore{}, locale.Russian, nil)
+	en := english.session(english.enable())
+	ru := russian.session(russian.enable())
+
+	field := func(t *testing.T, session *sdk.ClientSession, path string) fieldOut {
+		t.Helper()
+
+		return call[fieldOut](t, session, "metabox_config_field", map[string]any{"path": path})
+	}
+
+	t.Run("a remote rule-set field has a localized replacement hint", func(t *testing.T) {
+		const path = "route.rule_set.0.download_detour"
+		englishField := field(t, en, path)
+		russianField := field(t, ru, path)
+
+		for _, out := range []fieldOut{englishField, russianField} {
+			if out.Deprecated == nil || !*out.Deprecated || out.Replacement != "http_client" {
+				t.Errorf("field metadata %+v does not identify the replacement of the deprecated field", out)
+			}
+
+			if out.Reference != "outbound" || !strings.Contains(out.Doc, "Deprecated: use http_client") {
+				t.Errorf("existing reference %q and doc %q were not preserved", out.Reference, out.Doc)
+			}
+
+			if !strings.Contains(out.Source, "#download_detour") {
+				t.Errorf("source %q does not identify the fork's rule-set field", out.Source)
+			}
+		}
+
+		if englishField.Label == "" || russianField.Label == "" || englishField.Label == russianField.Label {
+			t.Errorf("labels got English %q and Russian %q, want localized labels", englishField.Label, russianField.Label)
+		}
+
+		if englishField.Description == "" || russianField.Description == "" ||
+			englishField.Description == russianField.Description {
+			t.Errorf("descriptions got English %q and Russian %q, want localized text",
+				englishField.Description, russianField.Description)
+		}
+	})
+
+	t.Run("same key on a provider keeps its own status", func(t *testing.T) {
+		out := field(t, en, "providers.0.download_detour")
+		if out.Deprecated != nil || out.Replacement != "" {
+			t.Errorf("provider field metadata %+v reports the rule-set deprecation", out)
+		}
+	})
+
+	t.Run("English description is the fallback and absence stays empty", func(t *testing.T) {
+		const documented = "route.rule_set.0.initial_path"
+		englishField := field(t, en, documented)
+		russianField := field(t, ru, documented)
+		if englishField.Description == "" || englishField.Description != russianField.Description {
+			t.Errorf("description got English %q and Russian %q, want a shared English fallback",
+				englishField.Description, russianField.Description)
+		}
+
+		if out := field(t, ru, "route.rule_set.0.type"); out.Description != "" {
+			t.Errorf("description %q, want an absent description for the discriminator", out.Description)
+		}
+	})
+
+	t.Run("the platform restriction comes from the fork docs", func(t *testing.T) {
+		out := field(t, en, "route.default_mark")
+		if !strings.Contains(strings.ToLower(out.Platform), "linux") {
+			t.Errorf("platform %q does not identify the Linux restriction", out.Platform)
+		}
+	})
+
+	t.Run("ambiguous descriptions and sources stay absent", func(t *testing.T) {
+		out := field(t, en, "outbounds.0.outbounds")
+		if out.Description != "" || out.Source != "" || out.Note == "" {
+			t.Errorf("description %q, source %q, note %q; want only the pre-existing manual note",
+				out.Description, out.Source, out.Note)
+		}
+	})
+}
+
 func conditionEqual(a, b fieldCondition) bool {
 	return a.Path == b.Path && a.Key == b.Key && slices.Equal(a.Values, b.Values)
 }
@@ -1085,13 +1171,15 @@ func conditionEqual(a, b fieldCondition) bool {
 // one of the languages reaches it in English only: a fork update that renames the field,
 // or a note added in one language, must fail here instead.
 func TestFieldNotesNameKnownPathsInBothLanguages(t *testing.T) {
-	data, err := os.ReadFile("fieldnotes.json")
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "tools", "schemagen", "fieldnotes.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	var notes map[string]map[locale.Lang]string
-	if err := json.Unmarshal(data, &notes); err != nil {
+	var catalog struct {
+		Notes map[string]map[locale.Lang]string `json:"notes"`
+	}
+	if err := json.Unmarshal(data, &catalog); err != nil {
 		t.Fatalf("parse notes: %v", err)
 	}
 
@@ -1099,7 +1187,7 @@ func TestFieldNotesNameKnownPathsInBothLanguages(t *testing.T) {
 		b := newBenchIn(t, nil, &memoryStore{}, lang, nil)
 		session := b.session(b.enable())
 
-		for path, texts := range notes {
+		for path, texts := range catalog.Notes {
 			if texts[lang] == "" {
 				t.Errorf("note for %q has no %s text", path, lang)
 

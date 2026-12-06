@@ -1,6 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { CONFIG_NODE_FORM_NS } from '../../src/features/Config/ConfigNodeForm/i18n/ConfigNodeForm.namespace.generated.ts';
 import { SHARED_NS } from '../../src/shared/i18n/Shared.namespace.generated.ts';
 import { translate } from '../lib/i18n.ts';
 
@@ -28,7 +27,7 @@ export class SectionPage {
   }
 
   serverField(name: string): Locator {
-    return this.panel(name).getByRole('textbox', { name: translate(CONFIG_NODE_FORM_NS, 'label.server'), exact: true });
+    return this.panel(name).getByRole('textbox', { name: 'Server address', exact: true });
   }
 
   async openNode(name: string) {

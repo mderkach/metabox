@@ -40,7 +40,8 @@ type field struct {
 	schema   *schema
 	optional bool
 	depth    int    // embedding depth: name shadowing is resolved by it
-	doc      string // godoc of the fork field: the panel shows it in hints and in the auto-renderer
+	doc      string // godoc of the fork field
+	metadata fieldMetadata
 }
 
 // dedupe repeats the encoding/json rules for embedded structs: on

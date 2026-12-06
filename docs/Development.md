@@ -110,15 +110,15 @@ Run `make help` from the repository root to list all Make targets with their des
 
 Build and generation:
 
-| Command              | What it does                                                                                                                                                |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `make daemon`        | builds the panel and the daemon for the current machine into `dist/metaboxd`                                                                                |
-| `make daemon-device` | builds the panel and the daemon for the router (`linux/arm64`, no cgo) into `dist/metaboxd-linux-arm64`                                                     |
-| `make daemon-target` | builds the daemon inside the dev container; on macOS `make daemon` gives a darwin binary                                                                    |
-| `make package`       | builds the `dist/metaboxd.apk` package                                                                                                                      |
-| `make schema`        | regenerates the config schema into `apps/web/src/shared/api/generated.ts` and the MCP field reference into `apps/metaboxd/internal/mcp/fields.generated.go` |
-| `make schema-daemon` | reprints the daemon contract for the panel into `apps/web/src/shared/api/daemon.generated.ts`                                                               |
-| `make clean`         | removes `dist/`, the frontend build and the static files copied into the daemon                                                                             |
+| Command              | What it does                                                                                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `make daemon`        | builds the panel and the daemon for the current machine into `dist/metaboxd`                                                                                        |
+| `make daemon-device` | builds the panel and the daemon for the router (`linux/arm64`, no cgo) into `dist/metaboxd-linux-arm64`                                                             |
+| `make daemon-target` | builds the daemon inside the dev container; on macOS `make daemon` gives a darwin binary                                                                            |
+| `make package`       | builds the `dist/metaboxd.apk` package                                                                                                                              |
+| `make schema`        | regenerates the config schema and panel field catalog in `apps/web/src/shared/api/` and the MCP field reference in `apps/metaboxd/internal/mcp/fields.generated.go` |
+| `make schema-daemon` | reprints the daemon contract for the panel into `apps/web/src/shared/api/daemon.generated.ts`                                                                       |
+| `make clean`         | removes `dist/`, the frontend build and the static files copied into the daemon                                                                                     |
 
 Frontend without the test bench:
 

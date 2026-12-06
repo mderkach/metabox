@@ -35,13 +35,10 @@ import { RuleSetRemoteTagField } from './RuleSetRemoteTagField';
 export function RuleSetAddForm({
   catalog,
   takenTags,
-  outbounds,
   onDone,
 }: {
   catalog: RuleSetCatalog;
   takenTags: readonly string[];
-  /** Document outbound tags; an empty list means the config is not parsed. */
-  outbounds: readonly string[];
   onDone?: () => void;
 }) {
   const { t } = useTranslation(RULE_SET_REMOTE_FORM_NS);
@@ -53,7 +50,7 @@ export function RuleSetAddForm({
   const form = useForm<RuleSetRemoteFormModel>({
     defaultValues: ruleSetAddDefaults(catalog),
     mode: 'onTouched',
-    resolver: zodResolver(makeRuleSetRemoteFormSchema(takenTags, outbounds)),
+    resolver: zodResolver(makeRuleSetRemoteFormSchema(takenTags)),
   });
 
   const onSubmit = form.handleSubmit((data) => {
@@ -85,7 +82,7 @@ export function RuleSetAddForm({
         <RuleSetAddAddressField catalog={catalog} />
         <RuleSetRemoteTagField />
         <RuleSetRemoteFormatField />
-        <RuleSetRemoteExtraFields outbounds={outbounds} />
+        <RuleSetRemoteExtraFields />
 
         <div className='flex flex-wrap items-center gap-2'>
           <Button type='submit'>{t('submit')}</Button>

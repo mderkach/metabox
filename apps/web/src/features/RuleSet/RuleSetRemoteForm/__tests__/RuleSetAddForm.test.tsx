@@ -16,8 +16,8 @@ const RUNET_BLOCKED_ALL =
 const RUNET_GEOIP_BLOCKED =
   'https://raw.githubusercontent.com/runetfreedom/russia-v2ray-rules-dat/release/sing-box/rule-set-geoip/geoip-ru-blocked.srs';
 
-function renderForm(outbounds: string[] = []) {
-  return render(<RuleSetAddForm catalog={CATALOG} takenTags={[]} outbounds={outbounds} />);
+function renderForm() {
+  return render(<RuleSetAddForm catalog={CATALOG} takenTags={[]} />);
 }
 
 describe('rule set add form', () => {
@@ -51,7 +51,7 @@ describe('rule set add form', () => {
     renderForm();
 
     await user.type(screen.getByLabelText('Категория'), OFF_CATALOG_CATEGORY);
-    await user.type(screen.getByLabelText('Адрес сета'), 'https://example.com/list.srs');
+    await user.type(screen.getByLabelText('Адрес скачивания'), 'https://example.com/list.srs');
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
@@ -66,8 +66,8 @@ describe('rule set add form', () => {
 
     await user.keyboard('{ArrowDown}{Enter}');
 
-    expect(screen.getByLabelText('Адрес сета')).toHaveValue(RUNET_BLOCKED_ALL);
-    expect(screen.getByLabelText('Имя сета')).toHaveValue('geosite-ru-blocked-all');
+    expect(screen.getByLabelText('Адрес скачивания')).toHaveValue(RUNET_BLOCKED_ALL);
+    expect(screen.getByLabelText('Имя')).toHaveValue('geosite-ru-blocked-all');
   });
 
   it('opens a selection on focus, without input', async () => {
@@ -91,8 +91,8 @@ describe('rule set add form', () => {
     await user.keyboard('{Escape}');
     await user.click(screen.getByRole('button', { name: 'IP-адреса' }));
 
-    expect(screen.getByLabelText('Адрес сета')).toHaveValue(RUNET_GEOIP_BLOCKED);
-    expect(screen.getByLabelText('Имя сета')).toHaveValue('geoip-ru-blocked');
+    expect(screen.getByLabelText('Адрес скачивания')).toHaveValue(RUNET_GEOIP_BLOCKED);
+    expect(screen.getByLabelText('Имя')).toHaveValue('geoip-ru-blocked');
   });
 
   it('says when the catalog is checked against the provider', () => {
@@ -101,17 +101,14 @@ describe('rule set add form', () => {
     expect(screen.getByText(/Перечень сверен с поставщиком/)).toBeInTheDocument();
   });
 
-  it('suggests a node for download from the config outbounds', async () => {
+  it('keeps the obsolete download outbound out of the add form', async () => {
     const user = userEvent.setup();
 
-    renderForm(['direct', 'proxy', 'proxy-fi']);
-
+    renderForm();
     await user.click(screen.getByRole('button', { name: 'Ещё настройки' }));
-    await user.type(screen.getByLabelText('Качать через выход'), 'prox');
 
-    const options = await screen.findAllByRole('option');
-
-    expect(options.map((option) => option.textContent)).toEqual(['proxy', 'proxy-fi']);
+    expect(screen.getByLabelText('Интервал обновления')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Выход для скачивания')).not.toBeInTheDocument();
   });
 
   it('adds the rule set to the end of the list, past rule sets without a tag', async () => {
@@ -120,10 +117,10 @@ describe('rule set add form', () => {
     ConfigDocumentState.getState().load(
       '{"route":{"rule_set":[{"type":"inline","rules":[]},{"type":"inline","tag":"a","rules":[]}]}}'
     );
-    render(<RuleSetAddForm catalog={CATALOG} takenTags={['a']} outbounds={[]} />);
+    render(<RuleSetAddForm catalog={CATALOG} takenTags={['a']} />);
 
-    await user.type(screen.getByLabelText('Адрес сета'), 'https://example.com/list.srs');
-    await user.type(screen.getByLabelText('Имя сета'), 'mine');
+    await user.type(screen.getByLabelText('Адрес скачивания'), 'https://example.com/list.srs');
+    await user.type(screen.getByLabelText('Имя'), 'mine');
     await user.click(screen.getByRole('button', { name: 'Подключить' }));
 
     await waitFor(() => {
@@ -136,8 +133,8 @@ describe('rule set add form', () => {
 
     renderForm();
 
-    await user.click(screen.getByLabelText('Адрес сета'));
-    await user.type(screen.getByLabelText('Адрес сета'), 'ftp://x');
+    await user.click(screen.getByLabelText('Адрес скачивания'));
+    await user.type(screen.getByLabelText('Адрес скачивания'), 'ftp://x');
     await user.tab();
 
     expect(await screen.findByText('адрес начинается с http:// или https://')).toBeInTheDocument();
@@ -145,7 +142,7 @@ describe('rule set add form', () => {
     await user.click(screen.getByRole('button', { name: 'Подключить' }));
 
     await waitFor(() => {
-      expect(screen.getByLabelText('Адрес сета')).toHaveFocus();
+      expect(screen.getByLabelText('Адрес скачивания')).toHaveFocus();
     });
   });
 });

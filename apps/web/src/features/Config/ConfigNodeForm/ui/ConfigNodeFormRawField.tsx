@@ -12,7 +12,7 @@ import { maskedJsonText } from '../model/ConfigNodeForm.mask';
 import { NodeRegistryContext, RawFailuresContext } from './ConfigNodeForm.context';
 import { errorText } from './ConfigNodeForm.error';
 import type { NodeFieldProps } from './ConfigNodeForm.field';
-import { useFieldLabel } from './ConfigNodeForm.labels';
+import { useNodeFieldMetadata } from './ConfigNodeForm.labels';
 import { ConfigNodeFormFieldRow } from './ConfigNodeFormFieldRow';
 import { ConfigNodeFormRawInput } from './ConfigNodeFormRawInput';
 
@@ -24,7 +24,7 @@ import { ConfigNodeFormRawInput } from './ConfigNodeFormRawInput';
  */
 export function ConfigNodeFormRawField({ field, name }: NodeFieldProps) {
   const { t } = useTranslation(CONFIG_NODE_FORM_NS);
-  const label = useFieldLabel(name) ?? field.key;
+  const { label } = useNodeFieldMetadata(name);
   const { control } = useFormContext<ConfigNodeFormModel>();
   const failures = use(RawFailuresContext);
   const id = useId();
@@ -63,7 +63,6 @@ export function ConfigNodeFormRawField({ field, name }: NodeFieldProps) {
           <ConfigNodeFormFieldRow
             id={id}
             name={name}
-            fieldKey={field.key}
             errorId={errorId}
             error={reason === null ? errorText(t, fieldState.error) : t('error.parse', { reason })}
             aside={

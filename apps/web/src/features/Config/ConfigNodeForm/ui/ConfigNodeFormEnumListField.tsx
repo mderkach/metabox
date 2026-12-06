@@ -2,19 +2,20 @@ import { useId } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import { ToggleGroup, ToggleGroupItem } from '@shared/ui';
+import { ConfigFieldHelp, ToggleGroup, ToggleGroupItem } from '@shared/ui';
 
 import { CONFIG_NODE_FORM_NS } from '../i18n/ConfigNodeForm.namespace.generated';
 import { packList, unpackList, type ConfigNodeFormModel } from '../model';
 import { errorText } from './ConfigNodeForm.error';
 import type { NodeFieldProps } from './ConfigNodeForm.field';
-import { useFieldLabel } from './ConfigNodeForm.labels';
-import { ConfigNodeFormFieldName } from './ConfigNodeFormFieldName';
+import { useNodeFieldMetadata } from './ConfigNodeForm.labels';
+import { ConfigNodeFormDeprecatedBadge } from './ConfigNodeFormDeprecatedBadge';
+import { ConfigNodeFormRemoveField } from './ConfigNodeFormRemoveField';
 
 /** Set of enum values: each is turned on by its own button. */
 export function ConfigNodeFormEnumListField({ field, name }: NodeFieldProps) {
   const { t } = useTranslation(CONFIG_NODE_FORM_NS);
-  const label = useFieldLabel(name);
+  const metadata = useNodeFieldMetadata(name);
   const { control } = useFormContext<ConfigNodeFormModel>();
   const labelId = useId();
   const errorId = useId();
@@ -25,10 +26,14 @@ export function ConfigNodeFormEnumListField({ field, name }: NodeFieldProps) {
       control={control}
       name={name}
       render={({ field: input, fieldState }) => (
-        <div className='flex flex-col gap-1.5'>
-          <span id={labelId} className='flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium'>
-            <ConfigNodeFormFieldName label={label} fieldKey={field.key} />
-          </span>
+        <div data-legacy-field={metadata.deprecated ? name : undefined} className='flex flex-col gap-1.5'>
+          <div className='flex flex-wrap items-center gap-1.5'>
+            <span id={labelId} className='text-sm font-medium'>
+              {metadata.label}
+            </span>
+            {metadata.deprecated && <ConfigNodeFormDeprecatedBadge />}
+            <ConfigFieldHelp {...metadata} />
+          </div>
           <ToggleGroup
             multiple
             spacing={1}
@@ -53,6 +58,7 @@ export function ConfigNodeFormEnumListField({ field, name }: NodeFieldProps) {
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
+          {metadata.deprecated && <ConfigNodeFormRemoveField name={name} label={metadata.label} />}
           {fieldState.invalid && (
             <p id={errorId} role='alert' className='text-xs text-destructive'>
               {errorText(t, fieldState.error)}

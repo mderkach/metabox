@@ -9,7 +9,7 @@ import { CONFIG_NODE_FORM_NS } from '../i18n/ConfigNodeForm.namespace.generated'
 import { isUnset, UNSET, type ConfigNodeFormModel } from '../model';
 import { errorText } from './ConfigNodeForm.error';
 import type { NodeFieldProps } from './ConfigNodeForm.field';
-import { useBooleanFieldHint, useFieldLabel } from './ConfigNodeForm.labels';
+import { useNodeFieldMetadata } from './ConfigNodeForm.labels';
 import { ConfigNodeFormFieldRow } from './ConfigNodeFormFieldRow';
 
 /**
@@ -17,14 +17,12 @@ import { ConfigNodeFormFieldRow } from './ConfigNodeFormFieldRow';
  * while unset leaves the binary its default value. So the flag has a reset that
  * deletes the key.
  */
-export function ConfigNodeFormBooleanField({ field, name }: NodeFieldProps) {
+export function ConfigNodeFormBooleanField({ name }: NodeFieldProps) {
   const { t } = useTranslation(CONFIG_NODE_FORM_NS);
-  const label = useFieldLabel(name) ?? field.key;
-  const hint = useBooleanFieldHint(name);
+  const { label, deprecated } = useNodeFieldMetadata(name);
   const { control } = useFormContext<ConfigNodeFormModel>();
   const id = useId();
   const errorId = useId();
-  const hintId = useId();
 
   return (
     <Controller
@@ -34,11 +32,11 @@ export function ConfigNodeFormBooleanField({ field, name }: NodeFieldProps) {
         <ConfigNodeFormFieldRow
           id={id}
           name={name}
-          fieldKey={field.key}
           errorId={errorId}
           error={errorText(t, fieldState.error)}
           aside={
-            isUnset(input.value) ? (
+            !deprecated &&
+            (isUnset(input.value) ? (
               <span className='text-xs text-muted-foreground'>{t('boolean.unset')}</span>
             ) : (
               <Button
@@ -52,25 +50,18 @@ export function ConfigNodeFormBooleanField({ field, name }: NodeFieldProps) {
               >
                 <RotateCcw />
               </Button>
-            )
+            ))
           }
         >
           <Switch
             id={id}
             checked={input.value === true}
             aria-invalid={fieldState.invalid}
-            aria-describedby={
-              [hint !== null ? hintId : '', fieldState.invalid ? errorId : ''].filter(Boolean).join(' ') || undefined
-            }
+            aria-describedby={fieldState.invalid ? errorId : undefined}
             onCheckedChange={(checked) => {
               input.onChange(checked);
             }}
           />
-          {hint !== null && (
-            <p id={hintId} className='text-xs text-muted-foreground'>
-              {hint}
-            </p>
-          )}
         </ConfigNodeFormFieldRow>
       )}
     />

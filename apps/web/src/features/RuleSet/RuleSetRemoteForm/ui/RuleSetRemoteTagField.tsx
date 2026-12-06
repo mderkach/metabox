@@ -2,7 +2,8 @@ import { useId } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import { Input, Label } from '@shared/ui';
+import { useConfigFieldMetadata } from '@entities/Config';
+import { ConfigFieldHelp, Input, Label } from '@shared/ui';
 
 import { RULE_SET_REMOTE_FORM_NS } from '../i18n/RuleSetRemoteForm.namespace.generated';
 import { type RuleSetRemoteFormModel } from '../model/RuleSetRemoteForm.schema';
@@ -12,6 +13,7 @@ import { RuleSetRemoteFieldError } from './RuleSetRemoteFieldError';
 export function RuleSetRemoteTagField() {
   const { t } = useTranslation(RULE_SET_REMOTE_FORM_NS);
   const { control } = useFormContext<RuleSetRemoteFormModel>();
+  const metadata = useConfigFieldMetadata('rule-set', 'remote', 'tag');
   const id = useId();
   const errorId = useId();
 
@@ -21,7 +23,10 @@ export function RuleSetRemoteTagField() {
       name='tag'
       render={({ field, fieldState }) => (
         <div className='flex flex-col gap-1.5'>
-          <Label htmlFor={id}>{t('field.tag.label')}</Label>
+          <div className='flex items-center gap-1'>
+            <Label htmlFor={id}>{metadata.label}</Label>
+            <ConfigFieldHelp {...metadata} />
+          </div>
           <Input
             ref={field.ref}
             id={id}

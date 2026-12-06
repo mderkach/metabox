@@ -12,6 +12,7 @@ import {
 import { isRecord } from '@shared/lib/isRecord';
 import { BOOLEAN_GROUP_FLAG, FIELD_KIND, type FieldPlan } from '@shared/lib/schemaShape';
 
+import { hasField } from './ConfigNodeForm.legacy';
 import { splitByPresence, toFieldName, UNSET, type ConfigNodeFormModel } from './ConfigNodeForm.model';
 
 /**
@@ -27,7 +28,8 @@ export function writeNodeForm(
   plan: readonly FieldPlan[],
   node: ConfigNodeFormModel,
   data: ConfigNodeFormModel,
-  withRemovals: boolean
+  withRemovals: boolean,
+  deprecated: ReadonlySet<string> = new Set()
 ): boolean {
   const current = findValue(selectConfigCurrent(ConfigDocumentStore.getState()) ?? '', path) ?? {};
 
@@ -39,7 +41,17 @@ export function writeNodeForm(
     path,
     pickKeys(current, Object.keys({ ...node, ...data })),
     packBooleanGroups(plan, current, data)
-  );
+  ).filter((edit) => {
+    const relative = edit.path.slice(path.length).map(String);
+    const legacyIndex = relative.findIndex((_key, index) => deprecated.has(toFieldName(relative.slice(0, index + 1))));
+
+    if (legacyIndex < 0) return true;
+
+    const legacyPath = relative.slice(0, legacyIndex + 1);
+
+    // A stale form value must not restore an old key removed from the current draft.
+    return hasField(current, legacyPath);
+  });
   const written = withRemovals ? edits : edits.filter((item) => item.value !== undefined);
 
   editMany(written);

@@ -47,7 +47,7 @@ export interface RuleRow {
   target: string;
   targetKind: RuleTargetKind;
   /** Action parameters (`method`, `sniffer`, `server`) if they are set. */
-  targetDetail: string | null;
+  targetDetail: readonly RuleMatcher[] | null;
   /**
    * A rule without conditions: matches everything and ends the list. A logical
    * rule is never like this: its conditions are in nested branches.

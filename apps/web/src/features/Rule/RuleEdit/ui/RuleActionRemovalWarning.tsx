@@ -2,6 +2,7 @@ import { TriangleAlert } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { RuleFieldCaption } from '@entities/Rule';
 import { SHARED_NS } from '@shared/i18n';
 import { Button } from '@shared/ui';
 
@@ -37,13 +38,7 @@ export function RuleActionRemovalWarning({
           <ul className='mt-1 list-disc ps-4 wrap-anywhere'>
             {fields.map((field) => (
               <li key={field}>
-                {field === 'outbound' ? (
-                  <>
-                    {t('field.outbound.label')} (<code translate='no'>{field}</code>)
-                  </>
-                ) : (
-                  <code translate='no'>{field}</code>
-                )}
+                <RuleFieldCaption field={field} label={field === 'outbound' ? t('field.outbound.label') : undefined} />
               </li>
             ))}
           </ul>

@@ -1,0 +1,364 @@
+{
+  "labels": {
+    "alpn": {
+      "en": "ALPN",
+      "ru": "ALPN"
+    },
+    "auth_str": {
+      "en": "Password",
+      "ru": "Пароль"
+    },
+    "connect_timeout": {
+      "en": "Connect timeout",
+      "ru": "Тайм-аут подключения"
+    },
+    "default": {
+      "en": "Default",
+      "ru": "По умолчанию"
+    },
+    "detour": {
+      "en": "Outbound",
+      "ru": "Выход"
+    },
+    "domain_suffix": {
+      "en": "Domain and subdomains",
+      "ru": "Домен и поддомены"
+    },
+    "down_mbps": {
+      "en": "Download, Mbit/s",
+      "ru": "Загрузка, Мбит/с"
+    },
+    "enabled": {
+      "en": "Enabled",
+      "ru": "Включено"
+    },
+    "fingerprint": {
+      "en": "Fingerprint",
+      "ru": "Отпечаток"
+    },
+    "flow": {
+      "en": "XTLS mode",
+      "ru": "Режим XTLS"
+    },
+    "format": {
+      "en": "Format",
+      "ru": "Формат"
+    },
+    "http_client": {
+      "en": "HTTP client",
+      "ru": "HTTP-клиент"
+    },
+    "insecure": {
+      "en": "Skip certificate check",
+      "ru": "Не проверять сертификат"
+    },
+    "interval": {
+      "en": "Interval",
+      "ru": "Интервал"
+    },
+    "listen": {
+      "en": "Listen address",
+      "ru": "Адрес прослушивания"
+    },
+    "listen_port": {
+      "en": "Listen port",
+      "ru": "Порт прослушивания"
+    },
+    "method": {
+      "en": "Method",
+      "ru": "Метод"
+    },
+    "multiplex": {
+      "en": "Multiplexing",
+      "ru": "Мультиплексирование"
+    },
+    "network": {
+      "en": "Network",
+      "ru": "Сеть"
+    },
+    "obfs": {
+      "en": "Obfuscation",
+      "ru": "Обфускация"
+    },
+    "outbound": {
+      "en": "Outbound",
+      "ru": "Выход"
+    },
+    "outbounds": {
+      "en": "Outbounds",
+      "ru": "Выходы"
+    },
+    "override_port": {
+      "en": "Destination port",
+      "ru": "Порт назначения"
+    },
+    "password": {
+      "en": "Password",
+      "ru": "Пароль"
+    },
+    "plugin": {
+      "en": "Plugin",
+      "ru": "Плагин"
+    },
+    "plugin_opts": {
+      "en": "Plugin options",
+      "ru": "Параметры плагина"
+    },
+    "public_key": {
+      "en": "Public key",
+      "ru": "Публичный ключ"
+    },
+    "reality": {
+      "en": "REALITY",
+      "ru": "REALITY"
+    },
+    "secret": {
+      "en": "Secret",
+      "ru": "Секрет"
+    },
+    "security": {
+      "en": "Encryption",
+      "ru": "Шифрование"
+    },
+    "server": {
+      "en": "Server",
+      "ru": "Сервер"
+    },
+    "server_name": {
+      "en": "Server name",
+      "ru": "Имя сервера"
+    },
+    "server_port": {
+      "en": "Port",
+      "ru": "Порт"
+    },
+    "short_id": {
+      "en": "Short ID",
+      "ru": "Short ID"
+    },
+    "source_ip_cidr": {
+      "en": "Source address",
+      "ru": "Адрес источника"
+    },
+    "strategy": {
+      "en": "Strategy",
+      "ru": "Стратегия"
+    },
+    "support_x25519mlkem768": {
+      "en": "Hybrid key exchange",
+      "ru": "Гибридный обмен ключами"
+    },
+    "tag": {
+      "en": "Name",
+      "ru": "Имя"
+    },
+    "tls": {
+      "en": "TLS",
+      "ru": "TLS"
+    },
+    "transport": {
+      "en": "Transport",
+      "ru": "Транспорт"
+    },
+    "udp_disable_domain_unmapping": {
+      "en": "IP in UDP replies",
+      "ru": "IP в ответах UDP"
+    },
+    "up_mbps": {
+      "en": "Upload, Mbit/s",
+      "ru": "Отдача, Мбит/с"
+    },
+    "update_interval": {
+      "en": "Update interval",
+      "ru": "Интервал обновления"
+    },
+    "url": {
+      "en": "URL",
+      "ru": "Адрес"
+    },
+    "utls": {
+      "en": "uTLS",
+      "ru": "uTLS"
+    },
+    "uuid": {
+      "en": "User UUID",
+      "ru": "UUID пользователя"
+    }
+  },
+  "fields": {
+    "option.BondOutboundOptions.Outbounds": {
+      "label": {
+        "en": "Group members",
+        "ru": "Участники группы"
+      }
+    },
+    "option.FailoverOutboundOptions.Outbounds": {
+      "label": {
+        "en": "Group members",
+        "ru": "Участники группы"
+      }
+    },
+    "option.FallbackOutboundOptions.Outbounds": {
+      "label": {
+        "en": "Group members",
+        "ru": "Участники группы"
+      }
+    },
+    "option.GroupCommonOption.Outbounds": {
+      "label": {
+        "en": "Group members",
+        "ru": "Участники группы"
+      }
+    },
+    "option.HysteriaOutboundOptions.DisableMTUDiscovery": {
+      "label": {
+        "en": "Disable MTU discovery",
+        "ru": "Отключить определение MTU"
+      },
+      "description": {
+        "ru": "Отключает определение максимального размера пакета, который можно передать по маршруту. Поле устарело в sing-box 1.14.0. Используйте disable_path_mtu_discovery."
+      },
+      "replacement": "disable_path_mtu_discovery"
+    },
+    "option.HysteriaOutboundOptions.ReceiveWindow": {
+      "label": {
+        "en": "Connection window",
+        "ru": "Окно приёма соединения"
+      },
+      "description": {
+        "ru": "Размер окна приёма всего соединения QUIC. Поле устарело в sing-box 1.14.0. Используйте connection_receive_window."
+      },
+      "replacement": "connection_receive_window"
+    },
+    "option.HysteriaOutboundOptions.ReceiveWindowConn": {
+      "label": {
+        "en": "Stream window",
+        "ru": "Окно приёма потока"
+      },
+      "description": {
+        "ru": "Размер начального окна приёма для потока QUIC. Он определяет, сколько данных отправитель может передать до получения подтверждения. Поле устарело в sing-box 1.14.0. Для новых настроек используйте stream_receive_window."
+      },
+      "replacement": "stream_receive_window"
+    },
+    "option.OutboundRealityOptions.SupportX25519MLKEM768": {
+      "description": {
+        "en": "Required by some recent REALITY servers. The selected browser fingerprint must support hybrid key exchange.",
+        "ru": "Нужен некоторым новым серверам REALITY. Выбранный отпечаток браузера должен поддерживать гибридный обмен ключами."
+      }
+    },
+    "option.ProviderRemoteOptions.DownloadDetour": {
+      "label": {
+        "en": "Outbound for downloads",
+        "ru": "Выход для скачивания"
+      },
+      "description": {
+        "en": "The outbound the core uses to download this subscription.",
+        "ru": "Выход, через который ядро скачивает эту подписку."
+      }
+    },
+    "option.RawDNSOptions.Final": {
+      "label": {
+        "en": "Default DNS server",
+        "ru": "DNS-сервер по умолчанию"
+      }
+    },
+    "option.RawDefaultRule.DomainSuffix": {
+      "description": {
+        "ru": "Условие подходит для указанного домена и его поддоменов."
+      }
+    },
+    "option.RawDefaultRule.SourceIPCIDR": {
+      "description": {
+        "ru": "IP-адрес или подсеть, откуда пришло соединение."
+      }
+    },
+    "option.RejectActionOptions.Method": {
+      "description": {
+        "en": "How the core rejects matching connections. Drop discards them silently.",
+        "ru": "Как отклонять совпавшие соединения. При drop ядро просто отбрасывает их."
+      }
+    },
+    "option.RemoteRuleSet.DownloadDetour": {
+      "label": {
+        "en": "Outbound for downloads",
+        "ru": "Выход для скачивания"
+      },
+      "description": {
+        "ru": "Выход, через который ядро скачивает сет правил. Поле устарело в sing-box 1.14.0. Чтобы выбрать выход для скачивания, настройте http_client во вкладке JSON."
+      },
+      "replacement": "http_client"
+    },
+    "option.RemoteRuleSet.URL": {
+      "label": {
+        "en": "Download URL",
+        "ru": "Адрес скачивания"
+      },
+      "description": {
+        "ru": "Адрес, по которому ядро скачивает этот сет правил."
+      }
+    },
+    "option.RouteActionResolve.Server": {
+      "label": {
+        "en": "DNS server",
+        "ru": "DNS-сервер"
+      }
+    },
+    "option.RouteOptions.Final": {
+      "label": {
+        "en": "Default outbound",
+        "ru": "Выход по умолчанию"
+      },
+      "description": {
+        "ru": "Выход для соединений, к которым не подошло ни одно правило."
+      }
+    },
+    "option.SelectorOutboundOptions.Default": {
+      "label": {
+        "en": "Default member",
+        "ru": "Участник по умолчанию"
+      }
+    },
+    "option.ServerOptions.Server": {
+      "description": {
+        "ru": "Домен или IP-адрес, по которому ядро подключается к серверу."
+      },
+      "label": {
+        "en": "Server address",
+        "ru": "Адрес сервера"
+      }
+    },
+    "option.ServerOptions.ServerPort": {
+      "description": {
+        "ru": "Порт, к которому ядро подключается на этом сервере."
+      }
+    },
+    "option.URLTestOutboundOptions.Interval": {
+      "label": {
+        "en": "Check interval",
+        "ru": "Интервал проверки"
+      }
+    }
+  },
+  "notes": {
+    "dns.rules.*.ip_cidr": {
+      "en": "Matches the addresses in the DNS response, not anything in the query. Without match_response it is a legacy address filter field, deprecated in sing-box 1.14.0 and to be removed in 1.16.0: it acts only on A, AAAA and HTTPS queries, and when the response addresses do not match, the rule is skipped. With match_response it matches the response of a preceding evaluate action. ip_cidr items in rule sets the rule includes act the same way.",
+      "ru": "Сравнивается с адресами в DNS-ответе, а не с чем-либо в запросе. Без match_response это устаревшее поле фильтра адресов: объявлено устаревшим в sing-box 1.14.0 и будет удалено в 1.16.0, действует только на запросы A, AAAA и HTTPS, а если адреса ответа не подошли, правило пропускается. С match_response сравнивается с ответом предшествующего действия evaluate. Пункты ip_cidr в наборах правил, которые подключает правило, ведут себя так же."
+    },
+    "dns.rules.*.ip_is_private": {
+      "en": "Matches a private address in the DNS response. The same legacy address filter field as ip_cidr: deprecated in sing-box 1.14.0, to be removed in 1.16.0; use it with match_response instead.",
+      "ru": "Срабатывает на частный адрес в DNS-ответе. Такое же устаревшее поле фильтра адресов, как ip_cidr: объявлено устаревшим в sing-box 1.14.0, будет удалено в 1.16.0; используйте его вместе с match_response."
+    },
+    "log.level": {
+      "en": "One of trace, debug, info, warn, error, fatal, panic. The schema types it as a plain string.",
+      "ru": "Одно из trace, debug, info, warn, error, fatal, panic. В схеме это просто строка."
+    },
+    "outbounds.*.outbounds": {
+      "en": "Latency of group members: the Clash API endpoints GET /proxies/{name}/delay and GET /group/{name}/delay run a real check, and so does a urltest group on its interval. A failed check deletes the member's delay history; a urltest group then chooses only among members that have a recorded delay, and when none has one it takes the first member that supports the network. metabox_proxies reads the recorded delay without running a check.",
+      "ru": "Задержка участников группы: эндпоинты Clash API GET /proxies/{name}/delay и GET /group/{name}/delay запускают настоящую проверку, как и группа urltest по своему interval. Неудачная проверка стирает историю задержки участника; группа urltest затем выбирает только из участников с записанной задержкой, а если её нет ни у кого, берёт первого участника, который поддерживает нужную сеть. metabox_proxies читает записанную задержку, не запуская проверку."
+    },
+    "route.final": {
+      "en": "Tag of the outbound for connections no rule sends elsewhere. In the top-level route, empty means the first outbound in outbounds; in the route of a bandwidth, connection, rate or traffic limiter outbound it is required, and empty fails the start.",
+      "ru": "Тег outbound для соединений, которые ни одно правило не отправило в другое место. В route верхнего уровня пустое значение означает первый outbound из outbounds; в route аутбаунда-ограничителя bandwidth, connection, rate или traffic поле обязательно, и с пустым значением sing-box не запустится."
+    }
+  }
+}

@@ -226,8 +226,10 @@ export function toBooleanGroupObject(value: unknown): ConfigNodeFormModel {
 }
 
 /** Set fields of a group, its own level only: a nested group counts as one when anything in it is set. */
-export function countFilled(value: unknown): number {
-  return typeof value === 'object' && value !== null ? Object.values(value).filter(isSetValue).length : 0;
+export function countFilled(value: unknown, configured?: ReadonlySet<string>): number {
+  return isRecord(value)
+    ? Object.entries(value).filter(([key, child]) => configured?.has(key) === true || isSetValue(child)).length
+    : 0;
 }
 
 /** Form fields with an override: the main ones on top, the rest under a disclosure. */

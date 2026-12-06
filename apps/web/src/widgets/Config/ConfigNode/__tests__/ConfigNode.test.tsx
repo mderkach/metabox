@@ -26,7 +26,7 @@ describe('section node', () => {
     render(<ConfigNode section={CONFIG_SECTION.Outbounds} node={VLESS} name='hk-01' />);
 
     expect(screen.getByRole('tab', { name: 'Форма' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('textbox', { name: 'Сервер' })).toHaveValue('a.example');
+    expect(screen.getByRole('textbox', { name: 'Адрес сервера' })).toHaveValue('a.example');
     expect(screen.queryByText('только текстом')).not.toBeInTheDocument();
   });
 
@@ -35,7 +35,7 @@ describe('section node', () => {
 
     render(<ConfigNode section={CONFIG_SECTION.Outbounds} node={VLESS} name='hk-01' />);
 
-    const server = screen.getByRole('textbox', { name: 'Сервер' });
+    const server = screen.getByRole('textbox', { name: 'Адрес сервера' });
 
     await user.clear(server);
     await user.type(server, 'b.example');
@@ -43,12 +43,12 @@ describe('section node', () => {
 
     expect(screen.getByRole('textbox', { name: 'Запись hk-01 текстом' })).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.queryByRole('textbox', { name: 'Сервер' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('textbox', { name: 'Адрес сервера' })).not.toBeInTheDocument();
     });
 
     await user.click(screen.getByRole('tab', { name: 'Форма' }));
 
-    expect(screen.getByRole('textbox', { name: 'Сервер' })).toHaveValue('b.example');
+    expect(screen.getByRole('textbox', { name: 'Адрес сервера' })).toHaveValue('b.example');
   });
 
   it('syncs Form and JSON over the draft node without clearing unrelated fields', async () => {
@@ -56,7 +56,7 @@ describe('section node', () => {
 
     render(<LiveOutboundNode />);
 
-    const server = screen.getByRole('textbox', { name: 'Сервер' });
+    const server = screen.getByRole('textbox', { name: 'Адрес сервера' });
 
     await user.clear(server);
     await user.type(server, 'b.example');
@@ -86,7 +86,7 @@ describe('section node', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Форма' }));
 
-    expect(screen.getByRole('textbox', { name: 'Сервер' })).toHaveValue('c.example');
+    expect(screen.getByRole('textbox', { name: 'Адрес сервера' })).toHaveValue('c.example');
   });
 
   it('clears a server removed in JSON and saves only the new address typed in the form', async () => {
@@ -95,7 +95,7 @@ describe('section node', () => {
 
     render(<LiveOutboundNode />);
 
-    expect(screen.getByRole('textbox', { name: 'Сервер' })).toHaveValue(VLESS.server);
+    expect(screen.getByRole('textbox', { name: 'Адрес сервера' })).toHaveValue(VLESS.server);
     await user.click(screen.getByRole('tab', { name: 'JSON' }));
 
     const jsonInput = screen.getByRole('textbox', { name: 'Запись hk-01 текстом' });
@@ -109,7 +109,7 @@ describe('section node', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Форма' }));
 
-    const server = screen.getByRole('textbox', { name: 'Сервер' });
+    const server = screen.getByRole('textbox', { name: 'Адрес сервера' });
 
     expect(server).toHaveValue('');
     await user.type(server, 'new.example');
@@ -129,8 +129,8 @@ describe('section node', () => {
     ConfigDocumentState.getState().load(JSON.stringify({ outbounds: [initial] }));
     render(<LiveOutboundNode />);
 
-    const port = screen.getByRole('spinbutton', { name: 'Порт сервера' });
-    const serverName = screen.getByRole('textbox', { name: 'Имя сервера (SNI)' });
+    const port = screen.getByRole('spinbutton', { name: 'Порт' });
+    const serverName = screen.getByRole('textbox', { name: 'Имя сервера' });
 
     expect(serverName).toHaveValue(initial.tls.server_name);
     await user.clear(port);
@@ -167,7 +167,7 @@ describe('section node', () => {
     ConfigDocumentState.getState().load(JSON.stringify({ outbounds: [withoutServer] }));
     render(<LiveOutboundNode />);
 
-    const server = screen.getByRole('textbox', { name: 'Сервер' });
+    const server = screen.getByRole('textbox', { name: 'Адрес сервера' });
 
     expect(server).toHaveValue('');
     await user.type(server, 'first.example');
@@ -213,7 +213,7 @@ describe('section node', () => {
 
     render(<LiveOutboundNode />);
 
-    const server = screen.getByRole('textbox', { name: 'Сервер' });
+    const server = screen.getByRole('textbox', { name: 'Адрес сервера' });
 
     await user.clear(server);
     await user.type(server, 'kbd.example');
@@ -234,7 +234,7 @@ describe('section node', () => {
     await user.keyboard('{Enter}');
 
     expect(formTab).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('textbox', { name: 'Сервер' })).toHaveValue('kbd.example');
+    expect(screen.getByRole('textbox', { name: 'Адрес сервера' })).toHaveValue('kbd.example');
   });
 
   it('a type changed as text gets a new form: fields typed under the old type do not go into the node', async () => {
@@ -242,16 +242,16 @@ describe('section node', () => {
     const direct = { type: 'direct', tag: 'hk-01' };
     const { rerender } = render(<ConfigNode section={CONFIG_SECTION.Outbounds} node={VLESS} name='hk-01' />);
 
-    await user.type(screen.getByRole('spinbutton', { name: 'Порт сервера' }), '99999');
+    await user.type(screen.getByRole('spinbutton', { name: 'Порт' }), '99999');
 
     act(() => {
       ConfigDocumentState.getState().replace(JSON.stringify({ outbounds: [direct] }, null, 2));
     });
     rerender(<ConfigNode section={CONFIG_SECTION.Outbounds} node={direct} name='hk-01' />);
 
-    expect(screen.queryByRole('spinbutton', { name: 'Порт сервера' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('spinbutton', { name: 'Порт' })).not.toBeInTheDocument();
 
-    await user.type(screen.getByRole('textbox', { name: 'Имя записи' }), '-b');
+    await user.type(screen.getByRole('textbox', { name: 'Имя' }), '-b');
 
     expect(findValue(ConfigDocumentState.getState().draft ?? '', ['outbounds', 0])).toEqual({
       type: 'direct',
@@ -288,12 +288,12 @@ describe('section node', () => {
     expect(screen.getByRole('tab', { name: 'Форма' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.queryByRole('textbox', { name: 'Запись experimental текстом' })).not.toBeInTheDocument();
 
-    const secret = screen.getByLabelText('secret');
+    const secret = screen.getByLabelText('Секрет');
 
     expect(secret).toHaveAttribute('type', 'password');
     expect(secret).toHaveValue('s3cr3t');
 
-    await user.click(screen.getByRole('button', { name: 'Показать secret' }));
+    await user.click(screen.getByRole('button', { name: 'Показать Секрет' }));
 
     expect(secret).toHaveAttribute('type', 'text');
 
@@ -303,7 +303,7 @@ describe('section node', () => {
     );
 
     await user.click(screen.getByRole('tab', { name: 'Форма' }));
-    expect(screen.getByLabelText('secret')).toHaveAttribute('type', 'text');
+    expect(screen.getByLabelText('Секрет')).toHaveAttribute('type', 'text');
   });
 
   it('an experimental section with a key the schema does not know opens as text', () => {

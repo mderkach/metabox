@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { isNamedRuleMatcher, type RuleRow } from '@entities/Rule';
+import { RuleFieldCaption, type RuleRow } from '@entities/Rule';
 import { SHARED_NS } from '@shared/i18n';
 import { CARD_TITLE } from '@shared/ui';
 
@@ -33,15 +33,9 @@ export function RulePanelConditions({ rule }: { rule: RuleRow }) {
       <dl className='flex flex-col gap-1'>
         {rule.matchers.map((matcher) => (
           <div key={matcher.key} className='flex gap-3 border-t border-border py-1.5 text-xs first:border-t-0'>
-            {isNamedRuleMatcher(matcher.key) ? (
-              <dt className='w-32 shrink-0 wrap-anywhere text-muted-foreground' title={matcher.key}>
-                {t(`matcher.${matcher.key}`, { ns: SHARED_NS })}
-              </dt>
-            ) : (
-              <dt className='w-32 shrink-0 font-mono wrap-anywhere text-muted-foreground'>
-                <RulePanelBreakText text={matcher.key} />
-              </dt>
-            )}
+            <dt className='w-32 shrink-0 text-muted-foreground'>
+              <RuleFieldCaption field={matcher.key} />
+            </dt>
             <dd className='min-w-0 grow font-mono wrap-anywhere'>
               <ul>
                 {matcher.values.map((value, index) => (

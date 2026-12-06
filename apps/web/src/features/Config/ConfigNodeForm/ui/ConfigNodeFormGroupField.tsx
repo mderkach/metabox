@@ -1,16 +1,19 @@
 import { ChevronRight } from 'lucide-react';
-import { useId, useState } from 'react';
+import { use, useId, useState } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 
 import { cn } from '@shared/lib/utils';
-import { Button, FieldLegend, FieldSet } from '@shared/ui';
+import { Button, ConfigFieldHelp, FieldLegend, FieldSet } from '@shared/ui';
 
 import { countFilled, isFilledGroup, type ConfigNodeFormModel } from '../model';
+import { configuredLegacyChildren } from '../model/ConfigNodeForm.legacy';
+import { LegacyNodeFieldsContext } from './ConfigNodeForm.context';
 import { useHasError } from './ConfigNodeForm.error';
 import type { NodeFieldProps } from './ConfigNodeForm.field';
-import { useFieldLabel } from './ConfigNodeForm.labels';
-import { ConfigNodeFormFieldName } from './ConfigNodeFormFieldName';
+import { useNodeFieldMetadata } from './ConfigNodeForm.labels';
+import { ConfigNodeFormDeprecatedBadge } from './ConfigNodeFormDeprecatedBadge';
 import { ConfigNodeFormGroupCount } from './ConfigNodeFormGroupCount';
+import { ConfigNodeFormRemoveField } from './ConfigNodeFormRemoveField';
 
 /** A group this small reads as one block: a collapse would hide two fields behind a click. */
 const FLAT_GROUP_FIELDS = 3;
@@ -23,12 +26,14 @@ const FLAT_GROUP_FIELDS = 3;
  * are not lost; a group with a remark inside stays open.
  */
 export function ConfigNodeFormGroupField({ field, name, children }: NodeFieldProps) {
-  const label = useFieldLabel(name);
+  const metadata = useNodeFieldMetadata(name);
+  const { configured } = use(LegacyNodeFieldsContext);
+  const legacyChildren = configuredLegacyChildren(name, configured);
   const { control, getValues } = useFormContext<ConfigNodeFormModel>();
   const value: unknown = useWatch({ control, name });
   const total = field.children?.length ?? 0;
   const flat = total <= FLAT_GROUP_FIELDS;
-  const [open, setOpen] = useState(() => flat || isFilledGroup(getValues(name)));
+  const [open, setOpen] = useState(() => flat || legacyChildren.size > 0 || isFilledGroup(getValues(name)));
   const hasError = useHasError([name]);
 
   if (hasError && !open) {
@@ -36,22 +41,34 @@ export function ConfigNodeFormGroupField({ field, name, children }: NodeFieldPro
   }
 
   const contentId = useId();
-  const filled = countFilled(value);
+  const labelId = contentId + '-label';
+  const filled = countFilled(value, legacyChildren);
 
   if (flat) {
     return (
-      <FieldSet className='min-w-0 gap-4 border-l border-border pl-3'>
+      <FieldSet
+        aria-labelledby={labelId}
+        data-legacy-field={metadata.deprecated ? name : undefined}
+        className='min-w-0 gap-4 border-l border-border pl-3'
+      >
         <FieldLegend variant='label' className='mb-0 flex flex-wrap items-baseline gap-x-2'>
-          <ConfigNodeFormFieldName label={label} fieldKey={field.key} />
+          <span id={labelId}>{metadata.label}</span>
+          {metadata.deprecated && <ConfigNodeFormDeprecatedBadge />}
+          <ConfigFieldHelp {...metadata} />
           <ConfigNodeFormGroupCount filled={filled} total={total} />
         </FieldLegend>
         {children}
+        {metadata.deprecated && <ConfigNodeFormRemoveField name={name} label={metadata.label} />}
       </FieldSet>
     );
   }
 
   return (
-    <FieldSet className='min-w-0 gap-4 rounded-lg border border-border p-3'>
+    <FieldSet
+      aria-labelledby={labelId}
+      data-legacy-field={metadata.deprecated ? name : undefined}
+      className='min-w-0 gap-4 rounded-lg border border-border p-3'
+    >
       <FieldLegend variant='label' className='mb-0 flex flex-wrap items-center gap-x-2 px-1'>
         <Button
           type='button'
@@ -65,13 +82,16 @@ export function ConfigNodeFormGroupField({ field, name, children }: NodeFieldPro
           }}
         >
           <ChevronRight className={cn('transition-transform motion-reduce:transition-none', open && 'rotate-90')} />
-          <ConfigNodeFormFieldName label={label} fieldKey={field.key} />
+          <span id={labelId}>{metadata.label}</span>
         </Button>
+        {metadata.deprecated && <ConfigNodeFormDeprecatedBadge />}
+        <ConfigFieldHelp {...metadata} />
         <ConfigNodeFormGroupCount filled={filled} total={total} />
       </FieldLegend>
       <div id={contentId} hidden={!open} className='flex flex-col gap-5'>
         {open && children}
       </div>
+      {metadata.deprecated && <ConfigNodeFormRemoveField name={name} label={metadata.label} />}
     </FieldSet>
   );
 }

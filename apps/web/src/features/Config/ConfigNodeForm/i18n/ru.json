@@ -1,8 +1,7 @@
 {
   "boolean": {
     "unset": "не задано",
-    "reset": "Сбросить {{name}}",
-    "realityHybridKeyShareHint": "Нужен некоторым новым серверам REALITY. Выбранный отпечаток браузера должен поддерживать гибридный обмен ключами."
+    "reset": "Сбросить {{name}}"
   },
   "booleanGroup": {
     "details": "Подробнее",
@@ -33,42 +32,6 @@
   },
   "unbuilt": "нет в сборке: {{tag}}",
   "advanced": "Ещё параметры ({{count}})",
-  "label": {
-    "tag": "Имя записи",
-    "server": "Сервер",
-    "serverPort": "Порт сервера",
-    "uuid": "UUID пользователя",
-    "password": "Пароль",
-    "flow": "Режим XTLS",
-    "method": "Шифр",
-    "security": "Шифрование",
-    "network": "Сеть",
-    "detour": "Через выход",
-    "connectTimeout": "Тайм-аут подключения",
-    "tls": "TLS",
-    "serverName": "Имя сервера (SNI)",
-    "insecure": "Не проверять сертификат",
-    "alpn": "Протоколы ALPN",
-    "utls": "Маскировка под браузер (uTLS)",
-    "fingerprint": "Отпечаток браузера",
-    "reality": "Reality",
-    "realityPublicKey": "Публичный ключ Reality",
-    "realityShortId": "Short ID Reality",
-    "realityHybridKeyShare": "Гибридный обмен ключами (X25519MLKEM768)",
-    "transport": "Транспорт",
-    "multiplex": "Мультиплексирование",
-    "obfs": "Обфускация",
-    "upMbps": "Отдача, Мбит/с",
-    "downMbps": "Загрузка, Мбит/с",
-    "plugin": "Плагин",
-    "pluginOpts": "Параметры плагина",
-    "outbounds": "Участники группы",
-    "default": "Участник по умолчанию",
-    "interval": "Интервал проверки",
-    "listen": "Адрес прослушивания",
-    "listenPort": "Порт прослушивания",
-    "secret": "Секрет"
-  },
   "group": {
     "filled_one": "задано {{count}} из {{total}}",
     "filled_few": "задано {{count}} из {{total}}",

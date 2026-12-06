@@ -84,7 +84,7 @@ describe('VLESS/Reality form override picked with the mouse', () => {
     render(<NodeFromStore path={VLESS} />);
 
     await pick(screen.getByRole('combobox', { name: 'Режим XTLS' }), 'xtls-rprx-vision');
-    await pick(screen.getByRole('combobox', { name: 'Отпечаток браузера' }), 'firefox');
+    await pick(screen.getByRole('combobox', { name: 'Отпечаток' }), 'firefox');
 
     await waitFor(() => {
       expect(findValue(draft(), [...VLESS, 'flow'])).toBe('xtls-rprx-vision');
@@ -118,12 +118,12 @@ describe('VLESS/Reality from scratch', () => {
     add.unmount();
     render(<NodeFromStore path={VLESS} builtTags={['with_utls']} />);
 
-    await userEvent.fill(screen.getByRole('textbox', { name: 'Сервер' }), 'a.example');
-    await userEvent.fill(screen.getByRole('spinbutton', { name: 'Порт сервера' }), '443');
+    await userEvent.fill(screen.getByRole('textbox', { name: 'Адрес сервера' }), 'a.example');
+    await userEvent.fill(screen.getByRole('spinbutton', { name: 'Порт' }), '443');
     await userEvent.fill(screen.getByLabelText(/^UUID пользователя/), UUID);
-    await userEvent.fill(screen.getByRole('textbox', { name: 'Имя сервера (SNI)' }), 'www.example');
-    await userEvent.fill(screen.getByRole('textbox', { name: 'Публичный ключ Reality' }), PUBLIC_KEY);
-    await userEvent.fill(screen.getByRole('textbox', { name: 'Short ID Reality' }), '0123456789abcdef');
+    await userEvent.fill(screen.getByRole('textbox', { name: 'Имя сервера' }), 'www.example');
+    await userEvent.fill(screen.getByRole('textbox', { name: 'Публичный ключ' }), PUBLIC_KEY);
+    await userEvent.fill(screen.getByRole('textbox', { name: 'Short ID' }), '0123456789abcdef');
 
     await waitFor(() => {
       expect(findValue(draft(), [...VLESS, 'tls', 'reality', 'short_id'])).toBe('0123456789abcdef');

@@ -3,8 +3,6 @@ package mcp
 import (
 	"cmp"
 	"context"
-	_ "embed"
-	"encoding/json"
 	"fmt"
 	"maps"
 	"slices"
@@ -36,8 +34,55 @@ type fieldEdge struct {
 	Reference string
 	// When holds the discriminator values of the forms that have the key; empty means
 	// every form has it. A slice rather than a map keeps the reference static data.
-	When []fieldCondition
-	Doc  string
+	When     []fieldCondition
+	Doc      string
+	Metadata fieldMetadata
+}
+
+type fieldMetadata struct {
+	Label       fieldText
+	Description fieldText
+	Deprecated  bool
+	Replacement string
+	Platform    string
+	Source      string
+}
+
+type fieldText struct {
+	EN string
+	RU string
+}
+
+func (text fieldText) localized(lang locale.Lang) string {
+	if lang == locale.Russian {
+		return cmp.Or(text.RU, text.EN)
+	}
+
+	return text.EN
+}
+
+func (text fieldText) sharedWith(other fieldText) fieldText {
+	return fieldText{EN: sharedFieldText(text.EN, other.EN), RU: sharedFieldText(text.RU, other.RU)}
+}
+
+// sharedWith keeps claims common to every field that an unspecified variant can reach.
+func (metadata fieldMetadata) sharedWith(other fieldMetadata) fieldMetadata {
+	return fieldMetadata{
+		Label:       metadata.Label.sharedWith(other.Label),
+		Description: metadata.Description.sharedWith(other.Description),
+		Deprecated:  metadata.Deprecated && other.Deprecated,
+		Replacement: sharedFieldText(metadata.Replacement, other.Replacement),
+		Platform:    sharedFieldText(metadata.Platform, other.Platform),
+		Source:      sharedFieldText(metadata.Source, other.Source),
+	}
+}
+
+func sharedFieldText(a, b string) string {
+	if a == b {
+		return a
+	}
+
+	return ""
 }
 
 type fieldCondition struct {
@@ -45,20 +90,15 @@ type fieldCondition struct {
 	Values []string
 }
 
-// fieldNotes are hand-written notes keyed by a config path, then by language: what the
-// schema cannot say, such as what a field matches or how sing-box behaves around it.
-//
-//go:embed fieldnotes.json
-var fieldNotes []byte
-
 // fieldStep is one node a path reached, with the discriminator conditions met on the way.
 type fieldStep struct {
 	node   int32
 	conds  []condition
 	parent int32 // -1 for the root
 	key    string
-	// edge is the key that led here; nil for array elements and map values.
-	edge *fieldEdge
+	// edge is the first key that led here; nil for array elements and map values.
+	edge     *fieldEdge
+	metadata fieldMetadata
 }
 
 // condition says which values a discriminator has at a path for the value to exist.
@@ -71,8 +111,8 @@ type condition struct {
 // fieldIndex resolves paths over the generated graph. A note is keyed by the node and key
 // that lead to its path, so it follows its field into recursive and shared shapes.
 type fieldIndex struct {
-	notes map[noteKey]map[locale.Lang]string
-	// err is a note file the reference does not match; the tool reports it on call.
+	notes map[noteKey]fieldText
+	// err reports a generated note that cannot be resolved by this reference.
 	err error
 }
 
@@ -82,16 +122,9 @@ type noteKey struct {
 }
 
 func newFieldIndex() fieldIndex {
-	x := fieldIndex{notes: map[noteKey]map[locale.Lang]string{}}
+	x := fieldIndex{notes: map[noteKey]fieldText{}}
 
-	var notes map[string]map[locale.Lang]string
-	if err := json.Unmarshal(fieldNotes, &notes); err != nil {
-		x.err = fmt.Errorf("parse field notes: %w", err)
-
-		return x
-	}
-
-	for _, path := range slices.Sorted(maps.Keys(notes)) {
+	for _, path := range slices.Sorted(maps.Keys(generatedFieldNotes)) {
 		_, steps, err := x.resolve(path)
 		if err != nil {
 			x.err = fmt.Errorf("field note %q: %w", path, err)
@@ -99,15 +132,16 @@ func newFieldIndex() fieldIndex {
 			return x
 		}
 
+		note := generatedFieldNotes[path]
 		for _, st := range steps {
 			key := noteKey{st.parent, st.key}
-			if prev, taken := x.notes[key]; taken && !maps.Equal(prev, notes[path]) {
+			if prev, taken := x.notes[key]; taken && prev != note {
 				x.err = fmt.Errorf("field note %q lands on a field another note already has", path)
 
 				return x
 			}
 
-			x.notes[key] = notes[path]
+			x.notes[key] = note
 		}
 	}
 
@@ -174,6 +208,7 @@ func advance(steps []fieldStep, key, at string) []fieldStep {
 		}
 
 		next[i].conds = mergeConditions(next[i].conds, st.conds)
+		next[i].metadata = next[i].metadata.sharedWith(st.metadata)
 	}
 
 	for _, st := range steps {
@@ -203,7 +238,7 @@ func advance(steps []fieldStep, key, at string) []fieldStep {
 				conds = append(conds, condition{Path: at, Key: c.Key, Values: c.Values})
 			}
 
-			add(fieldStep{node: e.Node, conds: conds, parent: st.node, key: key, edge: e})
+			add(fieldStep{node: e.Node, conds: conds, parent: st.node, key: key, edge: e, metadata: e.Metadata})
 		}
 	}
 
@@ -266,9 +301,15 @@ type fieldOut struct {
 	Reference string   `json:"reference,omitempty"`
 	// When are the discriminator values along the path the value needs, such as type
 	// vless of the outbound it sits in.
-	When []condition `json:"when,omitempty"`
-	Doc  string      `json:"doc,omitempty"`
-	Note string      `json:"note,omitempty"`
+	When        []condition `json:"when,omitempty"`
+	Doc         string      `json:"doc,omitempty"`
+	Note        string      `json:"note,omitempty"`
+	Label       string      `json:"label,omitempty" jsonschema:"short name in the operator's language"`
+	Description string      `json:"description,omitempty" jsonschema:"field explanation in the operator's language, with English as the fallback"`
+	Deprecated  bool        `json:"deprecated,omitempty" jsonschema:"present when the fork deprecates the field in every applicable variant"`
+	Replacement string      `json:"replacement,omitempty" jsonschema:"replacement setting named by the fork"`
+	Platform    string      `json:"platform,omitempty" jsonschema:"platform restriction from the fork documentation"`
+	Source      string      `json:"source,omitempty" jsonschema:"link to the pinned fork documentation for the field"`
 	// Keys are the keys under the path: object fields, `*` for array elements, `{}` for
 	// map values.
 	Keys          []string `json:"keys,omitempty"`
@@ -286,6 +327,7 @@ func (t tools) field(_ context.Context, in fieldIn) (fieldOut, error) {
 	}
 
 	out := fieldOut{Path: path, When: steps[0].conds, SchemaVersion: fieldForkVersion}
+	metadata := steps[0].metadata
 
 	var types []string
 
@@ -298,6 +340,7 @@ func (t tools) field(_ context.Context, in fieldIn) (fieldOut, error) {
 
 		if i > 0 {
 			out.When = mergeConditions(out.When, st.conds)
+			metadata = metadata.sharedWith(st.metadata)
 		}
 
 		if st.edge != nil {
@@ -306,7 +349,7 @@ func (t tools) field(_ context.Context, in fieldIn) (fieldOut, error) {
 		}
 
 		note := t.fields.notes[noteKey{st.parent, st.key}]
-		out.Note = cmp.Or(out.Note, note[t.opts.Lang], note[locale.English])
+		out.Note = cmp.Or(out.Note, note.localized(t.opts.Lang))
 
 		for _, e := range n.Fields {
 			keys[e.Name] = true
@@ -323,6 +366,12 @@ func (t tools) field(_ context.Context, in fieldIn) (fieldOut, error) {
 
 	out.Type = strings.Join(types, " | ")
 	out.Keys = slices.Sorted(maps.Keys(keys))
+	out.Label = metadata.Label.localized(t.opts.Lang)
+	out.Description = metadata.Description.localized(t.opts.Lang)
+	out.Deprecated = metadata.Deprecated
+	out.Replacement = metadata.Replacement
+	out.Platform = metadata.Platform
+	out.Source = metadata.Source
 
 	return out, nil
 }

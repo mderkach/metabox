@@ -15,6 +15,7 @@ export {
   useSaveApplyTransaction,
 } from './api/Config.query';
 export type { ConfigIssue, ParsedConfig } from './api/Config.query';
+export { isConfigFieldDeprecated, useConfigFieldMetadata } from './model/Config.fieldMetadata';
 export { toCheckFailure, toConfigVersions, toWorkdirMismatch } from './model/Config.adapter';
 export {
   CACHE_FILE_PATH,

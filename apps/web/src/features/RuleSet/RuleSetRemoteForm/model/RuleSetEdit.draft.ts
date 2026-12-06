@@ -8,8 +8,7 @@ import {
 } from '@entities/Config';
 import { isRecord } from '@shared/lib/isRecord';
 
-import { toRuleSetEditNode } from './RuleSetEdit.schema';
-import type { RuleSetRemoteFormModel } from './RuleSetRemoteForm.schema';
+import { toRuleSetEditNode, type RuleSetEditOutput } from './RuleSetEdit.schema';
 
 /**
  * Writes the changed fields of the set at `index` against the draft text right
@@ -19,7 +18,7 @@ import type { RuleSetRemoteFormModel } from './RuleSetRemoteForm.schema';
 export function writeRuleSetEdit(
   editMany: (edits: readonly NodeEdit[]) => void,
   index: number,
-  data: RuleSetRemoteFormModel,
+  data: RuleSetEditOutput,
   withRemovals: boolean
 ): boolean {
   const path = ruleSetNodePath(index);

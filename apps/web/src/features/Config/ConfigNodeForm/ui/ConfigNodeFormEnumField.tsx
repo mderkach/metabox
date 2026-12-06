@@ -30,13 +30,7 @@ export function ConfigNodeFormEnumField({ field, name }: NodeFieldProps) {
       control={control}
       name={name}
       render={({ field: input, fieldState }) => (
-        <ConfigNodeFormFieldRow
-          id={id}
-          name={name}
-          fieldKey={field.key}
-          errorId={errorId}
-          error={errorText(t, fieldState.error)}
-        >
+        <ConfigNodeFormFieldRow id={id} name={name} errorId={errorId} error={errorText(t, fieldState.error)}>
           <Select
             items={items}
             value={typeof input.value === 'string' ? input.value : ENUM_UNSET}

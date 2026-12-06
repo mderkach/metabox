@@ -98,19 +98,15 @@ var ru = map[string]string{
 
 	"%w: the config has no top-level key %q":                   "%w: в конфиге нет ключа верхнего уровня %q",
 	"%w: %q has no key %q; call with path %q to list its keys": "%w: у %q нет ключа %q; вызовите с путём %q, чтобы увидеть его ключи",
-	"Reference for one sing-box config path, from the schema of the sing-box-extended fork the panel " +
-		"is built on (schema_version): the value type, the allowed values of an enum or a type discriminator, " +
-		"reference (the kind of node the value names by its tag: outbound, dns_server, rule_set and so on), " +
-		"when (the discriminator values along the path the field needs, for example type vless at outbounds.*), " +
-		"the fork's own field comment, a hand-written note where the schema is not enough, and the keys under " +
-		"the path. An array index may be a number or *, so a path from a real config works. The reference does " +
-		"not read the config on the router: use metabox_config_version for that.": "Справка по одному пути конфига sing-box по схеме форка sing-box-extended, на которой построена панель " +
-		"(schema_version): тип значения, допустимые значения перечисления или дискриминатора type, " +
-		"reference (тип записи, который значение называет по тегу: outbound, dns_server, rule_set и так далее), " +
-		"when (значения дискриминаторов на пути, при которых поле есть, например type vless у outbounds.*), " +
-		"собственный комментарий поля в форке, заметка от руки там, где схемы мало, и ключи под путём. " +
-		"Индекс массива — число или *, так что подходит путь из настоящего конфига. Справка не читает " +
-		"конфиг на роутере: для этого есть metabox_config_version.",
+	"Reference for a config path from the pinned core schema (schema_version). The answer includes " +
+		"value types, allowed values, referenced node kinds, discriminator conditions and child keys. When applicable, " +
+		"it includes a localized name and description, deprecation and replacement, platform restrictions, " +
+		"a documentation link, the fork's Go comment and a manual note. An array index may be a number or *. " +
+		"This tool does not read the router config. Use metabox_config_version to read it.": "Справка по пути конфига из закреплённой схемы ядра (schema_version). Ответ включает " +
+		"типы значений, допустимые значения, типы записей по ссылкам, условия по дискриминаторам и вложенные ключи. " +
+		"Если сведения доступны, справка показывает название и описание на языке оператора, устаревание и замену, " +
+		"ограничения по платформам, ссылку на документацию, комментарий из кода форка и ручное уточнение. " +
+		"Индекс массива может быть числом или *. Чтобы прочитать конфиг на роутере, используйте metabox_config_version.",
 
 	"State of the router running metabox: whether the routing core service is running and whether metabox manages it " +
 		"(managed=false with status running means the core was started outside that service), the daemon version, " +

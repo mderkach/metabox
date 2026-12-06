@@ -77,28 +77,32 @@ describe('node form by schema', () => {
   it('draws a field by its kind and does not draw the node type', async () => {
     renderVmess();
 
-    expect(screen.getByRole('textbox', { name: 'Сервер' })).toHaveValue('a.example');
-    expect(screen.getByRole('spinbutton', { name: 'Порт сервера' })).toHaveValue(443);
-    expect(screen.queryByRole('switch', { name: 'tcp_fast_open' })).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Адрес сервера' })).toHaveValue('a.example');
+    expect(screen.getByRole('spinbutton', { name: 'Порт' })).toHaveValue(443);
+    expect(screen.queryByRole('switch', { name: 'Tcp fast open' })).not.toBeInTheDocument();
 
     await showEmptyFields();
 
-    expect(screen.getByRole('switch', { name: 'tcp_fast_open' })).not.toBeChecked();
-    expect(screen.getByRole('combobox', { name: 'domain_strategy' })).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Tcp fast open' })).not.toBeChecked();
+    expect(screen.queryByRole('combobox', { name: 'Domain strategy' })).not.toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Тайм-аут подключения' })).toHaveAttribute('placeholder', '10s, 1m30s');
     expect(screen.queryByRole('textbox', { name: 'type' })).not.toBeInTheDocument();
     expect(ConfigDocumentState.getState().draft).toBeNull();
   });
 
-  it('labels a frequent field in words and shows its config key next to it, a rare one by the key', async () => {
+  it('uses readable labels and shows the raw key inside contextual help', async () => {
+    const user = userEvent.setup();
     renderVmess();
 
-    expect(screen.getByRole('spinbutton', { name: 'Порт сервера' })).toBeInTheDocument();
-    expect(screen.getByText('server_port')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByRole('spinbutton', { name: 'Порт' })).toBeInTheDocument();
+    expect(screen.queryByText('server_port')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Справка о поле «Порт»' }));
+    expect(within(await screen.findByRole('dialog', { name: 'Порт' })).getByText('server_port')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
 
     await showEmptyFields();
 
-    expect(screen.getByRole('switch', { name: 'tcp_fast_open' })).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Tcp fast open' })).toBeInTheDocument();
   });
 
   it('a field edit lands as one line: a comment inside the node is intact', async () => {
@@ -106,7 +110,7 @@ describe('node form by schema', () => {
 
     renderVmess();
 
-    const server = screen.getByRole('textbox', { name: 'Сервер' });
+    const server = screen.getByRole('textbox', { name: 'Адрес сервера' });
 
     await user.clear(server);
     await user.type(server, 'b.example');
@@ -122,7 +126,7 @@ describe('node form by schema', () => {
 
     renderVmess();
 
-    await user.clear(screen.getByRole('spinbutton', { name: 'Порт сервера' }));
+    await user.clear(screen.getByRole('spinbutton', { name: 'Порт' }));
     // An emptied field leaves the node when it is left, not while it is being typed in.
     await user.tab();
 
@@ -137,7 +141,7 @@ describe('node form by schema', () => {
     renderVmess();
 
     // The tls group is set in the node and open at once.
-    await user.click(screen.getByRole('button', { name: 'Сбросить enabled' }));
+    await user.click(screen.getByRole('button', { name: 'Сбросить Включено' }));
 
     await waitFor(() => {
       expect(findValue(draft(), [...VMESS, 'tls'])).toEqual({ server_name: 'a.example', alpn: 'h2' });
@@ -149,10 +153,10 @@ describe('node form by schema', () => {
 
     renderVmess();
 
-    const alpn = screen.getByRole('textbox', { name: 'Протоколы ALPN' });
+    const alpn = screen.getByRole('textbox', { name: 'ALPN' });
 
     expect(
-      within(screen.getByRole('list', { name: 'Протоколы ALPN: значения' }))
+      within(screen.getByRole('list', { name: 'ALPN: значения' }))
         .getAllByRole('listitem')
         .map((item) => item.textContent)
     ).toEqual(['h2']);
@@ -190,16 +194,16 @@ describe('node form by schema', () => {
     await showEmptyFields();
 
     expect(screen.getByRole('button', { name: 'TLS' })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('textbox', { name: 'Имя сервера (SNI)' })).toHaveValue('a.example');
+    expect(screen.getByRole('textbox', { name: 'Имя сервера' })).toHaveValue('a.example');
 
     const multiplex = screen.getByRole('button', { name: 'Мультиплексирование' });
 
     expect(multiplex).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('switch', { name: 'padding' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: 'Padding' })).not.toBeInTheDocument();
 
     await user.click(multiplex);
 
-    expect(screen.getByRole('switch', { name: 'padding' })).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Padding' })).toBeInTheDocument();
   });
 
   it('lets a nested group shrink below its content so it fits a phone width', async () => {
@@ -241,11 +245,11 @@ describe('node form by schema', () => {
     renderVmess();
     await showEmptyFields();
     await user.click(screen.getByRole('button', { name: 'Мультиплексирование' }));
-    await user.type(screen.getByRole('spinbutton', { name: 'max_connections' }), '1.5');
+    await user.type(screen.getByRole('spinbutton', { name: 'Max connections' }), '1.5');
     await user.click(screen.getByRole('button', { name: 'Мультиплексирование' }));
 
     expect(screen.getByRole('button', { name: 'Мультиплексирование' })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('spinbutton', { name: 'max_connections' })).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('spinbutton', { name: 'Max connections' })).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('names a port above 65535 and does not write it', async () => {
@@ -253,7 +257,7 @@ describe('node form by schema', () => {
 
     renderVmess();
 
-    const port = screen.getByRole('spinbutton', { name: 'Порт сервера' });
+    const port = screen.getByRole('spinbutton', { name: 'Порт' });
 
     await user.clear(port);
     await user.type(port, '65536');
@@ -270,7 +274,7 @@ describe('node form by schema', () => {
     renderVmess();
     await showEmptyFields();
 
-    await user.type(screen.getByRole('textbox', { name: 'routing_mark' }), '255');
+    await user.type(screen.getByRole('textbox', { name: 'Routing mark' }), '255');
 
     await waitFor(() => {
       expect(findValue(draft(), [...VMESS, 'routing_mark'])).toBe(255);
@@ -283,7 +287,7 @@ describe('node form by schema', () => {
     renderVmess();
     await showEmptyFields();
 
-    const resolver = screen.getByRole('textbox', { name: 'domain_resolver' });
+    const resolver = screen.getByRole('textbox', { name: 'Domain resolver' });
 
     await user.click(resolver);
     await user.paste('{ "server": ');
@@ -305,7 +309,7 @@ describe('node form by schema', () => {
     renderVmess();
     await showEmptyFields();
 
-    const resolver = screen.getByRole('textbox', { name: 'domain_resolver' });
+    const resolver = screen.getByRole('textbox', { name: 'Domain resolver' });
 
     await user.click(resolver);
     await user.paste('{ "server": ');
@@ -314,11 +318,11 @@ describe('node form by schema', () => {
 
     // A set field leaves the collapse for the set ones: the element is mounted again.
     await waitFor(() => {
-      expect(screen.getByRole('textbox', { name: 'domain_resolver' })).toHaveValue('"local"');
+      expect(screen.getByRole('textbox', { name: 'Domain resolver' })).toHaveValue('"local"');
     });
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
-    const server = screen.getByRole('textbox', { name: 'Сервер' });
+    const server = screen.getByRole('textbox', { name: 'Адрес сервера' });
 
     await user.clear(server);
     await user.type(server, 'b.example');
@@ -334,7 +338,7 @@ describe('node form by schema', () => {
 
     renderVmess();
 
-    const server = screen.getByRole('textbox', { name: 'Сервер' });
+    const server = screen.getByRole('textbox', { name: 'Адрес сервера' });
 
     await user.clear(server);
     await user.type(server, 'form.example');
@@ -348,7 +352,7 @@ describe('node form by schema', () => {
       expect(server).toHaveValue('json.example');
     });
 
-    const port = screen.getByRole('spinbutton', { name: 'Порт сервера' });
+    const port = screen.getByRole('spinbutton', { name: 'Порт' });
 
     await user.clear(port);
     await user.type(port, '8443');
@@ -364,10 +368,10 @@ describe('node form by schema', () => {
 
     renderVmess();
     await showEmptyFields();
-    await user.click(screen.getByRole('switch', { name: 'tcp_fast_open' }));
+    await user.click(screen.getByRole('switch', { name: 'Tcp fast open' }));
     await user.click(document.body);
 
-    const server = screen.getByRole('textbox', { name: 'Сервер' });
+    const server = screen.getByRole('textbox', { name: 'Адрес сервера' });
 
     await user.clear(server);
     await user.type(server, 'b.example');
@@ -376,7 +380,7 @@ describe('node form by schema', () => {
       expect(findValue(draft(), [...VMESS, 'server'])).toBe('b.example');
     });
     expect(
-      within(screen.getByRole('group', { name: /^Ещё параметры/ })).getByRole('switch', { name: 'tcp_fast_open' })
+      within(screen.getByRole('group', { name: /^Ещё параметры/ })).getByRole('switch', { name: 'Tcp fast open' })
     ).toBeChecked();
   });
 
@@ -385,7 +389,7 @@ describe('node form by schema', () => {
 
     renderVmess();
 
-    const server = screen.getByRole('textbox', { name: 'Сервер' });
+    const server = screen.getByRole('textbox', { name: 'Адрес сервера' });
 
     await user.clear(server);
     await user.type(server, 'typed.example');
@@ -466,22 +470,22 @@ describe('JSON text field with secrets', () => {
 
     render(<NodeFromStore registry={NODE_REGISTRY.Endpoint} path={WIREGUARD} />);
 
-    const peers = screen.getByRole('textbox', { name: 'peers' });
+    const peers = screen.getByRole('textbox', { name: 'Peers' });
 
     expect(peers).toHaveAttribute('readonly');
     expect(peers).not.toHaveDisplayValue(/psk-1/);
     expect(peers).toHaveDisplayValue(/"public_key": "pub"/);
 
-    await user.click(screen.getByRole('button', { name: 'Показать peers' }));
+    await user.click(screen.getByRole('button', { name: 'Показать Peers' }));
 
-    const revealed = screen.getByRole('textbox', { name: 'peers' });
+    const revealed = screen.getByRole('textbox', { name: 'Peers' });
 
     expect(revealed).not.toHaveAttribute('readonly');
     expect(revealed).toHaveDisplayValue(/"pre_shared_key": "psk-1"/);
 
-    await user.click(screen.getByRole('button', { name: 'Скрыть peers' }));
+    await user.click(screen.getByRole('button', { name: 'Скрыть Peers' }));
 
-    expect(screen.getByRole('textbox', { name: 'peers' })).toHaveAttribute('readonly');
+    expect(screen.getByRole('textbox', { name: 'Peers' })).toHaveAttribute('readonly');
   });
 
   it('the mask does not reach the draft: an edit of a neighbouring field keeps the secret', async () => {
@@ -490,7 +494,7 @@ describe('JSON text field with secrets', () => {
     render(<NodeFromStore registry={NODE_REGISTRY.Endpoint} path={WIREGUARD} />);
 
     await user.click(screen.getByRole('button', { name: 'Убрать 10.0.0.2/32' }));
-    await user.type(screen.getByRole('textbox', { name: 'address' }), '10.0.0.3/32');
+    await user.type(screen.getByRole('textbox', { name: 'Address' }), '10.0.0.3/32');
 
     await waitFor(() => {
       expect(findValue(draft(), [...WIREGUARD, 'address'])).toBe('10.0.0.3/32');
@@ -503,14 +507,14 @@ describe('JSON text field with secrets', () => {
 
     render(<NodeFromStore registry={NODE_REGISTRY.Endpoint} path={WIREGUARD} />);
 
-    await user.click(screen.getByRole('button', { name: 'Показать peers' }));
+    await user.click(screen.getByRole('button', { name: 'Показать Peers' }));
 
-    const peers = screen.getByRole('textbox', { name: 'peers' });
+    const peers = screen.getByRole('textbox', { name: 'Peers' });
 
     await user.clear(peers);
     await user.paste('[{ "address": "c.example" }');
 
-    expect(screen.queryByRole('button', { name: 'Скрыть peers' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Скрыть Peers' })).not.toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('JSON не разобран');
 
     expect(ConfigDocumentState.getState().draft).toBeNull();
@@ -522,8 +526,8 @@ describe('JSON text field with secrets', () => {
 
     render(<NodeFromStore registry={NODE_REGISTRY.Endpoint} path={WIREGUARD} />);
 
-    expect(screen.getByRole('textbox', { name: 'peers' })).not.toHaveAttribute('readonly');
-    expect(screen.queryByRole('button', { name: 'Показать peers' })).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Peers' })).not.toHaveAttribute('readonly');
+    expect(screen.queryByRole('button', { name: 'Показать Peers' })).not.toBeInTheDocument();
   });
 });
 
@@ -579,7 +583,7 @@ describe('node form on the config corpus', () => {
     ConfigDocumentState.getState().load(text);
     render(<NodeFromStore registry={NODE_REGISTRY.Outbound} path={path} />);
 
-    const tag = screen.getByRole('textbox', { name: 'Имя записи' });
+    const tag = screen.getByRole('textbox', { name: 'Имя' });
 
     await user.type(tag, '-edited');
 
@@ -602,7 +606,7 @@ describe('subscription tag collision in the editor form', () => {
 
     render(<NodeFromStore registry={NODE_REGISTRY.Provider} path={['providers', 0]} />);
 
-    const tag = screen.getByRole('textbox', { name: 'Имя записи' });
+    const tag = screen.getByRole('textbox', { name: 'Имя' });
 
     await user.clear(tag);
     await user.paste('set');
@@ -620,5 +624,108 @@ describe('subscription tag collision in the editor form', () => {
       });
     });
     expect(screen.queryByText(/Этот тег уже использует/)).not.toBeInTheDocument();
+  });
+});
+
+describe('deprecated fields in a node form', () => {
+  const path = ['outbounds', 0];
+  const legacy = {
+    type: 'hysteria',
+    tag: 'legacy',
+    server: '192.0.2.10',
+    server_port: 443,
+    disable_mtu_discovery: false,
+    recv_window_conn: 0,
+  };
+
+  beforeEach(() => {
+    ConfigDocumentState.getState().reset();
+  });
+
+  it('marks explicit false and zero and preserves them through an adjacent change', async () => {
+    const user = userEvent.setup();
+    const source = JSON.stringify({ outbounds: [legacy] }, null, 2);
+
+    ConfigDocumentState.getState().load(source);
+    render(<NodeFromStore registry={NODE_REGISTRY.Outbound} path={path} />);
+
+    expect(screen.getByRole('switch', { name: 'Отключить определение MTU' })).not.toBeChecked();
+    expect(screen.getByRole('spinbutton', { name: 'Окно приёма потока' })).toHaveValue(0);
+    expect(screen.getAllByText('Устарело')).toHaveLength(2);
+
+    const port = screen.getByRole('spinbutton', { name: 'Порт' });
+    await user.clear(port);
+    await user.type(port, '8443');
+    await user.tab();
+
+    expect(changedLines(source, draft())).toEqual(['      "server_port": 8443,']);
+    expect(findValue(draft(), path)).toEqual({ ...legacy, server_port: 8443 });
+  });
+
+  it('edits an existing old value and removes only the explicitly selected key', async () => {
+    const user = userEvent.setup();
+
+    ConfigDocumentState.getState().load(JSON.stringify({ outbounds: [legacy] }));
+    render(<NodeFromStore registry={NODE_REGISTRY.Outbound} path={path} />);
+
+    const receiveWindow = screen.getByRole('spinbutton', { name: 'Окно приёма потока' });
+    await user.clear(receiveWindow);
+    await user.type(receiveWindow, '2048');
+    await waitFor(() => {
+      expect(findValue(draft(), [...path, 'recv_window_conn'])).toBe(2048);
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Удалить «Окно приёма потока»' }));
+    expect(screen.queryByRole('spinbutton', { name: 'Окно приёма потока' })).not.toBeInTheDocument();
+    expect(findValue(draft(), [...path, 'recv_window_conn'])).toBeUndefined();
+    expect(findValue(draft(), [...path, 'disable_mtu_discovery'])).toBe(false);
+
+    const name = screen.getByRole('textbox', { name: 'Имя' });
+    await user.type(name, '-changed');
+    await user.tab();
+    expect(findValue(draft(), [...path, 'recv_window_conn'])).toBeUndefined();
+  });
+
+  it('keeps omitted old fields out of the advanced group', async () => {
+    ConfigDocumentState.getState().load(JSON.stringify({ outbounds: [{ type: 'hysteria', tag: 'new' }] }));
+    render(<NodeFromStore registry={NODE_REGISTRY.Outbound} path={path} />);
+
+    await showEmptyFields();
+
+    expect(screen.queryByRole('switch', { name: 'Отключить определение MTU' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('spinbutton', { name: 'Окно приёма потока' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Устарело')).not.toBeInTheDocument();
+  });
+
+  it('preserves an explicitly empty deprecated list during a neighbouring edit', async () => {
+    const user = userEvent.setup();
+    const tunPath = ['inbounds', 0];
+    const tun = { type: 'tun', tag: 'legacy-tun', inet4_address: [] };
+    ConfigDocumentState.getState().load(JSON.stringify({ inbounds: [tun] }));
+    render(<NodeFromStore registry={NODE_REGISTRY.Inbound} path={tunPath} />);
+
+    expect(screen.getByText('Устарело')).toBeInTheDocument();
+
+    await user.type(screen.getByRole('textbox', { name: 'Имя' }), '-edited');
+    await user.tab();
+
+    expect(findValue(draft(), tunPath)).toEqual({ ...tun, tag: 'legacy-tun-edited' });
+
+    await user.click(screen.getByRole('button', { name: /^Удалить «/ }));
+    expect(findValue(draft(), tunPath)).toEqual({ type: 'tun', tag: 'legacy-tun-edited' });
+  });
+
+  it('does not classify a provider download outbound as deprecated', () => {
+    ConfigDocumentState.getState().load(
+      JSON.stringify({
+        providers: [
+          { type: 'remote', tag: 'provider', url: 'https://example.test/provider', download_detour: 'direct' },
+        ],
+      })
+    );
+    render(<NodeFromStore registry={NODE_REGISTRY.Provider} path={['providers', 0]} />);
+
+    expect(screen.getByRole('textbox', { name: 'Выход для скачивания' })).toHaveValue('direct');
+    expect(screen.queryByText('Устарело')).not.toBeInTheDocument();
   });
 });

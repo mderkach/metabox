@@ -4,6 +4,7 @@ import { toRuleSetCatalog } from '@entities/RuleSet';
 import { RULE_SET_CATALOG_FIXTURE } from '@entities/RuleSet/__tests__/RuleSet.fixture';
 
 import { RULE_SET_ADD_ERROR } from '../model/RuleSetAdd.constants';
+import { makeRuleSetEditSchema, ruleSetEditDefaults } from '../model/RuleSetEdit.schema';
 import { makeRuleSetRemoteFormSchema, ruleSetAddDefaults, toRuleSetPatch } from '../model/RuleSetRemoteForm.schema';
 
 const GEOSITE_GOOGLE = 'https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-google.srs';
@@ -59,19 +60,6 @@ describe('makeRuleSetRemoteFormSchema', () => {
       expect(parsed.error?.issues[0].message).toBe(RULE_SET_ADD_ERROR.IntervalFormat);
     }
   });
-
-  it('requires the download node to be among the outbounds', () => {
-    expect(makeRuleSetRemoteFormSchema([], OUTBOUNDS).safeParse(filled({ detour: 'proxy' })).success).toBe(true);
-    expect(makeRuleSetRemoteFormSchema([], OUTBOUNDS).safeParse(filled({ detour: '' })).success).toBe(true);
-
-    const parsed = makeRuleSetRemoteFormSchema([], OUTBOUNDS).safeParse(filled({ detour: 'proxi' }));
-
-    expect(parsed.error?.issues[0].message).toBe(RULE_SET_ADD_ERROR.DetourUnknown);
-  });
-
-  it('without the outbound list does not check the download node', () => {
-    expect(makeRuleSetRemoteFormSchema([], []).safeParse(filled({ detour: 'proxi' })).success).toBe(true);
-  });
 });
 
 describe('toRuleSetPatch', () => {
@@ -92,16 +80,36 @@ describe('toRuleSetPatch', () => {
   });
 
   it('does not write empty optional fields', () => {
-    const patch = toRuleSetPatch(filled({ updateInterval: '', detour: '' }));
+    const patch = toRuleSetPatch(filled({ updateInterval: '' }));
 
     expect(patch).not.toHaveProperty('update_interval');
     expect(patch).not.toHaveProperty('download_detour');
   });
 
-  it('writes the interval and node when they are set', () => {
-    const patch = toRuleSetPatch(filled({ updateInterval: '3d', detour: 'proxy' }));
+  it('writes the interval and ignores legacy download data', () => {
+    const data = { ...filled({ updateInterval: '3d' }), detour: 'proxy' };
+    const patch = toRuleSetPatch(data);
 
     expect(patch.update_interval).toBe('3d');
-    expect(patch.download_detour).toBe('proxy');
+    expect(patch).not.toHaveProperty('download_detour');
+  });
+});
+
+describe('legacy download outbound validation', () => {
+  const defaults = ruleSetEditDefaults({ tag: 'set', url: GEOSITE_GOOGLE, download_detour: 'old' });
+
+  it('validates a changed outbound and lets an untouched value survive', () => {
+    const schema = makeRuleSetEditSchema([], OUTBOUNDS, defaults);
+
+    expect(schema.safeParse(defaults).success).toBe(true);
+    expect(schema.safeParse({ ...defaults, detour: 'proxy' }).success).toBe(true);
+    expect(schema.safeParse({ ...defaults, detour: '' }).success).toBe(true);
+    expect(schema.safeParse({ ...defaults, detour: 'proxi' }).error?.issues[0].message).toBe(
+      RULE_SET_ADD_ERROR.DetourUnknown
+    );
+  });
+
+  it('can edit without an outbound inventory', () => {
+    expect(makeRuleSetEditSchema([], [], defaults).safeParse({ ...defaults, detour: 'proxi' }).success).toBe(true);
   });
 });

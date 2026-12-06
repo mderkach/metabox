@@ -38,8 +38,6 @@ export const RuleSetRemoteFormSchema = z.object({
   format: z.string(),
   /** How often to redownload; empty means core takes a day */
   updateInterval: z.string(),
-  /** Which node to download through; empty means directly */
-  detour: z.string(),
 });
 
 export type RuleSetRemoteFormModel = z.infer<typeof RuleSetRemoteFormSchema>;
@@ -62,7 +60,6 @@ export function ruleSetAddDefaults(catalog: RuleSetCatalog): RuleSetRemoteFormMo
     tag: '',
     format: '',
     updateInterval: '',
-    detour: '',
   };
 }
 
@@ -86,26 +83,17 @@ export interface RuleSetAddPatch {
   url: string;
   format?: string;
   update_interval?: string;
-  download_detour?: string;
 }
 
 /**
- * Schema with checks that depend on the document: taken tags and outbound tags
- * come from outside. A tag is the reference by which a rule finds a set, and a
- * second set with the same name would make it ambiguous; the node the set is
- * downloaded through must exist, otherwise a typo reaches the device and aborts
- * the sing-box start.
- *
- * An empty outbound list forbids nothing: it means the config is not parsed,
- * not that it has no nodes.
+ * The set name must be available in the document.
  *
  * `format` is required only when the address does not let it be derived: a
  * field equal to the derived value is dropped by core on save anyway, and in
  * the diff it would look like a user edit.
  */
-export function makeRuleSetRemoteFormSchema(takenTags: readonly string[], outbounds: readonly string[] = []) {
+export function makeRuleSetRemoteFormSchema(takenTags: readonly string[]) {
   const taken = new Set(takenTags);
-  const known = new Set(outbounds);
 
   return RuleSetRemoteFormSchema.superRefine((data, ctx) => {
     const url = data.url.trim();
@@ -133,19 +121,12 @@ export function makeRuleSetRemoteFormSchema(takenTags: readonly string[], outbou
     if (interval !== '' && parseDuration(interval) === null) {
       ctx.addIssue({ code: 'custom', path: ['updateInterval'], message: RULE_SET_ADD_ERROR.IntervalFormat });
     }
-
-    const detour = data.detour.trim();
-
-    if (detour !== '' && known.size > 0 && !known.has(detour)) {
-      ctx.addIssue({ code: 'custom', path: ['detour'], message: RULE_SET_ADD_ERROR.DetourUnknown });
-    }
   });
 }
 
 export function toRuleSetPatch(data: RuleSetRemoteFormModel): RuleSetAddPatch {
   const url = data.url.trim();
   const interval = data.updateInterval.trim();
-  const detour = data.detour.trim();
   // The format is written only when it cannot be derived from the address:
   // otherwise it is the default value that core drops itself.
   const format = defaultFormatOf(url) === '' ? data.format : '';
@@ -156,6 +137,5 @@ export function toRuleSetPatch(data: RuleSetRemoteFormModel): RuleSetAddPatch {
     url,
     ...(format !== '' && { format }),
     ...(interval !== '' && { update_interval: interval }),
-    ...(detour !== '' && { download_detour: detour }),
   };
 }

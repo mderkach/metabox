@@ -209,7 +209,7 @@ test(
     await expect(configPage.ruleActionWarning).toContainText(
       translate(RULE_EDIT_NS, 'actionChange.warning', { action: reject })
     );
-    await expect(configPage.ruleActionWarning.getByRole('listitem')).toHaveText('Where to send (outbound)');
+    await expect(configPage.ruleActionWarning.getByRole('listitem')).toHaveText('Where to send');
     await expect(configPage.ruleAction.getByText(route, { exact: true })).toBeVisible();
     await expect(configPage.ruleOutbound.getByText('direct', { exact: true })).toBeVisible();
     await expect(applyBar.dirty).toBeHidden();

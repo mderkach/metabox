@@ -56,9 +56,9 @@ describe('section scalars form', () => {
   it('shows route scalars and does not show its lists', () => {
     render(<SettingsFromStore section={CONFIG_SECTION.Route} />);
 
-    expect(screen.getByRole('textbox', { name: 'final' })).toHaveValue('direct');
-    expect(screen.getByRole('switch', { name: 'auto_detect_interface' })).toBeChecked();
-    expect(screen.getByRole('textbox', { name: 'default_mark' })).toHaveValue('255');
+    expect(screen.getByRole('textbox', { name: 'Выход по умолчанию' })).toHaveValue('direct');
+    expect(screen.getByRole('switch', { name: 'Auto detect interface' })).toBeChecked();
+    expect(screen.getByRole('textbox', { name: 'Default mark' })).toHaveValue('255');
     expect(screen.queryByText('rules')).not.toBeInTheDocument();
     expect(screen.queryByText('rule_set')).not.toBeInTheDocument();
   });
@@ -67,8 +67,8 @@ describe('section scalars form', () => {
     const user = userEvent.setup();
 
     render(<SettingsFromStore section={CONFIG_SECTION.Route} />);
-    await user.clear(screen.getByRole('textbox', { name: 'final' }));
-    await user.type(screen.getByRole('textbox', { name: 'final' }), 'proxy');
+    await user.clear(screen.getByRole('textbox', { name: 'Выход по умолчанию' }));
+    await user.type(screen.getByRole('textbox', { name: 'Выход по умолчанию' }), 'proxy');
 
     expect(changedLines(TEXT, draft())).toEqual(['    "final": "proxy",']);
     expect(findValue(draft(), ['route', 'rules', 0, 'outbound'])).toBe('direct');
@@ -82,7 +82,7 @@ describe('section scalars form', () => {
 
     render(<SettingsFromStore section={CONFIG_SECTION.Dns} />);
     await user.click(screen.getByRole('button', { name: /^Ещё параметры/ }));
-    await user.type(screen.getByRole('textbox', { name: 'final' }), 'local');
+    await user.type(screen.getByRole('textbox', { name: 'DNS-сервер по умолчанию' }), 'local');
 
     await waitFor(() => {
       expect(findValue(draft(), ['dns', 'final'])).toBe('local');
@@ -123,14 +123,14 @@ describe('dns.optimistic, a flag or an object', () => {
 
     render(<SettingsFromStore section={CONFIG_SECTION.Dns} />);
 
-    expect(screen.getByRole('switch', { name: 'optimistic' })).toBeChecked();
-    expect(screen.queryByRole('textbox', { name: 'optimistic' })).not.toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Optimistic' })).toBeChecked();
+    expect(screen.queryByRole('textbox', { name: 'Optimistic' })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Подробнее: optimistic' }));
+    await user.click(screen.getByRole('button', { name: 'Подробнее: Optimistic' }));
 
     expect(findValue(draft() || FLAG, ['dns', 'optimistic'])).toBe(true);
 
-    await user.type(screen.getByRole('textbox', { name: 'timeout' }), '1h');
+    await user.type(screen.getByRole('textbox', { name: 'Timeout' }), '1h');
     await user.tab();
 
     await waitFor(() => {
@@ -145,8 +145,8 @@ describe('dns.optimistic, a flag or an object', () => {
     const user = userEvent.setup();
 
     render(<SettingsFromStore section={CONFIG_SECTION.Dns} />);
-    await user.click(screen.getByRole('button', { name: 'Подробнее: optimistic' }));
-    await user.click(screen.getByRole('switch', { name: 'optimistic' }));
+    await user.click(screen.getByRole('button', { name: 'Подробнее: Optimistic' }));
+    await user.click(screen.getByRole('switch', { name: 'Optimistic' }));
 
     await waitFor(() => {
       expect(changedLines(FLAG, draft())).toEqual(['    "optimistic": false,']);
@@ -159,15 +159,15 @@ describe('dns.optimistic, a flag or an object', () => {
 
     render(<SettingsFromStore section={CONFIG_SECTION.Dns} />);
 
-    expect(screen.getByRole('textbox', { name: 'timeout' })).toHaveValue('1h');
+    expect(screen.getByRole('textbox', { name: 'Timeout' })).toHaveValue('1h');
 
-    await user.click(screen.getByRole('switch', { name: 'optimistic' }));
+    await user.click(screen.getByRole('switch', { name: 'Optimistic' }));
 
     await waitFor(() => {
       expect(changedLines(OBJECT, draft())).toEqual(['      "enabled": false,']);
     });
 
-    await user.clear(screen.getByRole('textbox', { name: 'timeout' }));
+    await user.clear(screen.getByRole('textbox', { name: 'Timeout' }));
     await user.tab();
 
     await waitFor(() => {
@@ -181,11 +181,60 @@ describe('dns.optimistic, a flag or an object', () => {
     const user = userEvent.setup();
 
     render(<SettingsFromStore section={CONFIG_SECTION.Dns} />);
-    await user.click(screen.getByRole('button', { name: 'Сбросить optimistic' }));
+    await user.click(screen.getByRole('button', { name: 'Сбросить Optimistic' }));
     await user.tab();
 
     await waitFor(() => {
       expect(findValue(draft(), ['dns'])).toEqual({ final: 'local' });
     });
+  });
+});
+
+describe('deprecated section options', () => {
+  beforeEach(() => {
+    ConfigDocumentState.getState().reset();
+  });
+
+  it('keeps an explicitly empty nested old value and removes it on request', async () => {
+    const user = userEvent.setup();
+    const path = ['experimental', 'clash_api'];
+    ConfigDocumentState.getState().load(
+      JSON.stringify({
+        experimental: { clash_api: { cache_file: '', default_mode: 'rule' } },
+      })
+    );
+
+    render(<SettingsFromStore section={CONFIG_SECTION.Experimental} />);
+
+    expect(screen.getByRole('textbox', { name: 'Cache file' })).toHaveValue('');
+    expect(screen.getByText('Устарело')).toBeInTheDocument();
+    const mode = screen.getByRole('textbox', { name: 'Default mode' });
+    await user.clear(mode);
+    await user.type(mode, 'direct');
+    await user.tab();
+
+    expect(findValue(draft(), path)).toEqual({ cache_file: '', default_mode: 'direct' });
+
+    await user.click(screen.getByRole('button', { name: 'Удалить «Cache file»' }));
+
+    expect(findValue(draft(), path)).toEqual({ default_mode: 'direct' });
+    expect(screen.queryByRole('textbox', { name: 'Cache file' })).not.toBeInTheDocument();
+  });
+
+  it('removes an explicitly empty deprecated object without touching its section', async () => {
+    const user = userEvent.setup();
+    ConfigDocumentState.getState().load(JSON.stringify({ route: { geoip: {}, final: 'direct' } }));
+
+    render(<SettingsFromStore section={CONFIG_SECTION.Route} />);
+
+    const final = screen.getByRole('textbox', { name: 'Выход по умолчанию' });
+    await user.clear(final);
+    await user.type(final, 'proxy');
+    await user.tab();
+
+    expect(findValue(draft(), ['route'])).toEqual({ geoip: {}, final: 'proxy' });
+
+    await user.click(screen.getByRole('button', { name: 'Удалить «Geoip»' }));
+    expect(findValue(draft(), ['route'])).toEqual({ final: 'proxy' });
   });
 });

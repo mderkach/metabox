@@ -79,24 +79,24 @@ export function toTarget(rule: object): Pick<RuleRow, 'target' | 'targetKind'> {
   };
 }
 
-function toTargetDetail(rule: object, target: string): string | null {
+function toTargetDetail(rule: object, target: string): RuleMatcher[] | null {
   const fields = RULE_ACTION_FIELDS[target];
 
   if (fields === undefined) {
     return null;
   }
 
-  const parts: string[] = [];
+  const parts: RuleMatcher[] = [];
 
   for (const field of fields) {
     const raw: unknown = Reflect.get(rule, field);
 
     if (raw !== undefined && raw !== null) {
-      parts.push(`${field}: ${toValues(raw).join(', ')}`);
+      parts.push({ key: field, values: toValues(raw) });
     }
   }
 
-  return parts.length > 0 ? parts.join(' · ') : null;
+  return parts.length > 0 ? parts : null;
 }
 
 function toSearchText(branch: RuleBranch): string[] {
