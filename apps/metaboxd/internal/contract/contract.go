@@ -236,6 +236,8 @@ const (
 	ErrDeviceInvalid ErrorCode = "device_invalid"
 	// ErrOutboundInvalid means an outbound label, manual norm or edit was not accepted.
 	ErrOutboundInvalid ErrorCode = "outbound_invalid"
+	// ErrDataplaneUnavailable means the platform has no UCI executable for dataplane settings.
+	ErrDataplaneUnavailable ErrorCode = "dataplane_unavailable"
 	// ErrDataplaneInvalid means the dataplane model was not accepted: in UCI or in
 	// the `PUT /api/dataplane` body. The fields with errors lie in Details; a body
 	// that did not parse as JSON has none.
@@ -446,6 +448,12 @@ type Dataplane struct {
 	Applied bool `json:"applied"`
 	// AppliedReason is why Applied was not observed but substituted with false.
 	AppliedReason AppliedReason `json:"applied_reason,omitempty"`
+}
+
+// DataplaneNetworks is the response of `GET /api/dataplane/networks`.
+// An empty inventory is an empty array, not an unavailable read.
+type DataplaneNetworks struct {
+	Networks []Network `json:"networks"`
 }
 
 // DataplaneChange is the body of `PUT /api/dataplane` and `POST /api/dataplane/preview`.

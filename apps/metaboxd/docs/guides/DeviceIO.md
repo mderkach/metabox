@@ -140,6 +140,14 @@ The `self_mark` mark (= sing-box `route.default_mark`) returns by the first rule
 
 Checked on the test bench: `make dataplane-check`.
 
+### Network inventory
+
+`dataplane.Reader.Networks` reads `ubus call network.interface dump` and `uci show firewall`; it does not read or change the saved interception model. The netifd `l3_device` is the incoming-interface match, while `device` is reported separately as `base_device`. A VLAN L3 device is never replaced by its base device. Loopback is omitted. Logical names sharing a resolved L3 device form one entry with a sorted primary name and aliases; unresolved entries remain separate. An entry is active only when at least one member is up with a resolved L3 device. Conflicting base-device metadata produces an empty base device.
+
+Roles use metadata, not interface or zone names. A default route or membership in a masquerading/default-route firewall zone marks an uplink. A local network must belong to a zone with an enabled IPv4 forwarding toward a confirmed IPv4 uplink zone, without conflicting memberships. Zone membership includes logical networks and exact resolved L3 device names. Default-route evidence propagates across aliases sharing that device. Disabled zones do not supply evidence. Nonliteral network or device selectors are not interpreted: any enabled zone containing one leaves otherwise-local networks `unknown`, rather than assuming there is no conflicting membership. Absent evidence also stays `unknown`. When aliases disagree, any uplink evidence wins; otherwise every alias must be local for the grouped entry to be local. Known uplinks remain classified in the response so the panel can exclude them from choices. Inactive, unresolved and unknown entries cannot establish a safe new selection; saved names absent from the inventory remain part of the model.
+
+A failed command, truncated command output or invalid netifd response fails the inventory read rather than returning partial choices. Missing firewall classification evidence leaves unknown roles. No inventory failure changes the model, its ETag or the existing Apply lifecycle.
+
 ### Model change
 
 The model is changed by `apply.Plane` with the same protocol as config apply, and never at the same time as it: both transactions occupy one `apply.Manager`, the second gets `ErrBusy`.

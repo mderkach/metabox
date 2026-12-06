@@ -24,6 +24,7 @@ import { DataplaneAssessmentSchema, DataplaneSchema } from './Dataplane.schema';
 export const DATAPLANE_QUERY = {
   all: ['dataplane'] as const,
   model: () => [...DATAPLANE_QUERY.all, 'model'] as const,
+  networks: () => [...DATAPLANE_QUERY.all, 'networks'] as const,
   apply: (id: string) => [...DATAPLANE_QUERY.all, 'apply', id] as const,
 } as const;
 

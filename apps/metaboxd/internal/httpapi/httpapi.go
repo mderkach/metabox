@@ -180,6 +180,9 @@ type Options struct {
 	// Dataplane reads the dataplane model. nil means there is nothing to read it
 	// with: there is no dataplane handler.
 	Dataplane DataplaneReader
+	// Networks reads available interception interfaces independently of the saved model.
+	// nil disables network discovery without disabling ordinary dataplane edits.
+	Networks NetworkReader
 	// Plane changes the dataplane model by the apply protocol. nil means the
 	// model is only read: there is no write handler.
 	Plane PlaneApplier
@@ -292,6 +295,7 @@ type Server struct {
 	runtime        RuntimeObserver
 	devices        DeviceRegistry
 	dataplane      DataplaneReader
+	networks       NetworkReader
 	plane          PlaneApplier
 	logs           LogReader
 	diag           Diagnoser
@@ -339,6 +343,7 @@ func NewServer(applier Applier, reader ConfigReader, log *slog.Logger, opts Opti
 		runtime:        opts.Runtime,
 		devices:        opts.Devices,
 		dataplane:      opts.Dataplane,
+		networks:       opts.Networks,
 		plane:          opts.Plane,
 		logs:           opts.Logs,
 		diag:           opts.Diag,
@@ -419,6 +424,10 @@ func (s *Server) routes() http.Handler {
 
 	if s.dataplane != nil {
 		mux.HandleFunc("GET /api/dataplane", s.handleDataplane)
+	}
+
+	if s.networks != nil {
+		mux.HandleFunc("GET /api/dataplane/networks", noStore(s.handleDataplaneNetworks))
 	}
 
 	if s.plane != nil {

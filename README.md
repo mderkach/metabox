@@ -254,6 +254,8 @@ If the router already has a certificate, for example one from `acme.sh` for LuCI
 <details>
 <summary><b>LAN traffic interception</b></summary>
 
+In **Settings → System → Traffic interception**, check whether interception is enabled and its firewall rules are installed. Use **Edit settings** to change global enablement, local networks or DNS redirection. Review the changes and confirm that your connection works before the countdown ends. Otherwise the previous settings return. Choose which devices are intercepted in **Routes → Simple** and manage individual devices and subnets in **Devices**.
+
 Interception sends traffic of LAN devices through sing-box without configuring each device. It uses nftables rules, tproxy for UDP, and sing-box as the upstream DNS server for dnsmasq.
 
 It is off by default: `option enabled '0'` in the `dataplane` section of `/etc/config/metabox`. If another service already intercepts LAN traffic, stop it first. Otherwise both will capture the same traffic.

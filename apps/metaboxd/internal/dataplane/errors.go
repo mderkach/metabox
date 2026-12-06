@@ -1,6 +1,23 @@
 package dataplane
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+
+	"metabox/internal/locale"
+)
+
+// ErrUnavailable means the UCI executable needed for the dataplane is absent.
+var ErrUnavailable = locale.New("dataplane is unavailable on this platform")
+
+func uciReadError(err error) error {
+	if errors.Is(err, os.ErrNotExist) || errors.Is(err, exec.ErrNotFound) {
+		return errors.Join(ErrUnavailable, err)
+	}
+	return err
+}
 
 // FieldReason is why an option value was not accepted. The set is closed: the panel
 // picks the text in the user's language by it.

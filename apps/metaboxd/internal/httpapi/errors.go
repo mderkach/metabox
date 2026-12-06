@@ -146,6 +146,9 @@ func fail(log *slog.Logger, w http.ResponseWriter, r *http.Request, err error) {
 	case status == http.StatusInternalServerError:
 		log.Error("request not served", "err", err, "method", r.Method, "path", r.URL.Path)
 		message = locale.T(lang, "internal error")
+	case code == contract.ErrDataplaneUnavailable:
+		log.Warn("dataplane unavailable", "err", err)
+		message = locale.Message(lang, dataplane.ErrUnavailable)
 	// The reason stays in the log: it holds the log file path and the process failure.
 	case code == contract.ErrLogUnavailable:
 		log.Warn("sing-box log not read", "err", err)
@@ -207,6 +210,8 @@ func statusFor(err error) (status int, code contract.ErrorCode) {
 		return http.StatusBadRequest, contract.ErrDeviceInvalid
 	case errors.Is(err, config.ErrOutboundMetadata), errors.Is(err, errBadOutboundBody):
 		return http.StatusBadRequest, contract.ErrOutboundInvalid
+	case errors.Is(err, dataplane.ErrUnavailable):
+		return http.StatusNotImplemented, contract.ErrDataplaneUnavailable
 	case errors.Is(err, errBadDataplaneBody):
 		return http.StatusBadRequest, contract.ErrDataplaneInvalid
 	case errors.Is(err, apply.ErrDataplaneModified):

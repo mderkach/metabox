@@ -216,7 +216,8 @@
     "session_not_found": "the session has already ended",
     "session_current": "this is the current session, sign out to end it",
     "check_failed": "the core rejected the config",
-    "internal": "an internal daemon error"
+    "internal": "an internal daemon error",
+    "dataplane_unavailable": "Traffic interception is unavailable on this platform"
   },
   "source": {
     "retry": "Retry",
@@ -235,7 +236,8 @@
     "logs": "Could not read the core log",
     "diag": "Could not run the diagnostics",
     "dataplane": "Could not read the traffic interception settings",
-    "sessions": "Could not get the session list"
+    "sessions": "Could not get the session list",
+    "dataplaneNetworks": "Could not discover local networks"
   },
   "list": {
     "notFound": "Nothing matches this query.",

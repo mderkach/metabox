@@ -31,6 +31,7 @@ const FAILURE_KEY: Readonly<Record<ApiFailureCode, ParseKeys<typeof SHARED_NS>>>
   device_invalid: 'failure.device_invalid',
   outbound_invalid: 'failure.outbound_invalid',
   dataplane_invalid: 'failure.dataplane_invalid',
+  dataplane_unavailable: 'failure.dataplane_unavailable',
   dataplane_modified: 'failure.dataplane_modified',
   log_unavailable: 'failure.log_unavailable',
   log_query_invalid: 'failure.log_query_invalid',

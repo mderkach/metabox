@@ -6,10 +6,10 @@ Issue: #235.
 
 ## What Changes
 
-- Add the dataplane settings to the system section of "Settings": the last clause of AC-77 that is not built. Today the section only links to the "Devices" screen.
-- Decide which fields of the UCI section `metabox.dataplane` the block shows and edits (see open questions), and write a design brief for the block before the work.
-- Save from the block through the existing `PUT /api/dataplane` and its confirmation window (AC-53); no new daemon endpoint is expected.
-- Add the missing AC-77 rows to `docs/Verification.md`: there is no row for "each section is reachable and complete on its own" beyond the page test, and none for the new block.
+- Add traffic interception to Settings → System. Edit global enablement, DNS redirection and the local networks where interception applies. Keep device scope in Routes → Simple and device or subnet membership in Devices.
+- Discover network choices from OpenWrt and preserve the saved interface list if discovery is unavailable. Distinguish unsupported interception from a read error or an unavailable firewall observation.
+- Review the exact draft, check the saved core configuration before enabling interception, and reuse the existing versioned dataplane Apply and confirmation window.
+- Lay out the existing Settings sections as readable groups, using the available content width without displacing their original keyboard order.
 
 ## Capabilities
 
@@ -19,9 +19,9 @@ Issue: #235.
 
 ## Impact
 
-- `apps/web/src/pages/Settings` (`SettingsSystem.tsx`), a new slice under `apps/web/src/features` for the dataplane form, `apps/web/src/entities/Dataplane`, i18n dictionaries en and ru.
-- `apps/metaboxd`: none expected; `internal/dataplane` and `internal/httpapi/dataplane.go` already read and write the whole model.
-- `docs/Verification.md`, user documentation en and ru.
+- The Settings page, dataplane frontend, mock stand and English and Russian copy.
+- A read-only OpenWrt network inventory in the daemon contract and an explicit unsupported response. The existing write and confirmation protocol stays in place.
+- Verification and user documentation.
 
 ## Already built
 
@@ -42,10 +42,6 @@ Everything in AC-77 except the dataplane settings on the screen.
 - HTTPS and the operator language as settings on the screen: AC-74 and AC-75 keep them in UCI.
 - Changing how the dataplane is applied: AC-51 to AC-54 in `openspec/specs/dataplane`.
 
-## Open questions
+## Approved design
 
-- The owner has not approved this proposal: it carries a criterion that was not marked as done when the criteria moved out of the product document.
-- Which fields count as "dataplane settings" on this screen? The model has: enabled, ACL mode, redirect, tproxy and DNS ports, DNS interception, the bypass and tproxy marks, the route table, LAN interfaces, and the source and exclusion lists. Issue #235 leaves the split between "Settings" and "Devices" undecided.
-- The ports and the bypass mark must match the inbounds and `route.default_mark` of the sing-box config. Does the block edit them, show them read-only, or edit them together with the config in one apply?
-- Is the block a form or a read-only summary with the interception switch? A wrong port or interface cuts the LAN off until the confirmation window rolls back.
-- On a platform without a dataplane the daemon serves no `/api/dataplane`. Is the block hidden or shown as unavailable?
+The owner approved the field split, responsive layout and interactive prototype on 2026-12-06. See [design.md](design.md) for the contract and the cases to verify. Destination exceptions are tracked in #539.

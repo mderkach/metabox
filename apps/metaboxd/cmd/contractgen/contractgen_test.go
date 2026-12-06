@@ -180,6 +180,11 @@ func TestGenerateContract(t *testing.T) {
 		"export const ExplanationSchema",
 		"export const TransactionSchema",
 		"export const VersionsSchema",
+		"export const DataplaneNetworksSchema",
+		"networks: z.array(NetworkSchema)",
+		"base_device: z.string()",
+		"aliases: z.array(z.string())",
+		"export const NETWORK_ROLE",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("contract lacks %q", want)

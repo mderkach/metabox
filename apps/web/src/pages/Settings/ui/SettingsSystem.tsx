@@ -1,32 +1,31 @@
-import { Link } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { SCHEMA_VERSION, useConfigPath, useDaemonStatus } from '@entities/Daemon';
-import type { StaticPagePath } from '@shared/lib/navigation';
 import { CARD_TITLE, Card, CardContent, CardHeader } from '@shared/ui';
 import { DaemonServiceControl } from '@widgets/Daemon/DaemonService';
 
 import { SETTINGS_NS } from '../i18n/Settings.namespace.generated';
 import { SettingsSystemRow } from './SettingsSystemRow';
 
-/**
- * Versions and the service: what is asked about when something breaks after an update.
- * Interception per device stays on the devices screen, where the devices are.
- */
-export function SettingsSystem({ devicesTo }: { devicesTo: StaticPagePath }) {
+export function SettingsSystem({ interception }: { interception: ReactNode }) {
   const { t } = useTranslation(SETTINGS_NS);
   const status = useDaemonStatus();
   const configPath = useConfigPath();
 
   return (
-    <div className='grid items-start gap-4 lg:grid-cols-2'>
-      <Card>
+    <div className='grid min-w-0 items-start gap-4 @min-[100rem]/settings:grid-cols-2 @min-[100rem]/settings:grid-rows-[min-content_1fr] @min-[100rem]/settings:gap-x-6'>
+      <Card className='@min-[100rem]/settings:col-start-1 @min-[100rem]/settings:row-start-1'>
         <CardContent>
-          <DaemonServiceControl />
+          <DaemonServiceControl compact />
         </CardContent>
       </Card>
 
-      <Card>
+      <div className='min-w-0 @min-[100rem]/settings:col-start-2 @min-[100rem]/settings:row-span-2 @min-[100rem]/settings:row-start-1'>
+        {interception}
+      </div>
+
+      <Card className='@min-[100rem]/settings:col-start-1 @min-[100rem]/settings:row-start-2'>
         <CardHeader>
           <h3 className={CARD_TITLE}>{t('system.versions')}</h3>
         </CardHeader>
@@ -43,15 +42,6 @@ export function SettingsSystem({ devicesTo }: { devicesTo: StaticPagePath }) {
             <SettingsSystemRow label={t('system.schema')} value={SCHEMA_VERSION} />
             <SettingsSystemRow label={t('system.config')} value={configPath} />
           </dl>
-          <p className='text-sm text-pretty text-muted-foreground'>
-            {t('system.devices')}{' '}
-            <Link
-              to={devicesTo}
-              className='font-medium text-foreground underline underline-offset-3 hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none'
-            >
-              {t('system.devicesLink')}
-            </Link>
-          </p>
         </CardContent>
       </Card>
     </div>

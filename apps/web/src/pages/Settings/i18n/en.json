@@ -11,8 +11,6 @@
     "panel": "Panel",
     "core": "sing-box",
     "schema": "Form schema",
-    "config": "Config",
-    "devices": "Choose which devices go through the core on the Devices screen.",
-    "devicesLink": "Open devices"
+    "config": "Config"
   }
 }

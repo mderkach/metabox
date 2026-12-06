@@ -36,6 +36,8 @@ export interface DataplaneModel {
 export interface Dataplane {
   /** The daemon observed managed nft chains on the router. */
   applied: boolean;
+  /** Observation failed: the configured model is readable, but changes are unavailable. */
+  appliedReason?: string;
   model: DataplaneModel;
   /** Section fingerprint from `ETag`: with it the change goes into `If-Match`. */
   etag: string | null;

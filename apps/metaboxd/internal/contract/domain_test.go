@@ -16,7 +16,7 @@ var mirrored = map[string][]string{
 	"config":    {"Version", "ListStat", "Recovery"},
 	"history":   {"Point", "DevicePoint", "LatencyLevel", "LatencyResult", "LatencyMedian", "ServerLatency"},
 	"devices":   {"NameSource", "Device"},
-	"dataplane": {"AccessMode", "Model", "AppliedReason", "FieldReason", "FieldError"},
+	"dataplane": {"AccessMode", "Model", "AppliedReason", "FieldReason", "FieldError", "NetworkRole", "Network"},
 	"logs":      {"Level", "Source", "Entry"},
 }
 

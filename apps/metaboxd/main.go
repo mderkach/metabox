@@ -38,6 +38,7 @@ import (
 	"metabox/internal/route"
 	"metabox/internal/ruleset"
 	"metabox/internal/singbox"
+	"metabox/internal/uci"
 	"metabox/internal/version"
 	"metabox/internal/webui"
 )
@@ -195,8 +196,9 @@ func main() {
 
 func run(log *slog.Logger, s settings) error {
 	planeExec := singbox.NewExec(binaryTimeout)
-	plane := dataplane.New(planeExec.Command, dataplane.Options{
+	plane := dataplane.New(uci.PackageReadRunner(planeExec.CompleteCommandOutput, s.uci), dataplane.Options{
 		UCI:   s.uci,
+		UBus:  s.ubus,
 		NFT:   s.nft,
 		Batch: planeExec.CommandInput,
 	})
@@ -464,6 +466,7 @@ func run(log *slog.Logger, s settings) error {
 		Runtime:        sysinfo.Alive,
 		Devices:        lan,
 		Dataplane:      plane,
+		Networks:       plane,
 		Plane:          planeTx,
 		Logs:           logReader,
 		Diag:           diagnoser,

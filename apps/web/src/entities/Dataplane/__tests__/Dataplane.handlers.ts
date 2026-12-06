@@ -7,6 +7,7 @@ import { MS_IN_MINUTE, NS_IN_SECOND, SECONDS_IN_MINUTE } from '@shared/lib/time'
 import { DATAPLANE_ENDPOINT } from '../api/Dataplane.endpoints';
 import type { DataplaneChangeWire, DataplaneWire } from '../api/Dataplane.schema';
 import { DATAPLANE_FIXTURE } from './Dataplane.fixture';
+import { DATAPLANE_NETWORKS_FIXTURE } from './DataplaneNetworks.fixture';
 
 /** The daemon confirmation window is a minute, in nanoseconds of `time.Duration`. */
 const CONFIRM_WINDOW_NS = SECONDS_IN_MINUTE * NS_IN_SECOND;
@@ -81,6 +82,8 @@ export function createDataplaneMock(
           };
     },
     handlers: [
+      http.get(DATAPLANE_ENDPOINT.networks(), () => HttpResponse.json(DATAPLANE_NETWORKS_FIXTURE)),
+
       http.get(DATAPLANE_ENDPOINT.dataplane(), () => {
         expire();
 
