@@ -33,6 +33,7 @@
     "conditions": {
       "label": "Conditions",
       "add": "Add condition",
+      "domainHint": "Choose a suggestion or add your own with Enter, comma or space.",
       "hint": "Enter, a comma or a space adds a value; a pasted list splits by itself"
     }
   },
@@ -83,6 +84,7 @@
       "853": "DNS over TLS"
     },
     "group": {
+      "connections": "From current connections",
       "devices": "Devices",
       "networks": "Networks"
     }

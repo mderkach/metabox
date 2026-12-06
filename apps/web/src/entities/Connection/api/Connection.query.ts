@@ -4,25 +4,27 @@ import { useOutboundTypes } from '@entities/Config/@x/connection';
 
 import { ConnectionStore } from '../model/Connection.store';
 
-/**
- * A screen declares that it watches the stream. The shell opens the socket:
- * there is no need to keep it open on all screens, and opening it from a
- * component would mean creating a second stream on every reopening of a screen.
- *
- * Outbound types also get into the store from here: snapshot parsing lives
- * outside the component tree, while the config is read by a query, and only the
- * screen can connect them.
- */
+/** Register interest in the connection topic. The application shell owns the shared stream. */
+export function useConnectionReader(enabled = true): void {
+  useEffect(
+    function countConnectionReader() {
+      if (!enabled) return;
+
+      const { addReader, removeReader } = ConnectionStore.getState();
+
+      addReader();
+
+      return removeReader;
+    },
+    [enabled]
+  );
+}
+
+/** Outbound types are needed by screens that display connections and color their routes. */
 export function useConnectionStream(): void {
   const outboundTypes = useOutboundTypes();
 
-  useEffect(function countConnectionReader() {
-    const { addReader, removeReader } = ConnectionStore.getState();
-
-    addReader();
-
-    return removeReader;
-  }, []);
+  useConnectionReader();
 
   useEffect(
     function loadOutboundTypes() {

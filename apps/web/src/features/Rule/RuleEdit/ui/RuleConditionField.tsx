@@ -7,7 +7,7 @@ import { useDeviceIndex } from '@entities/Device';
 import { Label, TokenInput } from '@shared/ui';
 
 import { RULE_EDIT_NS } from '../i18n/RuleEdit.namespace.generated';
-import { useConditionSuggestions } from '../lib/RuleEdit.suggestions';
+import { isDomainCondition, useConditionSuggestions } from '../lib/RuleEdit.suggestions';
 import { sourceDeviceName } from '../model/RuleEdit.model';
 import {
   conditionLines,
@@ -49,6 +49,7 @@ export function RuleConditionField({ condition, focusOnMount }: { condition: Rul
   const tokenLabel =
     condition === RULE_CONDITION.SourceIpCidr ? (token: string) => sourceDeviceName(token, devices) : undefined;
   const suggestions = useConditionSuggestions(condition, devices);
+  const domain = isDomainCondition(condition);
 
   // A condition just picked from the list is typed into next. The frame waits
   // for the closing list, which gives focus back to its trigger.
@@ -92,7 +93,9 @@ export function RuleConditionField({ condition, focusOnMount }: { condition: Rul
               isValid={CONDITION_VALID[condition]}
               tokenLabel={tokenLabel}
               suggestions={suggestions}
-              description={<RuleConditionHint id={hintId} error={errorKey} helper={Helper} />}
+              snapshotSuggestions={domain}
+              confirmBeforeWriting={domain}
+              description={<RuleConditionHint id={hintId} error={errorKey} helper={Helper} domain={domain} />}
               value={conditionLines(field.value)}
               onValueChange={(values) => {
                 field.onChange(values.join('\n'));

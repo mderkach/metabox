@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react';
 
+import { CONNECTION_STALE_AFTER } from '@entities/Connection';
 import { MS_IN_SECOND } from '@shared/lib/time';
-
-/** Snapshots come once a second; the margin covers a late frame, as on the overview. */
-const STALE_SECONDS = 8;
-const STALE_AFTER = STALE_SECONDS * MS_IN_SECOND;
 
 /** A dropped stream sends nothing: without its own tick the screen would keep the last snapshot as live. */
 const TICK_SECONDS = 3;
@@ -27,5 +24,5 @@ export function useStreamStale(sampledAt: number | null): boolean {
     };
   }, []);
 
-  return sampledAt !== null && Math.max(checkedAt, sampledAt) - sampledAt >= STALE_AFTER;
+  return sampledAt !== null && Math.max(checkedAt, sampledAt) - sampledAt >= CONNECTION_STALE_AFTER;
 }

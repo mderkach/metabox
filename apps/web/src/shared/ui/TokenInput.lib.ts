@@ -1,3 +1,5 @@
+export const TOKEN_SUGGESTION_SCROLL = 'token-suggestion-scroll';
+
 export interface TokenSuggestion {
   /** What becomes the chip. */
   value: string;
@@ -7,6 +9,8 @@ export interface TokenSuggestion {
   hint?: string;
   /** Heading of the group the suggestion is listed under; suggestions of one group go together. */
   group?: string;
+  /** Wrap text that has to be readable in full to distinguish options. */
+  wrap?: boolean;
 }
 
 /** A run of suggestions under one heading, in the shape Base UI lists grouped items. */

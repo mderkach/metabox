@@ -1,7 +1,8 @@
 export { CONNECTION_ENDPOINT } from './api/Connection.endpoints';
 export { closeAllConnections, closeConnection, listenConnections } from './api/Connection.api';
-export { useConnectionStream } from './api/Connection.query';
+export { useConnectionReader, useConnectionStream } from './api/Connection.query';
 export { toConnectionRow } from './model/Connection.adapter';
+export { connectionDomainKey, useConnectionDomains } from './model/Connection.domains';
 export {
   CONNECTION_RULE_MATCH,
   connectionOutboundOf,
@@ -50,6 +51,7 @@ export type {
   RouteKind,
 } from './model/Connection.model';
 export {
+  CONNECTION_STALE_AFTER,
   ConnectionState,
   ConnectionStore,
   HISTORY_STEP_SECONDS,

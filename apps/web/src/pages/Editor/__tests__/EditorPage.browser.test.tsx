@@ -107,9 +107,9 @@ describe('rule list editing picked with the mouse', () => {
 
     await pick(within(panel).getByRole('combobox', { name: 'Добавить условие' }), 'Домен');
 
-    const domain = within(panel).getByRole('textbox', { name: 'Домен' });
+    const domain = within(panel).getByRole('combobox', { name: 'Домен' });
 
-    await userEvent.type(domain, 'a.example');
+    await userEvent.type(domain, 'a.example{Enter}');
 
     await waitFor(() => {
       expect(draftRules()).toEqual([...EDIT_RULES, { domain: ['a.example'], outbound: 'proxy' }]);
@@ -128,7 +128,7 @@ describe('rule list editing picked with the mouse', () => {
     const panel = await screen.findByRole('complementary', { name: 'Новое правило · место 4' });
 
     await pick(within(panel).getByRole('combobox', { name: 'Добавить условие' }), 'Домен');
-    await userEvent.type(within(panel).getByRole('textbox', { name: 'Домен' }), 'a.example');
+    await userEvent.type(within(panel).getByRole('combobox', { name: 'Домен' }), 'a.example{Enter}');
     await screen.findByRole('button', { name: 'a.example → proxy, правило 4, изменено в черновике' });
 
     act(() => {
@@ -154,7 +154,7 @@ describe('rule list editing picked with the mouse', () => {
     expect(ConfigDocumentState.getState().draft).toBeNull();
 
     await pick(within(panel).getByRole('combobox', { name: 'Добавить условие' }), 'Домен');
-    await userEvent.type(within(panel).getByRole('textbox', { name: 'Домен' }), 'a.example');
+    await userEvent.type(within(panel).getByRole('combobox', { name: 'Домен' }), 'a.example{Enter}');
 
     await waitFor(() => {
       expect(draftRules()).toEqual([{ domain: ['a.example'], outbound: 'direct' }]);

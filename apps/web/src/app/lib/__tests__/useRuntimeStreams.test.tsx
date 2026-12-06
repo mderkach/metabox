@@ -17,43 +17,37 @@ import { useRuntimeStreams } from '../useRuntimeStreams';
 const realSetTimeout = globalThis.setTimeout;
 
 /** jsdom has no `EventSource`: checks what the shell does when a stream opens and closes. */
-class FakeEventSource {
+class FakeEventSource extends EventTarget {
   static readonly CLOSED = 2;
   static last: FakeEventSource | null = null;
   static opened = 0;
 
   readyState = 0;
   closed = false;
-  private readonly listeners = new Map<string, () => void>();
 
   constructor() {
+    super();
     FakeEventSource.last = this;
     FakeEventSource.opened += 1;
   }
-
-  addEventListener(type: string, handler: () => void): void {
-    this.listeners.set(type, handler);
-  }
-
-  removeEventListener(): void {}
 
   close(): void {
     this.closed = true;
   }
 
   open(): void {
-    this.listeners.get('open')?.();
+    this.dispatchEvent(new Event('open'));
   }
 
   /** The connection dropped: the browser reconnects by itself and reports an error event. */
   drop(): void {
-    this.listeners.get('error')?.();
+    this.dispatchEvent(new Event('error'));
   }
 
   /** The daemon refused the stream: the browser closes it and reports only an error event. */
   refuse(): void {
     this.readyState = FakeEventSource.CLOSED;
-    this.listeners.get('error')?.();
+    this.dispatchEvent(new Event('error'));
   }
 }
 

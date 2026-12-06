@@ -1,9 +1,11 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useConnectionReader } from '@entities/Connection';
 import { Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/ui';
 
 import { RULE_EDIT_NS } from '../i18n/RuleEdit.namespace.generated';
+import { isDomainCondition } from '../lib/RuleEdit.suggestions';
 import { RULE_CONDITIONS, type RuleCondition } from '../model/RuleEdit.schema';
 import { RuleConditionField } from './RuleConditionField';
 
@@ -19,6 +21,8 @@ export function RuleConditionFields({ initial }: { initial: readonly RuleConditi
   const [added, setAdded] = useState<RuleCondition | null>(null);
   const hidden = RULE_CONDITIONS.filter((key) => !shown.includes(key));
   const addId = useId();
+
+  useConnectionReader(shown.some(isDomainCondition));
 
   return (
     <fieldset className='flex min-w-0 flex-col gap-3'>

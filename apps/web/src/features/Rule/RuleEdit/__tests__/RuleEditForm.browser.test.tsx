@@ -247,7 +247,7 @@ describe('rule edit form picked with the mouse', () => {
     await pick(screen.getByRole('combobox', { name: 'Добавить условие' }), 'Домен с поддоменами');
 
     await waitFor(() => {
-      expect(screen.getByRole('textbox', { name: 'Домен с поддоменами' })).toHaveFocus();
+      expect(screen.getByRole('combobox', { name: 'Домен с поддоменами' })).toHaveFocus();
     });
   });
 
@@ -258,8 +258,8 @@ describe('rule edit form picked with the mouse', () => {
 
     await pick(screen.getByRole('combobox', { name: 'Добавить условие' }), 'Домен с поддоменами');
     await userEvent.type(
-      screen.getByRole('textbox', { name: 'Домен с поддоменами' }),
-      'youtube.com{Enter}googlevideo.com'
+      screen.getByRole('combobox', { name: 'Домен с поддоменами' }),
+      'youtube.com{Enter}googlevideo.com{Enter}'
     );
 
     expect(draftRule()).toEqual({

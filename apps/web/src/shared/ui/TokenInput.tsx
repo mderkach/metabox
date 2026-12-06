@@ -13,7 +13,7 @@ const SEPARATOR = /[\s,]+/;
 
 interface DraftState {
   typed: string;
-  included: boolean;
+  storedTail: string | undefined;
   tokens: readonly string[];
 }
 
@@ -27,7 +27,7 @@ function sameTokens(left: readonly string[], right: readonly string[]): boolean 
  * Short values typed one by one: each one is a chip. Enter, a comma or a space
  * (or `separator`) closes a value, and a pasted list splits into chips by itself.
  *
- * When the text being typed passes `isValid` (or no validator is given), it is
+ * Unless `confirmBeforeWriting` is set, when the typed text passes `isValid`, it is
  * already the last item of `value` so a form that writes on change does not lose
  * an unclosed value; incomplete text stays out of `value` and is not closed on Enter.
  * Backspace in an empty field takes the last chip back into the field for editing.
@@ -45,6 +45,8 @@ export function TokenInput({
   tokenLabel,
   pasteFilter,
   suggestions,
+  snapshotSuggestions = false,
+  confirmBeforeWriting = false,
   description,
   hintId,
   separator = SEPARATOR,
@@ -72,6 +74,10 @@ export function TokenInput({
   hintId?: string;
   /** Values to offer for the closed chips; one that is already a chip is not offered either way. */
   suggestions?: (tokens: readonly string[]) => readonly TokenSuggestion[];
+  /** Keep the offered source stable from the first visible list until it closes. */
+  snapshotSuggestions?: boolean;
+  /** Keep potential search text out of the value until the operator confirms it. */
+  confirmBeforeWriting?: boolean;
   /** What closes a value when typed or pasted; Enter closes it once valid. */
   separator?: RegExp;
   /** A repeated value is dropped. */
@@ -83,24 +89,44 @@ export function TokenInput({
   const footerId = useId();
   const field = useRef<HTMLDivElement | null>(null);
   const [listOpen, setListOpen] = useState(false);
+  const [openedSource, setOpenedSource] = useState<typeof suggestions>();
+  const [boundary, setBoundary] = useState<HTMLElement>();
   const [highlighted, setHighlighted] = useState<TokenSuggestion | null>(null);
+  const storedTail = draftState?.storedTail;
   const active =
     draftState !== null &&
-    (draftState.included
-      ? value.at(-1) === draftState.typed && sameTokens(value.slice(0, -1), draftState.tokens)
-      : sameTokens(value, draftState.tokens));
+    (storedTail === undefined
+      ? sameTokens(value, draftState.tokens)
+      : value.at(-1) === storedTail && sameTokens(value.slice(0, -1), draftState.tokens));
   const draft = active ? draftState.typed : '';
-  const tokens = active && draftState.included ? value.slice(0, -1) : value;
+  const replacing = active && confirmBeforeWriting ? storedTail : undefined;
+  const tokens = active && storedTail !== undefined ? value.slice(0, -1) : value;
   const canInclude = (text: string) => text !== '' && (isValid === undefined || isValid(text));
   const canAddDraft = canInclude(draft);
-  const offered = suggestions === undefined ? [] : offeredSuggestions(suggestions(tokens), tokens, draft);
+  const source = openedSource ?? suggestions;
+  const offered = source === undefined ? [] : offeredSuggestions(source(tokens), tokens, draft);
   const listShown = listOpen && offered.length > 0;
-  const picked = listShown ? (highlighted ?? undefined) : undefined;
+  const picked = listShown ? offered.find(({ value }) => value === highlighted?.value) : undefined;
+
+  if (snapshotSuggestions && listShown && openedSource === undefined) {
+    setOpenedSource(() => suggestions);
+  }
   const footerShown = listShown && (draft !== '' || picked !== undefined);
   const describedBy = [props['aria-describedby'], footerShown ? footerId : hintId]
     .filter((id) => id !== undefined && id !== '')
     .join(' ');
   const Field = suggestions === undefined ? 'input' : AutocompletePrimitive.Input;
+
+  function changeListOpen(open: boolean) {
+    setListOpen(open);
+
+    if (open && suggestions !== undefined) {
+      setBoundary(field.current?.closest<HTMLElement>('[data-token-suggestions-boundary]') ?? undefined);
+    } else if (!open) {
+      setOpenedSource(undefined);
+      setHighlighted(null);
+    }
+  }
 
   const unique = (values: readonly string[]) => (distinct ? [...new Set(values)] : [...values]);
 
@@ -114,14 +140,24 @@ export function TokenInput({
     }
   };
 
-  const type = (text: string) => {
+  const type = (text: string, commitTail = false) => {
     const parts = text.split(separator);
-    const tail = parts.pop() ?? '';
+    const tail = commitTail ? '' : (parts.pop() ?? '');
     const closed = unique([...tokens, ...parts.filter((part) => part.length > 0)]);
-    const included = canInclude(tail);
-    const nextValue = included ? [...closed, tail] : closed;
+    const included = !confirmBeforeWriting && canInclude(tail);
+    const replacement = parts.length === 0 ? replacing : undefined;
+    const nextTail = included ? tail : replacement;
+    const nextValue = nextTail === undefined ? closed : [...closed, nextTail];
 
-    setDraftState(tail === '' ? null : { typed: tail, included, tokens: closed });
+    setDraftState(
+      tail === '' && replacement === undefined
+        ? null
+        : {
+            typed: tail,
+            storedTail: nextTail,
+            tokens: closed,
+          }
+    );
 
     if (!sameTokens(nextValue, value)) {
       onValueChange(nextValue);
@@ -131,11 +167,11 @@ export function TokenInput({
   const close = () => {
     setDraftState(null);
 
-    if (draft === '') {
+    if (draft === '' && replacing === undefined) {
       return;
     }
 
-    const closed = unique([...tokens, draft]);
+    const closed = draft === '' ? [...tokens] : unique([...tokens, draft]);
 
     if (!sameTokens(closed, value)) {
       onValueChange(closed);
@@ -150,11 +186,12 @@ export function TokenInput({
 
   const remove = (index: number) => {
     const nextTokens = tokens.filter((_, at) => at !== index);
-    const included = canInclude(draft);
-    const nextValue = included ? [...nextTokens, draft] : nextTokens;
+    const included = !confirmBeforeWriting && canInclude(draft);
+    const stored = included ? draft : replacing;
+    const nextValue = stored === undefined ? nextTokens : [...nextTokens, stored];
 
-    if (draft !== '') {
-      setDraftState({ typed: draft, included, tokens: nextTokens });
+    if (draft !== '' || replacing !== undefined) {
+      setDraftState({ typed: draft, storedTail: stored, tokens: nextTokens });
     }
 
     onValueChange(nextValue);
@@ -168,14 +205,16 @@ export function TokenInput({
       typed={draft}
       canAddTyped={canAddDraft}
       open={listOpen}
+      openOnInputClick={snapshotSuggestions || undefined}
       highlighted={picked ?? null}
       footerId={footerId}
-      onOpenChange={setListOpen}
+      onOpenChange={changeListOpen}
       onAccept={accept}
       onHighlight={(suggestion) => {
         setHighlighted((current) => (current?.value === suggestion?.value ? current : suggestion));
       }}
       anchor={field}
+      boundary={boundary}
     >
       <div
         ref={field}
@@ -249,31 +288,32 @@ export function TokenInput({
 
               event.preventDefault();
               type(
-                `${draft.slice(0, selectionStart ?? draft.length)}${pasted}${draft.slice(selectionEnd ?? draft.length)}`
+                `${draft.slice(0, selectionStart ?? draft.length)}${pasted}${draft.slice(selectionEnd ?? draft.length)}`,
+                confirmBeforeWriting && pasted.trim().split(separator).length > 1
               );
             }}
             onKeyDown={(event: BaseUIKeyEvent) => {
               if (event.key === 'Tab' && !event.shiftKey && picked !== undefined) {
                 event.preventDefault();
                 accept(picked.value);
-              } else if (event.key === 'Enter' && draft !== '' && picked === undefined) {
+              } else if (event.key === 'Enter' && (draft !== '' || replacing !== undefined) && picked === undefined) {
                 event.preventDefault();
 
-                if (canAddDraft || suggestions === undefined) {
+                if (draft === '' || canAddDraft || suggestions === undefined) {
                   close();
                 } else {
                   // Keep Base UI's suggestion list open so arrows can still pick from it after an incomplete Enter.
                   event.preventBaseUIHandler?.();
                 }
-              } else if (event.key === 'Backspace' && draft === '' && tokens.length > 0) {
+              } else if (event.key === 'Backspace' && draft === '' && replacing === undefined && tokens.length > 0) {
                 event.preventDefault();
 
                 const last = tokens.at(-1) ?? '';
                 const rest = tokens.slice(0, -1);
-                const included = canInclude(last);
-                const nextValue = included ? [...rest, last] : rest;
+                const stored = confirmBeforeWriting || canInclude(last) ? last : undefined;
+                const nextValue = stored === undefined ? rest : [...rest, stored];
 
-                setDraftState({ typed: last, included, tokens: rest });
+                setDraftState({ typed: last, storedTail: stored, tokens: rest });
 
                 if (!sameTokens(nextValue, value)) {
                   onValueChange(nextValue);
@@ -281,7 +321,7 @@ export function TokenInput({
               }
             }}
             onFocus={(event) => {
-              setListOpen(true);
+              changeListOpen(true);
               onFocus?.(event);
             }}
             onBlur={(event) => {
@@ -290,8 +330,8 @@ export function TokenInput({
                 return;
               }
 
-              setListOpen(false);
-              close();
+              changeListOpen(false);
+              if (!confirmBeforeWriting) close();
               onBlur?.(event);
             }}
             {...props}

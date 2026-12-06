@@ -35,7 +35,7 @@ export interface ConnectionRate {
 const HOST_AND_PORT = /^(?:\[([^\]]+)\]|([^:]+)):\d+$/;
 
 /** The destination address or name, without the port added by the daemon. */
-export function connectionDestinationOf({ host }: ConnectionRow): string {
+export function connectionDestinationOf({ host }: Pick<ConnectionRow, 'host'>): string {
   const address = HOST_AND_PORT.exec(host);
 
   return address?.[1] ?? address?.[2] ?? host;
