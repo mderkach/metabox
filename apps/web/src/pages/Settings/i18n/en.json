@@ -9,7 +9,7 @@
     "title": "System",
     "versions": "Versions",
     "panel": "Panel",
-    "core": "sing-box",
+    "core": "Core",
     "schema": "Form schema",
     "config": "Config"
   }

@@ -26,23 +26,6 @@ const MIN_DAEMON_TEXTS = 100;
  * by its English source; a key ending in `…` matches every key that starts with it.
  */
 const EXCEPTIONS = new Map<string, string>([
-  ['apps/web/src/app/i18n/en.json drift.newer: sing-box', 'the fork binary version against the form schema'],
-  ['apps/web/src/app/i18n/en.json drift.older: sing-box', 'the fork binary version against the form schema'],
-  ['apps/web/src/pages/Settings/i18n/en.json system.core: sing-box', 'the core type next to its version'],
-  ['apps/web/src/widgets/Config/ConfigRawEditor/i18n/en.json issues: sing-box', '`sing-box check`'],
-  ['apps/web/src/features/Config/ConfigCacheFile/i18n/en.json description: sing-box', 'the fork cache file'],
-  ['apps/web/src/features/Config/ConfigNodeAdd/i18n/en.json description.parser: sing-box', 'a link the fork parses'],
-  ['apps/web/src/app/i18n/ru.json drift.newer: sing-box', 'the fork binary version against the form schema'],
-  ['apps/web/src/app/i18n/ru.json drift.older: sing-box', 'the fork binary version against the form schema'],
-  ['apps/web/src/pages/Settings/i18n/ru.json system.core: sing-box', 'the core type next to its version'],
-  ['apps/web/src/widgets/Config/ConfigRawEditor/i18n/ru.json issues: sing-box', '`sing-box check`'],
-  ['apps/web/src/features/Config/ConfigCacheFile/i18n/ru.json description: sing-box', 'the fork cache file'],
-  ['apps/web/src/features/Config/ConfigNodeAdd/i18n/ru.json description.parser: sing-box', 'a link the fork parses'],
-  ['apps/web/src/pages/Proxies/i18n/en.json providers.dropCollapsed_one: sing-box', 'the fork subscription provider'],
-  ['apps/web/src/pages/Proxies/i18n/en.json providers.dropCollapsed_other: sing-box', 'the fork subscription provider'],
-  ['apps/web/src/pages/Proxies/i18n/ru.json providers.dropCollapsed_one: sing-box', 'the fork subscription provider'],
-  ['apps/web/src/pages/Proxies/i18n/ru.json providers.dropCollapsed_few: sing-box', 'the fork subscription provider'],
-  ['apps/web/src/pages/Proxies/i18n/ru.json providers.dropCollapsed_many: sing-box', 'the fork subscription provider'],
   [
     'apps/web/src/features/Config/ConfigApply/i18n/en.json check.exitCode: exit',
     'a process exit code, not an outbound',

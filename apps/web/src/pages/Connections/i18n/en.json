@@ -19,11 +19,11 @@
     "closed": "Closed"
   },
   "search": {
-    "placeholder": "Host, device, rule or node",
+    "placeholder": "Address, device, rule, or outbound",
     "label": "Search the connections"
   },
   "shown": "{{shown}} of {{total}}",
-  "closedOverflow": "showing {{shown}} of {{total}} closed, the rest were evicted",
+  "closedOverflow": "showing {{shown}} of {{total}} closed, oldest entries were removed",
   "closedNote": "Closed connections are kept while this tab is open.",
   "empty": {
     "title": "No connections",
@@ -39,8 +39,8 @@
     "source": "Device",
     "kind": "Action",
     "rule": "Rule",
-    "chain": "Chain",
-    "network": "Network",
+    "chain": "Route",
+    "network": "Protocol",
     "resetAll": "Reset all"
   },
   "announce": {

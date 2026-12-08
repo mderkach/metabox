@@ -91,7 +91,7 @@
     "masque": "MASQUE: Cloudflare proxy over QUIC or HTTP/2",
     "mieru": "Mieru: a protocol that is hard to recognize",
     "naive": "NaiveProxy: traffic looks like the Chrome browser",
-    "parser": "Node from a link that sing-box parses itself at startup",
+    "parser": "Server from a link that the core parses itself at startup",
     "shadowsocks": "Shadowsocks: encrypted proxy with a password",
     "shadowtls": "ShadowTLS: poses as the TLS handshake of another site",
     "snell": "Snell: lightweight encrypted proxy",
