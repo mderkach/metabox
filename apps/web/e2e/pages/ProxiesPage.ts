@@ -67,6 +67,14 @@ export class ProxiesPage {
     return this.normButton(tag, 'metadata.resetNorm');
   }
 
+  groupsTab(): Locator {
+    return this.page.getByRole('tab', { name: translate(PROXIES_NS, 'tabs.groups'), exact: true });
+  }
+
+  sourcesTab(): Locator {
+    return this.page.getByRole('tab', { name: new RegExp(`^${translate(PROXIES_NS, 'tabs.sources')}`) });
+  }
+
   sourcesHeading(): Locator {
     return this.page.getByRole('heading', { name: translate(PROXIES_NS, 'sources.title'), exact: true });
   }

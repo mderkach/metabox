@@ -34,6 +34,9 @@
   "status": {
     "label": "System status"
   },
+  "control": {
+    "menu": "Control"
+  },
   "outbounds": {
     "coreStopped": "Core stopped",
     "title": "Outbounds and rules",
@@ -193,6 +196,7 @@
     "rulesObserved": "Interception rules found at last check",
     "rulesAbsent": "No interception rules found at last check",
     "history": "Reading history and details",
+    "technicalDetails": "Technical details",
     "historyLoad": "Router load",
     "historyRouterMemory": "Router memory",
     "historyTemperature": "Router temperature",

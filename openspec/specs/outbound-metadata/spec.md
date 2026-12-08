@@ -121,7 +121,7 @@ An outbound SHALL be able to carry a human label, and a server a manual latency 
 
 - **GIVEN** stored labels whose tags are gone from the config and the runtime list
 - **WHEN** Proxies opens
-- **THEN** a separate block lists them with their tags, and it is absent when there are none
+- **THEN** the "Sources & subscriptions" tab shows a count badge for the unused labels and lists them with their tags in a separate block when opened, and both the badge and block are absent when there are none
 
 #### Scenario: An unused label is moved to another tag
 

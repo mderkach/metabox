@@ -436,11 +436,7 @@ describe('proxies screen', () => {
     const user = userEvent.setup();
     renderWithRouter(() => <ProxiesPage links={links} />);
 
-    expect(await screen.findByText('node-a-vless-reality')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Откуда берутся серверы' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Добавлены вручную в конфиг' })).toBeInTheDocument();
-
-    const proxyGroup = screen.getByRole('group', { name: 'proxy' });
+    const proxyGroup = await screen.findByRole('group', { name: 'proxy' });
     expect(within(proxyGroup).getByText('Используется:')).toBeInTheDocument();
     expect(within(proxyGroup).getByRole('link', { name: 'группа us-fallback — перейти к группе' })).toBeInTheDocument();
 
@@ -451,22 +447,32 @@ describe('proxies screen', () => {
         name: 'загрузка веб-панели — открыть параметр',
       })
     ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /15 правил — открыть правила для proxy/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: /Источники и подписки/ }));
+    expect(await screen.findByText('node-a-vless-reality')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Откуда берутся серверы' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Добавлены вручную в конфиг' })).toBeInTheDocument();
 
     const memberLink = screen.getAllByRole('link', { name: /Подсветить сервер sub-eu\/eu-reality/ })[0];
     expect(memberLink).toHaveAttribute('href', '/proxies?highlight=sub-eu%2Feu-reality');
-    expect(screen.getByRole('link', { name: /15 правил — открыть правила для proxy/ })).toBeInTheDocument();
   });
 
   it('reports incomplete source and membership data honestly when config fails', async () => {
     serveProxies();
     server.use(http.get(CONFIG_ENDPOINT.config(), () => new HttpResponse(null, { status: 500 })));
+    const user = userEvent.setup();
 
     renderWithQuery(<ProxiesPage />);
 
+    expect(
+      (await screen.findAllByText('Использование неизвестно — применённый конфиг недоступен.')).length
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText('Не используется в правилах и группах.')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: /Источники и подписки/ }));
     expect(await screen.findByText('Не удалось загрузить конфиг')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Откуда берутся серверы' })).toBeInTheDocument();
-    expect(screen.getAllByText('Использование неизвестно — применённый конфиг недоступен.').length).toBeGreaterThan(0);
-    expect(screen.queryByText('Не используется в правилах и группах.')).not.toBeInTheDocument();
   });
 
   it('a URL-test node is not clickable: sing-box makes the choice there', async () => {
@@ -483,8 +489,10 @@ describe('proxies screen', () => {
 
   it('shows the subscriptions the nodes come from', async () => {
     serveProxies();
+    const user = userEvent.setup();
 
     renderWithQuery(<ProxiesPage />);
+    await user.click(screen.getByRole('tab', { name: /Источники и подписки/ }));
 
     expect(await screen.findByText('sub-eu')).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { name: 'Подписки' })).toHaveLength(1);
@@ -498,6 +506,7 @@ describe('proxies screen', () => {
     renderWithQuery(<ProxiesPage />);
 
     expect(await screen.findByRole('heading', { name: 'proxy' })).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: /Источники и подписки/ }));
     expect(await screen.findByText('Не удалось получить подписки')).toBeInTheDocument();
 
     server.use(http.get(PROXY_ENDPOINT.providers(), () => HttpResponse.json(CLASH_PROVIDERS_FIXTURE)));
@@ -520,9 +529,11 @@ describe('proxies screen', () => {
         return HttpResponse.json(CLASH_PROVIDERS_FIXTURE);
       })
     );
+    const user = userEvent.setup();
     renderWithQuery(<ProxiesPage />);
 
     expect(await screen.findByRole('heading', { name: 'proxy' })).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: /Источники и подписки/ }));
     expect(screen.getByText('Загружаю')).toBeInTheDocument();
 
     release();
@@ -534,6 +545,7 @@ describe('proxies screen', () => {
     const user = userEvent.setup();
 
     renderWithQuery(<ProxiesPage />);
+    await user.click(screen.getByRole('tab', { name: /Источники и подписки/ }));
     expect(await screen.findByText('sub-eu')).toBeInTheDocument();
 
     const refetched = vi.fn<() => void>();
@@ -562,8 +574,10 @@ describe('proxies screen', () => {
     it('labels "updated N ago", puts the full date in title, and the machine one in dateTime', async () => {
       vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-09-10T15:30:00Z') });
       serveProxies();
+      const user = userEvent.setup({ advanceTimers: () => {} });
 
       renderWithQuery(<ProxiesPage />);
+      await user.click(screen.getByRole('tab', { name: /Источники и подписки/ }));
 
       const label = await screen.findAllByText('обновлена 3 ч назад');
 
@@ -574,8 +588,10 @@ describe('proxies screen', () => {
     it('within a minute after the update writes "just now", not seconds', async () => {
       vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-09-10T12:27:30Z') });
       serveProxies();
+      const user = userEvent.setup({ advanceTimers: () => {} });
 
       renderWithQuery(<ProxiesPage />);
+      await user.click(screen.getByRole('tab', { name: /Источники и подписки/ }));
 
       expect(await screen.findAllByText('обновлена только что')).not.toHaveLength(0);
     });
@@ -595,8 +611,10 @@ describe('proxies screen', () => {
           })
         )
       );
+      const user = userEvent.setup();
 
       renderWithQuery(<ProxiesPage />);
+      await user.click(screen.getByRole('tab', { name: /Источники и подписки/ }));
 
       expect(await screen.findByText('ещё не обновлялась')).toBeInTheDocument();
       expect(screen.queryByText(/назад/)).not.toBeInTheDocument();
@@ -604,8 +622,10 @@ describe('proxies screen', () => {
 
     it('shows traffic and expiry of a subscription when the subscription reported them', async () => {
       serveProxies();
+      const user = userEvent.setup();
 
       renderWithQuery(<ProxiesPage />);
+      await user.click(screen.getByRole('tab', { name: /Источники и подписки/ }));
 
       expect(await screen.findByText('873.7 МБ из 100.0 ГБ')).toBeInTheDocument();
       expect(screen.getByText('до 01.12.2026')).toBeInTheDocument();
@@ -632,6 +652,7 @@ describe('proxies screen', () => {
       const user = userEvent.setup({ advanceTimers: () => {} });
 
       renderWithQuery(<ProxiesPage />);
+      await user.click(screen.getByRole('tab', { name: /Источники и подписки/ }));
 
       expect(await screen.findByText('обновлена 3 ч назад')).toBeInTheDocument();
 
@@ -669,6 +690,7 @@ describe('proxies screen', () => {
       const user = userEvent.setup();
 
       renderWithQuery(<ProxiesPage />);
+      await user.click(screen.getByRole('tab', { name: /Источники и подписки/ }));
 
       expect(await screen.findByText('6 серверов')).toBeInTheDocument();
 
@@ -686,6 +708,7 @@ describe('proxies screen', () => {
       const user = userEvent.setup();
 
       renderWithQuery(<ProxiesPage />);
+      await user.click(screen.getByRole('tab', { name: /Источники и подписки/ }));
 
       await user.click(await screen.findByRole('button', { name: 'Обновить подписку sub-eu' }));
 
@@ -698,6 +721,7 @@ describe('proxies screen', () => {
       const user = userEvent.setup();
 
       renderWithQuery(<ProxiesPage />);
+      await user.click(screen.getByRole('tab', { name: /Источники и подписки/ }));
 
       await user.click(await screen.findByRole('button', { name: 'Обновить подписку sub-eu' }));
 
@@ -712,8 +736,10 @@ describe('proxies screen', () => {
       );
       serveProxies();
       server.use(http.get(PROXY_ENDPOINT.providers(), () => HttpResponse.json({ providers: { 'sub-eu': SUB } })));
+      const user = userEvent.setup();
 
       renderWithQuery(<ProxiesPage />);
+      await user.click(screen.getByRole('tab', { name: /Источники и подписки/ }));
 
       expect(await screen.findByText('2 сервера, было 12')).toBeInTheDocument();
       expect(screen.getByText(/осталось 2 из 12 серверов/)).toBeInTheDocument();
@@ -740,6 +766,7 @@ describe('proxies screen', () => {
     const user = userEvent.setup();
 
     renderWithQuery(<ProxiesPage />);
+    await user.click(screen.getByRole('tab', { name: /Источники и подписки/ }));
 
     await user.click(await screen.findByRole('button', { name: 'Обновить подписку sub-eu' }));
 

@@ -65,7 +65,7 @@ for (const { width, height, phone } of VIEWPORTS) {
 
           await test.step('shows healthy verdict, shares and outbound rows without attention block', async () => {
             await expect(overviewPage.verdict('verdict.ok')).toBeVisible();
-            await expect(overviewPage.restartCore).toBeVisible();
+            await expect(overviewPage.controlMenu).toBeVisible();
             await expect(overviewPage.attention).toBeHidden();
             await expect(overviewPage.stoppedRegion).toBeHidden();
 
@@ -216,7 +216,7 @@ for (const { width, height, phone } of VIEWPORTS) {
 
           await test.step('shows stopped verdict, recovery options and folded error text', async () => {
             await expect(overviewPage.verdict('verdict.stopped')).toBeVisible();
-            await expect(overviewPage.restartCore).toBeHidden();
+            await expect(overviewPage.controlMenu).toBeHidden();
             await expect(overviewPage.attention).toBeHidden();
             await expect(overviewPage.stoppedRegion).toBeVisible();
             await expect(overviewPage.stoppedRegion).toContainText(

@@ -17,6 +17,11 @@
     "moveCleanupFailed": "The settings were copied. The source could not be removed."
   },
   "howItWorks": "How it works",
+  "tabs": {
+    "label": "Proxy views",
+    "groups": "Groups",
+    "sources": "Sources & subscriptions"
+  },
   "groups": {
     "title": "Node groups"
   },
