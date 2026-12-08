@@ -4,7 +4,7 @@ import { SCHEMA_VERSION, useConfigPath, useTrafficHistory } from '@entities/Daem
 import { formatBytes } from '@shared/lib/format';
 
 import { OVERVIEW_NS } from '../i18n/Overview.namespace.generated';
-import { formatCelsius, formatLoad } from '../lib/Overview.temperature';
+import { formatCelsius, formatLoad, toTemperatureTone } from '../lib/Overview.temperature';
 import { OverviewReadingRow } from './OverviewReadingRow';
 import { OverviewTrend } from './OverviewTrend';
 
@@ -18,6 +18,7 @@ export function OverviewReadingsHistory({ coreHeap, cores }: { coreHeap?: string
   const configPath = useConfigPath();
   const points = history.data?.device ?? [];
   const stepSeconds = history.data?.deviceStepSeconds ?? 0;
+  const latestCelsius = points.at(-1)?.celsius ?? 0;
 
   return (
     <>
@@ -46,7 +47,7 @@ export function OverviewReadingsHistory({ coreHeap, cores }: { coreHeap?: string
               format={formatCelsius}
               label={t('device.temperatureHistory')}
               title={t('readings.historyTemperature')}
-              tone='text-signal-warn'
+              tone={toTemperatureTone(latestCelsius)}
             />
           )}
           <OverviewTrend

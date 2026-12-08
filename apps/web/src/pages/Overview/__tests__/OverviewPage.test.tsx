@@ -342,7 +342,7 @@ describe('overview screen', () => {
       expect(shares.getByText('30%')).toBeInTheDocument();
       expect(shares.getByText('70.0 МБ')).toBeInTheDocument();
       expect(shares.getByText('70%')).toBeInTheDocument();
-      expect(screen.getByText('Всего 100.0 МБ')).toBeInTheDocument();
+      expect(screen.getByText('Интернет-подключение: 100.0 МБ')).toBeInTheDocument();
     }
 
     expect(await screen.findByText('За 10 мин с запуска демона', WITHOUT_WORD_JOINERS)).toBeInTheDocument();
@@ -1521,7 +1521,7 @@ describe('overview screen', () => {
 
       renderWithRouter(OverviewScreen);
 
-      expect(await (await card('Всего передано')).findByText(STOPPED)).toBeInTheDocument();
+      expect(await (await card('Передано через ядро')).findByText(STOPPED)).toBeInTheDocument();
 
       for (const title of CORE_CARDS) {
         const readings = await card(title);
@@ -1592,7 +1592,7 @@ describe('overview screen', () => {
         await vi.advanceTimersByTimeAsync(STALE_MS);
       });
 
-      for (const title of [...CORE_CARDS, 'Всего передано']) {
+      for (const title of [...CORE_CARDS, 'Передано через ядро']) {
         expect((await card(title)).getByText(SILENT)).toBeInTheDocument();
       }
 
@@ -1649,7 +1649,7 @@ describe('overview screen', () => {
 
       expect(await (await card('Открытые соединения')).findByText(STOPPED)).toBeInTheDocument();
 
-      for (const title of [...CORE_CARDS, 'Всего передано']) {
+      for (const title of [...CORE_CARDS, 'Передано через ядро']) {
         expect((await card(title)).getByText(STOPPED)).toBeInTheDocument();
       }
 
