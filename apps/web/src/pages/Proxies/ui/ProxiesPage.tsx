@@ -25,7 +25,17 @@ import {
 import { ApiError } from '@shared/api';
 import { SHARED_NS } from '@shared/i18n';
 import { useLiveRegion } from '@shared/lib/useLiveRegion';
-import { LiveRegion, QueryFailure, SURFACE, SkeletonRows } from '@shared/ui';
+import {
+  Badge,
+  LiveRegion,
+  QueryFailure,
+  SkeletonRows,
+  SURFACE,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@shared/ui';
 import { PageHeader } from '@widgets/PageHeader';
 import {
   ProxyGroups,
@@ -223,6 +233,14 @@ export function ProxiesPage({
   const testServer = useTestProxyDelay();
   const recovery = useProxyRealityRecovery({ nodes, submission, testServer: testServer.mutateAsync });
   const [checkedGroups, setCheckedGroups] = useState<ReadonlyMap<string, string>>(() => new Map());
+  const [tab, setTab] = useState<'groups' | 'sources'>('groups');
+  const [lastHighlighted, setLastHighlighted] = useState(highlightedTag);
+  if (highlightedTag !== lastHighlighted) {
+    setLastHighlighted(highlightedTag);
+    if (highlightedTag !== undefined) {
+      setTab('groups');
+    }
+  }
   const groupByNode = useMemo(() => {
     const locations = new Map<string, string>();
 
@@ -319,65 +337,89 @@ export function ProxiesPage({
       <LiveRegion message={message} />
 
       <div className='flex min-h-0 grow flex-col gap-5 overflow-y-auto px-4 py-5 *:shrink-0 sm:px-6'>
-        {proxies.isPending && <SkeletonRows className={SURFACE} />}
-
-        {proxies.isLoadingError && <QueryFailure messageKey='source.proxies' query={proxies} />}
-        {metadataQuery.isLoadingError &&
-          !(metadataQuery.error instanceof ApiError && metadataQuery.error.status === NOT_FOUND) && (
-            <QueryFailure messageKey='source.outboundMetadata' query={metadataQuery} />
-          )}
-
-        {proxies.isSuccess && (
-          <ProxiesSection
-            title={t('groups.title')}
-            actions={
-              <ProxyTestAll
-                groups={groups}
-                nodes={nodes}
-                onTested={onTestedAll}
-                onTestStart={() => {
-                  setCheckedGroups(new Map());
-                }}
-              />
-            }
-          >
-            <ProxyGroups
-              groups={groups}
-              nodes={nodes}
-              highlightedTag={highlightedTag}
-              onSelected={onSelected}
-              onTested={onTested}
-              onTestedOutbounds={onTestedOutbounds}
-              onGroupTestStart={onGroupTestStart}
-              diagnosticForNode={diagnosticForNode}
-              metadata={metadata}
-              groupDetails={groupDetails}
-              latencies={latencies.data?.servers}
-              onMetadataSaved={onMetadataSaved}
-              standaloneDiagnostics={nodes.filter(
-                (node) => !groupByNode.has(node.name) && recoveryByTag.has(node.name)
+        <Tabs
+          value={tab}
+          onValueChange={(next: unknown) => {
+            if (next === 'groups' || next === 'sources') setTab(next);
+          }}
+          className='flex min-w-0 flex-col gap-5'
+        >
+          <TabsList aria-label={t('tabs.label')} className='w-fit max-w-full'>
+            <TabsTrigger value='groups'>{t('tabs.groups')}</TabsTrigger>
+            <TabsTrigger value='sources'>
+              {t('tabs.sources')}
+              {unused.length > 0 && (
+                <Badge variant='secondary' className='ms-1.5 font-mono tabular-nums'>
+                  {unused.length}
+                </Badge>
               )}
-            />
-          </ProxiesSection>
-        )}
+            </TabsTrigger>
+          </TabsList>
 
-        <ProxiesSources
-          inventory={inventory}
-          providersQuery={providersQuery}
-          configQuery={configQuery}
-          providers={providersQuery.data}
-          metadata={metadata}
-          links={links}
-          simpleAvailable={simpleAvailable}
-        />
-        {metadata !== undefined && unused.length > 0 && (
-          <ProxiesUnusedMetadata
-            entries={unused}
-            metadata={metadata}
-            runtimeTags={toOutboundTargets(proxies.data)}
-            announce={announce}
-          />
-        )}
+          <TabsContent value='groups' className='flex min-w-0 flex-col gap-5'>
+            {proxies.isPending && <SkeletonRows className={SURFACE} />}
+
+            {proxies.isLoadingError && <QueryFailure messageKey='source.proxies' query={proxies} />}
+            {metadataQuery.isLoadingError &&
+              !(metadataQuery.error instanceof ApiError && metadataQuery.error.status === NOT_FOUND) && (
+                <QueryFailure messageKey='source.outboundMetadata' query={metadataQuery} />
+              )}
+
+            {proxies.isSuccess && (
+              <ProxiesSection
+                title={t('groups.title')}
+                actions={
+                  <ProxyTestAll
+                    groups={groups}
+                    nodes={nodes}
+                    onTested={onTestedAll}
+                    onTestStart={() => {
+                      setCheckedGroups(new Map());
+                    }}
+                  />
+                }
+              >
+                <ProxyGroups
+                  groups={groups}
+                  nodes={nodes}
+                  highlightedTag={highlightedTag}
+                  onSelected={onSelected}
+                  onTested={onTested}
+                  onTestedOutbounds={onTestedOutbounds}
+                  onGroupTestStart={onGroupTestStart}
+                  diagnosticForNode={diagnosticForNode}
+                  metadata={metadata}
+                  groupDetails={groupDetails}
+                  latencies={latencies.data?.servers}
+                  onMetadataSaved={onMetadataSaved}
+                  standaloneDiagnostics={nodes.filter(
+                    (node) => !groupByNode.has(node.name) && recoveryByTag.has(node.name)
+                  )}
+                />
+              </ProxiesSection>
+            )}
+          </TabsContent>
+
+          <TabsContent value='sources' className='flex min-w-0 flex-col gap-5'>
+            <ProxiesSources
+              inventory={inventory}
+              providersQuery={providersQuery}
+              configQuery={configQuery}
+              providers={providersQuery.data}
+              metadata={metadata}
+              links={links}
+              simpleAvailable={simpleAvailable}
+            />
+            {metadata !== undefined && unused.length > 0 && (
+              <ProxiesUnusedMetadata
+                entries={unused}
+                metadata={metadata}
+                runtimeTags={toOutboundTargets(proxies.data)}
+                announce={announce}
+              />
+            )}
+          </TabsContent>
+        </Tabs>
       </div>
     </>
   );

@@ -38,7 +38,7 @@ describe('logs screen picked with the mouse', () => {
     expect(FakeLogSource.last().url).toBe('/api/logs/stream?level=info');
 
     await userEvent.click(screen.getByRole('combobox', { name: 'Минимальный уровень лога' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'warn и выше' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'от warn и важнее' }));
 
     await waitFor(() => {
       expect(levels.at(-1)).toBe('warn');

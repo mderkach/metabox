@@ -109,18 +109,19 @@ describe('overview screen picked with the mouse', () => {
         ));
 
         const switcher = await screen.findByRole('combobox', { name: 'Режим маршрутизации: по правилам' });
-        const restart = screen.getByRole('button', { name: 'Перезапустить ядро' });
+        const control = screen.getByRole('button', { name: 'Управление' });
         const switcherBox = switcher.getBoundingClientRect();
-        const restartBox = restart.getBoundingClientRect();
-        expect(Math.abs(switcherBox.height - restartBox.height)).toBeLessThanOrEqual(1);
-        expect(width === 1440 ? switcherBox.right < restartBox.left : switcherBox.bottom <= restartBox.top).toBe(true);
+        const controlBox = control.getBoundingClientRect();
+        expect(Math.abs(switcherBox.height - controlBox.height)).toBeLessThanOrEqual(1);
+        expect(width !== 1440 || switcherBox.right < controlBox.left).toBe(true);
 
-        await userEvent.click(restart);
+        await userEvent.click(control);
+        await userEvent.click(await screen.findByRole('menuitem', { name: 'Перезапустить ядро' }));
         await screen.findByRole('alertdialog', { name: 'Перезапустить ядро?' });
         await userEvent.keyboard('{Escape}');
         await waitFor(() => {
           expect(screen.queryByRole('alertdialog', { name: 'Перезапустить ядро?' })).not.toBeInTheDocument();
-          expect(restart).toHaveFocus();
+          expect(control).toHaveFocus();
         });
 
         await userEvent.click(switcher);

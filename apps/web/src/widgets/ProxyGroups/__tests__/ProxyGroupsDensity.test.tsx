@@ -27,7 +27,7 @@ describe('ProxyCompactNodeName', () => {
     const labelNode = screen.getByText('Франкфурт');
     expect(tagNode).toHaveClass('truncate');
     expect(tagNode).toHaveAttribute('title', longTag);
-    expect(labelNode).toHaveClass('truncate');
+    expect(labelNode).toHaveClass('shrink-0', 'truncate');
     expect(labelNode).toHaveAttribute('title', 'Франкфурт');
   });
 });

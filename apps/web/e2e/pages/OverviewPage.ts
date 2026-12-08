@@ -10,7 +10,8 @@ export class OverviewPage {
   readonly title: Locator;
   readonly header: Locator;
   readonly routingMode: Locator;
-  readonly restartCore: Locator;
+  readonly controlMenu: Locator;
+  readonly restartCoreItem: Locator;
   readonly rates: Locator;
   readonly attention: Locator;
   readonly outbounds: Locator;
@@ -29,7 +30,11 @@ export class OverviewPage {
     this.routingMode = this.header.getByRole('combobox', {
       name: new RegExp(translate(SHARED_NS, 'clashMode.routing')),
     });
-    this.restartCore = this.header.getByRole('button', {
+    this.controlMenu = this.header.getByRole('button', {
+      name: translate(OVERVIEW_NS, 'control.menu'),
+      exact: true,
+    });
+    this.restartCoreItem = page.getByRole('menuitem', {
       name: translate(DAEMON_SERVICE_NS, 'restart.confirm'),
       exact: true,
     });

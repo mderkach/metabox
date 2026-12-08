@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 
-import { DaemonRestart } from '@features/Daemon/DaemonControl';
 import { SHARED_NS } from '@shared/i18n';
 import { useNarrowScreen } from '@shared/lib/media';
 import { CARD_FLUSH, CARD_TITLE, Card } from '@shared/ui';
@@ -45,7 +44,6 @@ export function OverviewReadings({ runtime }: { runtime: OverviewRuntime }) {
                 <OverviewReadingRow label={t('readings.coreType')} value={core.type} />
                 <OverviewReadingRow label={t('readings.version')} value={core.version} />
                 <OverviewReadingRow label={t('readings.residentMemory')} value={core.rss} />
-                <OverviewReadingRow label={t('readings.pid')} value={core.pid} />
                 <OverviewReadingRow label={uptimeLabel} value={core.uptime} />
                 <OverviewReadingRow
                   label={t('readings.interception')}
@@ -60,14 +58,21 @@ export function OverviewReadings({ runtime }: { runtime: OverviewRuntime }) {
               <dl className='mt-1'>
                 <OverviewReadingRow label={t('readings.version')} value={daemon.version} />
                 <OverviewReadingRow label={t('readings.residentMemory')} value={daemon.rss} />
-                <OverviewReadingRow label={t('readings.goroutines')} value={daemon.goroutines} />
               </dl>
-              <div className='mt-2'>
-                <DaemonRestart />
-              </div>
             </div>
           </div>
         </div>
+        {(core.pid !== undefined || daemon.goroutines !== undefined) && (
+          <details data-slot='panel-disclosure' className='min-w-0 border-t border-border px-4 py-2'>
+            <summary className='w-fit cursor-pointer rounded-sm py-1 text-sm text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:min-h-11'>
+              {t('readings.technicalDetails')}
+            </summary>
+            <dl className='py-2'>
+              <OverviewReadingRow label={t('readings.pid')} value={core.pid} />
+              <OverviewReadingRow label={t('readings.goroutines')} value={daemon.goroutines} />
+            </dl>
+          </details>
+        )}
         <OverviewReadingsHistory coreHeap={core.heap} cores={runtime.system?.load.cores} />
       </Card>
     </OverviewSection>

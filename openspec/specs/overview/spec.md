@@ -70,7 +70,7 @@ Overview SHALL show up/down traffic in real time, counters, memory and service s
 
 ### Requirement: AC-35 Overview shows device readings
 
-Overview SHALL show device readings: load and number of cores, board temperature, used memory out of total, outward interface speed, resident memory and pid of the sing-box process, daemon memory and goroutines, router uptime, the core type and version, and the interception mode (all devices or selected devices). The share of traffic that went through a proxy is part of the traffic shares of AC-97, not of the readings. The daemon reads them from procfs and sysfs and returns them as a topic of the single stream; a missing individual source — thermal zone, default route, process — blanks its own field, not the whole topic.
+Overview SHALL show device readings: load and number of cores, board temperature, used memory out of total, outward interface speed, resident memory of the core process, daemon memory, router uptime, the core type and version, and the interception mode (all devices or selected devices). Technical process counters (`PID` and goroutines) SHALL live in a collapsed-by-default "Technical details" disclosure inside the readings section so newcomers see primary readings without clutter while operators can expand them on demand. The share of traffic that went through a proxy is part of the traffic shares of AC-97, not of the readings. The daemon reads them from procfs and sysfs and returns them as a topic of the single stream; a missing individual source — thermal zone, default route, process — blanks its own field, not the whole topic.
 
 #### Scenario: The daemon reads the readings from procfs and sysfs
 
@@ -95,6 +95,7 @@ Overview SHALL show device readings: load and number of cores, board temperature
 - **GIVEN** a running core and interception of selected devices only
 - **WHEN** the overview opens
 - **THEN** the "Router and metabox" block shows the core type and version and says that selected devices are intercepted
+- **AND** PID and goroutines stay inside the collapsed "Technical details" disclosure until expanded
 
 ### Requirement: AC-37 The daemon keeps runtime history for its uptime
 
@@ -126,7 +127,7 @@ The daemon SHALL accumulate runtime history — traffic, load, temperature and b
 
 ### Requirement: AC-95 Overview states the core once, in its header
 
-Overview SHALL show one core status in its header. A running managed core has one "Restart core" action in the header, next to the routing mode control when present. Restart uses a danger style and requires confirmation. An in-use server without a measurement counts as needs attention. Start and Stop stay in the core service card, and the panel restart stays in the daemon card (AC-87). No card repeats the status. The sidebar footer shows the core version.
+Overview SHALL show one core status in its header. When the daemon is reachable and the core is running, the header shows a single "Control" menu adjacent to the routing mode control when present: for a managed core it contains "Restart core", "Stop core", and "Restart panel", each requiring confirmation; for a core started outside metabox it omits core commands and keeps "Restart panel". When the core is stopped or crashed, recovery and Start actions remain in their dedicated blocks (AC-100). An in-use server without a measurement counts as needs attention. No card repeats the status or duplicates the Stop or Restart panel controls. The sidebar footer shows the core version.
 
 #### Scenario: One status in the header
 
@@ -168,19 +169,19 @@ Overview SHALL show one core status in its header. A running managed core has on
 
 - **GIVEN** a running core started outside the managed service
 - **WHEN** the overview opens
-- **THEN** the header says the core works and was started outside metabox, and no core command is offered in the header or the core service card
+- **THEN** the header says the core works and was started outside metabox, core commands are omitted from the "Control" menu, and "Restart panel" remains available
 
-#### Scenario: Restart sits in the Overview header
+#### Scenario: Control menu sits in the Overview header
 
 - **GIVEN** a running managed core
 - **WHEN** Overview opens
-- **THEN** its header shows one "Restart core" action, adjacent to the routing mode control when present, and the service card shows Stop
-- **AND** the panel daemon card retains its separate restart action
+- **THEN** its header shows one "Control" menu, adjacent to the routing mode control when present, containing "Restart core", "Stop core", and "Restart panel"
+- **AND** no separate Stop or Restart panel buttons are duplicated in lower cards
 
 #### Scenario: Restart warns about interrupted connections
 
 - **GIVEN** a running managed core on Overview
-- **WHEN** the user activates "Restart core" in the Overview header
+- **WHEN** the user activates "Restart core" from the "Control" menu in the Overview header
 - **THEN** the confirmation explains that connections through the core may be interrupted
 
 #### Scenario: The recovery action is the only primary button

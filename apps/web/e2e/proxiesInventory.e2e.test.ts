@@ -30,18 +30,6 @@ test(
     await proxiesPage.testGroup('proxy').click();
     await expect(proxiesPage.testGroup('proxy')).toBeEnabled();
 
-    await expect(proxiesPage.sourcesHeading()).toBeVisible();
-    await expect(page.getByRole('heading', { name: translate(PROXIES_NS, 'sources.manualTitle') })).toBeVisible();
-    await expect(
-      page.getByRole('link', { name: translate(PROXIES_NS, 'sources.highlightServer', { server: 'server-a' }) })
-    ).toBeVisible();
-    await expect(
-      page.getByText(translate(PROXIES_NS, 'sources.viaGroup', { group: 'media', via: 'auto' }))
-    ).toBeVisible();
-    await expect(
-      page.getByRole('link', { name: translate(PROXIES_NS, 'sources.highlightServer', { server: 'server-b' }) })
-    ).toBeVisible();
-
     const highlightParentLink = urlTestGroup.getByRole('link', {
       name: translate(PROXY_GROUPS_NS, 'use.groupLink', {
         group: translate(PROXY_GROUPS_NS, 'use.group', { tag: 'us-fallback' }),
@@ -60,6 +48,19 @@ test(
       }),
     });
     await expect(rulesLink).toHaveAttribute('href', /outbound=proxy/);
+
+    await proxiesPage.sourcesTab().click();
+    await expect(proxiesPage.sourcesHeading()).toBeVisible();
+    await expect(page.getByRole('heading', { name: translate(PROXIES_NS, 'sources.manualTitle') })).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: translate(PROXIES_NS, 'sources.highlightServer', { server: 'server-a' }) })
+    ).toBeVisible();
+    await expect(
+      page.getByText(translate(PROXIES_NS, 'sources.viaGroup', { group: 'media', via: 'auto' }))
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: translate(PROXIES_NS, 'sources.highlightServer', { server: 'server-b' }) })
+    ).toBeVisible();
   }
 );
 
@@ -76,10 +77,6 @@ for (const { width, height } of VIEWPORTS) {
 
         await proxiesPage.goto();
         await expect(page.locator('html')).toHaveCSS('color-scheme', theme);
-        await expect(proxiesPage.sourcesHeading()).toBeVisible();
-        await expect(
-          page.getByRole('link', { name: translate(PROXIES_NS, 'sources.highlightServer', { server: 'server-a' }) })
-        ).toBeVisible();
         await page.evaluate('document.fonts.ready.then(() => undefined)');
 
         await expect
@@ -92,6 +89,15 @@ for (const { width, height } of VIEWPORTS) {
             .evaluate((el: { scrollWidth: number; clientWidth: number }) => el.scrollWidth - el.clientWidth);
           expect(overflow).toBe(0);
         }
+
+        await proxiesPage.sourcesTab().click();
+        await expect(proxiesPage.sourcesHeading()).toBeVisible();
+        await expect(
+          page.getByRole('link', { name: translate(PROXIES_NS, 'sources.highlightServer', { server: 'server-a' }) })
+        ).toBeVisible();
+        await expect
+          .poll(async () => page.evaluate<number>('document.documentElement.scrollWidth'))
+          .toBeLessThanOrEqual(width);
       }
     );
   }

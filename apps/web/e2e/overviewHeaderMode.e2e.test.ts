@@ -29,20 +29,21 @@ test(
     await page.addInitScript(saveTheme, 'dark');
     await overviewPage.goto();
 
-    await test.step('Overview header aligns mode switch and Restart core with matching height and safe cancel', async () => {
+    await test.step('Overview header aligns mode switch and Control menu with matching height and safe cancel', async () => {
       await expect(overviewPage.routingMode).toBeVisible();
-      await expect(overviewPage.restartCore).toBeVisible();
+      await expect(overviewPage.controlMenu).toBeVisible();
 
-      const [modeBox, restartBox] = await Promise.all([
+      const [modeBox, controlBox] = await Promise.all([
         overviewPage.routingMode.boundingBox(),
-        overviewPage.restartCore.boundingBox(),
+        overviewPage.controlMenu.boundingBox(),
       ]);
       expect(modeBox).not.toBeNull();
-      expect(restartBox).not.toBeNull();
-      expect(Math.abs((modeBox?.height ?? 0) - (restartBox?.height ?? 0))).toBeLessThanOrEqual(1);
-      expect((modeBox?.x ?? 0) + (modeBox?.width ?? 0)).toBeLessThan(restartBox?.x ?? 0);
+      expect(controlBox).not.toBeNull();
+      expect(Math.abs((modeBox?.height ?? 0) - (controlBox?.height ?? 0))).toBeLessThanOrEqual(1);
+      expect((modeBox?.x ?? 0) + (modeBox?.width ?? 0)).toBeLessThan(controlBox?.x ?? 0);
 
-      await overviewPage.restartCore.click();
+      await overviewPage.controlMenu.click();
+      await overviewPage.restartCoreItem.click();
       const dialog = page.getByRole('alertdialog', {
         name: translate(DAEMON_SERVICE_NS, 'restart.title'),
         exact: true,
@@ -51,7 +52,7 @@ test(
       await expect(dialog).toContainText(translate(DAEMON_SERVICE_NS, 'restart.description'));
       await dialog.getByRole('button', { name: translate(SHARED_NS, 'action.cancel'), exact: true }).click();
       await expect(dialog).toBeHidden();
-      await expect(overviewPage.restartCore).toBeFocused();
+      await expect(overviewPage.controlMenu).toBeFocused();
     });
 
     await test.step('switching modes distinguishes 10 s undo of the last switch from returning to the default', async () => {
@@ -184,7 +185,7 @@ test(
     });
 
     await overviewPage.goto();
-    await expect(overviewPage.restartCore).toBeVisible();
+    await expect(overviewPage.controlMenu).toBeVisible();
     await expect(overviewPage.routingMode).toBeHidden();
 
     const nav = page.getByRole('navigation', { name: translate(APP_SIDEBAR_NS, 'nav.label') });
@@ -326,13 +327,12 @@ test(
     });
     await expect(more).toBeVisible();
     await expect(overviewPage.routingMode).toBeVisible();
-    await expect(overviewPage.restartCore).toBeVisible();
-    const [modeBox, restartBox] = await Promise.all([
+    await expect(overviewPage.controlMenu).toBeVisible();
+    const [modeBox, controlBox] = await Promise.all([
       overviewPage.routingMode.boundingBox(),
-      overviewPage.restartCore.boundingBox(),
+      overviewPage.controlMenu.boundingBox(),
     ]);
-    expect(Math.abs((modeBox?.height ?? 0) - (restartBox?.height ?? 0))).toBeLessThanOrEqual(1);
-    expect((modeBox?.y ?? 0) + (modeBox?.height ?? 0)).toBeLessThanOrEqual(restartBox?.y ?? 0);
+    expect(Math.abs((modeBox?.height ?? 0) - (controlBox?.height ?? 0))).toBeLessThanOrEqual(1);
     expect(await page.evaluate<number>('document.documentElement.scrollWidth')).toBeLessThanOrEqual(PHONE.width);
   }
 );

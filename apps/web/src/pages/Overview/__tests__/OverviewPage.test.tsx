@@ -116,17 +116,22 @@ describe('overview screen', () => {
     });
   });
 
-  it('shows the core verdict and restart in the header and keeps stop in the service card', async () => {
+  it('shows the core verdict and consolidated Control menu in the header without duplicate cards', async () => {
+    const user = userEvent.setup();
     RuntimeStore.getState().pushTraffic({ up: 8500, down: 43_400 });
 
     renderWithRouter(OverviewScreen);
 
     expect(await screen.findByText('Всё работает')).toBeInTheDocument();
-    const service = within(await screen.findByRole('region', { name: 'Состояние системы' }));
-    expect(await screen.findByRole('button', { name: 'Перезапустить ядро' })).toBeEnabled();
-    expect(service.queryByRole('button', { name: /Перезапустить/ })).not.toBeInTheDocument();
-    expect(service.getByRole('button', { name: 'Остановить' })).toBeEnabled();
-    expect(service.queryByText('работает')).not.toBeInTheDocument();
+    const control = await screen.findByRole('button', { name: 'Управление' });
+    expect(control).toBeEnabled();
+    expect(screen.queryByRole('region', { name: 'Состояние системы' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Перезапустить панель' })).not.toBeInTheDocument();
+
+    await user.click(control);
+    expect(await screen.findByRole('menuitem', { name: 'Перезапустить ядро' })).toBeEnabled();
+    expect(screen.getByRole('menuitem', { name: 'Остановить ядро' })).toBeEnabled();
+    expect(screen.getByRole('menuitem', { name: 'Перезапустить панель' })).toBeEnabled();
   });
 
   it('shows the recovery alone when no latency data is available, including in direct mode', async () => {
@@ -173,29 +178,32 @@ describe('overview screen', () => {
     }
   );
 
-  it('shows a core started elsewhere in the header without offering service commands', async () => {
+  it('shows a core started elsewhere in the header without offering core service commands', async () => {
+    const user = userEvent.setup();
     server.use(http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json(SERVICE_UNMANAGED_FIXTURE)));
     RuntimeStore.getState().pushTraffic({ up: 8500, down: 43_400 });
 
     renderWithRouter(OverviewScreen);
 
     expect(await screen.findByText('Ядро работает вне metabox')).toBeInTheDocument();
-    const service = within(await screen.findByRole('region', { name: 'Состояние системы' }));
-    expect(await service.findByRole('heading', { name: 'Ядро' })).toBeInTheDocument();
-    expect(service.queryByRole('button', { name: /^(Перезапустить|Остановить|Запустить)$/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Перезапустить ядро' })).not.toBeInTheDocument();
-    expect(service.queryByText('поднято другой службой')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Состояние системы' })).not.toBeInTheDocument();
+
+    const control = await screen.findByRole('button', { name: 'Управление' });
+    await user.click(control);
+    expect(await screen.findByRole('menuitem', { name: 'Перезапустить панель' })).toBeEnabled();
+    expect(screen.queryByRole('menuitem', { name: 'Перезапустить ядро' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Остановить ядро' })).not.toBeInTheDocument();
   });
 
-  it('highlights core restart in the header, explains interrupted connections, and returns focus on cancel', async () => {
+  it('opens core restart from the Control menu, explains interrupted connections, and returns focus on cancel', async () => {
     const user = userEvent.setup();
     renderWithRouter(OverviewScreen);
 
-    const restart = await screen.findByRole('button', { name: 'Перезапустить ядро' });
-    expect(restart).toHaveClass('text-destructive');
-    expect(restart).toHaveClass('h-8');
+    const control = await screen.findByRole('button', { name: 'Управление' });
+    expect(control).toHaveClass('h-8');
 
-    await user.click(restart);
+    await user.click(control);
+    await user.click(await screen.findByRole('menuitem', { name: 'Перезапустить ядро' }));
 
     const dialog = screen.getByRole('alertdialog', { name: 'Перезапустить ядро?' });
     expect(dialog).toHaveAccessibleDescription(/Соединения через ядро могут прерваться/);
@@ -204,7 +212,7 @@ describe('overview screen', () => {
     await waitFor(() => {
       expect(screen.queryByRole('alertdialog', { name: 'Перезапустить ядро?' })).not.toBeInTheDocument();
     });
-    expect(restart).toHaveFocus();
+    expect(control).toHaveFocus();
   });
 
   it('shows Core running in the header when an in-use server has never been checked', async () => {
@@ -276,11 +284,12 @@ describe('overview screen', () => {
 
     renderWithRouter(OverviewScreen);
 
-    const trigger = await screen.findByRole('button', { name: label });
-    expect(within(screen.getByRole('region', { name: READINGS })).queryByRole('button', { name: label })).toBe(
-      target === 'panel' ? trigger : null
-    );
-    await user.click(trigger);
+    const control = await screen.findByRole('button', { name: 'Управление' });
+    expect(
+      within(screen.getByRole('region', { name: READINGS })).queryByRole('button', { name: label })
+    ).not.toBeInTheDocument();
+    await user.click(control);
+    await user.click(await screen.findByRole('menuitem', { name: label }));
     const dialog = screen.getByRole('alertdialog', { name: title });
     expect(dialog).toHaveAccessibleDescription(description);
     await user.click(within(dialog).getByRole('button', { name: 'Отмена' }));
@@ -290,7 +299,8 @@ describe('overview screen', () => {
     expect(core).not.toHaveBeenCalled();
     expect(panel).not.toHaveBeenCalled();
 
-    await user.click(trigger);
+    await user.click(control);
+    await user.click(await screen.findByRole('menuitem', { name: label }));
     await user.click(within(screen.getByRole('alertdialog', { name: title })).getByRole('button', { name: label }));
     const [expected, unexpected] = target === 'core' ? [core, panel] : [panel, core];
     await waitFor(() => {
@@ -959,6 +969,7 @@ describe('overview screen', () => {
     });
     RuntimeStore.setState({ uplink: { rx: 2048, tx: 1024 } });
 
+    const user = userEvent.setup();
     renderWithRouter(OverviewScreen);
 
     const readings = within(await screen.findByRole('region', { name: READINGS }));
@@ -971,12 +982,14 @@ describe('overview screen', () => {
     expect(readings.getByText('pppoe-wan')).toBeVisible();
     expect(readings.getByText('Скачивание 2.0 кБ/с, отправка 1.0 кБ/с', WITHOUT_WORD_JOINERS)).toBeVisible();
     expect(readings.getByText('81.9 МБ')).toBeVisible();
-    expect(readings.getByText('5872')).toBeVisible();
     expect(await readings.findByText('2 д')).toBeVisible();
     expect(readings.getByText('dev')).toBeVisible();
     expect(readings.getByText('12.0 МБ')).toBeVisible();
-    expect(readings.getByText('38')).toBeVisible();
     expect(screen.getByText('Ядро: скачивание')).toBeVisible();
+
+    await user.click(readings.getByText('Технические подробности'));
+    expect(readings.getByText('5872')).toBeVisible();
+    expect(readings.getByText('38')).toBeVisible();
   });
 
   it.each([
@@ -1037,6 +1050,7 @@ describe('overview screen', () => {
     server.use(http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json(SERVICE_FAILED_FIXTURE)));
     RuntimeStore.getState().pushSystem({ ...SYSTEM_FIXTURE, thermal: [] });
 
+    const user = userEvent.setup();
     renderWithRouter(OverviewScreen);
 
     await screen.findByRole('heading', { name: /Ядро остановлено. Правила маршрутизации/ });
@@ -1057,11 +1071,13 @@ describe('overview screen', () => {
     });
 
     expect(readings.getByText('0.83 · 4 ядра')).toBeVisible();
+    await user.click(readings.getByText('Технические подробности'));
     expect(readings.getByText('49')).toBeVisible();
     expect(readings.queryByText(STALE_READINGS)).not.toBeInTheDocument();
   });
 
   it('keeps the last router, core and daemon readings during an outage and updates on recovery', async () => {
+    const user = userEvent.setup();
     RuntimeStore.getState().pushSystem({ ...SYSTEM_FIXTURE, thermal: [] });
     const { queryClient } = renderWithRouter(OverviewScreen);
 
@@ -1076,6 +1092,7 @@ describe('overview screen', () => {
     expect(await readings.findByText(STALE_READINGS)).toBeVisible();
     expect(readings.getByText('0.49 · 4 ядра')).toBeVisible();
     expect(readings.getByText('12.0 МБ')).toBeVisible();
+    await user.click(readings.getByText('Технические подробности'));
     expect(readings.getByText('5872')).toBeVisible();
     expect(readings.getByText('Выбранные устройства')).toBeVisible();
 
@@ -1764,7 +1781,7 @@ describe('overview screen', () => {
     RuntimeStore.getState().pushTraffic({ up: 8500, down: 43_400 });
     renderWithRouter(OverviewScreen);
 
-    expect(await screen.findByRole('button', { name: 'Перезапустить ядро' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Управление' })).toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: /Режим маршрутизации/ })).not.toBeInTheDocument();
   });
 

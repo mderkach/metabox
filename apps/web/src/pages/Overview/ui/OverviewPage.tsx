@@ -144,7 +144,7 @@ export function OverviewPage({ links }: { links: OverviewLinks }) {
           <OverviewConnections runtime={runtime} fallback={fallback} deviceLink={links.device} />
         </div>
         <OverviewReadings runtime={runtime} />
-        {runtime.reachable && !primaryStart && <OverviewStatus recovery={runtime.stopped ? recovery : undefined} />}
+        {runtime.reachable && runtime.stopped && !primaryStart && <OverviewStatus recovery={recovery} />}
       </div>
     </>
   );

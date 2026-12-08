@@ -27,13 +27,13 @@ test(
       await expect(page).toHaveURL(/\/overview$/);
       await expect(overviewPage.outbounds).toBeVisible();
       await expect(overviewPage.trafficPeriod).toBeVisible();
-      await expect(overviewPage.trafficShares).toHaveText(/30\.0 MB\s*30%.*70\.0 MB\s*70%/s);
+      await expect(overviewPage.trafficShares).toHaveText(/30\.0\s+MB[\s·]*30%.*70\.0\s+MB[\s·]*70%/s);
     });
 
     await test.step('Reload and read the same period and shares', async () => {
       await page.reload();
       await expect(overviewPage.trafficPeriod).toBeVisible();
-      await expect(overviewPage.trafficShares).toHaveText(/30\.0 MB\s*30%.*70\.0 MB\s*70%/s);
+      await expect(overviewPage.trafficShares).toHaveText(/30\.0\s+MB[\s·]*30%.*70\.0\s+MB[\s·]*70%/s);
     });
   }
 );

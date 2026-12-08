@@ -771,36 +771,36 @@ The mock stand and an independent Impeccable review checked the AC-10 cards at 1
 
 ### Overview service controls
 
-| ID     | Kind   | File                                                                     | Check                                                                                                  |
-| ------ | ------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `only sends the corresponding restart after confirmation (%s)`                                         |
-| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `highlights core restart in the header, explains interrupted connections, and returns focus on cancel` |
-| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `shows the core verdict and restart in the header and keeps stop in the service card`                  |
-| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `shows a core started elsewhere in the header without offering service commands`                       |
-| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `shows Core running in the header when an in-use server has never been checked`                        |
-| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `before the first runtime data says it is waiting for it`                                              |
-| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `traffic stalled while device snapshots go: an alarm about sing-box and a link to the logs`            |
-| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `both streams stalled: neutrally says there is no link to the daemon`                                  |
-| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `shows the stopped verdict in the header and one start action in the card`                             |
-| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `keeps the sole Start in the service card when history becomes unavailable`                            |
-| AC-95  | vitest | `apps/web/src/widgets/AppSidebar/__tests__/AppSidebar.test.tsx`          | `shows the full core version in the expanded footer and in the collapsed indicator`                    |
-| AC-95  | vitest | `apps/web/src/widgets/AppSidebar/__tests__/AppSidebarBottomNav.test.tsx` | `marks the "More" button with an amber dot and accessible name when the core is older than the forms`  |
-| AC-95  | e2e    | `apps/web/e2e/overviewHeaderMode.e2e.test.ts`                            | `shows full core version in expanded and collapsed sidebar on desktop`                                 |
-| AC-95  | e2e    | `apps/web/e2e/overviewHeaderMode.e2e.test.ts`                            | `shows amber More dot on phone for an older core and aligns Overview header controls at 375 px`        |
-| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.browser.test.tsx`    | `shows the stopped core actions and restores focus after starting at`                                  |
-| AC-100 | vitest | `apps/web/src/entities/Config/__tests__/Config.adapter.test.ts`          | `selects the newest saved entry matching the confirmed running fingerprint`                            |
-| AC-100 | vitest | `apps/web/src/entities/Config/__tests__/Config.adapter.test.ts`          | `keeps the known version without offering an unproven config change`                                   |
-| AC-100 | vitest | `apps/web/src/entities/Config/__tests__/Config.adapter.test.ts`          | `omits the last running version without a saved match`                                                 |
-| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `keeps the sole Start in the service card when history becomes unavailable`                            |
-| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `shows a rejected restore and lets the user retry from Overview`                                       |
-| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `shows the rollback transaction reason verbatim inside closed error details`                           |
-| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `with the core stopped says there is no data instead of loading, daemon readings stay`                 |
-| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `keeps router and daemon readings live when the core is stopped`                                       |
-| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `replaces outbound rows with the stopped core status`                                                  |
-| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewStopped.test.tsx`         | `selects the network message independently of recovery`                                                |
-| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/Overview.stopped.test.ts`         | `warns about external access and DNS only when a crash left both kinds of interception installed`      |
-| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/Overview.stopped.test.ts`         | `allows a direct-access message only after explicit Stop and observed removal of both`                 |
-| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/Overview.stopped.test.ts`         | `ignores old crash output on an ordinary stop`                                                         |
+| ID     | Kind   | File                                                                     | Check                                                                                                     |
+| ------ | ------ | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `only sends the corresponding restart after confirmation (%s)`                                            |
+| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `opens core restart from the Control menu, explains interrupted connections, and returns focus on cancel` |
+| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `shows the core verdict and consolidated Control menu in the header without duplicate cards`              |
+| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `shows a core started elsewhere in the header without offering core service commands`                     |
+| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `shows Core running in the header when an in-use server has never been checked`                           |
+| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `before the first runtime data says it is waiting for it`                                                 |
+| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `traffic stalled while device snapshots go: an alarm about sing-box and a link to the logs`               |
+| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `both streams stalled: neutrally says there is no link to the daemon`                                     |
+| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `shows the stopped verdict in the header and one start action in the card`                                |
+| AC-95  | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `keeps the sole Start in the service card when history becomes unavailable`                               |
+| AC-95  | vitest | `apps/web/src/widgets/AppSidebar/__tests__/AppSidebar.test.tsx`          | `shows the full core version in the expanded footer and in the collapsed indicator`                       |
+| AC-95  | vitest | `apps/web/src/widgets/AppSidebar/__tests__/AppSidebarBottomNav.test.tsx` | `marks the "More" button with an amber dot and accessible name when the core is older than the forms`     |
+| AC-95  | e2e    | `apps/web/e2e/overviewHeaderMode.e2e.test.ts`                            | `shows full core version in expanded and collapsed sidebar on desktop`                                    |
+| AC-95  | e2e    | `apps/web/e2e/overviewHeaderMode.e2e.test.ts`                            | `shows amber More dot on phone for an older core and aligns Overview header controls at 375 px`           |
+| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.browser.test.tsx`    | `shows the stopped core actions and restores focus after starting at`                                     |
+| AC-100 | vitest | `apps/web/src/entities/Config/__tests__/Config.adapter.test.ts`          | `selects the newest saved entry matching the confirmed running fingerprint`                               |
+| AC-100 | vitest | `apps/web/src/entities/Config/__tests__/Config.adapter.test.ts`          | `keeps the known version without offering an unproven config change`                                      |
+| AC-100 | vitest | `apps/web/src/entities/Config/__tests__/Config.adapter.test.ts`          | `omits the last running version without a saved match`                                                    |
+| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `keeps the sole Start in the service card when history becomes unavailable`                               |
+| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `shows a rejected restore and lets the user retry from Overview`                                          |
+| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `shows the rollback transaction reason verbatim inside closed error details`                              |
+| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `with the core stopped says there is no data instead of loading, daemon readings stay`                    |
+| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `keeps router and daemon readings live when the core is stopped`                                          |
+| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewPage.test.tsx`            | `replaces outbound rows with the stopped core status`                                                     |
+| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewStopped.test.tsx`         | `selects the network message independently of recovery`                                                   |
+| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/Overview.stopped.test.ts`         | `warns about external access and DNS only when a crash left both kinds of interception installed`         |
+| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/Overview.stopped.test.ts`         | `allows a direct-access message only after explicit Stop and observed removal of both`                    |
+| AC-100 | vitest | `apps/web/src/pages/Overview/__tests__/Overview.stopped.test.ts`         | `ignores old crash output on an ordinary stop`                                                            |
 
 The three network messages are tested with explicit observations. The passive Overview sources report the presence of firewall chains but do not observe the dnsmasq upstream. Overview therefore reports inactive routing rules without inferring network or DNS reachability from a service response, the configured DNS mode or absent chains.
 

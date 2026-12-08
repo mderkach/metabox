@@ -189,12 +189,12 @@ The Proxies screen SHALL identify how each group selects its active member. It p
 
 ### Requirement: AC-124 Proxies shows server sources and known group relationships
 
-The Proxies screen SHALL show a source inventory for servers from subscriptions and servers added manually. It identifies the contributing subscription and group memberships where known. Group details show known use by rules or other groups. Unresolved data is distinguishable from a confirmed absence of membership or use.
+The Proxies screen SHALL split its content into a default "Groups" tab and a "Sources & subscriptions" tab. The "Sources & subscriptions" tab SHALL show a source inventory for servers from subscriptions and servers added manually (plus any unused outbound labels from AC-104, with a count badge on the tab when unused labels exist). It identifies the contributing subscription and group memberships where known. Group details show known use by rules or other groups. Unresolved data is distinguishable from a confirmed absence of membership or use.
 
 #### Scenario: Identify a subscription and a manually added server
 
 - **GIVEN** the source is known for servers from a subscription and servers added manually
-- **WHEN** the operator views the source inventory
+- **WHEN** the operator opens the "Sources & subscriptions" tab on Proxies
 - **THEN** the subscription name identifies its servers, manual servers appear separately, and each server shows its known memberships
 
 #### Scenario: Inspect known group references

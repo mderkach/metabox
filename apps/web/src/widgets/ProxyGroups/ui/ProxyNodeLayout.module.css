@@ -39,7 +39,7 @@
   .row,
   .heading {
     grid-template-areas: 'identity delay norm status';
-    grid-template-columns: minmax(0, 1fr) 4.375rem 15.5rem minmax(8rem, 13.5rem);
+    grid-template-columns: minmax(0, 1fr) 4.375rem 15.5rem minmax(8rem, 0.65fr);
   }
 }
 

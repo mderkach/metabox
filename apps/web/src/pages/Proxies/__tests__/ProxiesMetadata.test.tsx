@@ -261,7 +261,11 @@ it('lists unused tags apart and preserves object key names', async () => {
     ['__proto__']: { label: 'Особый тег', unused: true },
     constructor: { label: 'Другой тег', unused: true },
   });
+  const user = userEvent.setup();
   renderWithQuery(<ProxiesPage />);
+
+  const sourcesTab = await screen.findByRole('tab', { name: /Источники и подписки.*3/ });
+  await user.click(sourcesTab);
 
   expect(await screen.findByRole('heading', { name: 'Имена без выхода' })).toBeVisible();
   expect(screen.getByText('Лаборатория')).toBeVisible();
@@ -274,6 +278,7 @@ it('moves unused metadata to a subscription server before clearing its old tag',
   const user = userEvent.setup();
   renderWithQuery(<ProxiesPage />);
 
+  await user.click(await screen.findByRole('tab', { name: /Источники и подписки/ }));
   await user.selectOptions(await screen.findByRole('combobox', { name: `Куда перенести ${MISSING}` }), TARGET);
   await user.click(screen.getByRole('button', { name: `Перенести настройки для ${MISSING}` }));
 
@@ -289,6 +294,7 @@ it('asks before overwrite and keeps the source if removing it fails', async () =
   const user = userEvent.setup();
   renderWithQuery(<ProxiesPage />);
 
+  await user.click(await screen.findByRole('tab', { name: /Источники и подписки/ }));
   await user.selectOptions(await screen.findByRole('combobox', { name: `Куда перенести ${MISSING}` }), TARGET);
   await user.click(screen.getByRole('button', { name: `Перенести настройки для ${MISSING}` }));
   const dialog = within(await screen.findByRole('alertdialog', { name: `Заменить настройки для ${TARGET}?` }));
@@ -310,6 +316,7 @@ it('deletes unused metadata and can restore it from the toast', async () => {
     </>
   );
 
+  await user.click(await screen.findByRole('tab', { name: /Источники и подписки/ }));
   await user.click(await screen.findByRole('button', { name: `Удалить настройки для ${MISSING}` }));
   await waitFor(() => expect(screen.queryByRole('heading', { name: 'Имена без выхода' })).not.toBeInTheDocument());
   const undo = await screen.findByRole('button', { name: 'Отменить' });
