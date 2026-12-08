@@ -182,12 +182,31 @@ export function SimpleRoutesPage({
                 </section>
               )}
 
-              <SimpleRoutesInterception
-                inbounds={model.inbounds}
-                appliedConfig={appliedConfig}
-                waitForConfig={needsFirstSetup}
-                canSelectBeforeApply={canSelectBeforeApply}
-                canEnableInterception={canEnableInterception}
+              {text !== null && (
+                <SimpleRoutesRules
+                  ref={rulesSection}
+                  links={links}
+                  onOutboundChange={onOutboundChange}
+                  onCancelDevice={onCancelDevice}
+                  referenceLink={referenceLink}
+                  model={model}
+                  text={text}
+                  outbound={outbound}
+                  device={device}
+                />
+              )}
+              <SimpleRoutesOutbounds
+                proxiesTo={links.proxies}
+                onOutboundChange={onOutboundChange}
+                outboundEntries={model.outboundEntries}
+                outboundTypes={model.outboundTypes}
+                outboundRuleCounts={model.outboundRuleCounts}
+                providers={model.providers}
+                stagedTags={model.stagedTags}
+                hasStagedSubscriptions={model.hasStagedSubscriptions}
+                suggestServices={model.suggestServices}
+                outbound={outbound}
+                addTriggerRef={outboundsTrigger}
               />
               {text !== null && (
                 <SimpleRoutesDns
@@ -208,18 +227,12 @@ export function SimpleRoutesPage({
                   )}
                 </SimpleRoutesDns>
               )}
-              <SimpleRoutesOutbounds
-                proxiesTo={links.proxies}
-                onOutboundChange={onOutboundChange}
-                outboundEntries={model.outboundEntries}
-                outboundTypes={model.outboundTypes}
-                outboundRuleCounts={model.outboundRuleCounts}
-                providers={model.providers}
-                stagedTags={model.stagedTags}
-                hasStagedSubscriptions={model.hasStagedSubscriptions}
-                suggestServices={model.suggestServices}
-                outbound={outbound}
-                addTriggerRef={outboundsTrigger}
+              <SimpleRoutesInterception
+                inbounds={model.inbounds}
+                appliedConfig={appliedConfig}
+                waitForConfig={needsFirstSetup}
+                canSelectBeforeApply={canSelectBeforeApply}
+                canEnableInterception={canEnableInterception}
               />
               <SimpleRoutesAddDialog
                 providersLink={links.providers}
@@ -228,19 +241,6 @@ export function SimpleRoutesPage({
                 finalFocus={restoreAddFocus}
               />
             </Dialog>
-            {text !== null && (
-              <SimpleRoutesRules
-                ref={rulesSection}
-                links={links}
-                onOutboundChange={onOutboundChange}
-                onCancelDevice={onCancelDevice}
-                referenceLink={referenceLink}
-                model={model}
-                text={text}
-                outbound={outbound}
-                device={device}
-              />
-            )}
           </>
         )}
       </div>

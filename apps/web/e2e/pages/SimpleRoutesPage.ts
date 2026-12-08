@@ -15,7 +15,7 @@ function subscriptionText(key: string): string {
   return translate(CONFIG_NODE_ADD_NS, `subscription.${key}`);
 }
 
-const SECTIONS = ['interception', 'dns', 'outbounds', 'rules'] as const;
+const SECTIONS = ['rules', 'outbounds', 'dns', 'interception'] as const;
 export const SIMPLE_SECTION_HEADINGS = SECTIONS.map((section) => translate(SIMPLE_ROUTES_NS, `sections.${section}`));
 
 export class SimpleRoutesPage {

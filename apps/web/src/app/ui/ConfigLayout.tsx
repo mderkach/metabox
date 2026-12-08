@@ -4,9 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { CONFIG_SECTION, useConfigDocument } from '@entities/Config';
 import { useConfigPath } from '@entities/Daemon';
 import { ConfigApplyHistory } from '@features/Config/ConfigApply';
-import { ConfigNodeAddDialogProvider, ConfigNodeAddDialogTrigger } from '@features/Config/ConfigNodeAdd';
+import { ConfigNodeAddDialogProvider } from '@features/Config/ConfigNodeAdd';
 import { DaemonModeSwitch } from '@features/Daemon/DaemonMode';
-import { SIMPLE_ROUTES_NS } from '@pages/SimpleRoutes';
 import { SHARED_NS } from '@shared/i18n';
 import { Badge } from '@shared/ui';
 import { ConfigBuildNotice } from '@widgets/Config/ConfigBuildNotice';
@@ -53,11 +52,6 @@ export function ConfigLayout() {
               <div className='flex min-w-0 flex-wrap items-center gap-2 max-xl:basis-full max-sm:w-full max-sm:gap-1.5'>
                 <DaemonModeSwitch inHeader />
                 <ConfigApplyHistory showLabel />
-                <div className='contents xl:block xl:w-48 xl:[&>button]:w-full'>
-                  {simple && document.config !== null && document.text !== null && (
-                    <ConfigNodeAddDialogTrigger detached label={t('addServer.action', { ns: SIMPLE_ROUTES_NS })} />
-                  )}
-                </div>
               </div>
             }
           >
