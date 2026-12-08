@@ -239,7 +239,7 @@ export function TokenInput({
                     <Badge
                       variant='secondary'
                       aria-invalid={invalid || undefined}
-                      className='h-6 max-w-full gap-0.5 pr-0.5 font-mono pointer-coarse:h-8'
+                      className='h-6 max-w-full gap-0.5 pr-0.5 font-mono pointer-coarse:min-h-11'
                     >
                       {name !== undefined && (
                         <>
@@ -258,7 +258,7 @@ export function TokenInput({
                       <button
                         type='button'
                         aria-label={t('tokenInput.remove', { value: token })}
-                        className='inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:size-7'
+                        className='inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:size-11'
                         onClick={() => {
                           remove(index);
                         }}

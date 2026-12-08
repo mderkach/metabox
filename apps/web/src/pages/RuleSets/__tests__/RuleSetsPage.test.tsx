@@ -244,7 +244,7 @@ describe('rule sets screen', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent)
-    ).toEqual(['Сет', 'Источник', 'Обновлён', 'Размер', 'Использование', 'Действия над строкой']);
+    ).toEqual(['Сет', 'Источник', 'Проверен', 'Размер', 'Использование', 'Действия над строкой']);
   });
 
   // The device knows the time and size only of the daemon's own list files: a remote set lives in

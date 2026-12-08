@@ -11,16 +11,21 @@ export function ProxyNodeDelayValue({ node }: { node: ProxyNode }) {
   const text = toDelayLabel(t, node);
 
   if (node.delay === null) {
-    return <span className='text-xs text-muted-foreground'>{text}</span>;
+    return <span className='shrink-0 text-xs whitespace-nowrap text-muted-foreground'>{text}</span>;
   }
 
   // A separate label, not "65535 ms": this is a connection failure, not a latency.
   if (node.delay >= DELAY_TIMEOUT) {
-    return <span className='text-xs font-medium text-signal-bad'>{text}</span>;
+    return <span className='shrink-0 text-xs font-medium whitespace-nowrap text-signal-bad'>{text}</span>;
   }
 
   return (
-    <span className={cn('font-mono text-xs font-medium tabular-nums', DELAY_TONE[node.delayState])}>
+    <span
+      className={cn(
+        'shrink-0 font-mono text-xs font-medium whitespace-nowrap tabular-nums',
+        DELAY_TONE[node.delayState]
+      )}
+    >
       <data value={node.delay}>{text}</data>
     </span>
   );

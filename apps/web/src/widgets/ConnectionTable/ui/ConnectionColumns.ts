@@ -25,14 +25,14 @@ import type { CONNECTION_TABLE_NS } from '../i18n/ConnectionTable.namespace.gene
 export const CONNECTION_COLUMN = {
   Row: 'flex w-full items-center gap-3 border-b border-border px-3.5 text-sm',
   Source: 'w-28 shrink-0',
-  Host: 'sticky left-0 z-10 w-60 shrink-0 bg-inherit',
+  Host: 'sticky left-0 z-10 w-56 shrink-0 bg-inherit',
   Network: 'w-16 shrink-0',
-  Rule: 'min-w-0 grow',
-  Action: 'w-40 shrink-0',
-  Chain: 'w-32 shrink-0',
+  Rule: 'min-w-36 max-w-80 grow',
+  Action: 'w-36 shrink-0',
+  Chain: 'min-w-36 grow',
   Rate: 'w-28 shrink-0 text-right',
-  Volume: 'w-24 shrink-0 text-right',
-  Age: 'w-20 shrink-0 text-right',
+  Volume: 'w-28 shrink-0 text-right',
+  Age: 'w-24 shrink-0 text-right',
   RowActions: 'w-14 shrink-0',
 } as const;
 
@@ -99,7 +99,7 @@ const ROW_PADDING = 1.75;
 
 /** Row action column width and its minimum for the stretching rule column. */
 const ROW_ACTIONS_WIDTH = 3.5;
-const RULE_MIN_WIDTH = 10;
+const RULE_MIN_WIDTH = 9;
 
 /**
  * Minimum table width for the visible column set.
@@ -160,7 +160,7 @@ export const CONNECTION_COLUMNS: readonly ConnectionColumnDef[] = [
     id: CONNECTION_FIELD.Host,
     accessorFn: (row) => row.host,
     sortFn: 'alphanumeric',
-    meta: { label: 'column.host', className: CONNECTION_COLUMN.Host, width: 15, required: true },
+    meta: { label: 'column.host', className: CONNECTION_COLUMN.Host, width: 14, required: true },
   },
   {
     id: CONNECTION_FIELD.Network,
@@ -178,13 +178,13 @@ export const CONNECTION_COLUMNS: readonly ConnectionColumnDef[] = [
     id: CONNECTION_FIELD.Action,
     accessorFn: (row) => row.action,
     sortFn: 'text',
-    meta: { label: 'column.action', className: CONNECTION_COLUMN.Action, width: 10, required: true },
+    meta: { label: 'column.action', className: CONNECTION_COLUMN.Action, width: 9, required: true },
   },
   {
     id: CONNECTION_FIELD.Chain,
     accessorFn: (row) => row.chain.join(' '),
     sortFn: 'text',
-    meta: { label: 'column.chain', className: CONNECTION_COLUMN.Chain, width: 8, required: false },
+    meta: { label: 'column.chain', className: CONNECTION_COLUMN.Chain, width: 9, required: false },
   },
   {
     id: CONNECTION_FIELD.Rate,
@@ -198,7 +198,7 @@ export const CONNECTION_COLUMNS: readonly ConnectionColumnDef[] = [
     accessorFn: (row) => row.download + row.upload,
     sortFn: 'basic',
     sortDescFirst: true,
-    meta: { label: 'column.volume', className: CONNECTION_COLUMN.Volume, width: 6, required: false, numeric: true },
+    meta: { label: 'column.volume', className: CONNECTION_COLUMN.Volume, width: 7, required: false, numeric: true },
   },
   {
     id: CONNECTION_FIELD.Age,
@@ -206,7 +206,7 @@ export const CONNECTION_COLUMNS: readonly ConnectionColumnDef[] = [
     accessorFn: (row) => row.startedAt,
     sortFn: 'basic',
     sortDescFirst: true,
-    meta: { label: 'column.age', className: CONNECTION_COLUMN.Age, width: 5, required: false, numeric: true },
+    meta: { label: 'column.age', className: CONNECTION_COLUMN.Age, width: 6, required: false, numeric: true },
   },
 ];
 

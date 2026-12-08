@@ -418,9 +418,9 @@
 }
 
 :root {
-  --view-transition-page-out: 120ms;
-  --view-transition-page-in: 200ms;
-  --view-transition-page-lag: 60ms;
+  --view-transition-page-out: 100ms;
+  --view-transition-page-in: 180ms;
+  --view-transition-page-lag: 100ms;
   --view-transition-move: 240ms;
   --view-transition-panel: 140ms;
   --view-transition-ease: cubic-bezier(0.2, 0, 0, 1);

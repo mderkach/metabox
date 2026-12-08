@@ -31,7 +31,7 @@ export function SearchInput({
           onValueChange(event.target.value);
         }}
         aria-keyshortcuts={SHORTCUT.Search}
-        className='peer pl-8 md:pr-8'
+        className='peer pr-9 pl-8'
         {...props}
       />
       <ShortcutKbd

@@ -18,7 +18,7 @@ export function ConnectionSearch({ query, onQueryChange }: { query: string; onQu
       onValueChange={onQueryChange}
       placeholder={t('search.placeholder')}
       aria-label={t('search.label')}
-      className='md:w-auto md:min-w-48 md:flex-1 md:basis-60'
+      className='md:w-auto md:min-w-36 md:flex-1 md:basis-44'
     />
   );
 }

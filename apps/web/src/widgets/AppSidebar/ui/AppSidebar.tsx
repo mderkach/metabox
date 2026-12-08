@@ -48,7 +48,9 @@ export function AppSidebar({ navigation }: { navigation: SidebarNavigation }) {
         ) : (
           <>
             <AppSidebarLogo />
-            <p className='grow text-base font-semibold tracking-tight'>metabox</p>
+            <p className='grow text-base font-semibold tracking-tight' translate='no'>
+              metabox
+            </p>
             <button
               type='button'
               onClick={sidebar.toggle}
@@ -56,7 +58,7 @@ export function AppSidebar({ navigation }: { navigation: SidebarNavigation }) {
               aria-expanded
               className={TOGGLE_CLASS}
             >
-              <PanelLeftClose className='size-4' />
+              <PanelLeftClose className='size-4' aria-hidden='true' />
             </button>
           </>
         )}
@@ -82,7 +84,7 @@ export function AppSidebar({ navigation }: { navigation: SidebarNavigation }) {
                       : 'text-muted-foreground hover:bg-sidebar-accent hover:text-foreground'
                   )}
                 >
-                  <item.icon className='size-4 shrink-0' />
+                  <item.icon className='size-4 shrink-0' aria-hidden='true' />
                   {!sidebar.collapsed && t(item.key, { ns: SHARED_NS })}
                 </Link>
               ) : (
@@ -91,7 +93,7 @@ export function AppSidebar({ navigation }: { navigation: SidebarNavigation }) {
                   title={t('nav.unavailable', { section: t(item.key, { ns: SHARED_NS }) })}
                   className={cn(ITEM_CLASS, sidebar.collapsed && 'justify-center px-0', 'text-muted-foreground')}
                 >
-                  <item.icon className='size-4 shrink-0' />
+                  <item.icon className='size-4 shrink-0' aria-hidden='true' />
                   {!sidebar.collapsed && (
                     <>
                       <span className='grow truncate'>{t(item.key, { ns: SHARED_NS })}</span>

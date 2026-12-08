@@ -29,7 +29,7 @@ export function formatBytes(bytes: number): string {
     unit += 1;
   }
 
-  return `${amount} ${i18next.t(BYTE_UNITS[unit], { ns: SHARED_NS })}`;
+  return `${amount}\u00a0${i18next.t(BYTE_UNITS[unit], { ns: SHARED_NS })}`;
 }
 
 /** Speed per second: the same scale, a different label. */

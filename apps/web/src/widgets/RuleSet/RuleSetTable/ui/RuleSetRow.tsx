@@ -121,7 +121,12 @@ function RuleSetRowProto({
           </Button>
         </span>
       )}
-      <div role='cell' aria-colspan={RULE_SET_COLUMNS.length + 1} hidden={!expanded} className='col-span-2 basis-full'>
+      <div
+        role='cell'
+        aria-colspan={RULE_SET_COLUMNS.length + 1}
+        hidden={!expanded}
+        className='col-span-2 basis-full md:col-span-full'
+      >
         <section id={detailsId} aria-label={t('details.toggle', { tag: set.tag })}>
           {expanded && <RuleSetDetails links={links} set={set} cached={cached} cache={cache} draftOnly={draftOnly} />}
         </section>

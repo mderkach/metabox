@@ -24,18 +24,18 @@ describe('connection age', () => {
 
 describe('bytes', () => {
   it('keeps the unit while the rounded amount stays below the step', () => {
-    expect(formatBytes(1023)).toBe('1023 Б');
-    expect(formatBytes(1024)).toBe('1.0 кБ');
+    expect(formatBytes(1023)).toBe('1023\u00a0Б');
+    expect(formatBytes(1024)).toBe('1.0\u00a0кБ');
   });
 
   it('moves to the next unit when rounding reaches the step', () => {
-    expect(formatBytes(1_048_575)).toBe('1.0 МБ');
-    expect(formatBytes(1_073_741_823)).toBe('1.0 ГБ');
-    expect(formatBytes(1_099_511_627_775)).toBe('1.0 ТБ');
+    expect(formatBytes(1_048_575)).toBe('1.0\u00a0МБ');
+    expect(formatBytes(1_073_741_823)).toBe('1.0\u00a0ГБ');
+    expect(formatBytes(1_099_511_627_775)).toBe('1.0\u00a0ТБ');
   });
 
   it('does not move on before the amount rounds up', () => {
-    expect(formatBytes(1_048_575 - 52)).toBe('1023.9 кБ');
+    expect(formatBytes(1_048_575 - 52)).toBe('1023.9\u00a0кБ');
   });
 });
 
@@ -45,7 +45,7 @@ describe('rate', () => {
   });
 
   it('reads as bytes per second once the joiner is dropped', () => {
-    expect(stripWordJoiners(formatRate(2048))).toBe(`${formatBytes(2048)}/с`);
+    expect(stripWordJoiners(formatRate(2048))).toBe(`${stripWordJoiners(formatBytes(2048))}/с`);
   });
 });
 

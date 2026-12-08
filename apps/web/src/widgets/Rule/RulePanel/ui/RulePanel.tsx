@@ -127,11 +127,11 @@ export function RulePanel({
     >
       <header
         className={cn(
-          'flex items-center gap-x-2.5 gap-y-2',
-          inline ? 'flex-wrap border-b border-border px-3.5 py-2.5 sm:px-4' : SURFACE_HEAD
+          'flex items-start gap-x-2.5 gap-y-2',
+          inline ? 'border-b border-border px-3.5 py-2.5 sm:px-4' : SURFACE_HEAD
         )}
       >
-        <div className={cn('flex min-w-0 grow flex-col gap-1.5', inline && 'min-w-44')}>
+        <div className='flex min-w-0 grow flex-col gap-1.5'>
           {sheet ? (
             <SheetTitle className={cn(SECTION_HEADING, 'wrap-anywhere')}>{title}</SheetTitle>
           ) : (
