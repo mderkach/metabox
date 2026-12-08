@@ -44,7 +44,7 @@ describe('logs screen', () => {
     expect(await screen.findByText('outbound/vless[proxy]: dial tcp: i/o timeout')).toBeInTheDocument();
     // The default level is info: the daemon does not serve debug lines at all.
     expect(screen.queryByText('dns: exchanged example.com A 93.184.215.14')).not.toBeInTheDocument();
-    expect(screen.getByText('источник: logread')).toBeInTheDocument();
+    expect(screen.getByText('источник: системный журнал (logread)')).toBeInTheDocument();
     expect(screen.getByRole('table', { name: 'Лог ядра' })).toHaveAttribute('aria-rowcount', '5');
   });
 

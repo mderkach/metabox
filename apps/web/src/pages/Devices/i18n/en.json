@@ -10,14 +10,14 @@
   },
   "nameSource": {
     "custom": "name set in the panel",
-    "static": "name from the static lease",
+    "static": "fixed name on the router",
     "dhcp": "name reported by the device"
   },
   "lease": {
-    "static": "static",
-    "dynamic": "dynamic",
-    "staticHint": "The address is reserved for the device in /etc/config/dhcp",
-    "dynamicHint": "DHCP leased the address for a limited time, it may change after the lease ends",
+    "static": "fixed",
+    "dynamic": "temporary",
+    "staticHint": "The address is reserved for the device in the router's DHCP settings",
+    "dynamicHint": "The router assigned this address temporarily; it may change after the lease ends",
     "left": "<time>{{left}}</time> left"
   },
   "online": {
@@ -51,8 +51,8 @@
       "draftRemovedNote_other": "{{count}} applied rules for this device are removed in the draft.",
       "sharedBadge": "Shared range",
       "draftBadge": "Draft",
-      "unknownHeading": "Rules with unattributable source conditions",
-      "unknownHint": "These rules match by hostname, GeoIP, private-range check, or negation, so they cannot be matched from IP and MAC alone."
+      "unknownHeading": "Rules that cannot be matched to this device directly",
+      "unknownHint": "These rules match by hostname, country (GeoIP), private networks, or exclusions, so they cannot be matched from IP and MAC alone."
     },
     "connections": {
       "title": "Open connections",

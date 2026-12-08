@@ -7,7 +7,7 @@
   },
   "level": {
     "label": "Minimum log level",
-    "option": "{{level}} and above"
+    "option": "{{level}} and higher"
   },
   "follow": "Follow new lines",
   "stream": {
@@ -17,8 +17,8 @@
     "closed": "stream closed"
   },
   "source": {
-    "logread": "source: logread",
-    "file": "source: log.output file",
+    "logread": "source: system log (logread)",
+    "file": "source: log file (log.output)",
     "other": "source: {{source}}"
   },
   "closed": {
@@ -29,12 +29,12 @@
   "lost": {
     "title_one": "{{count}} line skipped",
     "title_other": "{{count}} lines skipped",
-    "description": "The tab could not keep up with the stream. Reload the log tail.",
-    "reload": "Reload the tail"
+    "description": "The tab could not keep up with the stream. Reload the latest log lines.",
+    "reload": "Reload latest lines"
   },
   "empty": {
     "title": "No lines",
-    "description": "The log is empty at level {{level}} or above. New lines appear here automatically."
+    "description": "No entries at level {{level}} or higher yet. New lines appear here automatically."
   },
   "footer": {
     "rows_one": "{{count}} line",

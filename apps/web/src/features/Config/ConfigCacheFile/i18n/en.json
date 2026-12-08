@@ -1,5 +1,5 @@
 {
   "title": "The rule set cache is off",
-  "description": "Without the cache, sing-box will not start after a reboot if the sets fail to download.",
+  "description": "Without the cache, the core will not start after a reboot if the sets fail to download.",
   "enable": "Turn the cache on"
 }

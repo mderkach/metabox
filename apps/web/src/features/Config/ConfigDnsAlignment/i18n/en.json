@@ -3,8 +3,8 @@
     "title_one": "{{count}} DNS query path differs from traffic",
     "title_other": "{{count}} DNS query paths differ from traffic",
     "subtitle": "Domain lookups and traffic take different routes for these destinations, which can leak queries or break access.",
-    "unknownRules_one": "{{count}} rule could not be verified statically (unknown route, resolver, or overlapping condition).",
-    "unknownRules_other": "{{count}} rules could not be verified statically (unknown route, resolver, or overlapping condition).",
+    "unknownRules_one": "Automatic check skipped {{count}} rule with complex or dynamic conditions — this is not necessarily an error.",
+    "unknownRules_other": "Automatic check skipped {{count}} rules with complex or dynamic conditions — this is not necessarily an error.",
     "clashRuleMode": "Evaluated under standard Rule mode; global Direct and Global overrides are skipped."
   },
   "json": {

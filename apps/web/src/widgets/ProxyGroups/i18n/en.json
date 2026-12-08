@@ -2,7 +2,7 @@
   "metadata": {
     "editLabel": "Label: {{tag}}",
     "label": "Label",
-    "labelHint": "Shown wherever an outbound is chosen. Leave blank to use its tag.",
+    "labelHint": "Shown wherever an outbound is chosen. Leave blank to use its original name.",
     "norm": "Usual latency, ms",
     "labelTooLong": "Use up to 64 characters.",
     "controlChars": "Remove control characters.",
@@ -63,7 +63,7 @@
     "label": "Used by:",
     "unused": "Not used by rules or groups.",
     "unknownConfigUnavailable": "Use unknown — applied config is unavailable.",
-    "unknownDuplicateTag": "Use unknown — duplicate tag in config.",
+    "unknownDuplicateTag": "Use unknown — name appears more than once in config.",
     "unknownIncompleteRuntime": "Use unknown — runtime group list is incomplete.",
     "rules_one": "{{count}} rule",
     "rules_other": "{{count}} rules",

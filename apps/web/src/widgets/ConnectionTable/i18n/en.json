@@ -2,10 +2,10 @@
   "column": {
     "source": "From",
     "host": "To",
-    "network": "Network",
+    "network": "Protocol",
     "rule": "Rule",
     "action": "Action",
-    "chain": "Chain",
+    "chain": "Route",
     "rate": "Rate",
     "volume": "Volume",
     "age": "Age"

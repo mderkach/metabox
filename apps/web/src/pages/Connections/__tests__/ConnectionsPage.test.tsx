@@ -321,7 +321,7 @@ describe('connections screen', () => {
 
     await waitFor(() => {
       expect(
-        within(screen.getByRole('tabpanel')).getByText('показано 200 из 250 закрытых, остальные вытеснены')
+        within(screen.getByRole('tabpanel')).getByText('показано 200 из 250 закрытых, самые старые удалены из списка')
       ).toBeInTheDocument();
     });
   });

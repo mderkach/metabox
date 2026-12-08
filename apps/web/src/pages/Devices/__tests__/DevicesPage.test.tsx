@@ -124,7 +124,7 @@ describe('devices screen', () => {
 
     expect(within(laptop).getByText('192.168.1.60')).toBeInTheDocument();
     expect(within(laptop).getByText('aa:bb:cc:00:00:70')).toBeInTheDocument();
-    expect(within(laptop).getByText('статическая')).toBeInTheDocument();
+    expect(within(laptop).getByText('постоянный')).toBeInTheDocument();
     expect(within(laptop).getByText('в сети')).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Откуда имя' })).not.toBeInTheDocument();
 
@@ -153,7 +153,7 @@ describe('devices screen', () => {
       'имя задано в панели'
     );
     expect(screen.getByRole('button', { name: 'Переименовать tv-living' })).toHaveAccessibleDescription(
-      'имя из статической аренды'
+      'постоянное имя на роутере'
     );
     expect(screen.getByRole('button', { name: 'Переименовать iphone-guest' })).toHaveAccessibleDescription(
       'имя сообщило устройство'
@@ -174,17 +174,17 @@ describe('devices screen', () => {
 
     const dynamic = rowOf('iphone-guest');
 
-    expect(within(dynamic).getByText('динамическая')).toHaveAttribute(
+    expect(within(dynamic).getByText('временный')).toHaveAttribute(
       'title',
-      'Адрес выдан DHCP на срок аренды и после неё может смениться'
+      'Адрес выдан роутером на время и после срока аренды может смениться'
     );
     expect(within(dynamic).getByText('3 ч')).toHaveAttribute('datetime', new Date(LEASE_END).toISOString());
-    expect(within(rowOf('Ноутбук')).getByText('статическая')).toHaveAttribute(
+    expect(within(rowOf('Ноутбук')).getByText('постоянный')).toHaveAttribute(
       'title',
-      'Адрес закреплён за устройством в /etc/config/dhcp'
+      'Адрес закреплён за устройством в настройках DHCP роутера'
     );
     expect(within(rowOf('Ноутбук')).queryByText(/^ещё/)).not.toBeInTheDocument();
-    expect(within(rowOf('Принтер')).getByText('динамическая')).toBeInTheDocument();
+    expect(within(rowOf('Принтер')).getByText('временный')).toBeInTheDocument();
     expect(within(rowOf('Принтер')).queryByText(/^ещё/)).not.toBeInTheDocument();
   });
 
@@ -873,7 +873,7 @@ describe('devices screen', () => {
       expect(within(region).getByText('#1')).toBeInTheDocument();
       expect(within(region).getByText('#2')).toBeInTheDocument();
       expect(within(region).getByText('Общая подсеть')).toBeInTheDocument();
-      expect(within(region).getByText('Правила с неопределяемым источником')).toBeInTheDocument();
+      expect(within(region).getByText('Правила, которые нельзя точно сопоставить с устройством')).toBeInTheDocument();
       expect(within(region).getByText('7 открыто')).toBeInTheDocument();
       expect(within(region).getByText('stream.example:443')).toBeInTheDocument();
       expect(within(region).getByText('de-1')).toBeInTheDocument();

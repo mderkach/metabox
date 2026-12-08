@@ -134,16 +134,16 @@ describe('list view', () => {
     const first = renderWithQuery(<TableHarness rows={rows} onReset={vi.fn<() => void>()} />);
 
     await user.click(screen.getByRole('button', { name: /^Поля/ }));
-    await user.click(await screen.findByRole('checkbox', { name: 'Сеть' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Протокол' }));
     await user.click(screen.getByRole('button', { name: 'Плотные строки' }));
 
-    expect(screen.getByRole('columnheader', { name: /Сеть/ })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /Протокол/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Плотные строки' })).toHaveAttribute('aria-pressed', 'true');
 
     first.unmount();
     renderWithQuery(<TableHarness rows={rows} onReset={vi.fn<() => void>()} />);
 
-    expect(screen.getByRole('columnheader', { name: /Сеть/ })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /Протокол/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Плотные строки' })).toHaveAttribute('aria-pressed', 'true');
   });
 
@@ -152,12 +152,12 @@ describe('list view', () => {
     const rows = makeRows(4);
     const first = renderWithQuery(<TableHarness rows={rows} onReset={vi.fn<() => void>()} />);
 
-    expect(headerLabels()).toEqual(['Откуда', 'Куда', 'Правило', 'Действие', 'Цепочка', 'Объём', 'Возраст']);
+    expect(headerLabels()).toEqual(['Откуда', 'Куда', 'Правило', 'Действие', 'Маршрут', 'Объём', 'Возраст']);
 
     await user.click(screen.getByRole('button', { name: /^Поля/ }));
     await user.click(await screen.findByRole('button', { name: 'Поднять поле Куда выше' }));
 
-    expect(headerLabels()).toEqual(['Куда', 'Откуда', 'Правило', 'Действие', 'Цепочка', 'Объём', 'Возраст']);
+    expect(headerLabels()).toEqual(['Куда', 'Откуда', 'Правило', 'Действие', 'Маршрут', 'Объём', 'Возраст']);
     // The field stood first, "up" went out: focus moves to the neighboring button
     // of the same field instead of being lost.
     expect(screen.getByRole('button', { name: 'Поднять поле Куда выше' })).toBeDisabled();
@@ -166,7 +166,7 @@ describe('list view', () => {
     first.unmount();
     renderWithQuery(<TableHarness rows={rows} onReset={vi.fn<() => void>()} />);
 
-    expect(headerLabels()).toEqual(['Куда', 'Откуда', 'Правило', 'Действие', 'Цепочка', 'Объём', 'Возраст']);
+    expect(headerLabels()).toEqual(['Куда', 'Откуда', 'Правило', 'Действие', 'Маршрут', 'Объём', 'Возраст']);
   });
 
   it('moves a column from the keyboard without losing focus', async () => {
@@ -184,11 +184,11 @@ describe('list view', () => {
     expect(
       screen.getAllByRole('button', { name: /^Опустить поле/ }).map((button) => button.getAttribute('aria-label'))
     ).toEqual(
-      ['Куда', 'Сеть', 'Откуда', 'Правило', 'Действие', 'Цепочка', 'Скорость', 'Объём', 'Возраст'].map(
+      ['Куда', 'Протокол', 'Откуда', 'Правило', 'Действие', 'Маршрут', 'Скорость', 'Объём', 'Возраст'].map(
         (column) => `Опустить поле ${column} ниже`
       )
     );
-    expect(headerLabels()).toEqual(['Куда', 'Откуда', 'Правило', 'Действие', 'Цепочка', 'Объём', 'Возраст']);
+    expect(headerLabels()).toEqual(['Куда', 'Откуда', 'Правило', 'Действие', 'Маршрут', 'Объём', 'Возраст']);
     expect(screen.getByRole('button', { name: 'Опустить поле Откуда ниже' })).toHaveFocus();
   });
 
@@ -198,22 +198,22 @@ describe('list view', () => {
     const first = renderWithQuery(<TableHarness rows={rows} onReset={vi.fn<() => void>()} />);
 
     await user.click(screen.getByRole('button', { name: /^Поля/ }));
-    await user.click(await screen.findByRole('checkbox', { name: 'Сеть' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Протокол' }));
     await user.click(screen.getByRole('button', { name: 'Поднять поле Куда выше' }));
 
-    expect(screen.getByRole('columnheader', { name: /Сеть/ })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /Протокол/ })).toBeInTheDocument();
     expect(headerLabels()[0]).toBe('Куда');
 
     await user.click(screen.getByRole('button', { name: 'По умолчанию' }));
 
-    expect(headerLabels()).toEqual(['Откуда', 'Куда', 'Правило', 'Действие', 'Цепочка', 'Объём', 'Возраст']);
-    expect(screen.queryByRole('columnheader', { name: /Сеть/ })).not.toBeInTheDocument();
+    expect(headerLabels()).toEqual(['Откуда', 'Куда', 'Правило', 'Действие', 'Маршрут', 'Объём', 'Возраст']);
+    expect(screen.queryByRole('columnheader', { name: /Протокол/ })).not.toBeInTheDocument();
 
     first.unmount();
     renderWithQuery(<TableHarness rows={rows} onReset={vi.fn<() => void>()} />);
 
-    expect(headerLabels()).toEqual(['Откуда', 'Куда', 'Правило', 'Действие', 'Цепочка', 'Объём', 'Возраст']);
-    expect(screen.queryByRole('columnheader', { name: /Сеть/ })).not.toBeInTheDocument();
+    expect(headerLabels()).toEqual(['Откуда', 'Куда', 'Правило', 'Действие', 'Маршрут', 'Объём', 'Возраст']);
+    expect(screen.queryByRole('columnheader', { name: /Протокол/ })).not.toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')).toMatchObject({
       columns: CONNECTION_COLUMNS_HIDDEN,
       order: [],
@@ -229,7 +229,7 @@ describe('list view', () => {
     await user.click(screen.getByRole('button', { name: /^Поля/ }));
     await user.click(await screen.findByRole('button', { name: 'По умолчанию' }));
 
-    expect(headerLabels()).toEqual(['Откуда', 'Куда', 'Правило', 'Действие', 'Цепочка', 'Объём', 'Возраст']);
+    expect(headerLabels()).toEqual(['Откуда', 'Куда', 'Правило', 'Действие', 'Маршрут', 'Объём', 'Возраст']);
   });
 
   // Reset is one view change: two setters in a row would take the view from the same
@@ -240,15 +240,15 @@ describe('list view', () => {
     renderWithQuery(<TableHarness rows={makeRows(4)} onReset={vi.fn<() => void>()} />);
 
     await user.click(screen.getByRole('button', { name: /^Поля/ }));
-    await user.click(await screen.findByRole('checkbox', { name: 'Цепочка' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Маршрут' }));
     await user.click(screen.getByRole('button', { name: 'Поднять поле Куда выше' }));
 
     expect(headerLabels()).toEqual(['Куда', 'Откуда', 'Правило', 'Действие', 'Объём', 'Возраст']);
 
     await user.click(screen.getByRole('button', { name: 'По умолчанию' }));
 
-    expect(headerLabels()).toEqual(['Откуда', 'Куда', 'Правило', 'Действие', 'Цепочка', 'Объём', 'Возраст']);
-    expect(screen.getByRole('checkbox', { name: 'Цепочка' })).toBeChecked();
+    expect(headerLabels()).toEqual(['Откуда', 'Куда', 'Правило', 'Действие', 'Маршрут', 'Объём', 'Возраст']);
+    expect(screen.getByRole('checkbox', { name: 'Маршрут' })).toBeChecked();
   });
 
   it('a saved order from another panel version: skips the unknown, puts the missing at the end', () => {
@@ -256,7 +256,7 @@ describe('list view', () => {
 
     renderWithQuery(<TableHarness rows={makeRows(4)} onReset={vi.fn<() => void>()} />);
 
-    expect(headerLabels()).toEqual(['Возраст', 'Куда', 'Откуда', 'Правило', 'Действие', 'Цепочка', 'Объём']);
+    expect(headerLabels()).toEqual(['Возраст', 'Куда', 'Откуда', 'Правило', 'Действие', 'Маршрут', 'Объём']);
     expect(screen.getByRole('button', { name: 'Плотные строки' })).toHaveAttribute('aria-pressed', 'true');
   });
 
@@ -266,7 +266,7 @@ describe('list view', () => {
     renderWithQuery(<TableHarness rows={makeRows(4)} onReset={vi.fn<() => void>()} />);
 
     expect(screen.getByRole('button', { name: 'Плотные строки' })).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.queryByRole('columnheader', { name: /Сеть/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: /Протокол/ })).not.toBeInTheDocument();
   });
 
   it('a view with unknown values from another panel version is replaced with the default view', () => {
@@ -275,7 +275,7 @@ describe('list view', () => {
     renderWithQuery(<TableHarness rows={makeRows(4)} onReset={vi.fn<() => void>()} />);
 
     expect(screen.getByRole('button', { name: 'Плотные строки' })).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.queryByRole('columnheader', { name: /Сеть/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: /Протокол/ })).not.toBeInTheDocument();
   });
 
   it('a missing field of a saved view is taken from the default view, the rest from storage', () => {
@@ -284,7 +284,7 @@ describe('list view', () => {
     renderWithQuery(<TableHarness rows={makeRows(4)} onReset={vi.fn<() => void>()} />);
 
     expect(screen.getByRole('button', { name: 'Плотные строки' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.queryByRole('columnheader', { name: /Сеть/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: /Протокол/ })).not.toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Частота обновления списка' })).toHaveTextContent('1 с');
   });
 });
@@ -331,7 +331,7 @@ describe('narrow screen card', () => {
   it('labels every visible field for the screen reader and does not show hidden ones', () => {
     renderWithQuery(<TableHarness rows={makeRows(3)} onReset={vi.fn<() => void>()} />);
 
-    expect(fieldLabels(firstCard())).toEqual(['Куда', 'Правило', 'Действие', 'Цепочка', 'Откуда', 'Возраст', 'Объём']);
+    expect(fieldLabels(firstCard())).toEqual(['Куда', 'Правило', 'Действие', 'Маршрут', 'Откуда', 'Возраст', 'Объём']);
   });
 
   it('shows an enabled column and hides a disabled one', () => {
@@ -341,8 +341,8 @@ describe('narrow screen card', () => {
 
     const labels = fieldLabels(firstCard());
 
-    expect(labels).toContain('Сеть');
-    expect(labels).not.toContain('Цепочка');
+    expect(labels).toContain('Протокол');
+    expect(labels).not.toContain('Маршрут');
     expect(labels).not.toContain('Скорость');
   });
 });
