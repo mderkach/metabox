@@ -195,7 +195,7 @@ func TestLatencyAppliesManualNormWithoutLosingComputedNorm(t *testing.T) {
 	latency.Observe("core", at, delaySample(at, 120))
 	now := at.Add(time.Hour)
 	for i := range 3 {
-		latency.RecordManual("core", "server", now.Add(time.Duration(i)*time.Second), 100, true)
+		latency.RecordManual("core", "server", now.Add(time.Duration(i)*time.Second), 130, true)
 	}
 
 	viewAt := now.Add(3 * time.Second)
@@ -211,5 +211,105 @@ func TestLatencyAppliesManualNormWithoutLosingComputedNorm(t *testing.T) {
 	fallback := latencyRow(t, latency, viewAt, "server")
 	if fallback.Level != history.LatencyWithinNorm || fallback.UsualMS == nil || *fallback.UsualMS != 120 {
 		t.Errorf("after clearing manual norm: %+v", fallback)
+	}
+}
+
+func TestLatencyAppliesNormDeadband(t *testing.T) {
+	tests := []struct {
+		name   string
+		usual  int
+		checks []int
+		want   history.LatencyLevel
+	}{
+		{
+			name:   "small jitter above 161ms norm stays within norm across consecutive checks",
+			usual:  161,
+			checks: []int{162, 162, 162, 162},
+			want:   history.LatencyWithinNorm,
+		},
+		{
+			name:   "small jitter above 522ms norm stays within norm across consecutive checks",
+			usual:  522,
+			checks: []int{546, 546, 546, 546},
+			want:   history.LatencyWithinNorm,
+		},
+		{
+			name:   "low norm additive deadband boundary at norm+40ms stays within norm",
+			usual:  100,
+			checks: []int{140, 140, 140},
+			want:   history.LatencyWithinNorm,
+		},
+		{
+			name:   "low norm exceeding norm+40ms for three checks becomes above norm",
+			usual:  100,
+			checks: []int{141, 141, 141},
+			want:   history.LatencyAboveNorm,
+		},
+		{
+			name:   "high norm multiplicative deadband boundary at 1.25x stays within norm",
+			usual:  500,
+			checks: []int{625, 625, 625},
+			want:   history.LatencyWithinNorm,
+		},
+		{
+			name:   "high norm exceeding 1.25x for three checks becomes above norm",
+			usual:  500,
+			checks: []int{626, 626, 626},
+			want:   history.LatencyAboveNorm,
+		},
+		{
+			name:   "rounded multiplicative boundary at 522ms norm stays within norm",
+			usual:  522,
+			checks: []int{653, 653, 653},
+			want:   history.LatencyWithinNorm,
+		},
+		{
+			name:   "real degradation above 161ms deadband becomes above norm after three checks",
+			usual:  161,
+			checks: []int{220, 220, 220},
+			want:   history.LatencyAboveNorm,
+		},
+		{
+			name:   "real degradation above 522ms deadband becomes above norm after three checks",
+			usual:  522,
+			checks: []int{680, 680, 680},
+			want:   history.LatencyAboveNorm,
+		},
+		{
+			name:   "two checks above deadband stay within norm",
+			usual:  161,
+			checks: []int{220, 220},
+			want:   history.LatencyWithinNorm,
+		},
+		{
+			name:   "check within deadband breaks slow streak",
+			usual:  161,
+			checks: []int{220, 220, 201, 220, 220},
+			want:   history.LatencyWithinNorm,
+		},
+	}
+
+	base := time.Date(2026, time.November, 22, 12, 0, 0, 0, time.UTC)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			latency := history.NewLatency()
+			latency.SetEpoch("running")
+			latency.Observe("running", base, delaySample(base, tt.usual))
+
+			checkStart := base.Add(time.Hour)
+			var lastAt time.Time
+			for i, delay := range tt.checks {
+				lastAt = checkStart.Add(time.Duration(i+1) * time.Second)
+				latency.RecordManual("running", "server", lastAt, delay, true)
+			}
+
+			row := latencyRow(t, latency, lastAt, "server")
+			if row.UsualMS == nil || *row.UsualMS != tt.usual {
+				t.Fatalf("usual latency: got %v, want %d", row.UsualMS, tt.usual)
+			}
+			if row.Level != tt.want {
+				t.Errorf("checks %v against norm %d: got %q, want %q", tt.checks, tt.usual, row.Level, tt.want)
+			}
+		})
 	}
 }

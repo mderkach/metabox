@@ -1047,6 +1047,7 @@ An independent Impeccable review on the mock stand at 1280 × 800 and 375 × 812
 | AC-102 | go-test | `apps/metaboxd/internal/history/latency_test.go`              | `TestLatencyWaitsForManualCheckAfterEachCoreStart`                                           |
 | AC-102 | go-test | `apps/metaboxd/internal/history/latency_test.go`              | `TestLatencyDoesNotTurnStalePollsOrRemovedServersIntoFailure`                                |
 | AC-102 | go-test | `apps/metaboxd/internal/history/latency_test.go`              | `TestLatencyUsesCompletedHourlyMediansAndThreeSlowChecks`                                    |
+| AC-102 | go-test | `apps/metaboxd/internal/history/latency_test.go`              | `TestLatencyAppliesNormDeadband`                                                             |
 | AC-102 | go-test | `apps/metaboxd/internal/history/latency_test.go`              | `TestLatencyBoundsRetainedObservationsAndServers`                                            |
 | AC-102 | go-test | `apps/metaboxd/internal/history/latency_test.go`              | `TestLatencyBoundsTheSamplesUsedForAnHourlyMedian`                                           |
 | AC-102 | go-test | `apps/metaboxd/internal/events/latency_test.go`               | `TestLatencyMonitorRecordsManualProbeWithoutRevivingOldCore`                                 |
