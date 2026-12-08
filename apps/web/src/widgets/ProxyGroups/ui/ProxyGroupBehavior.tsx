@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
+import { formatDuration } from '@shared/lib/format';
+
 import { PROXY_GROUPS_NS } from '../i18n/ProxyGroups.namespace.generated';
 import { toGroupLabel } from './ProxyGroupLabel';
 
@@ -37,7 +39,9 @@ export function ProxyGroupBehavior({
   return (
     <p className='col-span-full max-w-help-text basis-full text-xs text-pretty text-muted-foreground'>
       <span>{behaviorKey === undefined ? t('behavior.unknown') : t(behaviorKey)}</span>
-      {interval !== undefined && <span>{`\u00A0· ${t('behavior.interval', { interval })}`}</span>}
+      {interval !== undefined && (
+        <span>{`\u00A0· ${t('behavior.interval', { interval: formatDuration(interval) })}`}</span>
+      )}
       {tolerance !== undefined && <span>{`\u00A0· ${t('behavior.tolerance', { tolerance })}`}</span>}
       {differsFromRuntime && (
         <span className='ms-1.5 text-signal-warn'>

@@ -120,7 +120,7 @@ export function ConfigViewTabs({
       {renderHeader(
         <TabsList
           aria-label={t('views.label')}
-          className='max-sm:grid max-sm:w-full max-sm:grid-cols-3 max-sm:group-data-horizontal/tabs:h-auto max-sm:[&>[role=tab]]:min-h-11'
+          className='max-sm:grid max-sm:w-full max-sm:grid-cols-3 max-sm:group-data-horizontal/tabs:h-auto'
         >
           <TabsTrigger
             value='simple'

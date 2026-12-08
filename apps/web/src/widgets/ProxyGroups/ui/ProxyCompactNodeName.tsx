@@ -18,9 +18,15 @@ export function ProxyCompactNodeName({
       ) : (
         <span aria-hidden='true' className='size-3.5 shrink-0' />
       )}
-      <span className='flex min-w-0 flex-wrap items-baseline gap-x-1.5 wrap-anywhere'>
-        {label !== undefined && <span>{label}</span>}
-        <span className={cn('font-mono', label !== undefined && 'text-muted-foreground')}>{tag}</span>
+      <span className='flex min-w-0 items-baseline gap-x-1.5'>
+        {label !== undefined && (
+          <span title={label} className='min-w-0 truncate'>
+            {label}
+          </span>
+        )}
+        <span title={tag} className={cn('min-w-0 truncate font-mono', label !== undefined && 'text-muted-foreground')}>
+          {tag}
+        </span>
       </span>
     </span>
   );

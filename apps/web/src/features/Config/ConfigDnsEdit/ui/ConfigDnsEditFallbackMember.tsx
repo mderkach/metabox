@@ -38,7 +38,7 @@ export function ConfigDnsEditFallbackMember({
       ref={rowRef}
       tabIndex={-1}
       className={cn(
-        'flex min-w-0 flex-wrap items-center justify-between gap-x-2 rounded-sm py-1 focus-visible:ring-2 focus-visible:ring-ring',
+        'flex min-w-0 flex-wrap items-center justify-between gap-x-2 rounded-sm py-1 focus-visible:ring-3 focus-visible:ring-ring/50',
         isOver && 'outline outline-primary'
       )}
       onDragOver={(event) => {

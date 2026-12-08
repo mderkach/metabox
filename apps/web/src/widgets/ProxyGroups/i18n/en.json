@@ -12,7 +12,7 @@
     "editNorm": "Edit usual latency: {{tag}}",
     "saveNorm": "Save usual latency: {{tag}}",
     "resetNorm": "Return to auto: {{tag}}",
-    "autoDefault": "Auto by default",
+    "autoDefault": "auto",
     "customNorm": "Custom norm",
     "returnAuto": "Return to auto",
     "noNorm": "No data",
@@ -24,7 +24,7 @@
     "stateColumn": "Status",
     "withinNorm": "Within usual",
     "normHelpLabel": "How usual latency is calculated",
-    "normHelp": "Median latency over the last 24 hours, or a value set manually."
+    "normHelp": "Computed automatically by default as the 24-hour median latency, or set manually."
   },
   "empty": {
     "title": "There are no groups in the config — that is a working setup",

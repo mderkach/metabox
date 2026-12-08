@@ -80,6 +80,13 @@ function DevicesRowProto({
   const details = useRef<HTMLButtonElement>(null);
   const sourceKey = isNameSource(device.nameSource) ? NAME_SOURCE_KEY[device.nameSource] : null;
   const sourceText = sourceKey === null ? undefined : t(sourceKey);
+  const isIpLabel = device.label === device.ip;
+  let labelClass = 'min-w-0 truncate text-sm';
+  if (isIpLabel) {
+    labelClass = device.ip.includes(':')
+      ? 'min-w-0 font-mono text-sm tabular-nums wrap-anywhere'
+      : 'min-w-0 shrink-0 font-mono text-sm whitespace-nowrap tabular-nums';
+  }
 
   return (
     <div
@@ -139,10 +146,7 @@ function DevicesRowProto({
             {/* On a wide screen the name source is in a tooltip; a
                 phone has no tooltips, so it goes on a second line. */}
             <span className='flex min-w-0 flex-col'>
-              <span
-                title={sourceText}
-                className={cn('min-w-0 truncate text-sm', device.label === device.ip && 'font-mono')}
-              >
+              <span title={sourceText} className={labelClass}>
                 {device.label}
               </span>
               {sourceText !== undefined && (

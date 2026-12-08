@@ -60,6 +60,49 @@ export function formatAge(seconds: number): string {
     : i18next.t('unit.day', { ns: SHARED_NS, value: Math.floor(hours / HOURS_IN_DAY) });
 }
 
+const DURATION_PART = /(\d+)(d|h|m|s)/g;
+
+function toDurationUnitKey(unit: string): ParseKeys<typeof SHARED_NS> | null {
+  switch (unit) {
+    case 'd':
+      return 'unit.day';
+    case 'h':
+      return 'unit.hour';
+    case 'm':
+      return 'unit.minute';
+    case 's':
+      return 'unit.second';
+    default:
+      return null;
+  }
+}
+
+/**
+ * Localizes Go-style duration strings (`30s`, `1m`, `5m`, `1h`, `1m30s`) using shared units.
+ * Returns the original string unchanged when it does not match a known duration pattern.
+ */
+export function formatDuration(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed === '') {
+    return raw;
+  }
+
+  const parts: string[] = [];
+  let consumed = 0;
+
+  for (const match of trimmed.matchAll(DURATION_PART)) {
+    const key = toDurationUnitKey(match[2]);
+    if (match.index !== consumed || key === null) {
+      return raw;
+    }
+
+    parts.push(i18next.t(key, { ns: SHARED_NS, value: Number(match[1]) }));
+    consumed += match[0].length;
+  }
+
+  return consumed === trimmed.length && parts.length > 0 ? parts.join(' ') : raw;
+}
+
 const DATE_PARTS = { day: '2-digit', month: '2-digit', year: 'numeric' } as const satisfies Intl.DateTimeFormatOptions;
 const TIME_PARTS = { hour: '2-digit', minute: '2-digit' } as const satisfies Intl.DateTimeFormatOptions;
 
