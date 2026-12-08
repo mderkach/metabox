@@ -9,7 +9,7 @@ import { Kbd } from './shadcn/kbd';
  */
 export function ShortcutKbd({ shortcut, className }: { shortcut: string; className?: string }) {
   return (
-    <Kbd aria-hidden='true' className={cn('not-any-pointer-fine:hidden', className)}>
+    <Kbd aria-hidden='true' className={cn('not-any-pointer-fine:hidden max-sm:hidden', className)}>
       {toShortcutLabel(shortcut)}
     </Kbd>
   );

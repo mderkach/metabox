@@ -48,7 +48,7 @@ export function ProxyNormHeading() {
       <span className={cn(layout.identity, 'hidden ps-7 min-[901px]:block')}>{t('metadata.serverColumn')}</span>
       <span className={cn(layout.delay, 'hidden min-[901px]:block')}>{t('metadata.currentColumn')}</span>
       <span className={cn(layout.reading, 'hidden min-[1101px]:block')}>{t('metadata.relativeToNorm')}</span>
-      <span className={cn(layout.norm, 'flex items-center gap-1')}>
+      <span className={cn(layout.norm, 'flex items-center gap-1 whitespace-nowrap')}>
         <span>
           {t('metadata.norm')}
           <span aria-hidden='true'> · </span>

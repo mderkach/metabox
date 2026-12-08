@@ -1,7 +1,8 @@
 import { stripWordJoiners } from '@test/wordJoiner';
-import { describe, expect, it } from 'vitest';
+import i18next from 'i18next';
+import { afterEach, describe, expect, it } from 'vitest';
 
-import { formatAge, formatBytes, formatDate, formatDateTime, formatRate } from '../format';
+import { formatAge, formatBytes, formatDate, formatDateTime, formatDuration, formatRate } from '../format';
 
 describe('connection age', () => {
   it('in the first minute counts in seconds', () => {
@@ -58,5 +59,34 @@ describe('date', () => {
 
   it('with time prints the same date and time to the minute', () => {
     expect(formatDateTime(at)).toBe('11.09.2025, 17:13');
+  });
+});
+
+describe('duration', () => {
+  afterEach(async () => {
+    await i18next.changeLanguage('ru');
+  });
+
+  it.each([
+    ['30s', '30 с'],
+    ['1m', '1 мин'],
+    ['5m', '5 мин'],
+    ['1h', '1 ч'],
+    ['2d', '2 д'],
+    ['1m30s', '1 мин 30 с'],
+  ])('localizes %s to %s in Russian', (raw, expected) => {
+    expect(formatDuration(raw)).toBe(expected);
+  });
+
+  it('localizes durations in English', async () => {
+    await i18next.changeLanguage('en');
+
+    expect(formatDuration('30s')).toBe('30 s');
+    expect(formatDuration('1m')).toBe('1 min');
+    expect(formatDuration('1h')).toBe('1 h');
+  });
+
+  it.each(['', 'invalid', '500ms', '1m foo'])('returns unrecognized %j unchanged', (raw) => {
+    expect(formatDuration(raw)).toBe(raw);
   });
 });

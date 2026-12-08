@@ -47,13 +47,13 @@ export function ConfigLayout() {
         }}
         renderHeader={(views, simple) => (
           <PageHeader
-            className='items-center gap-y-2'
+            className='items-center gap-y-2 max-sm:gap-y-1.5 max-sm:py-2'
             title={t('section.config', { ns: SHARED_NS })}
             actions={
-              <div className='flex min-w-0 flex-wrap items-center gap-2 max-xl:basis-full max-sm:grid max-sm:w-full max-sm:[&>button]:min-h-11'>
+              <div className='flex min-w-0 flex-wrap items-center gap-2 max-xl:basis-full max-sm:w-full max-sm:gap-1.5'>
                 <DaemonModeSwitch inHeader />
                 <ConfigApplyHistory showLabel />
-                <div className='contents xl:block xl:w-48 max-sm:[&>button]:min-h-11 xl:[&>button]:w-full'>
+                <div className='contents xl:block xl:w-48 xl:[&>button]:w-full'>
                   {simple && document.config !== null && document.text !== null && (
                     <ConfigNodeAddDialogTrigger detached label={t('addServer.action', { ns: SIMPLE_ROUTES_NS })} />
                   )}
