@@ -66,21 +66,20 @@ test(
       await expect(routes.views).toBeVisible();
       await expect(routes.openHistory).toBeVisible();
       await expect(routes.routingMode).toBeVisible();
+      await expect(routes.addFromHeader).toBeHidden();
       const bounds = await Promise.all(
-        [routes.title, routes.views, routes.openHistory, routes.addFromHeader].map(async (locator) =>
-          locator.boundingBox()
-        )
+        [routes.title, routes.views, routes.openHistory].map(async (locator) => locator.boundingBox())
       );
       const centers = bounds.flatMap((box) => (box === null ? [] : [box.y + box.height * HALF]));
       expect(centers).toHaveLength(bounds.length);
       expect(Math.max(...centers) - Math.min(...centers)).toBeLessThanOrEqual(1);
 
-      await routes.addFromHeader.press('Enter');
+      await routes.addFromOutbounds.press('Enter');
       await expect(routes.dialog).toBeVisible();
       await expect(routes.serverLink).toBeFocused();
       await page.keyboard.press('Escape');
       await expect(routes.dialog).toBeHidden();
-      await expect(routes.addFromHeader).toBeFocused();
+      await expect(routes.addFromOutbounds).toBeFocused();
       await expect(applyBar.dirty).toBeHidden();
     });
 
@@ -190,7 +189,7 @@ for (const viewport of [NARROW, DESKTOP]) {
       await page.getByRole('option', { name: translate(SHARED_NS, 'clashMode.allDirect'), exact: true }).click();
       await expect(routes.routingMode).toContainText(translate(SHARED_NS, 'clashMode.allDirect'));
       await expect(applyBar.dirty).toBeHidden();
-      await routes.addFromHeader.click();
+      await routes.addFromOutbounds.click();
       await routes.stageServer(LINK);
       await expect(applyBar.dirty).toBeVisible();
 
@@ -535,17 +534,9 @@ for (const { theme, config } of EMPTY_CONFIGS) {
 
       await test.step('the header keeps the mode tabs and actions available at phone width', async () => {
         await expect(routes.views).toBeVisible();
-        await expect(routes.addFromHeader).toBeVisible();
+        await expect(routes.addFromHeader).toBeHidden();
         await expect(routes.openHistory).toBeVisible();
         await expect(routes.configPath).toBeHidden();
-        const history = await routes.openHistory.boundingBox();
-        const add = await routes.addFromHeader.boundingBox();
-        expect(history).not.toBeNull();
-        expect(add).not.toBeNull();
-        expect(add?.width).toBe(history?.width);
-        expect(add?.x).toBe(history?.x);
-        expect(add?.y).toBeGreaterThan((history?.y ?? 0) + (history?.height ?? 0));
-        expect((PHONE.width - (add?.width ?? 0)) * HALF).toBe(add?.x);
         expect(
           await routes.header.evaluate(
             (element: { scrollWidth: number; clientWidth: number }) => element.scrollWidth - element.clientWidth
@@ -665,10 +656,10 @@ test(
       release();
     }
 
-    await routes.addFromHeader.press('Enter');
+    await routes.addFromOutbounds.press('Enter');
     await expect(routes.serverLink).toBeFocused();
     await page.keyboard.press('Escape');
-    await expect(routes.addFromHeader).toBeFocused();
+    await expect(routes.addFromOutbounds).toBeFocused();
   }
 );
 
@@ -678,7 +669,7 @@ test(
   async ({ page, simpleRoutesPage: routes, applyBar }) => {
     await page.setViewportSize(DESKTOP);
     await routes.openWithConfig(SERVER_WITH_GROUP);
-    await routes.addFromHeader.press('Enter');
+    await routes.addFromOutbounds.press('Enter');
     await expect(routes.serverLink).toBeFocused();
 
     const duplicate = routes.dialog.getByText(translate(CONFIG_NODE_ADD_NS, 'server.duplicate'), { exact: true });
@@ -714,7 +705,7 @@ test(
     await group.click();
     await routes.addServer.click();
     await expect(routes.dialog).toBeHidden();
-    await expect(routes.addFromHeader).toBeFocused();
+    await expect(routes.addFromOutbounds).toBeFocused();
 
     await routes.addFromOutbounds.click();
     await routes.serverLink.fill(different.replace(SERVER, 'renamed-server'));
@@ -798,7 +789,7 @@ test(
         { type: 'direct', tag: DIRECT },
       ],
     });
-    await routes.addFromHeader.press('Enter');
+    await routes.addFromOutbounds.press('Enter');
     await expect(routes.serverLink).toBeFocused();
 
     await test.step('multiple links stay in the form without previewing a server', async () => {
@@ -832,7 +823,7 @@ test(
       await expect(separate).toBeChecked();
       await routes.addServer.press('Enter');
       await expect(routes.dialog).toBeHidden();
-      await expect(routes.addFromHeader).toBeFocused();
+      await expect(routes.addFromOutbounds).toBeFocused();
       await expect(applyBar.dirty).toBeVisible();
       await expect(routes.outbounds).toContainText(APPLIED_SERVER.tag);
       await expect(routes.outbounds).toContainText(SERVER);

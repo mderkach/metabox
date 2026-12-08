@@ -122,7 +122,7 @@ test(
     await simpleRoutesPage.goto('direct');
 
     await test.step('switching mode from Routes preserves a pending draft and updates Overview', async () => {
-      await simpleRoutesPage.addFromHeader.click();
+      await simpleRoutesPage.addFromOutbounds.click();
       await simpleRoutesPage.stageServer(SERVER_LINK);
       await expect(applyBar.dirty).toBeVisible();
 

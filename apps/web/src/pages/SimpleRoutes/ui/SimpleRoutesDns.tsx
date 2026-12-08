@@ -58,11 +58,11 @@ export function SimpleRoutesDns({
           </summary>
           <div className='grid min-w-0 gap-4 px-3 pb-3 text-sm'>
             <div className='flex flex-wrap gap-x-4 gap-y-1 text-xs wrap-anywhere text-muted-foreground'>
-              <span>{t('dns.servers', { count: servers })}</span>
-              <span>{t('dns.rules', { count: rules })}</span>
               <span>
                 {final !== undefined && final !== '' ? t('dns.final', { tag: final }) : t('dns.finalUnknown')}
               </span>
+              <span>{t('dns.servers', { count: servers })}</span>
+              <span>{t('dns.rules', { count: rules })}</span>
             </div>
             {opened && <ConfigDnsEdit text={text} />}
           </div>
