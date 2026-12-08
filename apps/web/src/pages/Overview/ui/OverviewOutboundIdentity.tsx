@@ -83,6 +83,7 @@ export function OverviewOutboundIdentity({
                   <OverviewOutboundName
                     tag={row.latency.server.tag}
                     label={row.latency.server.label}
+                    stacked={row.latency.server.label !== undefined}
                     link={proxyLink(row.latency.server.tag)}
                     linkLabel={t('links.proxy', { name: row.latency.server.label ?? row.latency.server.tag })}
                     className={cn(quiet ? 'text-foreground' : 'text-route-proxy')}

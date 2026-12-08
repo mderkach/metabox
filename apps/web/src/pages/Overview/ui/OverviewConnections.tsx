@@ -46,7 +46,7 @@ export function OverviewConnections({
       title={t('openNow.title')}
       note={summary !== null && summary.devices.length > 0 ? t('openNow.computed') : undefined}
     >
-      <div className='grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'>
+      <div className='grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] min-[110rem]:grid-cols-1'>
         <OverviewOpenNowCard title={t('openNow.destinations')} gap={gap} empty={destinationsEmpty}>
           {summary !== null && summary.destinations.length > 0 ? (
             <OverviewOpenDestinations

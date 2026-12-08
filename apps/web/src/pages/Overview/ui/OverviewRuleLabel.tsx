@@ -23,7 +23,7 @@ export function OverviewRuleLabel({
           key={tag}
           {...ruleSetLink(tag)}
           aria-label={t('links.ruleSet', { name: tag })}
-          className='inline-flex min-w-0 items-center font-mono wrap-anywhere underline underline-offset-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11'
+          className='inline-flex min-w-0 items-center rounded-sm font-mono wrap-anywhere underline-offset-2 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:min-h-11 pointer-coarse:min-w-11'
         >
           {tag}
         </Link>

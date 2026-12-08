@@ -48,7 +48,7 @@ export function OverviewOutboundRules({
               <li
                 key={rule.id}
                 className={cn(
-                  'max-w-full min-w-0 rounded-xl bg-muted px-2 py-0.5 text-xs wrap-anywhere',
+                  'max-w-full min-w-0 rounded-md border border-border bg-muted px-2 py-0.5 text-xs wrap-anywhere',
                   !rule.named && 'font-mono',
                   (!rule.named || quiet) && 'text-muted-foreground'
                 )}
@@ -95,7 +95,7 @@ export function OverviewOutboundRules({
             <Link
               {...links.rules(row.name.tag, simpleAvailable)}
               aria-label={t('links.rules', { total, outbound: row.name.label ?? row.name.tag })}
-              className='inline-flex items-center underline underline-offset-2 pointer-coarse:min-h-11'
+              className='inline-flex items-center rounded-sm underline-offset-2 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:min-h-11'
             >
               {total}
             </Link>

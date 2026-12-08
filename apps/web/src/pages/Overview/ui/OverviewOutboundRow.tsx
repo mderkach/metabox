@@ -40,7 +40,7 @@ export function OverviewOutboundRow({
       className={cn(
         OUTBOUND_ROW_GRID,
         'grid-cols-1 items-start border-t border-border wrap-anywhere lg:items-center max-lg:@min-[16rem]:grid-cols-2 max-lg:@min-[20rem]:grid-cols-3',
-        row.final && 'last:rounded-b-2xl',
+        row.final && 'last:rounded-b-xl',
         failed && 'bg-signal-bad/8',
         !failed && slow && 'bg-signal-warn/8',
         !failed && !slow && row.final && 'bg-table-head'

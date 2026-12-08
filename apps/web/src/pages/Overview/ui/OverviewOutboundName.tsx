@@ -47,7 +47,11 @@ export function OverviewOutboundName({
   return link === undefined ? (
     name
   ) : (
-    <Link {...link} aria-label={linkLabel} className='block max-w-full min-w-0 underline underline-offset-2'>
+    <Link
+      {...link}
+      aria-label={linkLabel}
+      className='block max-w-full min-w-0 rounded-sm underline-offset-2 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center'
+    >
       {name}
     </Link>
   );

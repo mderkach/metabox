@@ -46,9 +46,20 @@ export function OverviewTrend({
   const ceiling = Math.max(capacity ?? samples[0] * START_HEADROOM, ...samples);
 
   return (
-    <div className='mt-1 flex flex-col gap-1'>
+    <div className='mt-1 flex flex-col gap-1.5'>
       {title !== undefined && <p className='text-sm font-medium'>{title}</p>}
-      <DaemonSparkline samples={samples} capacity={ceiling} label={label} tone={tone} className='h-8 w-full' />
+      <div className='relative flex items-stretch gap-2'>
+        <div
+          aria-hidden='true'
+          className='flex shrink-0 flex-col justify-between text-right font-mono text-xs leading-none text-muted-foreground tabular-nums'
+        >
+          <span>{format(ceiling)}</span>
+          <span>{format(0)}</span>
+        </div>
+        <div className='relative min-w-0 grow border-y border-dashed border-border/70 py-1'>
+          <DaemonSparkline samples={samples} capacity={ceiling} label={label} tone={tone} className='h-14 w-full' />
+        </div>
+      </div>
       <p className='text-xs text-muted-foreground tabular-nums'>
         {t('device.trend', {
           window: formatAge(samples.length * stepSeconds),

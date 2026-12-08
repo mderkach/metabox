@@ -53,8 +53,11 @@ export function OverviewTraffic({
         )
       }
     >
-      <OverviewTrafficShares system={runtime.system} stopped={runtime.stopped} />
-      <OverviewTrafficDetails runtime={runtime} connectionsTo={connectionsTo} />
+      <OverviewTrafficDetails
+        runtime={runtime}
+        connectionsTo={connectionsTo}
+        shares={<OverviewTrafficShares embedded system={runtime.system} stopped={runtime.stopped} />}
+      />
     </OverviewSection>
   );
 }

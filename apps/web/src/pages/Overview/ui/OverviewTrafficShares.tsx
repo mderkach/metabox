@@ -10,10 +10,27 @@ import { toTrafficShares } from '../model/Overview.traffic';
 import { OverviewBlockedConnections } from './OverviewBlockedConnections';
 import { OverviewTrafficHelp } from './OverviewTrafficHelp';
 
-export function OverviewTrafficShares({ system, stopped }: { system: SystemStat | null; stopped: boolean }) {
+export function OverviewTrafficShares({
+  system,
+  stopped,
+  embedded = false,
+}: {
+  system: SystemStat | null;
+  stopped: boolean;
+  embedded?: boolean;
+}) {
   const { t } = useTranslation(OVERVIEW_NS);
 
   if (system === null) {
+    if (embedded) {
+      return (
+        <div className='flex flex-col gap-3 px-4 py-3'>
+          <p className='text-sm text-muted-foreground'>{t('traffic.waiting')}</p>
+          <SkeletonRows rows={2} className='p-0' />
+        </div>
+      );
+    }
+
     return (
       <Card className='gap-3 px-4 py-3'>
         <p className='text-sm text-muted-foreground'>{t('traffic.waiting')}</p>
@@ -24,10 +41,16 @@ export function OverviewTrafficShares({ system, stopped }: { system: SystemStat 
 
   const { proxy, direct, bypass, total, proxyRatio, proxyPercent, directPercent } = toTrafficShares(system.share);
 
-  return (
-    <Card role='group' aria-label={t('traffic.shares')} className='@container gap-3 px-4 py-3'>
+  const content = (
+    <>
       {stopped && <p className='text-sm'>{t('traffic.resumeAfterStart')}</p>}
-      <div aria-hidden className='flex h-2 overflow-hidden rounded-full bg-meter-track'>
+      <div className='flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1'>
+        <h3 className='text-sm leading-5 font-semibold'>{t('traffic.shares')}</h3>
+        <p className='font-mono text-xs text-muted-foreground tabular-nums'>
+          {t('traffic.total', { volume: formatBytes(total) })}
+        </p>
+      </div>
+      <div aria-hidden className='flex h-2 gap-0.5 overflow-hidden rounded-full bg-meter-track'>
         {total > 0 && (
           <>
             <span className='bg-route-proxy' style={{ flexGrow: proxyRatio }} />
@@ -35,22 +58,21 @@ export function OverviewTrafficShares({ system, stopped }: { system: SystemStat 
           </>
         )}
       </div>
-      <dl className='grid gap-x-8 gap-y-1 text-sm @2xl:grid-cols-2'>
-        <div className='grid items-start gap-x-2 @3xs:grid-cols-[minmax(0,1fr)_auto]'>
-          <dt className='flex min-h-7 items-center gap-2 font-medium pointer-coarse:min-h-11'>
-            <span aria-hidden className='size-2 shrink-0 self-center rounded-full bg-route-proxy' />
-            {t('traffic.proxy')}
+      <dl className='flex flex-col gap-1.5'>
+        <div className='grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3'>
+          <dt className='flex min-w-0 items-center gap-1.5 text-xs'>
+            <span aria-hidden className='size-2 shrink-0 rounded-full bg-route-proxy' />
+            <span className='min-w-0 truncate'>{t('traffic.proxy')}</span>
           </dt>
-          <dd className='flex min-h-7 flex-wrap items-center justify-end gap-x-2 text-right font-mono tabular-nums pointer-coarse:min-h-11'>
-            <data value={proxy} className='font-semibold'>
-              {formatBytes(proxy)}
-            </data>
-            <span className='min-w-[4ch] text-muted-foreground'>{t('traffic.percent', { percent: proxyPercent })}</span>
+          <dd className='flex items-baseline gap-x-1 font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums'>
+            <data value={proxy}>{formatBytes(proxy)}</data>
+            <span aria-hidden='true'>·</span>
+            <span>{t('traffic.percent', { percent: proxyPercent })}</span>
           </dd>
         </div>
-        <div className='grid items-start gap-x-2 @3xs:grid-cols-[minmax(0,1fr)_auto]'>
-          <dt className='flex min-h-7 flex-wrap items-center gap-x-1 font-medium pointer-coarse:min-h-11'>
-            <span className='inline-flex items-center gap-2'>
+        <div className='grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3'>
+          <dt className='flex min-w-0 flex-wrap items-center gap-x-1 text-xs'>
+            <span className='inline-flex items-center gap-1.5'>
               <span aria-hidden className='size-2 shrink-0 rounded-full bg-route-direct' />
               {t('traffic.direct')}
             </span>
@@ -61,20 +83,30 @@ export function OverviewTrafficShares({ system, stopped }: { system: SystemStat 
               {t('traffic.directHelp', { volume: formatBytes(bypass) })}
             </OverviewTrafficHelp>
           </dt>
-          <dd className='flex min-h-7 flex-wrap items-center justify-end gap-x-2 text-right font-mono tabular-nums pointer-coarse:min-h-11'>
-            <data value={direct} className='font-semibold'>
-              {formatBytes(direct)}
-            </data>
-            <span className='min-w-[4ch] text-muted-foreground'>
-              {t('traffic.percent', { percent: directPercent })}
-            </span>
+          <dd className='flex items-baseline gap-x-1 font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums'>
+            <data value={direct}>{formatBytes(direct)}</data>
+            <span aria-hidden='true'>·</span>
+            <span>{t('traffic.percent', { percent: directPercent })}</span>
           </dd>
         </div>
       </dl>
-      <div className='flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t border-border pt-2'>
+      <div className='border-t border-border pt-2'>
         <OverviewBlockedConnections blocked={system.blocked} />
-        <p className='text-sm text-muted-foreground'>{t('traffic.total', { volume: formatBytes(total) })}</p>
       </div>
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <div role='group' aria-label={t('traffic.shares')} className='@container flex flex-col gap-3 px-4 py-3'>
+        {content}
+      </div>
+    );
+  }
+
+  return (
+    <Card role='group' aria-label={t('traffic.shares')} className='@container h-full gap-3 px-4 py-3'>
+      {content}
     </Card>
   );
 }

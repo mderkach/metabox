@@ -127,20 +127,22 @@ export function OverviewPage({ links }: { links: OverviewLinks }) {
           onTest={onTestServers}
         />
         <OverviewTraffic runtime={runtime} connectionsTo={links.connections} />
-        <OverviewOutbounds
-          readingsRef={readingsRef}
-          rows={rows}
-          links={links}
-          simpleAvailable={simpleAvailable}
-          history={rateHistory}
-          periodSeconds={runtime.system?.share.seconds}
-          reachable={runtime.reachable}
-          gap={runtime.coreGap}
-          waiting={config.isPending || runtime.system === null}
-          failure={config.isLoadingError ? config : undefined}
-          latencyAvailable={latencyAvailable}
-        />
-        <OverviewConnections runtime={runtime} fallback={fallback} deviceLink={links.device} />
+        <div className='grid gap-6 min-[110rem]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] min-[110rem]:items-start'>
+          <OverviewOutbounds
+            readingsRef={readingsRef}
+            rows={rows}
+            links={links}
+            simpleAvailable={simpleAvailable}
+            history={rateHistory}
+            periodSeconds={runtime.system?.share.seconds}
+            reachable={runtime.reachable}
+            gap={runtime.coreGap}
+            waiting={config.isPending || runtime.system === null}
+            failure={config.isLoadingError ? config : undefined}
+            latencyAvailable={latencyAvailable}
+          />
+          <OverviewConnections runtime={runtime} fallback={fallback} deviceLink={links.device} />
+        </div>
         <OverviewReadings runtime={runtime} />
         {runtime.reachable && !primaryStart && <OverviewStatus recovery={runtime.stopped ? recovery : undefined} />}
       </div>

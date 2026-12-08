@@ -32,7 +32,8 @@ import { ProxyNodesTest } from './ProxyNodesTest';
 import { ProxyNodeTile } from './ProxyNodeTile';
 import { ProxyNormHeading } from './ProxyNormHeading';
 
-const NODE_TILE_GRID = 'grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3';
+const NODE_TILE_GRID =
+  'grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 min-[120rem]:grid-cols-5 min-[160rem]:grid-cols-6';
 
 const NO_OP = () => undefined;
 

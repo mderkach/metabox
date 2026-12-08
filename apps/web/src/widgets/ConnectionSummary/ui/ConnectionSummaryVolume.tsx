@@ -15,10 +15,12 @@ import { ConnectionSummarySplit, type SplitSlice } from './ConnectionSummarySpli
 export function ConnectionSummaryVolume({
   totals,
   placeholder,
+  embedded = false,
 }: {
   totals: ConnectionTotals;
   /** Replaces the card body when the page knows the data is missing or still loading. */
   placeholder?: ReactNode;
+  embedded?: boolean;
 }) {
   const { t } = useTranslation(CONNECTION_SUMMARY_NS);
   const slices: SplitSlice[] = [
@@ -39,7 +41,7 @@ export function ConnectionSummaryVolume({
   ];
 
   return (
-    <ConnectionSummaryPanel title={t('volume.title')}>
+    <ConnectionSummaryPanel title={t('volume.title')} embedded={embedded}>
       {placeholder ?? <ConnectionSummarySplit slices={slices} empty={t('volume.empty')} />}
     </ConnectionSummaryPanel>
   );
