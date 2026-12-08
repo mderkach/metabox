@@ -6,7 +6,7 @@
     "title": "Network types"
   },
   "volume": {
-    "title": "Transferred in total",
+    "title": "Transferred through the core",
     "down": "Downloaded",
     "up": "Uploaded",
     "empty": "Counters have not arrived yet"

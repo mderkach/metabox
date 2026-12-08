@@ -101,7 +101,7 @@
     "percent": "{{percent}}%",
     "directLabel": "Computed: direct traffic",
     "directHelp": "Direct includes traffic sent directly by rules and an estimated {{volume}} that bypassed the core. A direct outbound shows only the traffic the core sent through that outbound.",
-    "total": "Total {{volume}}",
+    "total": "Internet connection: {{volume}}",
     "uplinkSince": "Over {{age}} since daemon start",
     "collecting": "Collecting since the daemon started",
     "waiting": "Waiting for the first traffic snapshot",

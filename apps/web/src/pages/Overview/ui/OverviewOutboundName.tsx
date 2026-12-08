@@ -1,14 +1,7 @@
 import { Link } from '@tanstack/react-router';
-import type { PointerEvent } from 'react';
 
 import type { PageLink } from '@shared/lib/navigation';
 import { cn } from '@shared/lib/utils';
-
-function showClippedName(event: PointerEvent<HTMLSpanElement>) {
-  const name = event.currentTarget;
-  if (name.scrollWidth > name.clientWidth) name.title = name.textContent;
-  else name.removeAttribute('title');
-}
 
 export function OverviewOutboundName({
   tag,
@@ -28,16 +21,16 @@ export function OverviewOutboundName({
   const name = (
     <span className={cn('flex min-w-0', stacked ? 'flex-col' : 'items-baseline gap-1.5', className)}>
       {label !== undefined && (
-        <span className='min-w-0 truncate font-sans font-medium' onPointerEnter={showClippedName}>
+        <span title={label} className='min-w-0 truncate font-sans font-medium'>
           {label}
         </span>
       )}
       <span
+        title={tag}
         className={cn(
           'min-w-0 truncate font-mono',
           (stacked || label !== undefined) && 'text-xs text-muted-foreground'
         )}
-        onPointerEnter={showClippedName}
       >
         {tag}
       </span>
