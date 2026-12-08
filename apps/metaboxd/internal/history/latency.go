@@ -18,6 +18,8 @@ const (
 	latencyHourPoints = 64
 	latencySlowChecks = 3
 	latencyCeilingMS  = 1500
+	latencyDeadbandMS = 40
+	latencyDeadband   = 1.25
 )
 
 // LatencyLevel describes the current reading against the server's usual latency.
@@ -470,8 +472,9 @@ func latencyLevel(results []int, usual *int) LatencyLevel {
 	case current >= latencyCeilingMS:
 		return LatencyAboveCeiling
 	case usual != nil && len(results) == latencySlowChecks:
+		threshold := latencyNormThreshold(*usual)
 		for _, result := range results {
-			if result <= *usual {
+			if result <= threshold {
 				return LatencyWithinNorm
 			}
 		}
@@ -480,4 +483,8 @@ func latencyLevel(results []int, usual *int) LatencyLevel {
 	default:
 		return LatencyWithinNorm
 	}
+}
+
+func latencyNormThreshold(usual int) int {
+	return max(usual+latencyDeadbandMS, int(math.Round(float64(usual)*latencyDeadband)))
 }

@@ -8,7 +8,7 @@ What metabox knows about an outbound beyond the config: a human label, a server'
 
 ### Requirement: AC-102 The daemon keeps a latency history and a norm per server
 
-The daemon SHALL keep, per server, the recent results of the latency checks the core makes, and hourly medians for the last day, without running checks itself. A server's norm, its usual latency, is its manual norm (AC-104), otherwise the median of the hourly medians; before the first hourly median there is no computed norm. Levels: within the norm, above it several checks in a row, no answer, above an absolute ceiling. Computed values are marked as computed. The history resets with the daemon.
+The daemon SHALL keep, per server, the recent results of the latency checks the core makes, and hourly medians for the last day, without running checks itself. A server's norm, its usual latency, is its manual norm (AC-104), otherwise the median of the hourly medians; before the first hourly median there is no computed norm. Levels: within the norm (up to the deadband threshold `max(norm + 40 ms, round(norm * 1.25))`), above that threshold several checks in a row, no answer, above an absolute ceiling. Computed values are marked as computed. The history resets with the daemon.
 
 #### Scenario: A new check result is recorded once
 
@@ -58,6 +58,12 @@ The daemon SHALL keep, per server, the recent results of the latency checks the 
 - **GIVEN** a server within its norm
 - **WHEN** one check is slower than the norm
 - **THEN** its level stays within the norm until several checks in a row are slower
+
+#### Scenario: Small jitter within the deadband stays within the norm
+
+- **GIVEN** a server with a manual or computed norm
+- **WHEN** consecutive checks exceed the norm slightly but stay at or below `max(norm + 40 ms, round(norm * 1.25))` (for example 162 ms against a 161 ms norm, or 546 ms against a 522 ms norm)
+- **THEN** its level stays within the norm
 
 #### Scenario: The history is bounded
 
