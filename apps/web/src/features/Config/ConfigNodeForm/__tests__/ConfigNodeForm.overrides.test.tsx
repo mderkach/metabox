@@ -14,6 +14,7 @@ import {
   type NodeRegistry,
 } from '@entities/Config';
 import { OutboundVlessSchema } from '@shared/api/generated';
+import { isRecord } from '@shared/lib/isRecord';
 
 import { NODE_OVERRIDE_ERROR, nodeOverrideOf, overrideIssues } from '../model';
 import { ConfigNodeForm } from '../ui/ConfigNodeForm';
@@ -45,10 +46,6 @@ const TEXT = `{
 
 const VLESS: JSONPath = ['outbounds', 0];
 const REALITY_HYBRID_KEY_SHARE = 'Гибридный обмен ключами';
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function draft(): string {
   return ConfigDocumentState.getState().draft ?? '';

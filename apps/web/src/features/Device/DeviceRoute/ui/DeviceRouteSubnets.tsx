@@ -3,19 +3,15 @@ import { useId, useMemo, useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 
-import { ACL_MODE, sourceIpError, type DataplaneChange, type DataplaneModel } from '@entities/Dataplane';
+import { ACL_MODE, type DataplaneChange, type DataplaneModel } from '@entities/Dataplane';
 import { cn } from '@shared/lib/utils';
 import { Button, CARD_TITLE, FORM_ACTIONS, SURFACE, TokenInput } from '@shared/ui';
 
 import { useDeviceRoutePreview } from '../api/DeviceRoutePreview.api';
 import { DEVICE_ROUTE_NS } from '../i18n/DeviceRoute.namespace.generated';
-import { DEVICE_ROUTE_ERROR, DeviceRouteSubnetsSchema, type DeviceRouteSubnetsModel } from '../model';
+import { DEVICE_ROUTE_ERROR, DeviceRouteSubnetsSchema, isValidSourceIp, type DeviceRouteSubnetsModel } from '../model';
 import { DeviceRouteConfirm } from './DeviceRouteConfirm';
 import { DeviceRouteSubnetsError } from './DeviceRouteSubnetsError';
-
-function isValidEntry(entry: string): boolean {
-  return sourceIpError(entry) === null;
-}
 
 /**
  * The `source_ip` list: addresses and subnets whose devices go through
@@ -90,7 +86,7 @@ export function DeviceRouteSubnets({
                 autoComplete='off'
                 inputMode='decimal'
                 placeholder={t('subnets.placeholder')}
-                isValid={isValidEntry}
+                isValid={isValidSourceIp}
                 value={field.value}
                 onValueChange={field.onChange}
                 onBlur={field.onBlur}

@@ -13,9 +13,9 @@ import {
   ServiceSchema,
   V2RayTransportOptionsSchema,
 } from '@shared/api/generated';
-import { toVariants, type SchemaVariant } from '@shared/lib/schemaShape';
 
 import { CONFIG_SECTION, readSectionNodes, type GenericSection } from './Config.model';
+import { toVariants, type SchemaVariant } from './Config.schemaShape';
 
 /**
  * Fork type registry: a section takes the types of its nodes from it. The

@@ -1,7 +1,7 @@
 import { Fragment, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { FIELD_KIND, type FieldPlan } from '@shared/lib/schemaShape';
+import { FIELD_KIND, type FieldPlan } from '@entities/Config';
 import { Button, FieldLegend, FieldSet } from '@shared/ui';
 
 import { CONFIG_NODE_FORM_NS } from '../i18n/ConfigNodeForm.namespace.generated';

@@ -35,7 +35,6 @@ export type {
   UplinkRate,
 } from './Daemon.model';
 export {
-  MEMORY_EVERY,
   RuntimeState,
   RuntimeStore,
   TRAFFIC_POINTS,

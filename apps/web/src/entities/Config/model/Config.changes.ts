@@ -112,7 +112,7 @@ export function valueAt(root: unknown, path: JSONPath): unknown {
   );
 }
 
-function startsWith(path: JSONPath, prefix: JSONPath): boolean {
+function hasPathPrefix(path: JSONPath, prefix: JSONPath): boolean {
   return prefix.every((key, index) => path[index] === key);
 }
 
@@ -148,7 +148,7 @@ function omitNode(value: unknown, path: JSONPath): unknown {
  */
 function toSettingChange(before: unknown, edit: NodeEdit): ConfigChange[] {
   const held = NODE_LISTS.map(({ path }) => path).filter(
-    (path) => path.length > edit.path.length && startsWith(path, edit.path)
+    (path) => path.length > edit.path.length && hasPathPrefix(path, edit.path)
   );
   const rest = (value: unknown) => held.reduce((left, path) => omitNode(left, path.slice(edit.path.length)), value);
   const from = rest(valueAt(before, edit.path));
@@ -189,7 +189,7 @@ export function toConfigChanges(applied: string, draft: string): ConfigChange[] 
   const skipped = [RULES_PATH, ...NODE_LISTS.map(({ path }) => path)];
 
   const settings = diffNode([], before, after)
-    .filter((edit) => !skipped.some((prefix) => startsWith(edit.path, prefix)))
+    .filter((edit) => !skipped.some((prefix) => hasPathPrefix(edit.path, prefix)))
     .flatMap((edit) => toSettingChange(before, edit));
 
   return [...nodes, ...settings];

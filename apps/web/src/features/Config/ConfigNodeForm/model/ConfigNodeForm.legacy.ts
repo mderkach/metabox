@@ -1,6 +1,5 @@
-import { isConfigFieldDeprecated } from '@entities/Config';
+import { FIELD_KIND, isConfigFieldDeprecated, type FieldPlan } from '@entities/Config';
 import { isRecord } from '@shared/lib/isRecord';
-import { FIELD_KIND, type FieldPlan } from '@shared/lib/schemaShape';
 
 import { toFieldName } from './ConfigNodeForm.model';
 

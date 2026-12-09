@@ -4,10 +4,9 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
 
-import { compactNode, ConfigDocumentState, ConfigDocumentStore } from '@entities/Config';
+import { compactNode, ConfigDocumentState, ConfigDocumentStore, toFieldPlan } from '@entities/Config';
 import { SHARED_NS } from '@shared/i18n';
 import { isRecord } from '@shared/lib/isRecord';
-import { toFieldPlan } from '@shared/lib/schemaShape';
 import { useWriteOnChange } from '@shared/lib/useWriteOnChange';
 import { Button } from '@shared/ui';
 

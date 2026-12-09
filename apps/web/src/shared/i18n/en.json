@@ -285,7 +285,6 @@
     "now": "now",
     "ago": "−{{value}} s"
   },
-  "soon": "soon",
   "configField": {
     "help": "Help for {{name}}",
     "closeHelp": "Close help",

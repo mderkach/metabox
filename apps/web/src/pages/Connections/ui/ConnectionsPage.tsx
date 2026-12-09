@@ -1,4 +1,4 @@
-import { Activity, startTransition, useCallback, useId, useMemo, useState, ViewTransition } from 'react';
+import { Activity, startTransition, useCallback, useId, useState, ViewTransition } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { CONNECTION_TAB, ConnectionState, useConnectionStream, type ConnectionRow } from '@entities/Connection';
@@ -106,8 +106,9 @@ export function ConnectionsPage({ editorTo }: { editorTo: StaticPagePath }) {
   // The closed footer names the evicted ones; while the tab is hidden the numbers stand.
   const keptShown = useWhileVisible(kept, closedShown);
   const evictedShown = useWhileVisible(evicted, closedShown);
-  const closedOverflow = useMemo(
-    () => evictedShown > 0 && <p>{t('closedOverflow', { shown: keptShown, total: keptShown + evictedShown })}</p>,
+  const renderOverflow = useCallback(
+    () =>
+      evictedShown > 0 ? <p>{t('closedOverflow', { shown: keptShown, total: keptShown + evictedShown })}</p> : null,
     [evictedShown, keptShown, t]
   );
 
@@ -206,7 +207,7 @@ export function ConnectionsPage({ editorTo }: { editorTo: StaticPagePath }) {
                       total={screen.closed.total}
                       closable={false}
                       footer={renderFooter}
-                      overflow={closedOverflow}
+                      overflow={renderOverflow}
                       empty={renderEmpty}
                       filtered={screen.filtered}
                       onReset={screen.reset}

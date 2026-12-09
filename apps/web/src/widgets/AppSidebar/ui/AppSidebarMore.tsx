@@ -90,7 +90,7 @@ export function AppSidebarMore({
         <nav aria-label={t('more.sections')} className='border-b border-border p-2'>
           <ul className='flex flex-col'>
             {navigation.items.map((item) =>
-              item.more === true && item.to !== undefined ? (
+              item.more === true ? (
                 <li key={item.key}>
                   <Link
                     to={item.to}

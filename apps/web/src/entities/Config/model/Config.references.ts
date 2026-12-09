@@ -96,16 +96,16 @@ function collectPaths(
   }
 }
 
-function startsWith(path: JSONPath, prefix: JSONPath): boolean {
+function isStrictPathPrefix(path: JSONPath, prefix: JSONPath): boolean {
   return prefix.length < path.length && prefix.every((key, index) => path[index] === key);
 }
 
 function toOutboundReference(root: unknown, path: JSONPath): OutboundReference {
-  if (startsWith(path, RULES_PATH)) {
+  if (isStrictPathPrefix(path, RULES_PATH)) {
     return { kind: CONFIG_REFERENCE.Rule, index: Number(path[RULES_PATH.length]) + 1 };
   }
 
-  const list = NODE_LISTS.find((item) => startsWith(path, item.path));
+  const list = NODE_LISTS.find((item) => isStrictPathPrefix(path, item.path));
 
   if (list !== undefined) {
     const index = Number(path[list.path.length]);

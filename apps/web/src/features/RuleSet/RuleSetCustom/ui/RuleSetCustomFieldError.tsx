@@ -13,7 +13,7 @@ export function RuleSetCustomFieldError({
   entries: string;
 }) {
   const { t } = useTranslation(RULE_SET_CUSTOM_NS);
-  let text = error ?? null;
+  let text: string | null = null;
 
   switch (error) {
     case undefined:

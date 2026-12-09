@@ -2,15 +2,17 @@ import type { JSONPath } from 'jsonc-parser';
 import { get, set } from 'react-hook-form';
 
 import {
+  BOOLEAN_GROUP_FLAG,
   compactNode,
   selectConfigCurrent,
   ConfigDocumentStore,
   diffNode,
+  FIELD_KIND,
   findValue,
+  type FieldPlan,
   type NodeEdit,
 } from '@entities/Config';
 import { isRecord } from '@shared/lib/isRecord';
-import { BOOLEAN_GROUP_FLAG, FIELD_KIND, type FieldPlan } from '@shared/lib/schemaShape';
 
 import { hasField } from './ConfigNodeForm.legacy';
 import { splitByPresence, toFieldName, UNSET, type ConfigNodeFormModel } from './ConfigNodeForm.model';

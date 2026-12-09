@@ -1,14 +1,10 @@
+import { readString } from '@shared/lib/isRecord';
+
 /** What to show in the header of a collapsed node: the type and address by which it is recognized. */
 export interface NodeSummary {
   type: string | null;
   /** Inbound `listen:port`, outbound `server:port`; `null` when the node has no address. */
   address: string | null;
-}
-
-function readString(node: object, key: string): string | null {
-  const value: unknown = Reflect.get(node, key);
-
-  return typeof value === 'string' && value.length > 0 ? value : null;
 }
 
 function readPort(node: object, key: string): string | null {

@@ -108,16 +108,6 @@ export interface RuleSetRow {
 }
 
 /**
- * Format that core derives from the address itself: `.srs` is binary, `.json`
- * is source. An empty string means there is nothing to derive from and the
- * format has to be set explicitly, otherwise the set will not be read.
- *
- * The rule repeats the fork's `ruleSetDefaultFormat`. The repeat is deliberate:
- * the panel must know when the field can be omitted, since a written value
- * equal to the derived one would add an edit to the diff that the user did not
- * make.
- */
-/**
  * Resolves the relative path as the core does after expanding `{tag}`.
  * Only files directly inside the managed `rule-sets/` directory belong to the Apply envelope.
  */
@@ -148,6 +138,16 @@ export function localListFile(node: unknown): string | null {
   return directory === 'rule-sets' && subpath.length === 1 ? subpath[0] : null;
 }
 
+/**
+ * Format that core derives from the address itself: `.srs` is binary, `.json`
+ * is source. An empty string means there is nothing to derive from and the
+ * format has to be set explicitly, otherwise the set will not be read.
+ *
+ * The rule repeats the fork's `ruleSetDefaultFormat`. The repeat is deliberate:
+ * the panel must know when the field can be omitted, since a written value
+ * equal to the derived one would add an edit to the diff that the user did not
+ * make.
+ */
 export function defaultFormatOf(url: string): RuleSetFormat | '' {
   const path = url.split(/[?#]/u, 1)[0];
 

@@ -28,7 +28,7 @@ import {
 import { ConfigNodeAddServerFields } from './ConfigNodeAddServerFields';
 import { ConfigNodeAddSubscriptionFields } from './ConfigNodeAddSubscriptionFields';
 
-/** Failure code into text; an unknown code is named as itself. */
+/** Failure code into text; an unknown code stays silent. */
 const LINK_ERROR_KEY: Readonly<Record<string, ParseKeys<typeof CONFIG_NODE_ADD_NS> | undefined>> = {
   [NODE_ADD_ERROR.LinkRequired]: 'error.linkRequired',
   [NODE_LINK_ERROR.Scheme]: 'error.link.scheme',
@@ -155,7 +155,7 @@ export function ConfigNodeAddLink({
           render={({ field, fieldState }) => {
             const message = fieldState.error?.message;
             const key = message === undefined ? undefined : LINK_ERROR_KEY[message];
-            const error = key === undefined ? (message ?? null) : t(key);
+            const error = key === undefined ? null : t(key);
             const describedBy = [showHint && hintId, omittedParams.length > 0 && omissionId, error !== null && errorId]
               .filter(Boolean)
               .join(' ');

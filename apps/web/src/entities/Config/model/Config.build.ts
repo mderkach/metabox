@@ -1,4 +1,5 @@
 import { BUILD_TAG_OF_OPTION, BUILD_TAG_OF_TYPE } from '@shared/api/generated';
+import { readString } from '@shared/lib/isRecord';
 
 import { GENERIC_SECTIONS, readPath, type ConfigDocument } from './Config.model';
 import { SECTION_REGISTRY } from './Config.registry';
@@ -13,12 +14,6 @@ export interface UnbuiltNode {
   type: string;
   /** Build tag without which the binary does not run this type. */
   buildTag: string;
-}
-
-function readString(node: object, key: string): string | null {
-  const value: unknown = Reflect.get(node, key);
-
-  return typeof value === 'string' && value.length > 0 ? value : null;
 }
 
 /**

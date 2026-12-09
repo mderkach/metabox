@@ -1,51 +1,22 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { ParseKeys, TFunction } from 'i18next';
+import type { ParseKeys } from 'i18next';
 import { LockKeyhole } from 'lucide-react';
 import { useId } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import { ApiError, failureText, type ApiFailureCode } from '@shared/api';
 import { Button, Card, CardContent, CardDescription, CardHeader, Input } from '@shared/ui';
 
 import { useLogin } from '../api';
 import { AUTH_LOGIN_NS } from '../i18n/AuthLogin.namespace.generated';
-import { AUTH_LOGIN_ERROR, AuthLoginSchema, lockoutMinutes, type AuthLoginModel } from '../model';
+import { AUTH_LOGIN_ERROR, AuthLoginSchema, type AuthLoginModel } from '../model';
+import { loginRefusalText } from './AuthLogin.error';
 
 type LoginKey = ParseKeys<typeof AUTH_LOGIN_NS>;
 
 const FIELD_ERROR_KEY: Readonly<Record<string, LoginKey | undefined>> = {
   [AUTH_LOGIN_ERROR.Required]: 'error.required',
 };
-
-const LOGIN_LOCKED: ApiFailureCode = 'login_locked';
-
-/** Refusals the login form explains in its own words; the rest go through the shared failure table. */
-const REFUSAL_KEY: Readonly<Record<string, LoginKey | undefined>> = {
-  password_wrong: 'error.wrong',
-} satisfies Partial<Record<ApiFailureCode, LoginKey>>;
-
-function lockedText(error: ApiError, t: TFunction<typeof AUTH_LOGIN_NS>): string {
-  const minutes = lockoutMinutes(error.retryAfter);
-
-  return minutes === null ? t('error.lockedUnknown') : t('error.locked', { count: minutes });
-}
-
-function refusalText(error: unknown, t: TFunction<typeof AUTH_LOGIN_NS>): string {
-  if (error instanceof ApiError && error.code === LOGIN_LOCKED) {
-    return lockedText(error, t);
-  }
-
-  if (error instanceof ApiError && error.code !== null) {
-    const key = REFUSAL_KEY[error.code];
-
-    if (key !== undefined) {
-      return t(key);
-    }
-  }
-
-  return failureText(error) ?? (error instanceof Error ? error.message : t('error.unknown'));
-}
 
 /**
  * Login screen. It replaces the whole panel, the sidebar included: without a session
@@ -95,7 +66,7 @@ export function AuthLoginPage() {
                 const fieldKey =
                   fieldState.error?.message === undefined ? undefined : FIELD_ERROR_KEY[fieldState.error.message];
                 const message = fieldKey === undefined ? null : t(fieldKey);
-                const refusal = login.isError ? refusalText(login.error, t) : null;
+                const refusal = login.isError ? loginRefusalText(login.error, t) : null;
                 const shown = message ?? refusal;
 
                 return (

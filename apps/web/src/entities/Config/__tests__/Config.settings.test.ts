@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { toFieldPlan } from '@shared/lib/schemaShape';
-
 import { CONFIG_SECTION } from '../model/Config.model';
+import { toFieldPlan } from '../model/Config.schemaShape';
 import {
   isListSettingsSection,
   isSectionSettingsRecognized,

@@ -15,6 +15,7 @@ import {
 } from '@entities/Config';
 import { ConfigNodeAddForm } from '@features/Config/ConfigNodeAdd';
 import { ConfigSchema } from '@shared/api/generated';
+import { isRecord } from '@shared/lib/isRecord';
 import { parseJsonc } from '@shared/lib/jsonc';
 
 import { ConfigNodeForm } from '../ui/ConfigNodeForm';
@@ -44,10 +45,6 @@ const TEXT = `{
 }`;
 
 const VLESS: JSONPath = ['outbounds', 0];
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function draft(): string {
   return ConfigDocumentState.getState().draft ?? '';

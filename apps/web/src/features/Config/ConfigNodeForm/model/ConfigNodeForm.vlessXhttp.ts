@@ -1,5 +1,6 @@
 import {
   DEFAULT_XHTTP_PADDING,
+  FIELD_KIND,
   isValidXhttpPadding,
   NODE_REGISTRY,
   nodePreset,
@@ -7,7 +8,6 @@ import {
   type NodeRegistry,
 } from '@entities/Config';
 import { isRecord } from '@shared/lib/isRecord';
-import { FIELD_KIND } from '@shared/lib/schemaShape';
 
 import {
   NODE_OVERRIDE_ERROR,

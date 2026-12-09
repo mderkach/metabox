@@ -38,9 +38,8 @@ export function AppSidebarBottomNav({ navigation }: { navigation: SidebarNavigat
     >
       <ul className='flex'>
         {navigation.items.map((item) =>
-          // An unfinished section and the "More" sheet item do not get a column:
-          // the phone width is enough for five.
-          item.to === undefined || item.more === true ? null : (
+          // The "More" sheet items do not get a column: the phone width is enough for five.
+          item.more === true ? null : (
             <li key={item.key} className='min-w-11 flex-auto'>
               <Link
                 to={item.to}

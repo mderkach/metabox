@@ -56,7 +56,6 @@ export function DeviceRouteSwitch({
   const reason = routeReason(model, source);
 
   const all = model.aclMode === ACL_MODE.All;
-  const note = reason === null ? null : <DeviceRouteReason id={noteId} reason={reason} />;
   const describedBy = reason === null ? undefined : noteId;
 
   return (
@@ -73,7 +72,11 @@ export function DeviceRouteSwitch({
             review.start({ model: withDeviceRoute(model, source, routed), base: etag });
           }}
         />
-        {all ? <span className='text-xs text-muted-foreground'>{t('switch.forAll')}</span> : note}
+        {all ? (
+          <span className='text-xs text-muted-foreground'>{t('switch.forAll')}</span>
+        ) : (
+          reason !== null && <DeviceRouteReason id={noteId} reason={reason} />
+        )}
       </span>
 
       <DeviceRouteConfirm

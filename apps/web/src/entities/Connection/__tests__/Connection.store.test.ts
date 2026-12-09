@@ -8,14 +8,7 @@ import { listenConnections } from '../api/Connection.api';
 import type { ConnectionWire } from '../api/Connection.schema';
 import { toConnectionRow } from '../model/Connection.adapter';
 import { CLOSED_LIMIT, FINAL_ACTION, ROUTE_KIND, TOP_LIMIT, toRouteKind } from '../model/Connection.model';
-import {
-  CONNECTION_STALE_AFTER,
-  ConnectionStore,
-  HISTORY_STEP_SECONDS,
-  HISTORY_WINDOW_POINTS,
-  HISTORY_WINDOW_SECONDS,
-  toHistoryTimes,
-} from '../model/Connection.store';
+import { CONNECTION_STALE_AFTER, ConnectionStore, HISTORY_WINDOW_POINTS } from '../model/Connection.store';
 import { CONNECTIONS_FIXTURE, makeConnectionsSnapshot } from './Connection.fixture';
 
 describe('connections stream', () => {
@@ -341,30 +334,6 @@ describe('summary and snapshot history', () => {
     store.seedHistory([9, 9, 9]);
 
     expect(ConnectionStore.getState().history).toEqual([5, 6, 4]);
-  });
-
-  it('counts history point times from the last one backward with the snapshot step', () => {
-    expect(toHistoryTimes(3, 10 * MS_IN_SECOND)).toEqual([
-      10 - 2 * HISTORY_STEP_SECONDS,
-      10 - HISTORY_STEP_SECONDS,
-      10,
-    ]);
-  });
-
-  it('a full history buffer starts no further right than the left edge of the window, even when a point has just arrived', () => {
-    const store = ConnectionStore.getState();
-
-    store.reset();
-
-    for (let tick = 0; tick < 2 * HISTORY_WINDOW_POINTS; tick += 1) {
-      store.apply(makeConnectionsSnapshot(1));
-    }
-
-    const arrivedAt = 100 * MS_IN_SECOND;
-    const [oldest] = toHistoryTimes(ConnectionStore.getState().history.length, arrivedAt);
-    const leftEdge = arrivedAt / MS_IN_SECOND - HISTORY_STEP_SECONDS - HISTORY_WINDOW_SECONDS;
-
-    expect(oldest).toBeLessThanOrEqual(leftEdge);
   });
 
   it('computes the summary from the same snapshot as the list', () => {

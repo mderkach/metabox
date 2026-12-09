@@ -84,7 +84,7 @@ function ConnectionTableBodyProto({
    */
   footer?: ((rows: ConnectionRowModel[]) => ReactNode) | null;
   /** Source overflow: rows that are no longer in the list. Stands next to the counter. */
-  overflow?: ReactNode;
+  overflow?: (() => ReactNode) | null;
   selectedId?: string | null;
   /** Explanation panel identifier: the row references it via `aria-controls`. */
   explainPanelId?: string;
@@ -248,7 +248,7 @@ function ConnectionTableBodyProto({
             ? t('count.connection', { ns: SHARED_NS, count: total })
             : t('list.shown', { ns: SHARED_NS, shown: visible.length, total })}
         </p>
-        {overflow}
+        {overflow !== null && overflow()}
         <span className='grow' />
         {footer !== null && footer(shownRows)}
       </div>

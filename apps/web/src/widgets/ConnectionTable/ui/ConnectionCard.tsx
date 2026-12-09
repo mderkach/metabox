@@ -5,7 +5,7 @@ import type { ConnectionRow as ConnectionRowModel } from '@entities/Connection';
 import { cn } from '@shared/lib/utils';
 
 import { CONNECTION_TABLE_NS } from '../i18n/ConnectionTable.namespace.generated';
-import { toCardLines } from '../lib/ConnectionTable.card';
+import { toCardLines } from './ConnectionCard.lib';
 import { CELL } from './ConnectionCells';
 import { type ConnectionCell } from './ConnectionColumns';
 import { ConnectionRowActions } from './ConnectionRowActions';
