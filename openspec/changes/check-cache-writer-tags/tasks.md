@@ -1,0 +1,19 @@
+# Tasks
+
+## 1. Fork pin and daemon Apply validation
+
+- [ ] 1.1 AC-126. Add fork pin tests in `tools/schemagen/cachefile_test.go` confirming that `SaveSubscription`, `SaveRuleSet`, `SaveWARPConfig`, and `SaveMASQUEConfig` share bare tag keys in `bucketRuleSet` and that `option.RuleSet` with an omitted `type` unmarshals as `inline`. Add `docs/Verification.md` rows and verify with `make test-schemagen` and `make trace-check`.
+- [ ] 1.2 AC-126. Expand `apps/metaboxd/internal/clashapi/cache_tags.go` to project `providers` (`type: "remote"`), `route.rule_set` (`type: "remote"`, string and string-array `tag`), `endpoints` (`type: "warp"`), and `outbounds` (`type: "masque"`), including zero-based slice-position tags, while skipping `local`/`inline` rule sets, `local`/`inline` providers, non-WARP endpoints, non-MASQUE outbounds, and malformed sibling elements. Replace `ErrSubscriptionTagConflict` with structured conflict details (`cache_tag_conflict` carrying `tag`, `first`, and `second`, plus English and Russian operator fallback text without URLs, tokens, or keys) across `internal/contract`, `internal/httpapi`, and `internal/locale`, rebuild `apps/web/src/shared/api/daemon.generated.ts` with `make schema-daemon`, update `apps/metaboxd/docs/guides/Architecture&Style.md`, add daemon unit, raw JSONC Apply, and version-restore regression tests plus `docs/Verification.md` rows, and verify with `cd apps/metaboxd && go test ./...`, `make lint`, and `make trace-check`.
+
+## 2. Panel draft validation and failure presentation
+
+- [ ] 2.1 AC-126. Update the shared cache-tag model in `apps/web/src/entities/Config/` (`readRuleSetTags` for listable `tag` arrays and shared-cache writer reservations/conflict checks across remote `providers`, remote `route.rule_set`, `warp` `endpoints`, and `masque` `outbounds`, including zero-based position tags) and format `cache_tag_conflict` details in `apps/web/src/shared/api/failureText.ts` with English and Russian dictionary entries following `apps/web/docs/guides/Glossary.md` without exposing credentials. Add Vitest unit tests and `docs/Verification.md` rows, and verify with `pnpm --filter web test --maxWorkers=1` and `make trace-check`.
+- [ ] 2.2 AC-126. Wire the shared Config cache-tag checks into `RuleCatalogAdd.plan.ts` (removing local `hasProfileTag`), `RuleSets.lib.ts` (keeping `RuleSetCustomForm` scoped to `route.rule_set` tags while checking shared-cache writers in `RuleSetAddForm` and `RuleSetEditForm`), `ConfigNodeAdd.subscription.ts`, `ConfigNodeAddManual.tsx`, `SectionPanelGuidedAdd.tsx`, and `ConfigNodeForm.model.ts`. Add component/browser tests and end-to-end mock-stand scenarios covering form conflict recovery, raw JSON Apply rejection, and version-restore rejection (preserving entered values, draft text, and active configuration), update `docs/Verification.md`, and verify with `pnpm --filter web build`, `pnpm --filter web test --maxWorkers=1`, `pnpm --filter web test:browser`, `pnpm --filter web test:e2e --grep @mock --workers=1`, `pnpm --filter web check:design`, `web-design-guidelines` source review, and an independent `impeccable critique` at desktop and 375 px widths.
+
+## 3. Documentation and repository verification
+
+- [ ] 3.1 AC-126. Update user-facing documentation in English and Russian where Apply or shared cache tag collisions are described (derived Russian spec publication remains tracked in [#495](https://github.com/mderkach/metabox/issues/495)), and verify the full repository checks with `make test`, `pnpm lint`, `pnpm --filter web lint:css`, `pnpm format:check`, `make trace-check`, and `pnpm spec:check`.
+
+## Workflow follow-up
+
+- Archive `check-cache-writer-tags` into `openspec/specs/apply/spec.md` in the final pull request after every task is ticked and `make trace-check` reports no error.
