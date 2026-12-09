@@ -55,8 +55,6 @@ export {
   ConnectionStore,
   HISTORY_STEP_SECONDS,
   HISTORY_WINDOW_POINTS,
-  HISTORY_WINDOW_SECONDS,
-  toHistoryTimes,
   useConnectionCounts,
 } from './model/Connection.store';
 export { ConnectionRuleText } from './ui/ConnectionRuleText';

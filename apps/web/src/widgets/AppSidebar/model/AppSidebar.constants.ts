@@ -18,8 +18,7 @@ import type { StaticPagePath } from '@shared/lib/navigation';
 interface NavItem {
   key: ParseKeys<typeof SHARED_NS>;
   icon: LucideIcon;
-  /** A route exists only for finished sections: other items are not clickable. */
-  to?: StaticPagePath;
+  to: StaticPagePath;
   /** Path prefix shared by every screen in this section. */
   match?: string;
   /**
@@ -54,9 +53,7 @@ export function createSidebarNavigation(routes: {
     { key: 'section.settings', icon: Settings, to: routes.settings, more: true },
   ];
   const items: readonly NavItem[] = [help, ...sections];
-  const targets = [...sections, help].flatMap((item: NavItem) =>
-    item.to === undefined ? [] : [item.match ?? item.to]
-  );
+  const targets = [...sections, help].map((item: NavItem) => item.match ?? item.to);
 
   return { help, sections, items, targets };
 }

@@ -6,7 +6,6 @@ import { MS_IN_SECOND } from '@shared/lib/time';
 
 import { listenMemory, listenSystem, listenTraffic } from '../api/Daemon.stream';
 import {
-  MEMORY_EVERY,
   RuntimeStore,
   TRAFFIC_POINTS,
   TRAFFIC_STEP_SECONDS,
@@ -92,25 +91,10 @@ describe('memory stream', () => {
     send(RUNTIME_TOPIC.Memory, { inuse: MEMORY_SAMPLES[0], oslimit: 0 });
 
     expect(RuntimeStore.getState().memoryNow).toBe(0);
-    expect(RuntimeStore.getState().memory).toHaveLength(0);
 
     send(RUNTIME_TOPIC.Memory, { inuse: MEMORY_SAMPLES[1], oslimit: 0 });
 
     expect(RuntimeStore.getState().memoryNow).toBe(MEMORY_SAMPLES[1]);
-
-    unsubscribe();
-  });
-
-  it('puts every tenth sample into the buffer: the memory window is wider than the traffic window', () => {
-    const { source, send } = fakeEventSource();
-    const unsubscribe = listenMemory(source);
-
-    for (let index = 1; index <= MEMORY_EVERY * 3; index += 1) {
-      send(RUNTIME_TOPIC.Memory, { inuse: index * 1000, oslimit: 0 });
-    }
-
-    expect(RuntimeStore.getState().memory).toHaveLength(3);
-    expect(RuntimeStore.getState().memoryNow).toBe(MEMORY_EVERY * 3 * 1000);
 
     unsubscribe();
   });

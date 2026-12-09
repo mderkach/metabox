@@ -24,7 +24,7 @@ const EMPTY_TOTALS: ConnectionTotals = { upload: 0, download: 0, memory: 0 };
 export const HISTORY_STEP_SECONDS = 1;
 
 /** Connection count chart window is a minute, as for the traffic chart. */
-export const HISTORY_WINDOW_SECONDS = SECONDS_IN_MINUTE;
+const HISTORY_WINDOW_SECONDS = SECONDS_IN_MINUTE;
 
 /** Points in the chart window: the minute peak is computed from them. */
 export const HISTORY_WINDOW_POINTS = HISTORY_WINDOW_SECONDS / HISTORY_STEP_SECONDS;
@@ -42,17 +42,6 @@ const CONNECTION_STALE_SECONDS = 8;
 export const CONNECTION_STALE_AFTER = CONNECTION_STALE_SECONDS * MS_IN_SECOND;
 
 const HISTORY_POINTS = HISTORY_WINDOW_POINTS + HISTORY_OFFSCREEN_POINTS;
-
-/**
- * Time of the connection count buffer points in epoch seconds: counted back
- * from the arrival of the last one with the snapshot step, not from the arrival
- * of each, since a collapsed tab delivers snapshots in a batch.
- */
-export function toHistoryTimes(count: number, lastAt: number): number[] {
-  const last = lastAt / MS_IN_SECOND;
-
-  return Array.from({ length: count }, (_, index) => last - (count - 1 - index) * HISTORY_STEP_SECONDS);
-}
 
 const NO_RATE: ConnectionRate = { down: 0, up: 0 };
 

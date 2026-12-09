@@ -68,42 +68,24 @@ export function AppSidebar({ navigation }: { navigation: SidebarNavigation }) {
         <ul className='flex flex-col gap-0.5'>
           {navigation.sections.map((item) => (
             <li key={item.key}>
-              {item.to !== undefined ? (
-                <Link
-                  to={item.to}
-                  title={t(item.key, { ns: SHARED_NS })}
-                  // The link marks itself current by address prefix; an exact
-                  // match leaves that to it, and nested paths are decided by `active`.
-                  activeOptions={{ exact: true }}
-                  aria-current={(item.match ?? item.to) === active ? 'page' : undefined}
-                  className={cn(
-                    ITEM_CLASS,
-                    sidebar.collapsed && 'justify-center px-0',
-                    (item.match ?? item.to) === active
-                      ? ACTIVE_CLASS
-                      : 'text-muted-foreground hover:bg-sidebar-accent hover:text-foreground'
-                  )}
-                >
-                  <item.icon className='size-4 shrink-0' aria-hidden='true' />
-                  {!sidebar.collapsed && t(item.key, { ns: SHARED_NS })}
-                </Link>
-              ) : (
-                <span
-                  aria-disabled='true'
-                  title={t('nav.unavailable', { section: t(item.key, { ns: SHARED_NS }) })}
-                  className={cn(ITEM_CLASS, sidebar.collapsed && 'justify-center px-0', 'text-muted-foreground')}
-                >
-                  <item.icon className='size-4 shrink-0' aria-hidden='true' />
-                  {!sidebar.collapsed && (
-                    <>
-                      <span className='grow truncate'>{t(item.key, { ns: SHARED_NS })}</span>
-                      <span className='shrink-0 rounded-sm bg-muted px-1 text-xs tracking-wide text-muted-foreground uppercase'>
-                        {t('soon', { ns: SHARED_NS })}
-                      </span>
-                    </>
-                  )}
-                </span>
-              )}
+              <Link
+                to={item.to}
+                title={t(item.key, { ns: SHARED_NS })}
+                // The link marks itself current by address prefix; an exact
+                // match leaves that to it, and nested paths are decided by `active`.
+                activeOptions={{ exact: true }}
+                aria-current={(item.match ?? item.to) === active ? 'page' : undefined}
+                className={cn(
+                  ITEM_CLASS,
+                  sidebar.collapsed && 'justify-center px-0',
+                  (item.match ?? item.to) === active
+                    ? ACTIVE_CLASS
+                    : 'text-muted-foreground hover:bg-sidebar-accent hover:text-foreground'
+                )}
+              >
+                <item.icon className='size-4 shrink-0' aria-hidden='true' />
+                {!sidebar.collapsed && t(item.key, { ns: SHARED_NS })}
+              </Link>
             </li>
           ))}
         </ul>

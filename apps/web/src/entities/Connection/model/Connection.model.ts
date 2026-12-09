@@ -98,7 +98,7 @@ const OUTBOUND_TYPE_KIND: Readonly<Record<string, RouteKind>> = {
 };
 
 /** Route action with an outbound tag: `route(proxy)`, but not `route-options(...)`. */
-const ROUTE_ACTION = /^route\((.+)\)$/;
+export const ROUTE_ACTION = /^route\((.+)\)$/;
 
 /** The type map has not arrived yet: parsing falls back to a substring table. */
 export const EMPTY_OUTBOUND_TYPES: ReadonlyMap<string, string> = new Map();

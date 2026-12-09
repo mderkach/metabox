@@ -1,4 +1,4 @@
-import type { ParseKeys, TFunction } from 'i18next';
+import type { ParseKeys } from 'i18next';
 import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
@@ -24,34 +24,34 @@ export function RuleOutboundField({ outbounds }: { outbounds: string[] }) {
     <Controller
       control={control}
       name='outbound'
-      render={({ field, fieldState }) => (
-        <div className='flex flex-col gap-1.5'>
-          <Label htmlFor='rule-outbound'>{t('field.outbound.label')}</Label>
-          <Select value={field.value} onValueChange={field.onChange}>
-            <SelectTrigger id='rule-outbound'>
-              <SelectValue placeholder={t('field.outbound.placeholder')} />
-            </SelectTrigger>
-            <SelectContent>
-              {outbounds.map((tag) => (
-                <SelectItem key={tag} value={tag}>
-                  {tag}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {fieldState.error !== undefined && (
-            <p role='alert' className='text-xs text-destructive'>
-              {errorText(t, fieldState.error.message)}
-            </p>
-          )}
-        </div>
-      )}
+      render={({ field, fieldState }) => {
+        const message = fieldState.error?.message;
+        const errorKey = message === undefined ? undefined : ERROR_KEY[message];
+        const error = errorKey === undefined ? null : t(errorKey);
+
+        return (
+          <div className='flex flex-col gap-1.5'>
+            <Label htmlFor='rule-outbound'>{t('field.outbound.label')}</Label>
+            <Select value={field.value} onValueChange={field.onChange}>
+              <SelectTrigger id='rule-outbound'>
+                <SelectValue placeholder={t('field.outbound.placeholder')} />
+              </SelectTrigger>
+              <SelectContent>
+                {outbounds.map((tag) => (
+                  <SelectItem key={tag} value={tag}>
+                    {tag}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {error !== null && (
+              <p role='alert' className='text-xs text-destructive'>
+                {error}
+              </p>
+            )}
+          </div>
+        );
+      }}
     />
   );
-}
-
-function errorText(t: TFunction<typeof RULE_EDIT_NS>, message: string | undefined): string | null {
-  const key = message === undefined ? undefined : ERROR_KEY[message];
-
-  return key === undefined ? null : t(key);
 }

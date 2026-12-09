@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 import { ConfigDocumentState, findValue, NODE_REGISTRY, useConfigCurrent, type NodeRegistry } from '@entities/Config';
+import { isRecord } from '@shared/lib/isRecord';
 
 import { ConfigNodeForm } from '../ui/ConfigNodeForm';
 
@@ -22,10 +23,6 @@ const TEXT = `{
 }`;
 
 const VMESS: JSONPath = ['outbounds', 1];
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 /** The node is read from the store as on the screen: the form sees every text edit. */
 function NodeFromStore({ registry, path }: { registry: NodeRegistry; path: JSONPath }) {

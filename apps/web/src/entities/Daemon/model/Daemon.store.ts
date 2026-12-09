@@ -40,10 +40,6 @@ export function toTrafficTimes(count: number, lastAt: number): number[] {
   return Array.from({ length: count }, (_, index) => last - (count - 1 - index) * TRAFFIC_STEP_SECONDS);
 }
 
-/** Memory is shown over ten minutes: we take every tenth sample. */
-export const MEMORY_EVERY = 10;
-export const MEMORY_POINTS = SECONDS_IN_MINUTE;
-
 /**
  * Bounds of a plausible interval between device snapshots. A collapsed tab
  * accumulates frames and delivers them in a batch: the interval between them is
@@ -71,8 +67,7 @@ function toRate(current: number, previous: number, seconds: number): number {
 interface RuntimeState {
   /** Ring buffer: the stream history is not accumulated, the screen needs the tail. */
   traffic: TrafficSample[];
-  memory: number[];
-  /** Last memory sample, even if it has not yet got into the buffer. */
+  /** Last non-zero memory sample from the stream. */
   memoryNow: number;
   /** Latest device readings; `null` means no snapshot has arrived yet. */
   system: SystemStat | null;
@@ -127,14 +122,12 @@ interface RuntimeState {
 }
 
 const RuntimeStateProto = stateCreator<RuntimeState>((set) => {
-  let memoryTick = 0;
   // The previous interface snapshot lives outside the state: it is needed only
   // for the speed calculation, and nobody subscribes to it.
   let sampledAt: number | null = null;
 
   return {
     traffic: [],
-    memory: [],
     memoryNow: 0,
     system: null,
     uplink: NO_UPLINK_RATE,
@@ -177,16 +170,7 @@ const RuntimeStateProto = stateCreator<RuntimeState>((set) => {
         return;
       }
 
-      memoryTick += 1;
-
-      set((state) => {
-        const kept = memoryTick % MEMORY_EVERY !== 1 && state.memory.length > 0;
-
-        return {
-          memoryNow: sample.inuse,
-          memory: kept ? state.memory : [...state.memory, sample.inuse].slice(-MEMORY_POINTS),
-        };
-      });
+      set({ memoryNow: sample.inuse });
     },
     pushSystem: (stat) => {
       const receivedAt = Date.now();
@@ -220,12 +204,10 @@ const RuntimeStateProto = stateCreator<RuntimeState>((set) => {
       set({ sampledAt: null, systemAt: null });
     },
     reset: () => {
-      memoryTick = 0;
       sampledAt = null;
 
       set({
         traffic: [],
-        memory: [],
         memoryNow: 0,
         system: null,
         uplink: NO_UPLINK_RATE,

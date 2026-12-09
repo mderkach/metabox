@@ -37,13 +37,18 @@ function useModelRefresh(transaction: ApplyTransaction | null) {
   );
 }
 
-function useTransaction() {
+function useActiveTransaction() {
   const status = useDaemonStatus();
-  const confirm = useConfirmDeviceRoute();
 
   const id = status.data?.dataplaneTransaction?.id ?? null;
   const state = useDataplaneTransaction(id);
-  const transaction = state.data ?? status.data?.dataplaneTransaction ?? null;
+
+  return state.data ?? status.data?.dataplaneTransaction ?? null;
+}
+
+function useTransaction() {
+  const transaction = useActiveTransaction();
+  const confirm = useConfirmDeviceRoute();
 
   const confirmMutate = confirm.mutate;
   const onConfirm = useCallback(() => {
@@ -85,12 +90,8 @@ export interface DeviceRouteState {
   modelQuery: ReturnType<typeof useDataplane>;
   /** Change is unavailable: the model was not read or an apply is running, a model change or a config one. */
   locked: boolean;
-  /** `null` means there were no model changes in this daemon lifetime. */
-  transaction: ApplyTransaction | null;
-  isConfirming: boolean;
   etag: string | null;
   apply: (change: DataplaneChange) => void;
-  confirm: () => void;
 }
 
 /**
@@ -101,7 +102,7 @@ export function useDeviceRoute(): DeviceRouteState {
   const status = useDaemonStatus();
   const dataplane = useDataplane();
   const change = useChangeDeviceRoute();
-  const { transaction, isConfirming, confirm } = useTransaction();
+  const transaction = useActiveTransaction();
   const model = dataplane.data?.model ?? null;
   const etag = dataplane.data?.etag ?? null;
 
@@ -123,10 +124,7 @@ export function useDeviceRoute(): DeviceRouteState {
     model,
     modelQuery: dataplane,
     locked,
-    transaction,
-    isConfirming,
     etag,
     apply,
-    confirm,
   };
 }

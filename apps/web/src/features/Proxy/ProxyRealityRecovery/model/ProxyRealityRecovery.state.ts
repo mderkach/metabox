@@ -183,7 +183,7 @@ export function useProxyRealityRecovery({
             .findAll({ mutationKey: PROXY_MUTATION.delay() })
             .findLast((mutation) => mutation.state.variables === tag);
         const beforeProbe = latestProbe()?.mutationId;
-        const before = await client.fetchQuery({ ...query, staleTime: 0 }).catch(() => null);
+        const before = await client.query({ ...query, staleTime: 0 }).catch(() => null);
         if (before === null) {
           return latestProbe()?.mutationId === beforeProbe && client.getQueryData(query.queryKey)?.etag === startedOn
             ? 'probe-error'
@@ -194,7 +194,7 @@ export function useProxyRealityRecovery({
         const probe = testServer(tag);
         const probeId = latestProbe()?.mutationId;
         const outcome = await probe.catch(() => null);
-        const after = await client.fetchQuery({ ...query, staleTime: 0 }).catch(() => null);
+        const after = await client.query({ ...query, staleTime: 0 }).catch(() => null);
         await Promise.all([
           client.invalidateQueries({ queryKey: PROXY_QUERY.list() }),
           client.invalidateQueries({ queryKey: PROXY_QUERY.latency() }),

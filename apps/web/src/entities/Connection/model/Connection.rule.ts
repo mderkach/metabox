@@ -1,4 +1,4 @@
-import { FINAL_ACTION, type ConnectionRow } from './Connection.model';
+import { FINAL_ACTION, ROUTE_ACTION, type ConnectionRow } from './Connection.model';
 
 /** A piece of the matched rule text: `key=value` gives a condition, the rest stays as is. */
 export interface RuleTextPart {
@@ -7,8 +7,6 @@ export interface RuleTextPart {
 }
 
 const CONDITION = /([a-z_]+)=/g;
-
-const ROUTE_ACTION = /^route\((.+)\)$/;
 
 /** Splits sing-box rule text (`rule_set=github port=443`) at its condition keys. */
 export function toRuleTextParts(rule: string): RuleTextPart[] {
