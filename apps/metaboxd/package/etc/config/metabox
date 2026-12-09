@@ -28,7 +28,8 @@ config metabox 'main'
 	# is rolled back. An empty value disables this check.
 	option health_dns_name 'cloudflare.com'
 	# Language of the texts the daemon and its init scripts show the operator: en or ru.
-	# Set by install.sh; the panel language is chosen in the panel and does not follow it.
+	# Set by install.sh, or via `uci set metabox.main.lang=ru && uci commit metabox` after a
+	# direct apk install; the panel language is chosen in the panel and does not follow it.
 	option lang 'en'
 
 # Dataplane of the metabox-singbox service: LAN interception in nft, ip rule for
