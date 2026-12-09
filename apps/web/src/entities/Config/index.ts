@@ -150,3 +150,5 @@ export {
 } from './model/Config.dnsAlignment';
 export { nodePreset } from './model/Config.nodePreset';
 export { useConfigRawEntry } from './model/Config.rawEntry';
+export { BOOLEAN_GROUP_FLAG, FIELD_KIND, toFieldPlan, toVariants, unwrap } from './model/Config.schemaShape';
+export type { FieldKind, FieldPlan, SchemaVariant } from './model/Config.schemaShape';

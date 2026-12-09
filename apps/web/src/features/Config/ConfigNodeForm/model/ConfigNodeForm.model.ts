@@ -3,9 +3,16 @@ import type { JSONPath } from 'jsonc-parser';
 import { get, set, type Resolver } from 'react-hook-form';
 import { z } from 'zod';
 
-import { compactNode, ConfigDocumentStore, hasSubscriptionTagConflict, selectConfigCurrent } from '@entities/Config';
+import {
+  BOOLEAN_GROUP_FLAG,
+  compactNode,
+  ConfigDocumentStore,
+  FIELD_KIND,
+  hasSubscriptionTagConflict,
+  selectConfigCurrent,
+  type FieldPlan,
+} from '@entities/Config';
 import { isRecord } from '@shared/lib/isRecord';
-import { BOOLEAN_GROUP_FLAG, FIELD_KIND, type FieldPlan } from '@shared/lib/schemaShape';
 
 import { overrideIssues, type NodeOverride } from './ConfigNodeForm.overrides';
 

@@ -3,9 +3,9 @@ import { memo } from 'react';
 import type { ConnectionRow as ConnectionRowModel } from '@entities/Connection';
 import { cn } from '@shared/lib/utils';
 
-import { DENSITY_PADDING, type TableDensity } from '../lib';
+import type { TableDensity } from '../lib';
 import { CELL } from './ConnectionCells';
-import { CONNECTION_COLUMN, type ConnectionCell } from './ConnectionColumns';
+import { CONNECTION_COLUMN, DENSITY_PADDING, type ConnectionCell } from './ConnectionColumns';
 import { ConnectionRowActions } from './ConnectionRowActions';
 
 function ConnectionRowProto({

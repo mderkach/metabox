@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { FIELD_KIND, toFieldPlan, toVariants, unwrap } from '../schemaShape';
+import { FIELD_KIND, toFieldPlan, toVariants, unwrap } from '../model/Config.schemaShape';
 
 /** The duration pattern is the same one the schema generator prints. */
 const DURATION = /^-?(?:\d+(?:\.\d+)?(?:ns|us|µs|ms|s|m|h|d|w))+$/;

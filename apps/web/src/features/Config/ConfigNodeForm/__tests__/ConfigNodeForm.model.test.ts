@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { NODE_REGISTRY } from '@entities/Config';
+import { FIELD_KIND, NODE_REGISTRY, type FieldPlan } from '@entities/Config';
 import { SECRET_FIELD_KEYS } from '@shared/api/generated';
-import { FIELD_KIND, type FieldPlan } from '@shared/lib/schemaShape';
 import { SECRET_MASK } from '@shared/lib/secretMask';
 
 import {

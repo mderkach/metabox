@@ -1,4 +1,4 @@
-import { CONNECTION_FIELD, type ConnectionCell, type ConnectionField } from '../ui/ConnectionColumns';
+import { CONNECTION_FIELD, type ConnectionCell, type ConnectionField } from './ConnectionColumns';
 
 const CARD_PLACE = {
   Title: 'title',

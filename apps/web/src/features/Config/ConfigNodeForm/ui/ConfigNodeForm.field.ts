@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react';
 
-import type { FieldPlan } from '@shared/lib/schemaShape';
+import type { FieldPlan } from '@entities/Config';
 
 export interface NodeFieldProps {
   field: FieldPlan;

@@ -1,5 +1,4 @@
-import { unbuiltOptionOf } from '@entities/Config';
-import { type FieldPlan } from '@shared/lib/schemaShape';
+import { unbuiltOptionOf, type FieldPlan } from '@entities/Config';
 
 import { toFieldName } from '../model';
 import { CONFIG_NODE_FORM_WIDGET } from './ConfigNodeForm.widgets';

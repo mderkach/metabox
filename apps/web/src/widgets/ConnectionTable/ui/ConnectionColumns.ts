@@ -17,6 +17,15 @@ import type { ParseKeys } from 'i18next';
 import type { ConnectionRow, ConnectionSourceLabel } from '@entities/Connection';
 
 import type { CONNECTION_TABLE_NS } from '../i18n/ConnectionTable.namespace.generated';
+import { CONNECTION_COLUMNS_HIDDEN, CONNECTION_FIELD, type ConnectionField } from '../lib/ConnectionTable.columns';
+import { TABLE_DENSITY, type TableDensity } from '../lib/ConnectionTable.view';
+
+export { CONNECTION_COLUMNS_HIDDEN, CONNECTION_FIELD, type ConnectionField };
+
+export const DENSITY_PADDING: Readonly<Record<TableDensity, string>> = {
+  [TABLE_DENSITY.Compact]: 'py-1',
+  [TABLE_DENSITY.Comfortable]: 'py-2',
+};
 
 /**
  * Column layout. Widths are distributed by content length: the rule
@@ -35,20 +44,6 @@ export const CONNECTION_COLUMN = {
   Age: 'w-24 shrink-0 text-right',
   RowActions: 'w-14 shrink-0',
 } as const;
-
-export const CONNECTION_FIELD = {
-  Source: 'source',
-  Host: 'host',
-  Network: 'network',
-  Rule: 'rule',
-  Action: 'action',
-  Chain: 'chain',
-  Rate: 'rate',
-  Volume: 'volume',
-  Age: 'age',
-} as const;
-
-export type ConnectionField = (typeof CONNECTION_FIELD)[keyof typeof CONNECTION_FIELD];
 
 export interface ConnectionCellProps {
   connection: ConnectionRow;
@@ -220,19 +215,6 @@ export function toLabeledColumns(sourceLabel: ConnectionSourceLabel): readonly C
     def.id === CONNECTION_FIELD.Source ? { ...def, accessorFn: (row: ConnectionRow) => sourceLabel(row.source) } : def
   );
 }
-
-/**
- * Columns hidden on first open.
- *
- * The network is almost always `tcp` and rarely decides the question; speed is overridden
- * by volume until one looks for who is occupying the channel right now. Both are turned on in one
- * click, and the row width without them fits a laptop screen without
- * horizontal scrolling.
- */
-export const CONNECTION_COLUMNS_HIDDEN: Readonly<Partial<Record<ConnectionField, boolean>>> = {
-  [CONNECTION_FIELD.Network]: false,
-  [CONNECTION_FIELD.Rate]: false,
-};
 
 export interface ConnectionTableColumn {
   def: ConnectionColumnDef;

@@ -1,5 +1,4 @@
-import { CONFIG_SECRET_KEYS, NODE_REGISTRY, type NodeRegistry } from '@entities/Config';
-import { FIELD_KIND } from '@shared/lib/schemaShape';
+import { CONFIG_SECRET_KEYS, FIELD_KIND, NODE_REGISTRY, type NodeRegistry } from '@entities/Config';
 import { SECRET_MASK, type SecretMask } from '@shared/lib/secretMask';
 
 /** Failure codes of override checks on top of the schema: the `ui` substitutes the text by them. */

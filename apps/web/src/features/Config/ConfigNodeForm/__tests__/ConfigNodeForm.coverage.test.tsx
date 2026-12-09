@@ -1,8 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { NODE_REGISTRY, nodeVariants } from '@entities/Config';
-import { FIELD_KIND, toFieldPlan, type FieldPlan } from '@shared/lib/schemaShape';
+import { FIELD_KIND, NODE_REGISTRY, nodeVariants, toFieldPlan, type FieldPlan } from '@entities/Config';
 
 import { ConfigNodeForm } from '../ui/ConfigNodeForm';
 

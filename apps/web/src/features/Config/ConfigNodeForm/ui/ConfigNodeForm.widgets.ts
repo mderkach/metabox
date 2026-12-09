@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 
-import { FIELD_KIND, type FieldKind } from '@shared/lib/schemaShape';
+import { FIELD_KIND, type FieldKind } from '@entities/Config';
 
 import type { NodeFieldProps } from './ConfigNodeForm.field';
 import { ConfigNodeFormBooleanField as BooleanField } from './ConfigNodeFormBooleanField';

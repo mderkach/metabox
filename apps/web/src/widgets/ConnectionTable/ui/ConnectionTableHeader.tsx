@@ -6,8 +6,13 @@ import { cn } from '@shared/lib/utils';
 import { TABLE_HEADER } from '@shared/ui';
 
 import { CONNECTION_TABLE_NS } from '../i18n/ConnectionTable.namespace.generated';
-import { DENSITY_PADDING, type TableDensity } from '../lib';
-import { CONNECTION_COLUMN, type ConnectionField, type ConnectionTableColumn } from './ConnectionColumns';
+import type { TableDensity } from '../lib';
+import {
+  CONNECTION_COLUMN,
+  DENSITY_PADDING,
+  type ConnectionField,
+  type ConnectionTableColumn,
+} from './ConnectionColumns';
 
 const SORT_ICON = {
   asc: ArrowUp,

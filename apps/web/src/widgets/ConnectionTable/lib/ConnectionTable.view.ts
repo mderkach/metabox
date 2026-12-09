@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { MS_IN_SECOND } from '@shared/lib/time';
 
-import { CONNECTION_COLUMNS_HIDDEN } from '../ui/ConnectionColumns';
+import { CONNECTION_COLUMNS_HIDDEN } from './ConnectionTable.columns';
 
 export const TABLE_DENSITY = {
   Compact: 'compact',
@@ -12,11 +12,6 @@ export const TABLE_DENSITY = {
 } as const;
 
 export type TableDensity = (typeof TABLE_DENSITY)[keyof typeof TABLE_DENSITY];
-
-export const DENSITY_PADDING: Readonly<Record<TableDensity, string>> = {
-  [TABLE_DENSITY.Compact]: 'py-1',
-  [TABLE_DENSITY.Comfortable]: 'py-2',
-};
 
 /** Row height estimate for each mode: the virtualizer measures the exact one itself. */
 export const DENSITY_ROW_ESTIMATE: Readonly<Record<TableDensity, number>> = {
