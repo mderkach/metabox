@@ -366,26 +366,40 @@ dp_dnsmasq_restart() {
 	[ ! -x /etc/init.d/dnsmasq ] || /etc/init.d/dnsmasq restart
 }
 
-dp_dnsmasq_up() {
+dp_dnsmasq_remove() {
 	local file="$1"
 
-	mkdir -p "${file%/*}"
-	printf 'no-resolv\nno-poll\nserver=127.0.0.1#%s\n' "$dp_dns_port" >"$file.new"
+	[ -n "$file" ] && [ -f "$file" ] || return 1
+	rm -f "$file"
+}
+
+dp_dnsmasq_up() {
+	local file="$1" force_restart="${2:-0}" changed=0
+
+	if ! mkdir -p "${file%/*}" || ! printf 'no-resolv\nno-poll\nserver=127.0.0.1#%s\n' "$dp_dns_port" >"$file.new"; then
+		rm -f "$file.new"
+		[ "$force_restart" = 0 ] || dp_dnsmasq_restart
+		return 1
+	fi
 
 	if cmp -s "$file.new" "$file"; then
 		rm -f "$file.new"
-		return 0
+	else
+		if ! mv "$file.new" "$file"; then
+			rm -f "$file.new"
+			[ "$force_restart" = 0 ] || dp_dnsmasq_restart
+			return 1
+		fi
+		changed=1
 	fi
 
-	mv "$file.new" "$file"
-	dp_dnsmasq_restart
+	if [ "$changed" = 1 ] || [ "$force_restart" = 1 ]; then
+		dp_dnsmasq_restart
+	fi
 }
 
 dp_dnsmasq_down() {
-	local file="$1"
-
-	[ -n "$file" ] && [ -f "$file" ] || return 0
-	rm -f "$file"
+	dp_dnsmasq_remove "$1" || return 0
 	dp_dnsmasq_restart
 }
 
@@ -427,7 +441,7 @@ dp_down() {
 # and touches nothing if it already matches: this path runs on every
 # sing-box restart, and a config Apply must not reload fw4 and dnsmasq.
 dp_up() {
-	local dnsmasq_file
+	local dnsmasq_file dnsmasq_removed=0
 
 	mkdir -p "$RUN_DIR"
 	dnsmasq_file=$(dp_dnsmasq_file) || dp_fail "dnsmasq section not found in /etc/config/dhcp"
@@ -436,15 +450,18 @@ dp_up() {
 	if [ -n "$st_mark" ] && [ "$st_mark:$st_table" != "$dp_tproxy_mark:$dp_route_table" ]; then
 		dp_route_down "$st_mark" "$st_table"
 	fi
-	if [ -n "$st_dnsmasq" ] && [ "$st_dnsmasq" != "$dnsmasq_file" ]; then
-		dp_dnsmasq_down "$st_dnsmasq"
-	fi
 
 	dp_route_up || return 1
 	printf 'st_mark=%s\nst_table=%s\nst_dnsmasq=%s\n' "$dp_tproxy_mark" "$dp_route_table" "$(dp_quote "$dnsmasq_file")" >"$STATE_FILE" ||
 		dp_fail "state file %s was not written" "$STATE_FILE" || return 1
+
+	if [ -n "$st_dnsmasq" ] && [ "$st_dnsmasq" != "$dnsmasq_file" ]; then
+		dp_dnsmasq_remove "$st_dnsmasq" && dnsmasq_removed=1
+	fi
 	if [ -n "$dnsmasq_file" ]; then
-		dp_dnsmasq_up "$dnsmasq_file" || dp_fail "dnsmasq fragment %s was not installed" "$dnsmasq_file" || return 1
+		dp_dnsmasq_up "$dnsmasq_file" "$dnsmasq_removed" || dp_fail "dnsmasq fragment %s was not installed" "$dnsmasq_file" || return 1
+	elif [ "$dnsmasq_removed" = 1 ]; then
+		dp_dnsmasq_restart
 	fi
 	dp_nft_up
 }

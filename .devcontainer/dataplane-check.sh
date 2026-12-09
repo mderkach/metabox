@@ -326,6 +326,14 @@ in_target start
 in_target wait
 in_target expect-up || failed=1
 
+section "18. Moving dnsmasq confdir restarts dnsmasq once"
+if in_target confdir-move; then
+	check "confdir move replaced the fragment and started dnsmasq once" 1 = 1
+else
+	check "confdir move replaced the fragment and started dnsmasq once" 0 = 1
+fi
+in_target expect-up || failed=1
+
 echo
 if [ "$failed" = 1 ]; then
 	echo "FAILED: the dataplane does not behave as required" >&2

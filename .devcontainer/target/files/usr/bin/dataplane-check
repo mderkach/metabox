@@ -25,6 +25,10 @@ dnsmasq_pid() {
 	pidof dnsmasq || true
 }
 
+dnsmasq_starts_since() {
+	logread | awk -v m="$1" 'seen && /dnsmasq\[[0-9]+\]: started,/ { n++ } index($0, m) { seen = 1 } END { print n + 0 }'
+}
+
 # Counter of the last rule of the inet fw4 chain whose text contains the pattern:
 # in the dataplane chains the general rule comes last, with special cases above it.
 counter() {
@@ -224,8 +228,56 @@ config-missing)
 		fail "no $SERVICE line about the missing config in syslog"
 	;;
 route-break) ip route flush table "$(uci -q get metabox.dataplane.route_table || echo 100)" ;;
+confdir-move)
+	section=$(uci -q show 'dhcp.@dnsmasq[0]' | sed -n '1s/^dhcp\.\([^.=]*\)=dnsmasq$/\1/p')
+	[ -n "$section" ] || fail "no dnsmasq section in /etc/config/dhcp"
+	old_confdir=$(uci -q get "dhcp.$section.confdir" || true)
+	old_file="${old_confdir:-/tmp/dnsmasq.$section.d}/metabox.conf"
+	new_dir=/tmp/metabox-dnsmasq-moved.d
+	new_file="$new_dir/metabox.conf"
+	marker="dataplane-check-confdir-move-$$"
+
+	logger -t dataplane-check "$marker"
+	uci set "dhcp.$section.confdir=$new_dir"
+	uci commit dhcp
+	/etc/init.d/$SERVICE reload
+	wait_singbox
+
+	i=0
+	starts=0
+	while [ $i -lt 10 ]; do
+		starts=$(dnsmasq_starts_since "$marker")
+		[ "$starts" -ge 1 ] && break
+		i=$((i + 1))
+		sleep 1
+	done
+	sleep 1
+	starts=$(dnsmasq_starts_since "$marker")
+
+	err=
+	if [ -e "$old_file" ]; then
+		err="old dnsmasq fragment $old_file still exists after confdir move"
+	elif ! grep -q '^server=127.0.0.1#5333$' "$new_file" 2>/dev/null; then
+		err="new dnsmasq fragment $new_file is missing after confdir move"
+	elif [ -z "$(dnsmasq_pid)" ]; then
+		err="dnsmasq is not running after confdir move"
+	elif [ "$starts" != 1 ]; then
+		err="expected dnsmasq to start once on confdir move, saw $starts starts"
+	fi
+
+	if [ -n "$old_confdir" ]; then
+		uci set "dhcp.$section.confdir=$old_confdir"
+	else
+		uci -q delete "dhcp.$section.confdir" || true
+	fi
+	uci commit dhcp
+	/etc/init.d/$SERVICE reload >/dev/null 2>&1 || true
+	rm -rf "$new_dir"
+	wait_singbox
+	[ -z "$err" ] || fail "$err"
+	;;
 *)
-	echo "usage: $0 state|expect-up|expect-down|counter <chain> <pattern>|singbox-pid|wait|log-has <a> <b>|acl all|listed|exclude <subnet> <ip> <mac>|exclude-off <subnet>|router-tcp|router-udp|foreign-mark-up|foreign-mark-counter <mark>|foreign-mark-down|src-probe-up <ip>...|src-counter <kind> <ip>|src-probe-down|snapshot|apply|kill|foreign-up|foreign-down|foreign-present|dataplane 0|1|forget-state|stop|start|service-check|config-missing|route-break" >&2
+	echo "usage: $0 state|expect-up|expect-down|counter <chain> <pattern>|singbox-pid|wait|log-has <a> <b>|acl all|listed|exclude <subnet> <ip> <mac>|exclude-off <subnet>|router-tcp|router-udp|foreign-mark-up|foreign-mark-counter <mark>|foreign-mark-down|src-probe-up <ip>...|src-counter <kind> <ip>|src-probe-down|snapshot|apply|kill|foreign-up|foreign-down|foreign-present|dataplane 0|1|forget-state|stop|start|service-check|config-missing|route-break|confdir-move" >&2
 	exit 2
 	;;
 esac
