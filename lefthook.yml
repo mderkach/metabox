@@ -84,6 +84,9 @@ pre-push:
     - name: trace
       run: make trace-check
 
+    - name: docs
+      run: make docs-check
+
     - name: harness
       run: make harness-check
 

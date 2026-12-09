@@ -9,7 +9,7 @@ LDFLAGS    := -s -w -X metabox/internal/version.Version=$(VERSION) -X metabox/in
 # Pins the version down: the `go` directive in go.mod raises it but does not lower it.
 export GOTOOLCHAIN := go$(shell cat .go-version)
 
-.PHONY: all help schema schema-daemon rule-set-snapshot web embed daemon daemon-device daemon-target ldflags dev dev-mock test test-schemagen cache-fixture singbox-pin-check trace-check harness harness-check vet lint hooks clean up up-dev down sh target-sh apply-check reach-check dataplane-check package stand-base stand-reset prepare
+.PHONY: all help schema schema-daemon rule-set-snapshot web embed daemon daemon-device daemon-target ldflags dev dev-mock test test-schemagen cache-fixture singbox-pin-check trace-check docs-check docs-build harness harness-check vet lint hooks clean up up-dev down sh target-sh apply-check reach-check dataplane-check package stand-base stand-reset prepare
 
 all: daemon ## Build the panel and daemon for this machine (default)
 
@@ -105,6 +105,12 @@ singbox-pin-check: ## Check the installer against the pinned sing-box version an
 # Coverage of the ticked criteria is reported, not enforced, until the table is filled.
 trace-check: ## Check links between requirements, decisions and their verification
 	python3 -I .github/scripts/trace-check.py --strict-coverage
+
+docs-check: ## Check Russian OpenSpec translations and reserved Pages paths
+	python3 -I .github/scripts/docs-check.py
+
+docs-build: ## Build the VitePress documentation site
+	pnpm --filter docs run docs:build
 
 harness: ## Write the Codex and Antigravity MCP configs from .mcp.json
 	python3 -I .github/scripts/agent-harness.py
@@ -245,7 +251,7 @@ dataplane-check: ## Check traffic interception on the privileged test bench
 	sh .devcontainer/dataplane-check.sh
 
 clean: ## Remove build outputs and embedded frontend files
-	rm -rf dist apps/web/dist
+	rm -rf dist apps/web/dist apps/docs/.vitepress/dist
 	find $(EMBED_DIR) -mindepth 1 ! -name .gitkeep -delete
 
 # Called by pnpm's prepare script; skipped in CI so `pnpm install` does not

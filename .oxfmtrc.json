@@ -8,6 +8,8 @@
   "ignorePatterns": [
     "dist",
     "apps/web/dist",
+    "apps/docs/.vitepress/cache",
+    "apps/docs/.vitepress/dist",
     "apps/web/src/shared/api/generated.ts",
     "apps/web/src/shared/api/fieldMetadata.generated.ts",
     "apps/web/src/shared/api/daemon.generated.ts",

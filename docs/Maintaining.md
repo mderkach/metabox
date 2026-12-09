@@ -41,12 +41,34 @@ Retention: each channel keeps the newest 10 versions (`RETAIN` in the workflow),
 
 ### GitHub Pages
 
-Enable Pages once, with the "GitHub Actions" source. Then allow `v*` tags in the `github-pages` environment it creates, because the release deploys from a tag:
+Enable Pages once, with the "GitHub Actions" source. The [`apk repository`](../.github/workflows/apk-repo.yml) workflow deploys both the VitePress documentation site (`apps/docs/`) and the signed `apk` repository + `install.sh` in one artifact — on releases (`v*` tags) and on `main` pushes touching `apps/docs/**` or `openspec/specs/**`. Ensure the `github-pages` environment admits both `main` and `v*` tags:
 
 ```sh
 gh api -X POST repos/mderkach/metabox/pages -f build_type=workflow
 gh api -X POST repos/mderkach/metabox/environments/github-pages/deployment-branch-policies -f name='v*' -f type=tag
 ```
+
+### Russian OpenSpec translations
+
+Canonical specifications live in English under `openspec/specs/<domain>/spec.md` and are rendered on the site directly by [`apps/docs/specs/[domain].paths.ts`](../apps/docs/specs/%5Bdomain%5D.paths.ts). Derived Russian pages live under `apps/docs/ru/specs/<domain>.md` and are verified by `make docs-check` ([ADR-0104](./adr/ADR-0104-build-the-docs-site-with-vitepress-and-verify-spec-translations.md)).
+
+To add or refresh a Russian specification page:
+
+1. Read `openspec/specs/<domain>/spec.md` and follow the Russian terminology in [`apps/web/docs/guides/Glossary.md`](../apps/web/docs/guides/Glossary.md).
+2. Write or update `apps/docs/ru/specs/<domain>.md`: keep every requirement ID (`AC-N`, `NFR-N`) and keep the visible Russian notice naming `openspec/specs/<domain>/spec.md` and stating that the English specification prevails.
+3. Compute the LF-normalized SHA-256 of the English source and set `source` and `source_sha256` in YAML frontmatter:
+
+   ```sh
+   python3 -I .github/scripts/docs-check.py --hash openspec/specs/<domain>/spec.md
+   ```
+
+4. If `<domain>` was previously untranslated, remove it from `UNTRANSLATED_ALLOWLIST` in [`.github/scripts/docs-check.py`](../.github/scripts/docs-check.py) and link it from [`apps/docs/ru/specs/index.md`](../apps/docs/ru/specs/index.md).
+5. Verify the freshness check and site build before committing:
+
+   ```sh
+   make docs-check
+   pnpm --filter docs run docs:build
+   ```
 
 ### Signing key
 

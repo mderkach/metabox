@@ -44,9 +44,16 @@
       }
     ]
   },
+  "ignorePatterns": ["apps/docs/.vitepress/cache/**", "apps/docs/.vitepress/dist/**"],
   "overrides": [
     {
-      "files": ["*.config.mjs", "*.config.js", "*.config.ts"],
+      "files": [
+        "*.config.mjs",
+        "*.config.js",
+        "*.config.ts",
+        "apps/docs/.vitepress/config.ts",
+        "apps/docs/**/*.paths.ts"
+      ],
       "rules": {
         "import/no-default-export": "off",
         "unicorn/filename-case": "off",

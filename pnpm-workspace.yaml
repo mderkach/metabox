@@ -1,6 +1,7 @@
 # Monorepo workspace: applications live in apps/, repository tools in the root.
 packages:
   - apps/web
+  - apps/docs
 
 # Since version 11 pnpm reads .npmrc only for registry and auth, everything else is here.
 
