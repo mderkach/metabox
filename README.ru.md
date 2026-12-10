@@ -225,6 +225,13 @@ apk add metaboxd
 /etc/init.d/sing-box disable
 ```
 
+Прямая установка через `apk add metaboxd` неинтерактивна и оставляет язык сообщений демона (справка, сообщения служб, подробности в ответах API, MCP) по умолчанию `en` в `/etc/config/metabox`. Чтобы переключить его на русский, задайте `metabox.main.lang` в UCI (если `metaboxd` уже запущен, перезапустите службу):
+
+```sh
+uci set metabox.main.lang=ru
+uci commit metabox
+```
+
 Дальше — с шага 2 установки.
 
 Сборка пакета из исходников: [`docs/Development.ru.md`](./docs/Development.ru.md#пакет-для-роутера).

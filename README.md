@@ -225,6 +225,13 @@ The `sing-box-extended` package has its own `sing-box` service. metabox starts s
 /etc/init.d/sing-box disable
 ```
 
+A direct `apk add metaboxd` is non-interactive and leaves the daemon's operator language (help, init-script messages, API details, MCP) at the default `en` in `/etc/config/metabox`. To switch it to Russian, set `metabox.main.lang` in UCI (restart `metaboxd` if it is already running):
+
+```sh
+uci set metabox.main.lang=ru
+uci commit metabox
+```
+
 Then continue from step 2 of the install.
 
 Building the package from source: [`docs/Development.md`](./docs/Development.md#package-for-the-router).
