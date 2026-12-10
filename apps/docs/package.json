@@ -12,7 +12,7 @@
     "docs:preview": "vitepress preview"
   },
   "devDependencies": {
-    "@types/node": "24.19.2",
+    "@types/node": "26.6.11",
     "vitepress": "2.0.0-alpha.21"
   }
 }
