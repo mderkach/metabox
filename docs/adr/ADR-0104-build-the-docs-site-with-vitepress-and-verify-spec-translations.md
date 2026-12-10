@@ -147,13 +147,12 @@ Rollback: revert the VitePress build and `push` trigger from [`.github/workflows
 
 ## Validation
 
-- At ADR acceptance (before the implementation pull request lands):
-  - `make trace-check`, `pnpm format:check`, `pnpm lint`, and `pnpm spec:check` pass on the repository.
-- Governed files and checks once [#495](https://github.com/mderkach/metabox/issues/495) is implemented:
-  - [`pnpm-workspace.yaml`](../../pnpm-workspace.yaml) includes `apps/docs`, and `pnpm install --frozen-lockfile` succeeds with an exact `vitepress` version pin.
-  - `python3 -I .github/tests/test_docs_check.py` covers matching digest pass, modified English source failure, missing prevailing-language notice failure, missing requirement identifier failure, missing `simple-routes` or newly added spec translation failure, and reserved `apk` / `install.sh` path collision failure.
-  - `make docs-check` (wired into [`Makefile`](../../Makefile), [`lefthook.yml`](../../lefthook.yml), and [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)) and `pnpm --filter docs build` pass with zero broken links.
-  - `actionlint` passes on [`.github/workflows/apk-repo.yml`](../../.github/workflows/apk-repo.yml), [`.github/workflows/release.yml`](../../.github/workflows/release.yml), and [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), and the built `site/` artifact contains VitePress HTML/search assets alongside `site/apk/{stable,testing}/packages.adb` and `site/install.sh`.
+- Governed files and checks:
+  - [`pnpm-workspace.yaml`](../../pnpm-workspace.yaml) and [`apps/docs/package.json`](../../apps/docs/package.json) pin `vitepress` `2.0.0-alpha.21` without range specifiers; `pnpm install --frozen-lockfile` succeeds.
+  - [`apps/docs/.vitepress/config.ts`](../../apps/docs/.vitepress/config.ts) configures `base: '/metabox/'`, `root` (English) and `ru` (Russian) locales, local search with Russian translations, and dead-link validation; [`apps/docs/specs/[domain].paths.ts`](../../apps/docs/specs/%5Bdomain%5D.paths.ts) renders `openspec/specs/<domain>/spec.md` without duplicating English specs; [`apps/docs/ru/specs/simple-routes.md`](../../apps/docs/ru/specs/simple-routes.md) publishes the initial derived Russian specification.
+  - [`.github/tests/test_docs_check.py`](../../.github/tests/test_docs_check.py) verifies [`.github/scripts/docs-check.py`](../../.github/scripts/docs-check.py) across matching digest pass, modified English source failure and refresh, missing prevailing-language notice failure, missing requirement identifier failure, missing `simple-routes` or newly added spec translation failure, monotonic allowlist enforcement, LF-normalized `--hash`, and reserved `apk` / `install.sh` path collision failure.
+  - `make docs-check` (wired into [`Makefile`](../../Makefile), [`lefthook.yml`](../../lefthook.yml), and [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)), `pnpm --filter docs run docs:build`, `make trace-check`, `pnpm lint`, `pnpm format:check`, and `pnpm spec:check` pass.
+  - [`.github/workflows/apk-repo.yml`](../../.github/workflows/apk-repo.yml) builds VitePress output into `site/` before layering `site/apk/{stable,testing}/packages.adb` and `site/install.sh` under `github-pages` (verified to admit both `main` and `v*`).
 
 ## Links
 

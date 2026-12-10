@@ -47,6 +47,9 @@ jobs:
       - name: Requirement link check
         run: python3 .github/tests/test_trace_check.py && make trace-check
 
+      - name: Docs translation check
+        run: python3 -I .github/tests/test_docs_check.py && make docs-check
+
       - name: Agent configs match .mcp.json
         run: make harness-check
 
@@ -111,6 +114,7 @@ jobs:
       - run: pnpm --filter web lint:css
       - run: pnpm format:check
       - run: pnpm spec:check
+      - run: pnpm --filter docs run docs:build
       - run: pnpm --filter web check:design
       - run: pnpm --filter web test
       - run: pnpm --filter web build

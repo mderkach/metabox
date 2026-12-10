@@ -41,12 +41,34 @@
 
 ### GitHub Pages
 
-Включите Pages один раз с источником «GitHub Actions». Затем разрешите теги `v*` в окружении `github-pages`, которое при этом создаётся: релиз деплоит с тега.
+Включите Pages один раз с источником «GitHub Actions». Workflow [`apk repository`](../.github/workflows/apk-repo.yml) публикует одним артефактом и сайт документации на VitePress (`apps/docs/`), и подписанный репозиторий `apk` с `install.sh` — как при релизах (теги `v*`), так и при пушах в `main`, затрагивающих `apps/docs/**` или `openspec/specs/**`. Убедитесь, что окружение `github-pages` разрешает и ветку `main`, и теги `v*`:
 
 ```sh
 gh api -X POST repos/mderkach/metabox/pages -f build_type=workflow
 gh api -X POST repos/mderkach/metabox/environments/github-pages/deployment-branch-policies -f name='v*' -f type=tag
 ```
+
+### Русские переводы спецификаций OpenSpec
+
+Канонические спецификации хранятся на английском языке в `openspec/specs/<domain>/spec.md` и попадают на сайт напрямую через [`apps/docs/specs/[domain].paths.ts`](../apps/docs/specs/%5Bdomain%5D.paths.ts). Производные русские страницы лежат в `apps/docs/ru/specs/<domain>.md` и проверяются командой `make docs-check` ([ADR-0104](./adr/ADR-0104-build-the-docs-site-with-vitepress-and-verify-spec-translations.md)).
+
+Чтобы добавить или обновить русскую страницу спецификации:
+
+1. Прочитайте `openspec/specs/<domain>/spec.md` и сверьтесь с русской терминологией в [`apps/web/docs/guides/Glossary.md`](../apps/web/docs/guides/Glossary.md).
+2. Создайте или обновите `apps/docs/ru/specs/<domain>.md`: сохраните все идентификаторы требований (`AC-N`, `NFR-N`) и заметное предупреждение со ссылкой на `openspec/specs/<domain>/spec.md` о том, что при расхождении приоритет имеет английская спецификация.
+3. Вычислите LF-нормализованный SHA-256 английского исходника и запишите `source` и `source_sha256` в YAML frontmatter:
+
+   ```sh
+   python3 -I .github/scripts/docs-check.py --hash openspec/specs/<domain>/spec.md
+   ```
+
+4. Если домен `<domain>` переводится впервые, удалите его из `UNTRANSLATED_ALLOWLIST` в [`.github/scripts/docs-check.py`](../.github/scripts/docs-check.py) и добавьте ссылку в [`apps/docs/ru/specs/index.md`](../apps/docs/ru/specs/index.md).
+5. Перед коммитом проверьте актуальность переводов и сборку сайта:
+
+   ```sh
+   make docs-check
+   pnpm --filter docs run docs:build
+   ```
 
 ### Ключ подписи
 

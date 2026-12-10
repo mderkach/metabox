@@ -3,14 +3,21 @@ name: apk repository
 on:
   workflow_dispatch:
   workflow_call:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/docs/**'
+      - 'openspec/specs/**'
+      - '.github/workflows/apk-repo.yml'
 
-# One deploy at a time: two releases in a row must not race for the site.
+# One deploy at a time: two releases or docs updates in a row must not race for the site.
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
   publish:
+    if: github.repository == 'mderkach/metabox'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -25,7 +32,31 @@ jobs:
       # Versions kept per channel. A package is about 5.5 MB and Pages is limited to 1 GB.
       RETAIN: 10
     steps:
+      # Check out main so a release tag slightly behind a docs merge never rolls the site back
+      # and keys/metabox-release.pem continues to come from main.
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: main
+
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: package.json
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      # Build the VitePress docs into site/ first; release assets layer into site/apk/ and site/install.sh next.
+      - name: Build documentation site
+        run: |
+          make docs-check
+          pnpm --filter docs run docs:build
+          rm -rf site
+          mkdir -p site
+          cp -R apps/docs/.vitepress/dist/. site/
+          test ! -e site/apk && test ! -e site/install.sh
 
       # The site is rebuilt from the releases every time, so the releases stay the only
       # source of packages and a rerun gives the same site. Each channel keeps the newest
