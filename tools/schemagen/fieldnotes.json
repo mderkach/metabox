@@ -1,12 +1,32 @@
 {
   "labels": {
+    "address": {
+      "en": "Address",
+      "ru": "Адрес"
+    },
+    "allowed_ips": {
+      "en": "Allowed IPs",
+      "ru": "Разрешённые подсети"
+    },
     "alpn": {
       "en": "ALPN",
       "ru": "ALPN"
     },
+    "amnezia": {
+      "en": "AmneziaWG",
+      "ru": "AmneziaWG"
+    },
     "auth_str": {
       "en": "Password",
       "ru": "Пароль"
+    },
+    "bbr_profile": {
+      "en": "BBR profile",
+      "ru": "Профиль BBR"
+    },
+    "bind_interface": {
+      "en": "Bind interface",
+      "ru": "Сетевой интерфейс"
     },
     "connect_timeout": {
       "en": "Connect timeout",
@@ -44,9 +64,21 @@
       "en": "Format",
       "ru": "Формат"
     },
+    "hop_interval": {
+      "en": "Port-hop interval",
+      "ru": "Интервал смены порта"
+    },
+    "hop_interval_max": {
+      "en": "Max port-hop interval",
+      "ru": "Макс. интервал смены порта"
+    },
     "http_client": {
       "en": "HTTP client",
       "ru": "HTTP-клиент"
+    },
+    "initial_path": {
+      "en": "Initial file path",
+      "ru": "Начальный файл"
     },
     "insecure": {
       "en": "Skip certificate check",
@@ -67,6 +99,10 @@
     "method": {
       "en": "Method",
       "ru": "Метод"
+    },
+    "mtu": {
+      "en": "MTU",
+      "ru": "MTU"
     },
     "multiplex": {
       "en": "Multiplexing",
@@ -96,6 +132,14 @@
       "en": "Password",
       "ru": "Пароль"
     },
+    "peers": {
+      "en": "Peers",
+      "ru": "Пиры"
+    },
+    "persistent_keepalive_interval": {
+      "en": "Keepalive interval",
+      "ru": "Интервал keepalive"
+    },
     "plugin": {
       "en": "Plugin",
       "ru": "Плагин"
@@ -103,6 +147,18 @@
     "plugin_opts": {
       "en": "Plugin options",
       "ru": "Параметры плагина"
+    },
+    "port": {
+      "en": "Port",
+      "ru": "Порт"
+    },
+    "pre_shared_key": {
+      "en": "Pre-shared key",
+      "ru": "Общий ключ (PSK)"
+    },
+    "private_key": {
+      "en": "Private key",
+      "ru": "Приватный ключ"
     },
     "public_key": {
       "en": "Public key",
@@ -132,9 +188,25 @@
       "en": "Port",
       "ru": "Порт"
     },
+    "server_ports": {
+      "en": "Port ranges",
+      "ru": "Диапазоны портов"
+    },
+    "set_system_proxy": {
+      "en": "Set system proxy",
+      "ru": "Системный прокси"
+    },
     "short_id": {
       "en": "Short ID",
       "ru": "Short ID"
+    },
+    "sniff": {
+      "en": "Sniff traffic",
+      "ru": "Определение протокола"
+    },
+    "sniff_override_destination": {
+      "en": "Override destination",
+      "ru": "Подменять назначение"
     },
     "source_ip_cidr": {
       "en": "Source address",
@@ -164,6 +236,10 @@
       "en": "IP in UDP replies",
       "ru": "IP в ответах UDP"
     },
+    "udp_over_tcp": {
+      "en": "UDP over TCP",
+      "ru": "UDP поверх TCP"
+    },
     "up_mbps": {
       "en": "Upload, Mbit/s",
       "ru": "Отдача, Мбит/с"
@@ -176,6 +252,14 @@
       "en": "URL",
       "ru": "Адрес"
     },
+    "username": {
+      "en": "Username",
+      "ru": "Имя пользователя"
+    },
+    "users": {
+      "en": "Client accounts",
+      "ru": "Учётные записи"
+    },
     "utls": {
       "en": "uTLS",
       "ru": "uTLS"
@@ -186,6 +270,18 @@
     }
   },
   "fields": {
+    "auth.User.Password": {
+      "description": {
+        "en": "Client password for proxy authentication.",
+        "ru": "Пароль клиента для аутентификации на прокси."
+      }
+    },
+    "auth.User.Username": {
+      "description": {
+        "en": "Client username for proxy authentication.",
+        "ru": "Имя пользователя для аутентификации на прокси."
+      }
+    },
     "option.BondOutboundOptions.Outbounds": {
       "label": {
         "en": "Group members",
@@ -208,6 +304,60 @@
       "label": {
         "en": "Group members",
         "ru": "Участники группы"
+      }
+    },
+    "option.HTTPMixedInboundOptions.Users": {
+      "description": {
+        "en": "Optional client accounts for HTTP and SOCKS authentication. When empty, anyone who can reach the listen address and port can use the proxy.",
+        "ru": "Необязательные учётные записи для аутентификации HTTP и SOCKS. Если список пуст, прокси доступен всем клиентам, которые могут подключиться к адресу и порту прослушивания."
+      }
+    },
+    "option.Hysteria2Obfs.Password": {
+      "description": {
+        "en": "Required Salamander obfuscation password supplied by your provider.",
+        "ru": "Обязательный пароль обфускации Salamander из настроек провайдера."
+      }
+    },
+    "option.Hysteria2Obfs.Type": {
+      "description": {
+        "en": "Optional QUIC payload obfuscation mode. Enable Salamander only when your provider supplied an obfuscation password.",
+        "ru": "Необязательная обфускация пакетов QUIC. Включайте Salamander, только если провайдер выдал пароль обфускации."
+      }
+    },
+    "option.Hysteria2OutboundOptions.BBRProfile": {
+      "description": {
+        "en": "Congestion control profile when bandwidth limits are not set (standard, conservative, or aggressive).",
+        "ru": "Профиль управления перегрузкой BBR, когда не заданы лимиты скорости (standard, conservative или aggressive)."
+      }
+    },
+    "option.Hysteria2OutboundOptions.DownMbps": {
+      "description": {
+        "en": "Expected download bandwidth in Mbit/s. Leave both upload and download empty to use BBR; set both to enable Brutal congestion control.",
+        "ru": "Ожидаемая скорость загрузки в Мбит/с. Оставьте оба лимита пустыми для BBR или задайте оба, чтобы включить Brutal."
+      }
+    },
+    "option.Hysteria2OutboundOptions.HopInterval": {
+      "description": {
+        "en": "How often to switch UDP ports when server_ports is configured (for example 30s).",
+        "ru": "Как часто переключать UDP-порты при использовании диапазонов портов (например, 30s)."
+      }
+    },
+    "option.Hysteria2OutboundOptions.Password": {
+      "description": {
+        "en": "Server password from your provider. For official userpass servers, use the username:password format.",
+        "ru": "Пароль сервера от провайдера. Для серверов с проверкой userpass используйте формат имя:пароль."
+      }
+    },
+    "option.Hysteria2OutboundOptions.ServerPorts": {
+      "description": {
+        "en": "UDP port-hopping ranges in start:end format (for example 20000:50000). Use instead of a single Port, not together with it.",
+        "ru": "Диапазоны UDP-портов в формате начало:конец (например, 20000:50000). Используется вместо одного порта, не вместе с ним."
+      }
+    },
+    "option.Hysteria2OutboundOptions.UpMbps": {
+      "description": {
+        "en": "Expected upload bandwidth in Mbit/s. Leave both upload and download empty to use BBR; set both to enable Brutal congestion control.",
+        "ru": "Ожидаемая скорость отдачи в Мбит/с. Оставьте оба лимита пустыми для BBR или задайте оба, чтобы включить Brutal."
       }
     },
     "option.HysteriaOutboundOptions.DisableMTUDiscovery": {
@@ -239,6 +389,18 @@
         "ru": "Размер начального окна приёма для потока QUIC. Он определяет, сколько данных отправитель может передать до получения подтверждения. Поле устарело в sing-box 1.14.0. Для новых настроек используйте stream_receive_window."
       },
       "replacement": "stream_receive_window"
+    },
+    "option.ListenOptions.Listen": {
+      "description": {
+        "en": "Local IP address to bind. Use 127.0.0.1 or ::1 for router-only access, or a LAN IP or 0.0.0.0 to allow other devices through the firewall.",
+        "ru": "Локальный IP-адрес для прослушивания. Используйте 127.0.0.1 или ::1 только для роутера, либо адрес LAN или 0.0.0.0 для доступа с других устройств."
+      }
+    },
+    "option.ListenOptions.ListenPort": {
+      "description": {
+        "en": "TCP/UDP port the listener binds on (1–65535).",
+        "ru": "Порт TCP/UDP, на котором открывается вход (1–65535)."
+      }
     },
     "option.OutboundRealityOptions.PublicKey": {
       "description": {
@@ -302,9 +464,27 @@
         "ru": "Выход для скачивания"
       },
       "description": {
-        "ru": "Выход, через который ядро скачивает сет правил. Поле устарело в sing-box 1.14.0. Чтобы выбрать выход для скачивания, настройте http_client во вкладке JSON."
+        "ru": "Выход, через который ядро скачивает сет правил. Поле устарело в sing-box 1.14.0. Удалите его и выберите выход в поле «HTTP-клиент»."
       },
       "replacement": "http_client"
+    },
+    "option.RuleSet.Format": {
+      "description": {
+        "en": "Rule-set file format: binary (.srs) or source (.json). Inferred automatically when the URL ends with .srs or .json.",
+        "ru": "Формат файла сета правил: binary (.srs) или source (.json). Определяется автоматически, если адрес оканчивается на .srs или .json."
+      }
+    },
+    "option.RemoteRuleSet.HTTPClient": {
+      "description": {
+        "en": "Outbound tag or named HTTP client used to download this rule set. Leave empty to use the default outbound.",
+        "ru": "Выход или именованный HTTP-клиент, через который ядро скачивает этот сет правил. Если поле пустое, используется выход по умолчанию."
+      }
+    },
+    "option.RemoteRuleSet.InitialPath": {
+      "description": {
+        "en": "Optional local file on the router loaded on startup before the first download completes when no cache entry exists.",
+        "ru": "Необязательный локальный файл на роутере, который загружается при старте до первого скачивания, если кэш ещё пуст."
+      }
     },
     "option.RemoteRuleSet.URL": {
       "label": {
@@ -313,6 +493,12 @@
       },
       "description": {
         "ru": "Адрес, по которому ядро скачивает этот сет правил."
+      }
+    },
+    "option.RemoteRuleSet.UpdateInterval": {
+      "description": {
+        "en": "How often the core refreshes this rule set (for example 1d or 12h). Defaults to 1d when empty.",
+        "ru": "Как часто ядро обновляет этот сет правил (например, 1d или 12h). Если поле пустое, используется 1d."
       }
     },
     "option.RouteActionResolve.Server": {
@@ -348,6 +534,42 @@
     "option.ServerOptions.ServerPort": {
       "description": {
         "ru": "Порт, к которому ядро подключается на этом сервере."
+      }
+    },
+    "option.ShadowsocksOutboundOptions.Method": {
+      "description": {
+        "en": "Cipher method supplied by your provider. 2022-blake3-* methods require base64 pre-shared keys of exact length; classic ciphers accept any passphrase.",
+        "ru": "Метод шифрования от провайдера. Методы 2022-blake3-* требуют ключ в base64 точной длины, а классические методы принимают произвольный пароль."
+      }
+    },
+    "option.ShadowsocksOutboundOptions.Password": {
+      "description": {
+        "en": "Pre-shared key (base64 16 bytes for 2022-blake3-aes-128-gcm, 32 bytes for 2022-blake3-aes-256-gcm and 2022-blake3-chacha20-poly1305) or classic cipher password.",
+        "ru": "Ключ шифрования (base64 длиной 16 байт для 2022-blake3-aes-128-gcm, 32 байта для 2022-blake3-aes-256-gcm и 2022-blake3-chacha20-poly1305) или пароль классического шифра."
+      }
+    },
+    "option.ShadowsocksOutboundOptions.Plugin": {
+      "description": {
+        "en": "Optional SIP003 transport plugin (obfs-local or v2ray-plugin). Leave empty if your provider does not use one.",
+        "ru": "Необязательный плагин транспорта SIP003 (obfs-local или v2ray-plugin). Оставьте пустым, если провайдер его не использует."
+      }
+    },
+    "option.ShadowsocksOutboundOptions.PluginOptions": {
+      "description": {
+        "en": "Semicolon-separated SIP003 plugin options (for example obfs=http;obfs-host=example.com). Requires a selected plugin.",
+        "ru": "Параметры плагина SIP003 через точку с запятой (например, obfs=http;obfs-host=example.com). Требует выбранного плагина."
+      }
+    },
+    "option.TrojanOutboundOptions.Password": {
+      "description": {
+        "en": "Trojan password supplied by your provider.",
+        "ru": "Пароль Trojan из настроек провайдера."
+      }
+    },
+    "option.TrojanOutboundOptions.Transport": {
+      "description": {
+        "en": "Optional V2Ray transport (such as WebSocket, gRPC, or HTTPUpgrade) when your provider does not use plain Trojan over TLS.",
+        "ru": "Необязательный транспорт V2Ray (например, WebSocket, gRPC или HTTPUpgrade), если провайдер использует его поверх Trojan TLS."
       }
     },
     "option.URLTestOutboundOptions.Interval": {
@@ -400,6 +622,72 @@
       "description": {
         "en": "The account identifier in your provider's VLESS settings.",
         "ru": "Идентификатор пользователя из настроек VLESS провайдера."
+      }
+    },
+    "option.WireGuardEndpointOptions.Address": {
+      "label": {
+        "en": "Interface addresses",
+        "ru": "Адреса интерфейса"
+      },
+      "description": {
+        "en": "Local WireGuard tunnel IP addresses with CIDR prefix (for example 10.0.0.2/32 or fd00::2/128).",
+        "ru": "Локальные IP-адреса туннеля WireGuard с префиксом CIDR (например, 10.0.0.2/32 или fd00::2/128)."
+      }
+    },
+    "option.WireGuardEndpointOptions.MTU": {
+      "description": {
+        "en": "Maximum packet size for the WireGuard interface. Defaults to 1408 when empty.",
+        "ru": "Максимальный размер пакета интерфейса WireGuard. Если поле пустое, используется 1408."
+      }
+    },
+    "option.WireGuardEndpointOptions.PrivateKey": {
+      "description": {
+        "en": "Local WireGuard 32-byte private key encoded in base64.",
+        "ru": "Локальный 32-байтный приватный ключ WireGuard в формате base64."
+      }
+    },
+    "option.WireGuardPeer.Address": {
+      "label": {
+        "en": "Peer address",
+        "ru": "Адрес пира"
+      },
+      "description": {
+        "en": "Domain or IP address of the remote WireGuard peer.",
+        "ru": "Домен или IP-адрес удалённого пира WireGuard."
+      }
+    },
+    "option.WireGuardPeer.AllowedIPs": {
+      "description": {
+        "en": "IP prefixes routed through this peer (for example 0.0.0.0/0 and ::/0 for all traffic).",
+        "ru": "Подсети в формате CIDR, маршрутизируемые через этого пира (например, 0.0.0.0/0 и ::/0 для всего трафика)."
+      }
+    },
+    "option.WireGuardPeer.PersistentKeepaliveInterval": {
+      "description": {
+        "en": "Keepalive interval in seconds to keep NAT mappings alive (for example 25). Leave empty to disable.",
+        "ru": "Интервал отправки keepalive в секундах для удержания NAT (например, 25). Оставьте пустым, чтобы отключить."
+      }
+    },
+    "option.WireGuardPeer.Port": {
+      "label": {
+        "en": "Peer port",
+        "ru": "Порт пира"
+      },
+      "description": {
+        "en": "UDP port of the remote WireGuard peer (1–65535).",
+        "ru": "UDP-порт удалённого пира WireGuard (1–65535)."
+      }
+    },
+    "option.WireGuardPeer.PreSharedKey": {
+      "description": {
+        "en": "Optional 32-byte base64 pre-shared key for an extra symmetric encryption layer.",
+        "ru": "Необязательный 32-байтный общий ключ в формате base64 для дополнительного уровня шифрования."
+      }
+    },
+    "option.WireGuardPeer.PublicKey": {
+      "description": {
+        "en": "Remote peer's 32-byte WireGuard public key encoded in base64.",
+        "ru": "32-байтный публичный ключ удалённого пира WireGuard в формате base64."
       }
     }
   },

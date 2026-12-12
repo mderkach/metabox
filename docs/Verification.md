@@ -1378,6 +1378,34 @@ The mock browser run covers Chromium and simulated API responses. Live intercept
 | AC-141 | go-test | `apps/metaboxd/internal/httpapi/diag_bundle_test.go`                          | `TestDiagBundleAndTraceRoutes`                                                                                                 |
 | AC-141 | e2e     | `apps/web/e2e/diagnosticBundle.e2e.test.ts`                                   | `Diagnostic bundle previews exact redacted JSON, supports bounded trace, and downloads identical bytes`                        |
 
+### Common guided manual profiles and remote rule sets
+
+| ID     | Kind    | File                                                                                  | Check                                                                                                                     |
+| ------ | ------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| AC-152 | go-test | `tools/schemagen/guided_profiles_test.go`                                             | `TestGuidedManualProfileFixturesCheckOnPinnedFork`                                                                        |
+| AC-152 | vitest  | `apps/web/src/features/Config/ConfigNodeForm/__tests__/ConfigNodeForm.guided.test.ts` | `validates Shadowsocks 2022 keys, EIH, SIP003 plugin_opts, and uot/multiplex conflicts`                                   |
+| AC-152 | vitest  | `apps/web/src/features/Config/ConfigNodeForm/__tests__/ConfigNodeForm.guided.test.ts` | `validates Hysteria2 port-hopping conflict and Salamander obfs password`                                                  |
+| AC-152 | vitest  | `apps/web/src/features/Config/ConfigNodeForm/__tests__/ConfigNodeForm.guided.test.ts` | `rejects detour on a direct outbound`                                                                                     |
+| AC-152 | e2e     | `apps/web/e2e/manualShadowsocks.e2e.test.ts`                                          | `adds a Shadowsocks outbound and validates 2022 base64 key format before staging`                                         |
+| AC-152 | e2e     | `apps/web/e2e/manualShadowsocks.e2e.test.ts`                                          | `edits a Shadowsocks outbound across Form and JSON while preserving comments and SIP003 options`                          |
+| AC-152 | e2e     | `apps/web/e2e/manualTrojan.e2e.test.ts`                                               | `adds a Trojan TLS outbound with tls.enabled preset in one draft edit`                                                    |
+| AC-152 | e2e     | `apps/web/e2e/manualTrojan.e2e.test.ts`                                               | `edits Trojan TLS preserving comments and keeps non-TLS Trojan on generic schema editor`                                  |
+| AC-152 | e2e     | `apps/web/e2e/manualHysteria2.e2e.test.ts`                                            | `adds a Hysteria2 outbound validating port conflict and Salamander obfs password`                                         |
+| AC-152 | e2e     | `apps/web/e2e/manualHysteria2.e2e.test.ts`                                            | `edits a Hysteria2 outbound across Form and JSON preserving comments and bandwidth`                                       |
+| AC-152 | e2e     | `apps/web/e2e/manualDirect.e2e.test.ts`                                               | `adds a minimal direct outbound from tag alone with no extra dial keys`                                                   |
+| AC-152 | e2e     | `apps/web/e2e/manualDirect.e2e.test.ts`                                               | `edits a direct outbound preserving untouched dial fields and comments`                                                   |
+| AC-153 | go-test | `tools/schemagen/guided_profiles_test.go`                                             | `TestGuidedManualProfileFixturesCheckOnPinnedFork`                                                                        |
+| AC-153 | vitest  | `apps/web/src/features/Config/ConfigNodeForm/__tests__/ConfigNodeForm.guided.test.ts` | `validates WireGuard keys, CIDRs, and listen_port/detour conflict`                                                        |
+| AC-153 | vitest  | `apps/web/src/features/Config/ConfigNodeForm/__tests__/ConfigNodeForm.guided.test.ts` | `patches WireGuard peers[0] via leaf JSONPath without touching peers[1..]`                                                |
+| AC-153 | e2e     | `apps/web/e2e/manualWireguard.e2e.test.ts`                                            | `adds a single-peer WireGuard endpoint in Endpoints`                                                                      |
+| AC-153 | e2e     | `apps/web/e2e/manualWireguard.e2e.test.ts`                                            | `edits peers[0] on a multi-peer WireGuard endpoint without losing peers[1] or comments`                                   |
+| AC-153 | e2e     | `apps/web/e2e/manualMixedInbound.e2e.test.ts`                                         | `adds a mixed HTTP/SOCKS inbound defaulting to 127.0.0.1 with lowercase user accounts`                                    |
+| AC-153 | e2e     | `apps/web/e2e/manualMixedInbound.e2e.test.ts`                                         | `edits a mixed inbound preserving legacy capitalized user keys and JSONC comments`                                        |
+| AC-154 | go-test | `tools/schemagen/guided_profiles_test.go`                                             | `TestGuidedManualProfileFixturesCheckOnPinnedFork`                                                                        |
+| AC-154 | vitest  | `apps/web/src/features/RuleSet/RuleSetRemoteForm/__tests__/RuleSetEditForm.test.tsx`  | `reports specific URL errors, blocks http_client conflict with download_detour, and preserves inline http_client options` |
+| AC-154 | vitest  | `apps/web/src/features/RuleSet/RuleSetRemoteForm/__tests__/RuleSetEditForm.test.tsx`  | `prevents setting http_client while deprecated download_detour is still present`                                          |
+| AC-154 | e2e     | `apps/web/e2e/ruleSets.e2e.test.ts`                                                   | `remote rule-set edit shows specific URL errors, auto-expands extra settings, and writes http_client`                     |
+
 ### Configurable raw JSON indentation
 
 | ID     | Kind   | File                                                                             | Check                                                                                                                                           |

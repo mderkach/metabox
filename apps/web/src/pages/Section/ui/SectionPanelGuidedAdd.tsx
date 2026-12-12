@@ -3,33 +3,34 @@ import { useTranslation } from 'react-i18next';
 
 import {
   ConfigDocumentStore,
-  NODE_REGISTRY,
   readSectionNodes,
   readSubscriptionTagReservations,
   selectConfigCurrent,
   type GenericSection,
 } from '@entities/Config';
 import { CONFIG_NODE_ADD_NS, useNodeInsert } from '@features/Config/ConfigNodeAdd';
-import { ConfigNodeForm, vlessRealityXhttpPreset, withVlessXhttpDefaults } from '@features/Config/ConfigNodeForm';
+import { ConfigNodeForm, type GuidedProfile } from '@features/Config/ConfigNodeForm';
 import { showQueryError } from '@shared/api';
 import { isRecord } from '@shared/lib/isRecord';
 import { Button } from '@shared/ui';
 
 export function SectionPanelGuidedAdd({
   section,
+  profile,
   takenTags,
   builtTags,
   onBack,
   onAdded,
 }: {
   section: GenericSection;
+  profile: GuidedProfile;
   takenTags: readonly string[];
   builtTags: readonly string[] | null;
   onBack: () => void;
   onAdded?: (tag: string) => void;
 }) {
   const { t } = useTranslation(CONFIG_NODE_ADD_NS);
-  const [preset] = useState(vlessRealityXhttpPreset);
+  const [preset] = useState(() => profile.preset());
   const insert = useNodeInsert(section);
   const panel = useRef<HTMLDivElement>(null);
 
@@ -48,7 +49,9 @@ export function SectionPanelGuidedAdd({
   }
 
   function add(node: Record<string, unknown>, tag: string) {
-    if (!insert(withVlessXhttpDefaults(node))) {
+    const finalized = profile.finalizeInsert === undefined ? node : profile.finalizeInsert(node);
+
+    if (!insert(finalized)) {
       showQueryError({ showError: true, errorMessageKey: 'toast.config.edit.failed' }, null);
 
       return;
@@ -62,11 +65,12 @@ export function SectionPanelGuidedAdd({
       <Button type='button' size='sm' variant='ghost' className='self-start max-md:min-h-11' onClick={onBack}>
         {t('guided.back')}
       </Button>
-      <p className='text-sm font-semibold'>{t('guided.profile')}</p>
+      <p className='text-sm font-semibold'>{t(`guided.profiles.${profile.id}`)}</p>
       <ConfigNodeForm
-        registry={NODE_REGISTRY.Outbound}
+        registry={profile.registry}
         node={preset}
         builtTags={builtTags}
+        guidedProfile={profile}
         creation={{ submitLabel: t('guided.stage'), isTagTaken, onInsert: add }}
       />
     </div>

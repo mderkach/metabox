@@ -91,7 +91,13 @@ export function RuleSetsPage({ openedTag, ruleSetLinks }: { openedTag?: string; 
           <EmptyContent className='max-w-none items-stretch'>
             {/* The first rule set moves the screen with the list into the panel: the form open here
                 must not pop up in it afterwards. */}
-            <RuleSetAddForm catalog={editor.catalog} takenTags={editor.remoteTakenTags} onDone={panel.close} />
+            <RuleSetAddForm
+              catalog={editor.catalog}
+              takenTags={editor.remoteTakenTags}
+              outbounds={editor.outbounds}
+              httpClients={editor.httpClients}
+              onDone={panel.close}
+            />
             <div className='flex flex-col items-start gap-4'>
               <Button
                 variant='outline'

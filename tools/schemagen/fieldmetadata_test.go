@@ -170,12 +170,16 @@ func TestFieldMetadataMatchesPinnedForkAndManualLayer(t *testing.T) {
 	if !remote.Deprecated || remote.Replacement != "http_client" ||
 		!strings.Contains(remote.Source, "/rule-set/index.md#download_detour") ||
 		!strings.Contains(remote.Description.EN, "Tag of the outbound") ||
-		!strings.Contains(remote.Description.RU, "во вкладке JSON") || provider.Deprecated || provider.Replacement != "" {
+		!strings.Contains(remote.Description.RU, "HTTP-клиент") || provider.Deprecated || provider.Replacement != "" {
 		t.Errorf("remote metadata %+v, provider metadata %+v", remote, provider)
 	}
 	initialPath := read(reflect.TypeFor[option.RemoteRuleSet](), "InitialPath", "initial_path")
-	if initialPath.Description.EN == "" || initialPath.Description.RU != "" {
-		t.Errorf("initial path should use English documentation when Russian text is absent: %+v", initialPath)
+	if initialPath.Description.EN == "" || initialPath.Description.RU == "" {
+		t.Errorf("initial path should carry curated EN and RU descriptions: %+v", initialPath)
+	}
+	localPath := read(reflect.TypeFor[option.LocalRuleSet](), "Path", "path")
+	if localPath.Description.EN == "" || localPath.Description.RU != "" {
+		t.Errorf("local rule-set path should use English documentation when Russian text is absent: %+v", localPath)
 	}
 	marker := read(reflect.TypeFor[option.DNSClientOptions](), "IndependentCache", "independent_cache")
 	if !marker.Deprecated {

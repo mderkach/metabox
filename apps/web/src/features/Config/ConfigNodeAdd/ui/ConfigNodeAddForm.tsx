@@ -38,14 +38,31 @@ export function ConfigNodeAddForm({
   }
 
   if (registry !== NODE_REGISTRY.Outbound) {
+    if (manualProfile === undefined) {
+      return (
+        <ConfigNodeAddManual
+          section={section}
+          registry={registry}
+          takenTags={takenTags}
+          builtTags={builtTags}
+          onAdded={onAdded}
+        />
+      );
+    }
+
     return (
-      <ConfigNodeAddManual
-        section={section}
-        registry={registry}
-        takenTags={takenTags}
-        builtTags={builtTags}
-        onAdded={onAdded}
-      />
+      <div className='flex flex-col gap-5'>
+        {manualProfile}
+        <ConfigNodeAddDivider />
+        <ConfigNodeAddManual
+          section={section}
+          registry={registry}
+          takenTags={takenTags}
+          builtTags={builtTags}
+          secondary
+          onAdded={onAdded}
+        />
+      </div>
     );
   }
 
