@@ -263,3 +263,228 @@ export function toVariants(union: z.core.$ZodType): SchemaVariant[] {
     return type === undefined ? [] : [{ type, schema: option }];
   });
 }
+
+/** Discriminator values observed on a JSON object for resolving union variants. */
+export interface ObjectDiscriminators {
+  type?: string;
+  action?: string;
+}
+
+/** Known-property lookup for a resolved schema object or record map. */
+export interface ObjectSchemaLookup {
+  /** True for `z.record(...)` maps where every property key is valid. */
+  open: boolean;
+  /** Returns the child schema for a known property key, or `null` if unknown. */
+  property(key: string): z.core.$ZodType | null;
+}
+
+const OBJECT_PROPERTY_CACHE = new WeakMap<z.core.$ZodObject, Map<string, z.core.$ZodType | null>>();
+const VARIANT_MAP_CACHE = new WeakMap<z.core.$ZodDiscriminatedUnion, ReadonlyMap<string, z.core.$ZodType>>();
+const LITERAL_FIELD_CACHE = new WeakMap<z.core.$ZodObject, { type?: string; action?: string }>();
+
+function cachedObjectProperty(schema: z.core.$ZodObject, key: string): z.core.$ZodType | null {
+  let cache = OBJECT_PROPERTY_CACHE.get(schema);
+  if (cache === undefined) {
+    cache = new Map();
+    OBJECT_PROPERTY_CACHE.set(schema, cache);
+  }
+
+  if (cache.has(key)) {
+    return cache.get(key) ?? null;
+  }
+
+  const shape = schema._zod.def.shape;
+  const field = Object.hasOwn(shape, key) ? shape[key] : null;
+  cache.set(key, field ?? null);
+
+  return field ?? null;
+}
+
+function cachedVariantMap(union: z.core.$ZodDiscriminatedUnion): ReadonlyMap<string, z.core.$ZodType> {
+  const existing = VARIANT_MAP_CACHE.get(union);
+  if (existing !== undefined) return existing;
+
+  const discriminator = union._zod.def.discriminator;
+  const map = new Map<string, z.core.$ZodType>();
+
+  for (const option of union._zod.def.options) {
+    const variant = unwrap(option);
+    if (!(variant instanceof z.core.$ZodObject)) continue;
+    const field = cachedObjectProperty(variant, discriminator);
+    if (field === null) continue;
+    const literal = valueKind(unwrap(field));
+    const value = literal?.kind === FIELD_KIND.Literal ? literal.options?.[0] : undefined;
+    if (value !== undefined) {
+      map.set(value, option);
+    }
+  }
+
+  VARIANT_MAP_CACHE.set(union, map);
+
+  return map;
+}
+
+function cachedLiteralFields(schema: z.core.$ZodObject): { type?: string; action?: string } {
+  const existing = LITERAL_FIELD_CACHE.get(schema);
+  if (existing !== undefined) return existing;
+
+  const result: { type?: string; action?: string } = {};
+
+  for (const key of ['type', 'action'] as const) {
+    const field = cachedObjectProperty(schema, key);
+    if (field === null) continue;
+    const literal = valueKind(unwrap(field));
+    if (literal?.kind === FIELD_KIND.Literal && literal.options?.[0] !== undefined) {
+      result[key] = literal.options[0];
+    }
+  }
+
+  LITERAL_FIELD_CACHE.set(schema, result);
+
+  return result;
+}
+
+function isObjectBranchCompatible(schema: z.core.$ZodObject, discriminators?: ObjectDiscriminators): boolean {
+  if (discriminators === undefined) return true;
+  const literals = cachedLiteralFields(schema);
+  if (literals.type !== undefined && discriminators.type !== undefined && literals.type !== discriminators.type) {
+    return false;
+  }
+  if (
+    literals.action !== undefined &&
+    discriminators.action !== undefined &&
+    literals.action !== discriminators.action
+  ) {
+    return false;
+  }
+
+  return true;
+}
+
+function collectObjectLookups(schema: z.core.$ZodType, discriminators?: ObjectDiscriminators): ObjectSchemaLookup[] {
+  const inner = unwrap(schema);
+
+  if (inner instanceof z.core.$ZodDiscriminatedUnion) {
+    const key = inner._zod.def.discriminator;
+    let value: string | undefined;
+    if (key === 'type') value = discriminators?.type;
+    else if (key === 'action') value = discriminators?.action;
+
+    if (value === undefined) {
+      const lookups: ObjectSchemaLookup[] = [];
+      for (const option of inner._zod.def.options) {
+        lookups.push(...collectObjectLookups(option, discriminators));
+      }
+
+      return lookups;
+    }
+    const variant = cachedVariantMap(inner).get(value);
+
+    return variant === undefined ? [] : collectObjectLookups(variant, discriminators);
+  }
+
+  if (inner instanceof z.core.$ZodObject) {
+    if (!isObjectBranchCompatible(inner, discriminators)) return [];
+
+    return [{ open: false, property: (key) => cachedObjectProperty(inner, key) }];
+  }
+
+  if (inner instanceof z.core.$ZodRecord) {
+    const valueType = inner._zod.def.valueType;
+
+    return [{ open: true, property: () => valueType }];
+  }
+
+  if (inner instanceof z.core.$ZodUnion) {
+    const lookups: ObjectSchemaLookup[] = [];
+    for (const option of inner._zod.def.options) {
+      lookups.push(...collectObjectLookups(option, discriminators));
+    }
+
+    return lookups;
+  }
+
+  return [];
+}
+
+const MIN_UNION_OPTIONS = 2;
+
+function combineSchemas(schemas: readonly z.core.$ZodType[]): z.core.$ZodType | null {
+  if (schemas.length === 0) return null;
+  if (schemas.length === 1) return schemas[0];
+
+  return z.union([schemas[0], schemas[1], ...schemas.slice(MIN_UNION_OPTIONS)]);
+}
+
+/**
+ * Resolves known properties for a JSON object against `schema`, using `discriminators`
+ * (`type` / `action`) to narrow discriminated or plain unions. Returns `null` when the
+ * object variant is unrecognized or the schema does not accept an object.
+ */
+export function resolveObjectSchema(
+  schema: z.core.$ZodType | null,
+  discriminators?: ObjectDiscriminators
+): ObjectSchemaLookup | null {
+  if (schema === null) return null;
+
+  const lookups = collectObjectLookups(schema, discriminators);
+  if (lookups.length === 0) return null;
+  if (lookups.length === 1) return lookups[0];
+
+  const open = lookups.some((lookup) => lookup.open);
+
+  return {
+    open,
+    property(key: string): z.core.$ZodType | null {
+      const matches: z.core.$ZodType[] = [];
+      for (const lookup of lookups) {
+        const matched = lookup.property(key);
+        if (matched !== null) matches.push(matched);
+      }
+
+      return combineSchemas(matches);
+    },
+  };
+}
+
+/** Resolves the element schema of an array (or a union containing an array). */
+export function resolveArrayElementSchema(schema: z.core.$ZodType | null): z.core.$ZodType | null {
+  if (schema === null) return null;
+
+  const inner = unwrap(schema);
+
+  if (inner instanceof z.core.$ZodArray) {
+    return unwrap(inner._zod.def.element);
+  }
+
+  if (inner instanceof z.core.$ZodUnion && !(inner instanceof z.core.$ZodDiscriminatedUnion)) {
+    const elements: z.core.$ZodType[] = [];
+    for (const option of inner._zod.def.options) {
+      const unwrappedOption = unwrap(option);
+      if (unwrappedOption instanceof z.core.$ZodArray) {
+        elements.push(unwrap(unwrappedOption._zod.def.element));
+      }
+    }
+
+    return combineSchemas(elements);
+  }
+
+  return null;
+}
+
+/** Walks `path` from `root` to obtain the schema governing a nested entry. */
+export function resolveSchemaAtPath(root: z.core.$ZodType, path: readonly (string | number)[]): z.core.$ZodType | null {
+  let current: z.core.$ZodType | null = root;
+
+  for (const segment of path) {
+    if (current === null) return null;
+    if (typeof segment === 'number') {
+      current = resolveArrayElementSchema(current);
+    } else {
+      const lookup = resolveObjectSchema(current);
+      current = lookup === null ? null : lookup.property(segment);
+    }
+  }
+
+  return current;
+}

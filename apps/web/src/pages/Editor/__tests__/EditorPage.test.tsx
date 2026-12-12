@@ -302,6 +302,10 @@ describe('rules screen', () => {
     );
     const editor = within(panel).getByRole('textbox', { name: 'Правило 3 текстом' });
 
+    if (editor.hasAttribute('readonly')) {
+      await user.click(within(panel).getByRole('button', { name: 'Показать секреты' }));
+    }
+
     await user.clear(editor);
     await user.type(editor, '{{ "action": "quantum-teleport", "port": 443 }');
 

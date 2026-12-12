@@ -33,6 +33,7 @@ for (const { name, edit } of [
     const stale = applyBar.region.getByText(translate(CONFIG_APPLY_NS, 'stale.title'), { exact: true });
 
     await page.goto('/config/raw');
+    await simpleRoutesPage.revealRawSecrets();
     await expect(configText).toHaveValue(/"clash_api"/);
     const original = await configText.inputValue();
     const submitted = editValue(original, CLASH_API, undefined);
@@ -95,6 +96,7 @@ for (const { name, edit } of [
 
       await test.step('reopen the editor and check the pending changes', async () => {
         await page.reload();
+        await simpleRoutesPage.revealRawSecrets();
         await expect(stale).toBeHidden();
 
         if (edit === null) {
@@ -121,7 +123,7 @@ for (const { name, edit } of [
     } finally {
       await test.step('restore the bench config for the other live scenarios', async () => {
         await page.goto('/config/raw');
-        await expect(configText).toBeVisible();
+        await simpleRoutesPage.revealRawSecrets();
         await configText.fill(original);
         await applyBar.apply();
         await applyBar.confirmDiff();

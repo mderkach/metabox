@@ -12,6 +12,7 @@ const BLOCKED_TEXT = {
   [APPLY_BLOCK.NotLoaded]: 'blocked.notLoaded',
   [APPLY_BLOCK.LoadFailed]: 'blocked.loadFailed',
   [APPLY_BLOCK.Unparsed]: 'blocked.unparsed',
+  [APPLY_BLOCK.MaskedPlaceholder]: 'blocked.maskedPlaceholder',
 } as const satisfies Record<ApplyBlock['kind'], string>;
 
 /** What stands in the way of Apply, in one line next to the disabled button; a failed read gets a retry. */

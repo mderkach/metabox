@@ -154,9 +154,31 @@ describe('config as text', () => {
     await user.click(await screen.findByRole('button', { name: /Исправить DNS в черновике/i }));
 
     await waitFor(() => {
-      const editor = screen.getByRole('textbox', { name: 'Конфиг текстом' });
-      expect(editor).toHaveValue(ConfigDocumentState.getState().draft ?? '');
-      expect(ConfigDocumentState.getState().draft).toContain('"leaked.example"');
+      expect(ConfigDocumentState.getState().draft ?? '').toContain('"leaked.example"');
     });
+
+    const draft = ConfigDocumentState.getState().draft ?? '';
+    const editor = screen.getByRole('textbox', { name: 'Конфиг текстом' });
+    expect(draft).toContain('"uuid": "REDACTED"');
+    expect(editor).toHaveAttribute('readonly');
+    expect(editor).toHaveValue(draft.replace('"uuid": "REDACTED"', '"uuid": "••••••"'));
+  });
+
+  it('opens a restored broken-JSONC draft masked fail-closed and reveals the unparsed source on demand', async () => {
+    const brokenDraft = '{\n  "outbounds": [\n    {\n      "type": "vless",\n      "uuid": "unclosed-secret\n';
+    serveConfig(VALID_CONFIG);
+    ConfigDocumentState.getState().load(VALID_CONFIG);
+    ConfigDocumentState.getState().replace(brokenDraft);
+
+    const user = userEvent.setup();
+    renderWithRouter(RawConfigPage);
+
+    const editor = await screen.findByRole('textbox', { name: 'Конфиг текстом' });
+    expect(editor).toHaveAttribute('readonly');
+    expect(editor).toHaveValue('{\n  "outbounds": [\n    {\n      "type": "••••••",\n      "uuid": "••••••\n');
+
+    await user.click(screen.getByRole('button', { name: 'Показать секреты' }));
+    expect(editor).not.toHaveAttribute('readonly');
+    expect(editor).toHaveValue(brokenDraft);
   });
 });

@@ -108,6 +108,7 @@ export function ConfigNodeEditor({
               label={t('editor.label', { name })}
               onReplace={resetForm}
               preserveNodeText={guided}
+              active={activeTab === TAB.Raw}
             />
           </ViewTransition>
         </Activity>
