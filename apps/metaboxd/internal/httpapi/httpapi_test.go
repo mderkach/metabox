@@ -587,19 +587,35 @@ func TestApplyReturnsCheckOutputVerbatim(t *testing.T) {
 	}
 }
 
-func TestApplyReturnsSubscriptionTagConflict(t *testing.T) {
-	applier := &fakeApplier{startErr: clashapi.ErrSubscriptionTagConflict}
+func TestApplyReturnsCacheTagConflict(t *testing.T) {
+	applier := &fakeApplier{startErr: &clashapi.CacheTagConflictError{
+		Tag:    "cf",
+		First:  clashapi.CacheWriterRuleSet,
+		Second: clashapi.CacheWriterWARPEndpoint,
+	}}
 	got := applyRequest(t, newTestServer(t, applier, ""), []byte(rawConfig))
 
 	if got.status != http.StatusUnprocessableEntity {
 		t.Fatalf("status %d, want %d", got.status, http.StatusUnprocessableEntity)
 	}
-	var apiErr contract.Error
-	got.decode(t, &apiErr)
-	if apiErr.Code != contract.ErrSubscriptionTagConflict {
-		t.Errorf("code %q, want %q", apiErr.Code, contract.ErrSubscriptionTagConflict)
+	var apiErr struct {
+		Code    contract.ErrorCode               `json:"code"`
+		Message string                           `json:"message"`
+		Details contract.CacheTagConflictDetails `json:"details"`
 	}
-	if apiErr.Message != "a subscription tag is already used by a rule set or endpoint" {
+	got.decode(t, &apiErr)
+	if apiErr.Code != contract.ErrCacheTagConflict {
+		t.Errorf("code %q, want %q", apiErr.Code, contract.ErrCacheTagConflict)
+	}
+	wantDetails := contract.CacheTagConflictDetails{
+		Tag:    "cf",
+		First:  contract.CacheWriterRuleSet,
+		Second: contract.CacheWriterWARPEndpoint,
+	}
+	if apiErr.Details != wantDetails {
+		t.Errorf("details %+v, want %+v", apiErr.Details, wantDetails)
+	}
+	if apiErr.Message != `shared cache tag "cf" conflicts between remote rule set and WARP endpoint` {
 		t.Errorf("unexpected error message %q", apiErr.Message)
 	}
 }

@@ -81,6 +81,6 @@ Existing `config.json`, `rule-sets/`, version history files, and `cache.db` are 
 ## Links
 
 - [Apply specification, AC-126](../../openspec/specs/apply/spec.md#requirement-ac-126-subscription-tags-do-not-alias-shared-cache-entries)
-- [OpenSpec change `check-cache-writer-tags`](../../openspec/changes/check-cache-writer-tags/proposal.md)
+- [OpenSpec change `check-cache-writer-tags`](../../openspec/changes/archive/2026-12-12-check-cache-writer-tags/proposal.md)
 - [ADR-0088](./ADR-0088-repair-the-sing-box-cache-file-in-the-daemon-with-bbolt.md)
 - [Issue #379](https://github.com/mderkach/metabox/issues/379), [Issue #479](https://github.com/mderkach/metabox/issues/479)

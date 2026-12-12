@@ -311,6 +311,57 @@ func TestNotModifiedMovesRuleSetCheckTime(t *testing.T) {
 
 }
 
+func TestForkCacheWritersShareRuleSetBucket(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "cache.db")
+	cache := openCache(t, path, "")
+	defer closeCache(t, cache)
+
+	const tag = "shared"
+	writers := []struct {
+		name    string
+		content string
+		save    func(string, *adapter.SavedBinary) error
+	}{
+		{"subscription", "subscription-payload", cache.SaveSubscription},
+		{"rule_set", "rule-set-payload", cache.SaveRuleSet},
+		{"warp", "warp-payload", cache.SaveWARPConfig},
+		{"masque", "masque-payload", cache.SaveMASQUEConfig},
+	}
+	loaders := []struct {
+		name string
+		load func(string) *adapter.SavedBinary
+	}{
+		{"subscription", cache.LoadSubscription},
+		{"rule_set", cache.LoadRuleSet},
+		{"warp", cache.LoadWARPConfig},
+		{"masque", cache.LoadMASQUEConfig},
+	}
+
+	for _, w := range writers {
+		if err := w.save(tag, &adapter.SavedBinary{Content: []byte(w.content), LastUpdated: time.Unix(200, 0)}); err != nil {
+			t.Fatalf("save %s: %v", w.name, err)
+		}
+		for _, l := range loaders {
+			got := l.load(tag)
+			if got == nil || string(got.Content) != w.content {
+				t.Errorf("after saving %s, load %s got %v, want %q: fork bucket layout changed", w.name, l.name, got, w.content)
+			}
+		}
+	}
+}
+
+func TestForkRuleSetOmittedTypeDefaultsToInline(t *testing.T) {
+	raw := `{"tag":"implicit","rules":[{"domain_suffix":["example.test"]}]}`
+
+	var ruleSet option.RuleSet
+	if err := json.Unmarshal([]byte(raw), &ruleSet); err != nil {
+		t.Fatalf("unmarshal rule_set without type: %v", err)
+	}
+	if ruleSet.Type != C.RuleSetTypeInline {
+		t.Errorf("omitted rule_set.type decoded as %q, want %q", ruleSet.Type, C.RuleSetTypeInline)
+	}
+}
+
 func writeCache(t *testing.T, path, cacheID string, subscriptions, ruleSets map[string]string) {
 	t.Helper()
 

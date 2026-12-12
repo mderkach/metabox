@@ -21,17 +21,22 @@ describe('subscription staging', () => {
 
   it('rejects cache tags from the base or draft before writing, including numeric defaults', () => {
     const state = ConfigDocumentStore.getState();
-    state.load('{"providers":[{"type":"remote"}],"endpoints":[{"type":"wireguard","tag":"endpoint"}]}');
-    const draft = '{"route":{"rule_set":[{"type":"local","tag":"draft-rule-set"}]}}';
+    state.load(
+      '{"providers":[{"type":"remote"}],"endpoints":[{"type":"warp","tag":"warp-ep"},{"type":"wireguard","tag":"wg-ep"}],"outbounds":[{"type":"masque","tag":"masque-out"}]}'
+    );
+    const draft =
+      '{"route":{"rule_set":[{"type":"remote","tag":["draft-rule-set","alias-set"]},{"type":"local","tag":"local-set"}]}}';
     state.replace(draft);
 
-    for (const tag of ['0', 'endpoint', 'draft-rule-set']) {
+    for (const tag of ['0', 'warp-ep', 'masque-out', 'draft-rule-set', 'alias-set']) {
       expect(stageSubscription({ ...COMMON, tag })).toEqual({
         field: 'tag',
         message: SUBSCRIPTION_ERROR.TagTaken,
       });
       expect(ConfigDocumentStore.getState().draft).toBe(draft);
     }
+
+    expect(stageSubscription({ ...COMMON, tag: 'local-set' })).toBeNull();
   });
 
   it('leaves the draft intact when the selected group disappears or the base changes', () => {

@@ -7,7 +7,6 @@ import {
   readRules,
   readRuleSets,
   readSectionNodes,
-  readSubscriptionTagReservations,
   toFinalOutbound,
   toOutboundTypes,
   type ConfigDocument,
@@ -158,7 +157,7 @@ export function toSimpleRoutes(
     providers,
     appliedProviderTags: new Set(providerTags.filter((tag) => appliedProviderTags.has(tag))),
     hasStagedSubscriptions: providerTags.some((tag) => !appliedProviderTags.has(tag)),
-    takenTags: [...readNodeTags(text), ...readSubscriptionTagReservations(text, CONFIG_SECTION.Outbounds)],
+    takenTags: readNodeTags(text),
     stagedTags: new Set(
       appliedText === null
         ? []

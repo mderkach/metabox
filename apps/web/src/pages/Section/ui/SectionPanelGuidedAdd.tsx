@@ -42,7 +42,7 @@ export function SectionPanelGuidedAdd({
 
     return (
       takenTags.includes(tag) ||
-      readSubscriptionTagReservations(text, section).includes(tag) ||
+      readSubscriptionTagReservations(text, section, undefined, Reflect.get(preset, 'type')).includes(tag) ||
       readSectionNodes(text, section).some((node) => isRecord(node) && node.tag === tag)
     );
   }
