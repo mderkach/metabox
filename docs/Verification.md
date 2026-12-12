@@ -1324,6 +1324,35 @@ The mock browser run covers Chromium and simulated API responses. Live intercept
 | AC-135 | manual |                                             | Check the minimum guided config with the pinned core in a disposable bench.                                                                                             |
 | AC-135 | manual |                                             | Compare add, edit and recovery with the approved interaction at desktop, 375 and 320 CSS px, both themes and languages, with long names, keyboard and 200% text resize. |
 
+### Effective panel listeners and HTTPS status
+
+| ID     | Kind    | File                                                                        | Check                                                                                                                          |
+| ------ | ------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| AC-136 | go-test | `apps/metaboxd/internal/cert/cert_test.go`                                  | `TestManagerMetadataUpdatesOnHandshakeRenewal`                                                                                 |
+| AC-136 | go-test | `apps/metaboxd/internal/cert/pair_test.go`                                  | `TestPairMetadataParsesNilLeaf`                                                                                                |
+| AC-136 | go-test | `apps/metaboxd/internal/cert/panel_test.go`                                 | `TestPanelIssuesOwnRootWithoutPair`                                                                                            |
+| AC-136 | go-test | `apps/metaboxd/internal/cert/panel_test.go`                                 | `TestPanelServesTheOwnerPair`                                                                                                  |
+| AC-136 | go-test | `apps/metaboxd/internal/access/access_test.go`                              | `TestReaderRead`                                                                                                               |
+| AC-136 | go-test | `apps/metaboxd/internal/access/access_test.go`                              | `TestDrift`                                                                                                                    |
+| AC-136 | go-test | `apps/metaboxd/internal/httpapi/access_test.go`                             | `TestAccessRequiresSessionWhenPasswordProtected`                                                                               |
+| AC-136 | go-test | `apps/metaboxd/internal/httpapi/access_test.go`                             | `TestAccessPlainHTTPWithDriftAndBindFailure`                                                                                   |
+| AC-136 | go-test | `apps/metaboxd/internal/httpapi/access_test.go`                             | `TestAccessWildcardDetection`                                                                                                  |
+| AC-136 | go-test | `apps/metaboxd/internal/httpapi/access_test.go`                             | `TestAccessTLSModesAndPrivacy`                                                                                                 |
+| AC-136 | go-test | `apps/metaboxd/internal/httpapi/access_test.go`                             | `TestAccessKeepsObservedWhenUCIReadFails`                                                                                      |
+| AC-136 | vitest  | `apps/web/src/entities/Access/__tests__/Access.test.ts`                     | `parses and adapts a daemon_ca access payload`                                                                                 |
+| AC-136 | vitest  | `apps/web/src/entities/Access/__tests__/Access.test.ts`                     | `rejects unknown enum values and unexpected fields strictly`                                                                   |
+| AC-136 | vitest  | `apps/web/src/features/Access/AccessStatus/__tests__/AccessStatus.test.tsx` | `renders daemon CA details, SHA-256 fingerprint, and /metabox-ca.crt link separately from saved UCI settings`                  |
+| AC-136 | vitest  | `apps/web/src/features/Access/AccessStatus/__tests__/AccessStatus.test.tsx` | `shows wildcard warning, startup bind failure, extra allowed origin, plain HTTP note, and pending drift banner`                |
+| AC-136 | vitest  | `apps/web/src/features/Access/AccessStatus/__tests__/AccessStatus.test.tsx` | `shows custom certificate metadata without /metabox-ca.crt or CA fingerprint`                                                  |
+| AC-136 | vitest  | `apps/web/src/features/Access/AccessStatus/__tests__/AccessStatus.test.tsx` | `keeps live observations visible when UCI is invalid, unavailable, or read_failed with retry`                                  |
+| AC-136 | vitest  | `apps/web/src/features/Access/AccessStatus/__tests__/AccessStatus.test.tsx` | `hides cleanly when an older daemon returns 404 not_found`                                                                     |
+| AC-136 | vitest  | `apps/web/src/pages/Settings/__tests__/SettingsPage.test.tsx`               | `shows access, agents and system as sections of one screen`                                                                    |
+| AC-136 | e2e     | `apps/web/e2e/accessStatus.e2e.test.ts`                                     | `shows effective panel listeners, restrictions, daemon CA fingerprint, and saved UCI in Settings → Access`                     |
+| AC-136 | e2e     | `apps/web/e2e/accessStatus.e2e.test.ts`                                     | `stress dataset with wildcard, IPv6, bind failures, 95-char SHA-256, drift, and invalid UCI wraps without horizontal overflow` |
+| AC-136 | e2e     | `apps/web/e2e/accessStatus.e2e.test.ts`                                     | `custom TLS certificate omits /metabox-ca.crt download`                                                                        |
+| AC-136 | e2e     | `apps/web/e2e/accessStatus.e2e.test.ts`                                     | `read_failed keeps observed listeners visible and retries`                                                                     |
+| AC-136 | e2e     | `apps/web/e2e/accessStatus.e2e.test.ts`                                     | `404 not_found hides the card without breaking Settings → Access`                                                              |
+
 ### Success metrics
 
 | ID   | Kind   | File                                                           | Check                                               |

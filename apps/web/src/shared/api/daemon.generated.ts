@@ -157,6 +157,39 @@ export const MCP_PERMISSION = [
   'read',
 ] as const
 
+export const PANEL_HOST_POLICY = [
+  'ip_and_localhost',
+] as const
+
+export const PANEL_ORIGIN_POLICY = [
+  'same_host',
+] as const
+
+export const PANEL_TLS_SOURCE = [
+  'none',
+  'daemon_ca',
+  'custom',
+] as const
+
+export const PANEL_CONFIG_STATUS = [
+  'available',
+  'invalid',
+  'unavailable',
+  'read_failed',
+] as const
+
+export const PANEL_LISTEN_MODE = [
+  'interfaces',
+  'address',
+] as const
+
+export const PANEL_DRIFT_FIELD = [
+  'https',
+  'tls_certificate',
+  'listen_port',
+  'listen_address',
+] as const
+
 export const TRAFFIC_ORIGIN = [
   'observed',
   'computed',
@@ -791,6 +824,59 @@ export const MCPTokenSchema = z.object({
   permissions: z.array(z.string()),
 })
 
+/** PanelListenersObserved are the TCP listeners opened and missed at daemon startup. */
+export const PanelListenersObservedSchema = z.object({
+  bound: z.array(z.string()),
+  failed: z.array(z.string()),
+  wildcard: z.boolean(),
+})
+
+/** PanelRestrictionsObserved are the active Host and Origin checks enforced by middleware. */
+export const PanelRestrictionsObservedSchema = z.object({
+  host_policy: z.string(),
+  origin_policy: z.string(),
+  allowed_origin: z.string().optional(),
+  allowed_origin_host: z.string().optional(),
+})
+
+/** PanelTLSObserved describes the active HTTPS listener and certificate metadata. */
+export const PanelTLSObservedSchema = z.object({
+  enabled: z.boolean(),
+  source: z.string(),
+  redirect_http: z.boolean(),
+  hosts: z.array(z.string()).optional(),
+  expires_at: z.string().optional(),
+  ca_url: z.string().optional(),
+  ca_sha256: z.string().optional(),
+  ca_expires_at: z.string().optional(),
+})
+
+/** PanelAccessObserved is what the running daemon process is enforcing right now. */
+export const PanelAccessObservedSchema = z.object({
+  listeners: PanelListenersObservedSchema,
+  restrictions: PanelRestrictionsObservedSchema,
+  tls: PanelTLSObservedSchema,
+})
+
+/** PanelAccessConfigured is the read-only projection of saved metabox.main UCI options. */
+export const PanelAccessConfiguredSchema = z.object({
+  status: z.string(),
+  listen_mode: z.string().optional(),
+  listen_interfaces: z.array(z.string()).optional(),
+  listen_address: z.string().optional(),
+  listen_port: z.int().optional(),
+  https_enabled: z.boolean().optional(),
+  tls_source: z.string().optional(),
+  invalid_fields: z.array(z.string()).optional(),
+})
+
+/** PanelAccess is the response of `GET /api/access`: live daemon listener, request-restriction, and TLS observations separated from saved metabox.main UCI settings. */
+export const PanelAccessSchema = z.object({
+  observed: PanelAccessObservedSchema,
+  configured: PanelAccessConfiguredSchema,
+  drift: z.array(z.string()),
+})
+
 /** Load is the average load. It cannot be converted to percent: it is the run queue length, and on four cores a value of 4.0 means full occupancy. */
 export const LoadSchema = z.object({
   one: z.number(),
@@ -1191,6 +1277,12 @@ export type OutboundMetadataEditWire = z.infer<typeof OutboundMetadataEditSchema
 export type OutboundMetadataWire = z.infer<typeof OutboundMetadataSchema>
 export type OutboundTrafficWire = z.infer<typeof OutboundTrafficSchema>
 export type OutboundsWire = z.infer<typeof OutboundsSchema>
+export type PanelAccessConfiguredWire = z.infer<typeof PanelAccessConfiguredSchema>
+export type PanelAccessObservedWire = z.infer<typeof PanelAccessObservedSchema>
+export type PanelAccessWire = z.infer<typeof PanelAccessSchema>
+export type PanelListenersObservedWire = z.infer<typeof PanelListenersObservedSchema>
+export type PanelRestrictionsObservedWire = z.infer<typeof PanelRestrictionsObservedSchema>
+export type PanelTLSObservedWire = z.infer<typeof PanelTLSObservedSchema>
 export type PasswordChangeWire = z.infer<typeof PasswordChangeSchema>
 export type PointWire = z.infer<typeof PointSchema>
 export type ProcessWire = z.infer<typeof ProcessSchema>

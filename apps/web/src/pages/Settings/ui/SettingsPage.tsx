@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { AccessStatusSection } from '@features/Access/AccessStatus';
 import { AuthPasswordSection } from '@features/Auth/AuthPassword';
 import { AuthSessionsSection } from '@features/Auth/AuthSessions';
 import { DataplaneSettings } from '@features/Dataplane/DataplaneSettings';
@@ -56,6 +57,7 @@ export function SettingsPage({
             <SettingsSection title={t('access.title')}>
               <AuthPasswordSection />
               <AuthSessionsSection />
+              <AccessStatusSection />
             </SettingsSection>
             <SettingsSection title={t('agents.title')}>
               <McpAccessSection />

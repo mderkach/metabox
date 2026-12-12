@@ -17,32 +17,47 @@ type Source struct {
 	Hosts []string
 }
 
-// Panel returns the TLS config of the panel and, with the daemon's own root, the root
-// certificate the panel hands out for installation; with a ready pair the root is nil.
+// PanelTLS holds the TLS listener config, optional root CA reader, and certificate metadata snapshotter.
+type PanelTLS struct {
+	Config   *tls.Config
+	CA       func() []byte
+	Metadata func() Metadata
+}
+
+// Panel returns the TLS config of the panel, the certificate metadata snapshotter, and,
+// with the daemon's own root, the root certificate handed out for installation.
 // Without certificates there is nothing to serve HTTPS with, so a pair that cannot be read
 // or a store that cannot hold the daemon's own is an error, and the owner turns HTTPS off
 // to run without them. One path without the other is an error as well: the owner meant a
 // ready pair, and the daemon's own root in its place asks every device to trust it again.
-func Panel(ctx context.Context, store Store, log *slog.Logger, src Source) (*tls.Config, func() []byte, error) {
+func Panel(ctx context.Context, store Store, log *slog.Logger, src Source) (PanelTLS, error) {
 	if (src.Cert == "") != (src.Key == "") {
-		return nil, nil, errors.New("panel certificate and key paths go together")
+		return PanelTLS{}, errors.New("panel certificate and key paths go together")
 	}
 
 	if src.Cert != "" {
 		config, err := LoadPair(src.Cert, src.Key)
 		if err != nil {
-			return nil, nil, err
+			return PanelTLS{}, err
+		}
+
+		meta, err := PairMetadata(config.Certificates[0])
+		if err != nil {
+			return PanelTLS{}, err
 		}
 
 		log.Info("panel certificate from file", "cert", src.Cert,
-			"expires", config.Certificates[0].Leaf.NotAfter)
+			"expires", meta.ExpiresAt)
 
-		return config, nil, nil
+		return PanelTLS{
+			Config:   config,
+			Metadata: func() Metadata { return cloneMetadata(meta) },
+		}, nil
 	}
 
 	certs, err := New(ctx, store, log, Options{Hosts: src.Hosts})
 	if err != nil {
-		return nil, nil, fmt.Errorf("panel certificate: %w", err)
+		return PanelTLS{}, fmt.Errorf("panel certificate: %w", err)
 	}
 
 	if certs.RootCreated() {
@@ -52,5 +67,9 @@ func Panel(ctx context.Context, store Store, log *slog.Logger, src Source) (*tls
 		log.Info("panel certificate", "ca_sha256", certs.Fingerprint(), "expires", certs.Expiry())
 	}
 
-	return certs.Config(), certs.CA, nil
+	return PanelTLS{
+		Config:   certs.Config(),
+		CA:       certs.CA,
+		Metadata: certs.Metadata,
+	}, nil
 }

@@ -562,3 +562,114 @@ type WorkdirDetails struct {
 	// ConfigDir is the config directory the daemon owns.
 	ConfigDir string `json:"config_dir"`
 }
+
+// PanelHostPolicy describes which HTTP Host headers the panel accepts.
+type PanelHostPolicy string
+
+const (
+	// PanelHostIPAndLocalhost admits IP literals, localhost, and the hostname of -allowed-origin.
+	PanelHostIPAndLocalhost PanelHostPolicy = "ip_and_localhost"
+)
+
+// PanelOriginPolicy describes which HTTP Origin headers mutating requests must carry.
+type PanelOriginPolicy string
+
+const (
+	// PanelOriginSameHost requires Origin to match Host, or equal -allowed-origin when configured.
+	PanelOriginSameHost PanelOriginPolicy = "same_host"
+)
+
+// PanelTLSSource describes how the panel obtains its HTTPS certificate.
+type PanelTLSSource string
+
+// Panel HTTPS certificate sources.
+const (
+	PanelTLSNone     PanelTLSSource = "none"
+	PanelTLSDaemonCA PanelTLSSource = "daemon_ca"
+	PanelTLSCustom   PanelTLSSource = "custom"
+)
+
+// PanelConfigStatus describes whether saved metabox.main UCI settings were read and validated.
+type PanelConfigStatus string
+
+// OpenWrt UCI read and validation outcomes for metabox.main.
+const (
+	PanelConfigAvailable   PanelConfigStatus = "available"
+	PanelConfigInvalid     PanelConfigStatus = "invalid"
+	PanelConfigUnavailable PanelConfigStatus = "unavailable"
+	PanelConfigReadFailed  PanelConfigStatus = "read_failed"
+)
+
+// PanelListenMode describes how metabox.main selects listener addresses.
+type PanelListenMode string
+
+// Listener address selection modes in metabox.main.
+const (
+	PanelListenInterfaces PanelListenMode = "interfaces"
+	PanelListenAddress    PanelListenMode = "address"
+)
+
+// PanelDriftField names a saved metabox.main setting that differs from the running daemon.
+type PanelDriftField string
+
+// Saved metabox.main settings that can differ from the running daemon until restart.
+const (
+	PanelDriftHTTPS          PanelDriftField = "https"
+	PanelDriftTLSCertificate PanelDriftField = "tls_certificate"
+	PanelDriftListenPort     PanelDriftField = "listen_port"
+	PanelDriftListenAddress  PanelDriftField = "listen_address"
+)
+
+// PanelAccess is the response of `GET /api/access`: live daemon listener, request-restriction,
+// and TLS observations separated from saved metabox.main UCI settings.
+type PanelAccess struct {
+	Observed   PanelAccessObserved   `json:"observed"`
+	Configured PanelAccessConfigured `json:"configured"`
+	Drift      []PanelDriftField     `json:"drift"`
+}
+
+// PanelAccessObserved is what the running daemon process is enforcing right now.
+type PanelAccessObserved struct {
+	Listeners    PanelListenersObserved    `json:"listeners"`
+	Restrictions PanelRestrictionsObserved `json:"restrictions"`
+	TLS          PanelTLSObserved          `json:"tls"`
+}
+
+// PanelListenersObserved are the TCP listeners opened and missed at daemon startup.
+type PanelListenersObserved struct {
+	Bound    []string `json:"bound"`
+	Failed   []string `json:"failed"`
+	Wildcard bool     `json:"wildcard"`
+}
+
+// PanelRestrictionsObserved are the active Host and Origin checks enforced by middleware.
+type PanelRestrictionsObserved struct {
+	HostPolicy        PanelHostPolicy   `json:"host_policy"`
+	OriginPolicy      PanelOriginPolicy `json:"origin_policy"`
+	AllowedOrigin     string            `json:"allowed_origin,omitempty"`
+	AllowedOriginHost string            `json:"allowed_origin_host,omitempty"`
+}
+
+// PanelTLSObserved describes the active HTTPS listener and certificate metadata.
+type PanelTLSObserved struct {
+	Enabled      bool           `json:"enabled"`
+	Source       PanelTLSSource `json:"source"`
+	RedirectHTTP bool           `json:"redirect_http"`
+	Hosts        []string       `json:"hosts,omitempty"`
+	ExpiresAt    string         `json:"expires_at,omitempty"`
+	CAURL        string         `json:"ca_url,omitempty"`
+	CASHA256     string         `json:"ca_sha256,omitempty"`
+	CAExpiresAt  string         `json:"ca_expires_at,omitempty"`
+}
+
+// PanelAccessConfigured is the read-only projection of saved metabox.main UCI options.
+type PanelAccessConfigured struct {
+	Status           PanelConfigStatus `json:"status"`
+	ListenMode       PanelListenMode   `json:"listen_mode,omitempty"`
+	ListenInterfaces []string          `json:"listen_interfaces,omitempty"`
+	ListenAddress    string            `json:"listen_address,omitempty"`
+	ListenPort       int               `json:"listen_port,omitempty"`
+	HTTPSEnabled     *bool             `json:"https_enabled,omitempty"`
+	TLSSource        PanelTLSSource    `json:"tls_source,omitempty"`
+	InvalidFields    []string          `json:"invalid_fields,omitempty"`
+}

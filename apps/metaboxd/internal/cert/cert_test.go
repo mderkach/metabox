@@ -349,6 +349,51 @@ func TestStoreWriteFailureStopsTheStart(t *testing.T) {
 	}
 }
 
+func TestManagerMetadataUpdatesOnHandshakeRenewal(t *testing.T) {
+	store := newMemStore()
+	clock := testNow
+	m, err := New(t.Context(), store, testLogger(t), Options{
+		Hosts: []string{"192.168.1.1", "router.local"},
+		Now:   func() time.Time { return clock },
+	})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+
+	before := m.Metadata()
+	if !before.DaemonCA || !before.CAAvailable {
+		t.Fatalf("expected daemon CA metadata, got %+v", before)
+	}
+	if before.CASHA256 != m.Fingerprint() {
+		t.Errorf("CASHA256 = %q, want %q", before.CASHA256, m.Fingerprint())
+	}
+	if !before.CAExpiresAt.Equal(m.ca.NotAfter.UTC()) {
+		t.Errorf("CAExpiresAt = %v, want %v", before.CAExpiresAt, m.ca.NotAfter.UTC())
+	}
+
+	clock = before.ExpiresAt.Add(-time.Hour)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for range 10 {
+			_ = m.Metadata()
+		}
+	}()
+
+	if _, err := m.Config().GetCertificate(&tls.ClientHelloInfo{}); err != nil {
+		t.Fatalf("GetCertificate: %v", err)
+	}
+	<-done
+
+	after := m.Metadata()
+	if !after.ExpiresAt.After(before.ExpiresAt) {
+		t.Errorf("Metadata.ExpiresAt did not advance after renewal: before=%v after=%v", before.ExpiresAt, after.ExpiresAt)
+	}
+	if after.CASHA256 != before.CASHA256 {
+		t.Errorf("CASHA256 changed across leaf renewal: %q vs %q", after.CASHA256, before.CASHA256)
+	}
+}
+
 func TestSplitHosts(t *testing.T) {
 	ips, dns := splitHosts([]string{"0.0.0.0", "[fd00::1]", "192.168.1.1", "Router.LAN", "192.168.1.1", "::"})
 
