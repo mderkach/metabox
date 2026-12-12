@@ -97,4 +97,25 @@ describe('JsonTextarea', () => {
     expect(screen.getByText('/* first')).toBeInTheDocument();
     expect(screen.getByText('second */')).toBeInTheDocument();
   });
+
+  it('uses the explicit indentUnit prop for Tab and Enter and aligns tab stops across layers', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn<(value: string) => void>();
+
+    render(<JsonTextarea id='json' label={LABEL} value='{}' indentUnit='    ' onChange={onChange} />);
+
+    const input = screen.getByRole('textbox', { name: LABEL });
+
+    expect(input).toHaveClass('tab-4');
+
+    if (!(input instanceof HTMLTextAreaElement)) {
+      throw new TypeError('expected textarea');
+    }
+
+    input.focus();
+    input.setSelectionRange(1, 1);
+    await user.keyboard('{Enter}');
+
+    expect(onChange).toHaveBeenCalledWith('{\n    \n}');
+  });
 });

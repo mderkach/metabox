@@ -3,7 +3,15 @@ import { useTranslation } from 'react-i18next';
 
 import { SHARED_NS } from '../i18n';
 import { cn } from '../lib/utils';
-import { indentLines, indentUnit, lineIndexOf, replaceText, toJsonTokens, type JsonToken } from './JsonTextarea.lib';
+import {
+  indentLines,
+  indentUnit as detectIndentUnit,
+  lineIndexOf,
+  newlineIndent,
+  replaceText,
+  toJsonTokens,
+  type JsonToken,
+} from './JsonTextarea.lib';
 import { JSON_CODE, JSON_HEIGHT, JSON_LAYER, JSON_LAYOUT, SURFACE } from './styles';
 
 /** A selection is placed in the middle of the visible area, not at its edge. */
@@ -243,6 +251,7 @@ export function JsonTextarea({
   label,
   value,
   onChange,
+  indentUnit,
   wrap = false,
   height = 'content',
   invalid = false,
@@ -254,6 +263,8 @@ export function JsonTextarea({
   label: string;
   value: string;
   onChange: (value: string) => void;
+  /** Active indent string for Tab, Shift+Tab, and Enter; defaults to the unit detected from `value`. */
+  indentUnit?: string;
   wrap?: boolean;
   /** `fill` takes the height the parent gives and scrolls inside, `content` grows with the text. */
   height?: 'fill' | 'content';
@@ -306,6 +317,29 @@ export function JsonTextarea({
       return;
     }
 
+    const input = event.currentTarget;
+
+    if (
+      event.key === 'Enter' &&
+      !event.shiftKey &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !event.metaKey &&
+      !event.nativeEvent.isComposing
+    ) {
+      if (input.readOnly) {
+        return;
+      }
+
+      event.preventDefault();
+
+      const unit = indentUnit ?? detectIndentUnit(input.value);
+
+      replaceText(input, newlineIndent(input.value, input.selectionStart, input.selectionEnd, unit));
+
+      return;
+    }
+
     if (event.key !== 'Tab' || event.ctrlKey || event.altKey || event.metaKey || event.nativeEvent.isComposing) {
       return;
     }
@@ -316,16 +350,14 @@ export function JsonTextarea({
       return;
     }
 
+    if (input.readOnly) {
+      return;
+    }
+
     event.preventDefault();
 
-    const input = event.currentTarget;
-    const edit = indentLines(
-      input.value,
-      input.selectionStart,
-      input.selectionEnd,
-      indentUnit(input.value),
-      event.shiftKey
-    );
+    const unit = indentUnit ?? detectIndentUnit(input.value);
+    const edit = indentLines(input.value, input.selectionStart, input.selectionEnd, unit, event.shiftKey);
 
     if (edit !== null) {
       replaceText(input, edit);

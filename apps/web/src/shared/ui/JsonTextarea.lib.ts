@@ -1,6 +1,7 @@
 import { createScanner } from 'jsonc-parser';
 
 import { detectIndent } from '../lib/jsonc';
+import { RAW_EDITOR_INDENT, type RawEditorIndentMode } from '../lib/rawIndent';
 import { JSON_TONE } from './styles';
 
 export interface JsonToken {
@@ -153,6 +154,98 @@ export function indentUnit(text: string): string {
   return insertSpaces ? ' '.repeat(tabSize) : '\t';
 }
 
+/** Resolves the active indent string from the selected mode and edited text. */
+export function resolveIndentUnit(text: string, mode: RawEditorIndentMode = RAW_EDITOR_INDENT.Auto): string {
+  switch (mode) {
+    case RAW_EDITOR_INDENT.Two:
+      return '  ';
+    case RAW_EDITOR_INDENT.Four:
+      return '    ';
+    case RAW_EDITOR_INDENT.Tab:
+      return '\t';
+    case RAW_EDITOR_INDENT.Auto:
+      return indentUnit(text);
+  }
+}
+
+const HORIZONTAL_WHITESPACE = /^[\t ]*$/;
+const LEADING_HORIZONTAL_WHITESPACE = /^[\t ]*/;
+
+function isMatchingClose(openKind: number | null, closeKind: number | null): boolean {
+  return (
+    (openKind === TOKEN.OpenBrace && closeKind === TOKEN.CloseBrace) ||
+    (openKind === TOKEN.OpenBracket && closeKind === TOKEN.CloseBracket)
+  );
+}
+
+/**
+ * Plain Enter auto-indentation: continues the current line's leading whitespace,
+ * steps in after an unquoted `{` or `[`, and splits matching `{}` or `[]` across three lines.
+ */
+export function newlineIndent(text: string, start: number, end: number, unit: string): TextEdit {
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  const lineStart = start === 0 ? 0 : text.lastIndexOf('\n', start - 1) + 1;
+  const rawLineEnd = text.indexOf('\n', lineStart);
+  const lineEndWithCr = rawLineEnd === -1 ? text.length : rawLineEnd;
+  const lineEnd = lineEndWithCr > lineStart && text[lineEndWithCr - 1] === '\r' ? lineEndWithCr - 1 : lineEndWithCr;
+  const lineText = text.slice(lineStart, lineEnd);
+
+  const caretStart = Math.min(start, lineEnd) - lineStart;
+  const baseIndent = LEADING_HORIZONTAL_WHITESPACE.exec(lineText.slice(0, caretStart))?.[0] ?? '';
+
+  const scanner = createScanner(lineText, false);
+  let prevKind: number | null = null;
+  let nextKind: number | null = null;
+  let nextOffset = -1;
+  const sameLineEnd = end <= lineEnd;
+  const caretEnd = sameLineEnd ? end - lineStart : -1;
+
+  for (let kind: number = scanner.scan(); kind !== TOKEN.Eof; kind = scanner.scan()) {
+    if (
+      kind === TOKEN.Whitespace ||
+      kind === TOKEN.LineBreak ||
+      kind === TOKEN.LineComment ||
+      kind === TOKEN.BlockComment
+    ) {
+      continue;
+    }
+
+    const tokenStart = scanner.getTokenOffset();
+    const tokenEnd = tokenStart + scanner.getTokenLength();
+
+    if (tokenEnd <= caretStart) {
+      prevKind = kind;
+    } else if (tokenStart < caretStart) {
+      prevKind = null;
+    }
+
+    if (sameLineEnd && nextKind === null && tokenStart >= caretEnd) {
+      nextKind = kind;
+      nextOffset = tokenStart;
+    }
+  }
+
+  const opensBlock = prevKind === TOKEN.OpenBrace || prevKind === TOKEN.OpenBracket;
+
+  if (
+    opensBlock &&
+    sameLineEnd &&
+    isMatchingClose(prevKind, nextKind) &&
+    HORIZONTAL_WHITESPACE.test(lineText.slice(caretEnd, nextOffset))
+  ) {
+    const inner = `${eol}${baseIndent}${unit}`;
+    const inserted = `${inner}${eol}${baseIndent}`;
+    const caret = start + inner.length;
+
+    return { from: start, to: lineStart + nextOffset, text: inserted, selectionStart: caret, selectionEnd: caret };
+  }
+
+  const inserted = opensBlock ? `${eol}${baseIndent}${unit}` : `${eol}${baseIndent}`;
+  const caret = start + inserted.length;
+
+  return { from: start, to: end, text: inserted, selectionStart: caret, selectionEnd: caret };
+}
+
 /** How many leading characters one outdent step removes: the unit, a tab, or up to the unit width of spaces. */
 function outdentWidth(line: string, unit: string): number {
   if (line.startsWith(unit)) {
@@ -246,7 +339,8 @@ export function replaceText(input: HTMLTextAreaElement, edit: TextEdit): void {
   input.setSelectionRange(edit.from, edit.to);
 
   const typed =
-    edit.text === '' ? document.execCommand('delete') : document.execCommand('insertText', false, edit.text);
+    typeof document.execCommand === 'function' &&
+    (edit.text === '' ? document.execCommand('delete') : document.execCommand('insertText', false, edit.text));
 
   if (!typed) {
     input.setRangeText(edit.text, edit.from, edit.to);
