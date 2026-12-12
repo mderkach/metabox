@@ -93,14 +93,21 @@ export function proposedScope(model: DataplaneModel, mode: string, edits: readon
 
 /** The two selectors can identify the same device. Keep both in the preview to show precisely what gets written. */
 export function scopeEntries(model: DataplaneModel, devices: readonly Device[]): string[] {
+  const byMac = new Map<string, string>();
+  const byIp = new Map<string, string>();
+  for (const device of devices) {
+    if (!byMac.has(device.mac)) byMac.set(device.mac, device.label);
+    if (!byIp.has(device.ip)) byIp.set(device.ip, device.label);
+  }
   const entries: string[] = [];
   for (const mac of model.sourceMac) {
-    const name = devices.find((device) => device.mac === mac.toLowerCase())?.label;
+    const name = byMac.get(mac.toLowerCase());
     entries.push(name !== undefined && name.toLowerCase() !== mac.toLowerCase() ? `${name} · ${mac}` : mac);
   }
   for (const entry of model.sourceIp) {
-    const name = devices.find((device) => device.ip === host(entry))?.label;
-    entries.push(name !== undefined && name !== host(entry) ? `${name} · ${entry}` : entry);
+    const ip = host(entry);
+    const name = byIp.get(ip);
+    entries.push(name !== undefined && name !== ip ? `${name} · ${entry}` : entry);
   }
   return entries;
 }

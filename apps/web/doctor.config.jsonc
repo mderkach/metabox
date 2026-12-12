@@ -10,9 +10,7 @@
   // not its `overrides`, so an oxlint exception for a path is repeated there.
   "rules": {
     "eslint/no-magic-numbers": "off",
-    "no-magic-numbers": "off",
     "unicorn/filename-case": "off",
-    "react/function-component-definition": "off",
     "react/only-export-components": "off",
     "react-doctor/only-export-components": "off",
     "tailwind/no-restricted-classes": "off",
@@ -41,6 +39,10 @@
     // `String.includes` for an array. A performance fix starts from a
     // measurement, not from the shape of the code.
     "react-doctor/js-set-map-lookups": "off",
+    // Counts every JSX conditional (`&&`), `cn()` class toggle, and `??`
+    // fallback as cyclomatic complexity, flagging idiomatic 60-150 line UI
+    // components across the panel; `no-giant-component` stays on for size.
+    "react-doctor/no-high-complexity-react-function": "off",
   },
   "ignore": {
     "overrides": [
@@ -81,6 +83,37 @@
         // (`animate-in`), and `duration-100` sets their length.
         "files": ["src/shared/ui/TokenInputSuggestions.tsx"],
         "rules": ["react-doctor/no-transition-all"],
+      },
+      {
+        // The post-probe config read must run after `testServer` resolves so
+        // the ETag check detects a config change that happened during the probe.
+        "files": ["src/features/Proxy/ProxyRealityRecovery/model/ProxyRealityRecovery.state.ts"],
+        "rules": ["react-doctor/server-sequential-independent-await"],
+      },
+      {
+        // `ConfigApply` and `DeviceRoute` are sibling features that cannot
+        // cross-import and render distinct domain failure copy over `Alert`.
+        "files": ["src/features/Config/ConfigApply/ui/ConfigApplyFailure.tsx"],
+        "rules": ["react-doctor/duplicate-jsx-subtree"],
+      },
+      {
+        // Read-only parsed tokens and raw config entries can contain duplicate
+        // or untagged values; positional keys avoid collisions without state.
+        "files": [
+          "src/entities/Connection/ui/ConnectionRuleText.tsx",
+          "src/features/Config/ConfigDnsEdit/ui/ConfigDnsEdit.tsx",
+          "src/features/Config/ConfigDnsEdit/ui/ConfigDnsEditFallbackChain.tsx",
+          "src/pages/Section/ui/SectionNodes.tsx",
+          "src/widgets/Rule/RulePanel/ui/RulePanelConditions.tsx",
+        ],
+        "rules": ["react-doctor/no-array-index-as-key"],
+      },
+      {
+        // Composite `${index}:${token}` disambiguates duplicate chips when
+        // `distinct={false}`, and `${point.at}:${index}` disambiguates probes
+        // sharing the same timestamp.
+        "files": ["src/shared/ui/TokenInputChips.tsx", "src/widgets/ProxyLatency/ui/ProxyLatencyRow.tsx"],
+        "rules": ["react-doctor/no-array-index-as-key"],
       },
     ],
   },
