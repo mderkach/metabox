@@ -411,7 +411,11 @@ const ORIGINAL_SUBSCRIPTION = {
 const POPULATED_CONFIG = {
   providers: [ORIGINAL_SUBSCRIPTION],
   outbounds: [{ type: 'selector', tag: GROUP_TAG, providers: [EXISTING_TAG] }],
-  route: { rule_set: [{ type: 'inline', tag: RULE_SET_TAG, rules: [{ domain_suffix: ['example.com'] }] }] },
+  route: {
+    rule_set: [
+      { type: 'remote', tag: RULE_SET_TAG, format: 'binary', url: 'https://rules.example.invalid/catalog.srs' },
+    ],
+  },
 };
 
 test(
@@ -448,7 +452,7 @@ test(
       expect(applyRequests).toHaveLength(0);
     });
 
-    await test.step('an applied rule-set tag blocks staging and preserves the other fields', async () => {
+    await test.step('an applied remote rule-set tag blocks staging and preserves the other fields', async () => {
       await routes.subscriptionTag.fill(RULE_SET_TAG);
       await routes.selectSubscriptionGroup(GROUP_TAG);
       await routes.setSubscriptionInterval(CUSTOM_INTERVAL_DAYS, 'days');

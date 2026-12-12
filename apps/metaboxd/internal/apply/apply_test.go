@@ -746,16 +746,27 @@ func TestCheckFailureWritesNothing(t *testing.T) {
 	}
 }
 
-func TestSubscriptionTagConflictStopsApply(t *testing.T) {
+func TestCacheTagConflictStopsApply(t *testing.T) {
 	h := newHarness(t)
 	candidate := []byte(`{
-		"providers": [{"type":"remote", "tag":"shared", "url":"https://example.test/sub"}],
-		"route": {"rule_set": [{"type":"remote", "tag":"shared", "url":"https://example.test/rules"}]}
+		// JSONC comment and trailing comma
+		"route": {"rule_set": [{"type":"remote", "tag":["geo","shared"], "url":"https://secret.example/rules.srs"},],},
+		"outbounds": [{"type":"masque", "tag":"shared", "private_key":"secret-key"},],
 	}`)
 	before := h.store.config()
 
-	if _, err := h.manager.Start(t.Context(), candidate, apply.Lists{}, "", ""); !errors.Is(err, clashapi.ErrSubscriptionTagConflict) {
-		t.Fatalf("got %v, want a subscription tag conflict", err)
+	_, err := h.manager.Start(t.Context(), candidate, apply.Lists{}, "", "")
+	conflict, ok := errors.AsType[*clashapi.CacheTagConflictError](err)
+	if !ok {
+		t.Fatalf("got %v, want *CacheTagConflictError", err)
+	}
+	want := clashapi.CacheTagConflictError{
+		Tag:    "shared",
+		First:  clashapi.CacheWriterRuleSet,
+		Second: clashapi.CacheWriterMASQUEOutbound,
+	}
+	if *conflict != want {
+		t.Errorf("got conflict %+v, want %+v", *conflict, want)
 	}
 	if got := h.rec.snapshot(); slices.Contains(got, "Check") || slices.Contains(got, "Write") || slices.Contains(got, "WriteState") {
 		t.Errorf("config check or write started after the conflict: %v", got)

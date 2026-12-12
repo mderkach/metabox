@@ -200,7 +200,14 @@
     "config_modified": "файл конфига изменён мимо metabox",
     "config_too_large": "конфиг больше допустимого размера",
     "config_not_object": "конфиг пустой или не является объектом JSON",
-    "subscription_tag_conflict": "тег подписки уже используется сетом правил или конечной точкой",
+    "cache_tag_conflict": "две записи общего кэша используют один и тот же тег",
+    "cache_tag_conflict_detail": "тег общего кэша «{{tag}}» используется дважды: {{first}} и {{second}}",
+    "cache_writer": {
+      "provider": "удалённая подписка",
+      "rule_set": "удалённый сет правил",
+      "warp_endpoint": "конечная точка WARP",
+      "masque_outbound": "выход MASQUE"
+    },
     "config_not_json": "в конфиге синтаксическая ошибка, это не корректный JSON",
     "outbound_invalid": "Проверьте имя выхода и обычную задержку.",
     "device_invalid": "имя устройства не принято демоном",

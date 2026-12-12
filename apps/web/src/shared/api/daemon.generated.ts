@@ -57,7 +57,7 @@ export const ERROR_CODE = [
   'config_too_large',
   'config_not_object',
   'config_not_json',
-  'subscription_tag_conflict',
+  'cache_tag_conflict',
   'list_invalid',
   'workdir_mismatch',
   'device_invalid',
@@ -81,6 +81,13 @@ export const ERROR_CODE = [
   'session_current',
   'check_failed',
   'internal',
+] as const
+
+export const CACHE_WRITER_KIND = [
+  'provider',
+  'rule_set',
+  'warp_endpoint',
+  'masque_outbound',
 ] as const
 
 export const CACHED_RULE_SET_STATE = [
@@ -571,6 +578,13 @@ export const WorkdirDetailsSchema = z.object({
   workdir: z.string(),
   /** ConfigDir is the config directory the daemon owns. */
   config_dir: z.string(),
+})
+
+/** CacheTagConflictDetails identifies the colliding tag and writer registries of a `cache_tag_conflict` failure without exposing URLs, tokens, or keys. */
+export const CacheTagConflictDetailsSchema = z.object({
+  tag: z.string(),
+  first: z.string(),
+  second: z.string(),
 })
 
 /** ListStat is what the disk says about a list file. */
@@ -1227,6 +1241,7 @@ export type ApplyEnvelopeWire = z.infer<typeof ApplyEnvelopeSchema>
 export type AuthWire = z.infer<typeof AuthSchema>
 export type BlockedKindWire = z.infer<typeof BlockedKindSchema>
 export type BlockedTrafficWire = z.infer<typeof BlockedTrafficSchema>
+export type CacheTagConflictDetailsWire = z.infer<typeof CacheTagConflictDetailsSchema>
 export type CachedRuleSetWire = z.infer<typeof CachedRuleSetSchema>
 export type CatalogWire = z.infer<typeof CatalogSchema>
 export type ChainWire = z.infer<typeof ChainSchema>

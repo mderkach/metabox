@@ -196,14 +196,26 @@ export function readRuleSets(text: string): unknown[] {
   return Array.isArray(sets) ? sets : [];
 }
 
+/** Reads either a single non-empty tag string or a listable array of tag strings. */
+export function readListableTags(tag: unknown): string[] {
+  if (typeof tag === 'string') {
+    return tag.length > 0 ? [tag] : [];
+  }
+  if (!Array.isArray(tag)) {
+    return [];
+  }
+
+  return tag.filter((item): item is string => typeof item === 'string' && item.length > 0);
+}
+
 /**
  * Document set tags are what a rule can refer to. A node without a tag is
  * skipped: there is nothing to refer to it by.
  */
 export function readRuleSetTags(text: string): string[] {
-  return readRuleSets(text)
-    .map((node): unknown => (typeof node === 'object' && node !== null ? Reflect.get(node, 'tag') : undefined))
-    .filter((tag): tag is string => typeof tag === 'string' && tag.length > 0);
+  return readRuleSets(text).flatMap((node) =>
+    typeof node === 'object' && node !== null ? readListableTags(Reflect.get(node, 'tag')) : []
+  );
 }
 
 /** Where the set cache lies: without it an unavailable provider aborts startup. */
