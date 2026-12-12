@@ -364,7 +364,15 @@
   },
   "jsonTextarea": {
     "keys": "Tab indents the selected lines, Shift+Tab outdents them. To leave the field, press Escape, then Tab.",
-    "leave": "Esc, then Tab: leave the field"
+    "leave": "Esc, then Tab: leave the field",
+    "indent": {
+      "label": "Indentation",
+      "auto": "Auto ({{unit}})",
+      "spaces_one": "{{count}} space",
+      "spaces_other": "{{count}} spaces",
+      "tab": "Tab",
+      "tabInline": "Tab"
+    }
   },
   "liveRegion": {
     "label": "Action result"

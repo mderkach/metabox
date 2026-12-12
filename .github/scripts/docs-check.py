@@ -41,7 +41,6 @@ UNTRANSLATED_ALLOWLIST = frozenset(
         "devices",
         "dns-route-alignment",
         "how-it-works",
-        "json-editing",
         "localization",
         "logs",
         "mcp",

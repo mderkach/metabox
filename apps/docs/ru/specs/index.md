@@ -4,6 +4,7 @@
 
 ## Переведённые домены
 
+- [Редактирование JSON (`json-editing`)](/ru/specs/json-editing) — [английский оригинал](/specs/json-editing)
 - [Простые маршруты (`simple-routes`)](/ru/specs/simple-routes) — [английский оригинал](/specs/simple-routes)
 
 ## Остальные домены
