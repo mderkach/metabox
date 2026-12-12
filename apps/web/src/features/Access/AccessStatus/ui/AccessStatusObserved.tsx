@@ -1,5 +1,5 @@
 import { Download, TriangleAlert } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
 import type { PanelAccessObserved } from '@entities/Access';
 import { cn } from '@shared/lib/utils';
@@ -58,14 +58,28 @@ export function AccessStatusObserved({ observed }: { observed: PanelAccessObserv
         <AccessStatusRow label={t('observed.restrictions')}>
           <div className='space-y-1 text-pretty'>
             <p className='wrap-anywhere'>
-              {restrictions.allowedOriginHost !== undefined
-                ? t('observed.hostPolicyWithAllowed', { host: restrictions.allowedOriginHost })
-                : t('observed.hostPolicy')}
+              {restrictions.allowedOriginHost !== undefined ? (
+                <Trans
+                  t={t}
+                  i18nKey='observed.hostPolicyWithAllowed'
+                  values={{ host: restrictions.allowedOriginHost }}
+                  components={{ code: <code className='font-mono text-xs' /> }}
+                />
+              ) : (
+                t('observed.hostPolicy')
+              )}
             </p>
             <p className='wrap-anywhere'>
-              {restrictions.allowedOrigin !== undefined
-                ? t('observed.originPolicyWithAllowed', { origin: restrictions.allowedOrigin })
-                : t('observed.originPolicy')}
+              {restrictions.allowedOrigin !== undefined ? (
+                <Trans
+                  t={t}
+                  i18nKey='observed.originPolicyWithAllowed'
+                  values={{ origin: restrictions.allowedOrigin }}
+                  components={{ code: <code className='font-mono text-xs' /> }}
+                />
+              ) : (
+                t('observed.originPolicy')
+              )}
             </p>
           </div>
         </AccessStatusRow>
@@ -107,10 +121,16 @@ export function AccessStatusObserved({ observed }: { observed: PanelAccessObserv
               <a
                 href={tls.caUrl}
                 download
-                className='inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground underline-offset-4 transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-coarse:min-h-11'
+                className='inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:min-h-11'
               >
                 <Download className='size-3.5 shrink-0' aria-hidden='true' />
-                <span className='wrap-anywhere'>{t('observed.downloadCa')}</span>
+                <span className='text-pretty'>
+                  <Trans
+                    t={t}
+                    i18nKey='observed.downloadCa'
+                    components={{ file: <span className='whitespace-nowrap' /> }}
+                  />
+                </span>
               </a>
             )}
           </div>

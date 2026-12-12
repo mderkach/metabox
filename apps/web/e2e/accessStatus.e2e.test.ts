@@ -118,7 +118,7 @@ test(
       await test.step(`${String(vp.width)}×${String(vp.height)} ${vp.zoom} ${vp.theme} ${vp.lang}`, async () => {
         await page.setViewportSize({ width: vp.width, height: vp.height });
         await page.addInitScript(
-          `window.localStorage.setItem('metabox:theme', ${JSON.stringify(vp.theme)}); window.localStorage.setItem('metabox:lang', ${JSON.stringify(vp.lang)});`
+          `window.localStorage.setItem('theme', ${JSON.stringify(vp.theme)}); window.localStorage.setItem('metabox.language', ${JSON.stringify(vp.lang)});`
         );
         await settingsPage.goto();
 
@@ -126,7 +126,8 @@ test(
           await page.evaluate(`document.documentElement.style.fontSize = '${vp.zoom}'`);
         }
 
-        const card = page.getByRole('region', { name: /Listeners and HTTPS|Адреса и HTTPS/ });
+        const expectedTitle = vp.lang === 'ru' ? 'Адреса и HTTPS' : 'Listeners and HTTPS';
+        const card = page.getByRole('region', { name: expectedTitle });
         await expect(card.getByText(SHA256_95)).toBeVisible();
         await expect(card.getByText('[fd00:1234:5678:9abc::1]:8088')).toBeVisible();
         await expect(card.getByText(/https_key/)).toBeVisible();
