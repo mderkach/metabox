@@ -39,8 +39,10 @@ export interface RuleSetEditorState {
   appliedTags: ReadonlySet<string>;
   /** `route.rule_set` nodes as they are: editing a rule set compares the typed input against them. */
   nodes: unknown[];
-  /** Names already used by rule sets or subscriptions. */
+  /** Names already used by rule sets (for local and inline rule-set forms). */
   takenTags: string[];
+  /** Names already used by rule sets or shared-cache writers (for remote rule-set forms). */
+  remoteTakenTags: string[];
   /** Outbound tags: a rule set can be downloaded through one of them. */
   outbounds: string[];
   /** The rule set cache is off, and the config has remote rule sets. */
@@ -64,10 +66,13 @@ export function useRuleSetEditor(): RuleSetEditorState {
   const { text, appliedText } = document;
 
   const nodes = useMemo(() => (text === null ? [] : readRuleSets(text)), [text]);
-  const takenTags = useMemo(
+  const takenTags = useMemo(() => (text === null ? [] : readRuleSetTags(text)), [text]);
+  const remoteTakenTags = useMemo(
     () =>
-      text === null ? [] : [...readRuleSetTags(text), ...readSubscriptionTagReservations(text, CONFIG_SECTION.RuleSet)],
-    [text]
+      text === null
+        ? []
+        : [...takenTags, ...readSubscriptionTagReservations(text, CONFIG_SECTION.RuleSet, undefined, 'remote')],
+    [takenTags, text]
   );
 
   const usage = useMemo(
@@ -110,6 +115,7 @@ export function useRuleSetEditor(): RuleSetEditorState {
     appliedTags,
     nodes,
     takenTags,
+    remoteTakenTags,
     outbounds: toOutboundTags(document.config),
     needsCache,
   };

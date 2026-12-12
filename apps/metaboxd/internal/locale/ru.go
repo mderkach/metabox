@@ -2,7 +2,11 @@ package locale
 
 // ru holds the Russian texts by their English source.
 var ru = map[string]string{
-	"a subscription tag is already used by a rule set or endpoint": "тег подписки уже используется сетом правил или конечной точкой",
+	"shared cache tag %q conflicts between %s and %s": "тег общего кэша %q используется дважды: %s и %s",
+	"remote subscription":                             "удалённая подписка",
+	"remote rule set":                                 "удалённый сет правил",
+	"WARP endpoint":                                   "конечная точка WARP",
+	"MASQUE outbound":                                 "выход MASQUE",
 
 	"Usage of %s:":  "Использование %s:",
 	" (default %q)": " (по умолчанию %q)",

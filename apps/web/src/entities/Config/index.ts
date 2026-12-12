@@ -71,7 +71,12 @@ export {
   findReferences,
 } from './model/Config.references';
 export type { ConfigReference, OutboundReference } from './model/Config.references';
-export { hasSubscriptionTagConflict, readSubscriptionTagReservations } from './model/Config.subscriptionTags';
+export {
+  hasSubscriptionTagConflict,
+  isCacheWriterNode,
+  readCacheWriterTags,
+  readSubscriptionTagReservations,
+} from './model/Config.subscriptionTags';
 export { CONFIG_SECRET_KEYS } from './model/Config.secrets';
 export { toElementName } from './model/Config.array';
 export { compactNode, diffNode } from './model/Config.patch';

@@ -220,8 +220,9 @@ const (
 	// ErrConfigNotJSON means the config in the apply request is not valid JSON: it has a syntax
 	// error, comments and commas before closing brackets aside.
 	ErrConfigNotJSON ErrorCode = "config_not_json"
-	// ErrSubscriptionTagConflict means a subscription tag is already used by a rule set or endpoint.
-	ErrSubscriptionTagConflict ErrorCode = "subscription_tag_conflict"
+	// ErrCacheTagConflict means two shared cache writers resolve to the same tag.
+	// The conflicting tag and writer kinds lie in Details.
+	ErrCacheTagConflict ErrorCode = "cache_tag_conflict"
 	// ErrListInvalid means the list file was not accepted: the name is outside the rules of the
 	// rule-sets subdirectory or the apply envelope was not parsed.
 	ErrListInvalid ErrorCode = "list_invalid"
@@ -561,4 +562,27 @@ type WorkdirDetails struct {
 	Workdir string `json:"workdir"`
 	// ConfigDir is the config directory the daemon owns.
 	ConfigDir string `json:"config_dir"`
+}
+
+// CacheWriterKind identifies a configuration registry that stores entries in the
+// shared rule_set cache bucket.
+type CacheWriterKind string
+
+const (
+	// CacheWriterProvider is a remote outbound subscription provider.
+	CacheWriterProvider CacheWriterKind = "provider"
+	// CacheWriterRuleSet is a remote route rule set.
+	CacheWriterRuleSet CacheWriterKind = "rule_set"
+	// CacheWriterWARPEndpoint is a Cloudflare WARP endpoint.
+	CacheWriterWARPEndpoint CacheWriterKind = "warp_endpoint"
+	// CacheWriterMASQUEOutbound is a Cloudflare MASQUE outbound.
+	CacheWriterMASQUEOutbound CacheWriterKind = "masque_outbound"
+)
+
+// CacheTagConflictDetails identifies the colliding tag and writer registries of a
+// `cache_tag_conflict` failure without exposing URLs, tokens, or keys.
+type CacheTagConflictDetails struct {
+	Tag    string          `json:"tag"`
+	First  CacheWriterKind `json:"first"`
+	Second CacheWriterKind `json:"second"`
 }

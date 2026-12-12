@@ -72,18 +72,6 @@ function blocked(reason: BlockReason, detail = '') {
   return { ok: false, reason, detail } as const;
 }
 
-/** The core stores these profiles in the remote set bucket under their effective node tag. */
-function hasProfileTag(
-  nodes: readonly { type: string; tag?: string }[],
-  type: 'warp' | 'masque',
-  tag: string
-): boolean {
-  return nodes.some(
-    (node, index) =>
-      node.type === type && (node.tag === undefined || node.tag === '' ? String(index) : node.tag) === tag
-  );
-}
-
 function positionFor(
   rules: readonly unknown[],
   kind: 'route' | 'dns',
@@ -141,15 +129,14 @@ export function planCatalogService({ text, coreVersion, list, category, outbound
   const sets = config.route?.rule_set ?? [];
   const matching = sets.filter((node) => node.type === 'remote' && urls.includes(node.url ?? ''));
   const existing = matching.at(0);
+  const existingIndex = existing === undefined ? undefined : sets.indexOf(existing);
   const setTag = typeof existing?.tag === 'string' ? existing.tag : suggestTag(list, category);
   const addSet = existing === undefined;
-  const reserved = readSubscriptionTagReservations(text, CONFIG_SECTION.RuleSet);
+  const reserved = readSubscriptionTagReservations(text, CONFIG_SECTION.RuleSet, existingIndex, 'remote');
   if (
     matching.length > 1 ||
     !setTag ||
     reserved.includes(setTag) ||
-    hasProfileTag(config.endpoints ?? [], 'warp', setTag) ||
-    hasProfileTag(config.outbounds ?? [], 'masque', setTag) ||
     sets.some((node) => node !== existing && strings(node.tag).includes(setTag)) ||
     (existing !== undefined &&
       (existing.type !== 'remote' ||
