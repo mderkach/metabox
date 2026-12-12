@@ -60,7 +60,7 @@ export function JsonIndentSelect({
       <SelectTrigger
         size='sm'
         aria-label={t('jsonTextarea.indent.label')}
-        className={cn('min-w-36 tabular-nums max-md:min-h-11 pointer-coarse:min-h-11', className)}
+        className={cn('w-44 max-w-full tabular-nums max-md:min-h-11 pointer-coarse:min-h-11', className)}
       >
         <SelectValue />
       </SelectTrigger>

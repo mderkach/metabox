@@ -167,23 +167,25 @@ export function ConfigRawEditor({
           </>
         )}
 
-        <ConfigRawOutline text={draft} onJump={goToOffset} />
+        <div className='ml-auto flex flex-wrap items-center gap-2'>
+          <ConfigRawOutline text={draft} onJump={goToOffset} />
 
-        <JsonIndentSelect text={draft} mode={indentMode} onModeChange={setIndentMode} />
+          <JsonIndentSelect text={draft} mode={indentMode} onModeChange={setIndentMode} />
 
-        <Button
-          variant='ghost'
-          size='icon-sm'
-          aria-pressed={wrap}
-          aria-label={t('wrap')}
-          onClick={toggleWrap}
-          className={cn(
-            'text-muted-foreground hover:text-foreground',
-            wrap && 'bg-selected text-foreground ring-1 ring-selected-edge'
-          )}
-        >
-          <WrapText />
-        </Button>
+          <Button
+            variant='ghost'
+            size='icon-sm'
+            aria-pressed={wrap}
+            aria-label={t('wrap')}
+            onClick={toggleWrap}
+            className={cn(
+              'text-muted-foreground hover:text-foreground',
+              wrap && 'bg-selected text-foreground ring-1 ring-selected-edge'
+            )}
+          >
+            <WrapText />
+          </Button>
+        </div>
       </div>
 
       <JsonTextarea

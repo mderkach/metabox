@@ -41,7 +41,7 @@ export function ConfigRawOutline({
             variant='ghost'
             size='icon-sm'
             aria-label={t('outline.open')}
-            className='ml-auto text-muted-foreground hover:text-foreground'
+            className='text-muted-foreground hover:text-foreground'
           />
         }
       >
