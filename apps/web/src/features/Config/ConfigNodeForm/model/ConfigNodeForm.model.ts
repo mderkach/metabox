@@ -98,8 +98,7 @@ export function toNodeFormResolver(
     const result = await resolve(node, context, options);
     const tagConflict =
       path !== undefined &&
-      node.tag !== context?.tag &&
-      hasSubscriptionTagConflict(selectConfigCurrent(ConfigDocumentStore.getState()) ?? '', path, node.tag);
+      hasSubscriptionTagConflict(selectConfigCurrent(ConfigDocumentStore.getState()) ?? '', path, node.tag, node.type);
     const schemaIssues = overrideIssues(override, node, context ?? {});
     const issues = tagConflict ? [...schemaIssues, { name: 'tag', code: SUBSCRIPTION_TAG_CONFLICT }] : schemaIssues;
 

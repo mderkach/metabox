@@ -130,6 +130,20 @@ func fail(log *slog.Logger, w http.ResponseWriter, r *http.Request, err error) {
 		return
 	}
 
+	if conflict, ok := errors.AsType[*clashapi.CacheTagConflictError](err); ok {
+		writeJSON(log, w, http.StatusUnprocessableEntity, contract.Error{
+			Code:    contract.ErrCacheTagConflict,
+			Message: cacheTagConflictMessage(lang, conflict),
+			Details: contract.CacheTagConflictDetails{
+				Tag:    conflict.Tag,
+				First:  contract.CacheWriterKind(conflict.First),
+				Second: contract.CacheWriterKind(conflict.Second),
+			},
+		})
+
+		return
+	}
+
 	if locked, ok := errors.AsType[*auth.LockedError](err); ok {
 		w.Header().Set("Retry-After", retryAfter(locked))
 	}
@@ -201,8 +215,6 @@ func statusFor(err error) (status int, code contract.ErrorCode) {
 		return http.StatusBadRequest, contract.ErrConfigNotObject
 	case errors.Is(err, apply.ErrConfigNotJSON):
 		return http.StatusBadRequest, contract.ErrConfigNotJSON
-	case errors.Is(err, clashapi.ErrSubscriptionTagConflict):
-		return http.StatusUnprocessableEntity, contract.ErrSubscriptionTagConflict
 	case errors.Is(err, apply.ErrListName), errors.Is(err, errBadApplyEnvelope):
 		return http.StatusBadRequest, contract.ErrListInvalid
 	case errors.Is(err, devices.ErrInvalidMAC), errors.Is(err, devices.ErrInvalidName),
@@ -279,4 +291,29 @@ func isLocked(err error) bool {
 	_, ok := errors.AsType[*auth.LockedError](err)
 
 	return ok
+}
+
+func cacheTagConflictMessage(lang locale.Lang, err *clashapi.CacheTagConflictError) string {
+	return locale.Sprintf(
+		lang,
+		"shared cache tag %q conflicts between %s and %s",
+		err.Tag,
+		cacheWriterLabel(lang, err.First),
+		cacheWriterLabel(lang, err.Second),
+	)
+}
+
+func cacheWriterLabel(lang locale.Lang, kind clashapi.CacheWriterKind) string {
+	switch kind {
+	case clashapi.CacheWriterProvider:
+		return locale.T(lang, "remote subscription")
+	case clashapi.CacheWriterRuleSet:
+		return locale.T(lang, "remote rule set")
+	case clashapi.CacheWriterWARPEndpoint:
+		return locale.T(lang, "WARP endpoint")
+	case clashapi.CacheWriterMASQUEOutbound:
+		return locale.T(lang, "MASQUE outbound")
+	default:
+		return string(kind)
+	}
 }

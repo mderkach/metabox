@@ -63,14 +63,20 @@ export function ConfigNodeAddManual({
   const form = useForm<NodeAddModel>({
     defaultValues: NODE_ADD_DEFAULTS,
     mode: 'onTouched',
-    resolver: zodResolver(makeNodeAddSchema(takenTags)),
+    resolver: zodResolver(
+      makeNodeAddSchema(takenTags, (type, tag) => {
+        const text = selectConfigCurrent(ConfigDocumentStore.getState());
+
+        return text !== null && readSubscriptionTagReservations(text, section, undefined, type).includes(tag);
+      })
+    ),
   });
 
   const onSubmit = form.handleSubmit((data) => {
     const tag = data.tag.trim();
     const text = selectConfigCurrent(ConfigDocumentStore.getState());
 
-    if (text !== null && readSubscriptionTagReservations(text, section).includes(tag)) {
+    if (text !== null && readSubscriptionTagReservations(text, section, undefined, data.type).includes(tag)) {
       form.setError('tag', { type: 'custom', message: NODE_ADD_ERROR.TagTaken }, { shouldFocus: true });
 
       return;

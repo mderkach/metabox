@@ -38,7 +38,10 @@ export const NODE_ADD_DEFAULTS: NodeAddModel = { type: '', tag: '' };
  * outside. A tag is the reference by which rules and `detour` point to a node,
  * and a second node with the same name would make it ambiguous.
  */
-export function makeNodeAddSchema(takenTags: readonly string[]) {
+export function makeNodeAddSchema(
+  takenTags: readonly string[],
+  isReservedTag?: (type: string, tag: string) => boolean
+) {
   const taken = new Set(takenTags);
 
   return NodeAddSchema.superRefine((data, ctx) => {
@@ -50,7 +53,7 @@ export function makeNodeAddSchema(takenTags: readonly string[]) {
 
     if (tag === '') {
       ctx.addIssue({ code: 'custom', path: ['tag'], message: NODE_ADD_ERROR.TagRequired });
-    } else if (taken.has(tag)) {
+    } else if (taken.has(tag) || isReservedTag?.(data.type, tag) === true) {
       ctx.addIssue({ code: 'custom', path: ['tag'], message: NODE_ADD_ERROR.TagTaken });
     }
   });

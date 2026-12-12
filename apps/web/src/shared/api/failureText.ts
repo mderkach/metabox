@@ -2,7 +2,7 @@ import i18next, { type ParseKeys } from 'i18next';
 
 import { SHARED_NS } from '../i18n';
 import { ApiError } from './ApiError';
-import { ERROR_CODE } from './daemon.generated';
+import { CACHE_WRITER_KIND, CacheTagConflictDetailsSchema, ERROR_CODE } from './daemon.generated';
 
 /**
  * Daemon failure code. The set is declared in its `internal/contract` and arrives
@@ -11,6 +11,15 @@ import { ERROR_CODE } from './daemon.generated';
  * untranslated text on screen.
  */
 export type ApiFailureCode = (typeof ERROR_CODE)[number];
+
+type CacheWriterKind = (typeof CACHE_WRITER_KIND)[number];
+
+const CACHE_WRITER_KEY: Readonly<Record<CacheWriterKind, ParseKeys<typeof SHARED_NS>>> = {
+  provider: 'failure.cache_writer.provider',
+  rule_set: 'failure.cache_writer.rule_set',
+  warp_endpoint: 'failure.cache_writer.warp_endpoint',
+  masque_outbound: 'failure.cache_writer.masque_outbound',
+};
 
 const FAILURE_KEY: Readonly<Record<ApiFailureCode, ParseKeys<typeof SHARED_NS>>> = {
   not_found: 'failure.not_found',
@@ -27,7 +36,7 @@ const FAILURE_KEY: Readonly<Record<ApiFailureCode, ParseKeys<typeof SHARED_NS>>>
   config_too_large: 'failure.config_too_large',
   config_not_object: 'failure.config_not_object',
   config_not_json: 'failure.config_not_json',
-  subscription_tag_conflict: 'failure.subscription_tag_conflict',
+  cache_tag_conflict: 'failure.cache_tag_conflict',
   device_invalid: 'failure.device_invalid',
   outbound_invalid: 'failure.outbound_invalid',
   dataplane_invalid: 'failure.dataplane_invalid',
@@ -57,6 +66,31 @@ function isKnownCode(code: string | null): code is ApiFailureCode {
   return code !== null && code in FAILURE_KEY;
 }
 
+function isCacheWriterKind(value: string): value is CacheWriterKind {
+  return value in CACHE_WRITER_KEY;
+}
+
+function formatCacheTagConflict(details: unknown): string | null {
+  const parsed = CacheTagConflictDetailsSchema.safeParse(details);
+  if (!parsed.success || parsed.data.tag === '') {
+    return null;
+  }
+
+  const first = isCacheWriterKind(parsed.data.first)
+    ? i18next.t(CACHE_WRITER_KEY[parsed.data.first], { ns: SHARED_NS })
+    : parsed.data.first;
+  const second = isCacheWriterKind(parsed.data.second)
+    ? i18next.t(CACHE_WRITER_KEY[parsed.data.second], { ns: SHARED_NS })
+    : parsed.data.second;
+
+  return i18next.t('failure.cache_tag_conflict_detail', {
+    ns: SHARED_NS,
+    tag: parsed.data.tag,
+    first,
+    second,
+  });
+}
+
 /**
  * Failure reason in the user's words or `null` when the code was not known to the
  * daemon. An unfamiliar code is a new kind of failure: the panel has no translation for it,
@@ -65,6 +99,13 @@ function isKnownCode(code: string | null): code is ApiFailureCode {
 export function failureText(error: unknown): string | null {
   if (!(error instanceof ApiError) || !isKnownCode(error.code)) {
     return null;
+  }
+
+  if (error.code === 'cache_tag_conflict') {
+    const detailed = formatCacheTagConflict(error.details);
+    if (detailed !== null) {
+      return detailed;
+    }
   }
 
   return i18next.t(FAILURE_KEY[error.code], { ns: SHARED_NS });
