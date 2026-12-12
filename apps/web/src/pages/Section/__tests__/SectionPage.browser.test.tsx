@@ -158,7 +158,7 @@ describe('section screen picked with the mouse', () => {
   });
 
   it('keeps subscription fields and rejects a tag already used by a rule set', async () => {
-    serveConfig('{"route":{"rule_set":[{"type":"inline","tag":"catalog"}]}}');
+    serveConfig('{"route":{"rule_set":[{"type":"remote","tag":"catalog"}]}}');
 
     renderWithRouter(ProvidersSection);
     await openAddPanel();

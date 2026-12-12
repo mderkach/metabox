@@ -36,6 +36,32 @@ describe('failureText', () => {
   it('stays silent about an error not from the daemon', () => {
     expect(failureText(new Error('оборвалась сеть'))).toBeNull();
   });
+
+  it.each([
+    ['en', 'shared cache tag "cf" conflicts between remote rule set and WARP endpoint'],
+    ['ru', 'тег общего кэша «cf» используется дважды: удалённый сет правил и конечная точка WARP'],
+  ])('formats cache_tag_conflict details in the active language (%s)', async (language, expected) => {
+    await i18next.changeLanguage(language);
+
+    const err = new ApiError(API_FAILURE.Response, 'fallback', {
+      status: 422,
+      code: 'cache_tag_conflict',
+      details: { tag: 'cf', first: 'rule_set', second: 'warp_endpoint' },
+    });
+
+    expect(failureText(err)).toBe(expected);
+  });
+
+  it('falls back to generic cache_tag_conflict text when details are omitted', async () => {
+    await i18next.changeLanguage('en');
+
+    const err = new ApiError(API_FAILURE.Response, 'fallback', {
+      status: 422,
+      code: 'cache_tag_conflict',
+    });
+
+    expect(failureText(err)).toBe('two shared cache entries resolve to the same tag');
+  });
 });
 
 describe('showQueryError', () => {

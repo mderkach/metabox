@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"metabox/internal/apply"
+	"metabox/internal/clashapi"
 	"metabox/internal/config"
 	"metabox/internal/contract"
 	"metabox/internal/httpapi"
@@ -376,6 +377,46 @@ func TestConfigVersionRestoreWorkdirMismatch(t *testing.T) {
 
 	if apiErr.Code != string(contract.ErrWorkdirMismatch) {
 		t.Errorf("error code %q, expected %q", apiErr.Code, contract.ErrWorkdirMismatch)
+	}
+}
+
+func TestConfigVersionRestoreCacheTagConflict(t *testing.T) {
+	applier := &fakeApplier{startErr: &clashapi.CacheTagConflictError{
+		Tag:    "edge",
+		First:  clashapi.CacheWriterWARPEndpoint,
+		Second: clashapi.CacheWriterMASQUEOutbound,
+	}}
+	reader := fakeReader{
+		byID: map[int][]byte{2: []byte(`{"endpoints":[{"type":"warp","tag":"edge"}],"outbounds":[{"type":"masque","tag":"edge"}]}`)},
+	}
+
+	srv := newTestServerWith(t, applier, reader, "", nil)
+	got := request(t, srv, http.MethodPost, "/api/config/versions/2/restore", srv.URL, nil)
+
+	if got.status != http.StatusUnprocessableEntity {
+		t.Fatalf("response code: got %d, expected %d", got.status, http.StatusUnprocessableEntity)
+	}
+
+	var apiErr struct {
+		Code    contract.ErrorCode               `json:"code"`
+		Message string                           `json:"message"`
+		Details contract.CacheTagConflictDetails `json:"details"`
+	}
+	got.decode(t, &apiErr)
+
+	if apiErr.Code != contract.ErrCacheTagConflict {
+		t.Errorf("error code %q, expected %q", apiErr.Code, contract.ErrCacheTagConflict)
+	}
+	wantDetails := contract.CacheTagConflictDetails{
+		Tag:    "edge",
+		First:  contract.CacheWriterWARPEndpoint,
+		Second: contract.CacheWriterMASQUEOutbound,
+	}
+	if apiErr.Details != wantDetails {
+		t.Errorf("details %+v, expected %+v", apiErr.Details, wantDetails)
+	}
+	if apiErr.Message != `shared cache tag "edge" conflicts between WARP endpoint and MASQUE outbound` {
+		t.Errorf("unexpected error message %q", apiErr.Message)
 	}
 }
 

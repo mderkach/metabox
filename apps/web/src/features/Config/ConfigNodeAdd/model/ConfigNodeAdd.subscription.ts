@@ -53,7 +53,9 @@ export function subscriptionUrl(input: string): string | null {
 
 export function subscriptionTags(text: string, applied: string | null): Set<string> {
   return new Set(
-    [text, applied ?? text].flatMap((source) => readSubscriptionTagReservations(source, CONFIG_SECTION.Providers))
+    [text, applied ?? text].flatMap((source) =>
+      readSubscriptionTagReservations(source, CONFIG_SECTION.Providers, undefined, 'remote')
+    )
   );
 }
 
