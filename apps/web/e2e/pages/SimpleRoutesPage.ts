@@ -10,6 +10,7 @@ import { CONFIG_RAW_EDITOR_NS } from '../../src/widgets/Config/ConfigRawEditor/i
 import { CONFIG_SECTION_SETTINGS_NS } from '../../src/widgets/Config/ConfigSectionSettings/i18n/ConfigSectionSettings.namespace.generated.ts';
 import { CONFIG_TABS_NS } from '../../src/widgets/Config/ConfigTabs/i18n/ConfigTabs.namespace.generated.ts';
 import { translate } from '../lib/i18n.ts';
+import { revealJsonSecrets } from '../lib/rawSecrets.ts';
 
 function subscriptionText(key: string): string {
   return translate(CONFIG_NODE_ADD_NS, `subscription.${key}`);
@@ -240,5 +241,9 @@ export class SimpleRoutesPage {
   async stageServer(link: string) {
     await this.serverLink.fill(link);
     await this.addServer.press('Enter');
+  }
+
+  async revealRawSecrets() {
+    await revealJsonSecrets(this.page, this.configText);
   }
 }

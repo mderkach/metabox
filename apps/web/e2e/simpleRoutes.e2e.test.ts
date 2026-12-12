@@ -905,6 +905,7 @@ test(
       await page.goto('/config/simple');
       await routes.rules.waitFor({ state: 'visible' });
       await routes.jsonView.click();
+      await routes.revealRawSecrets();
       const appliedJson = await routes.configText.inputValue();
       const draftJson = appliedJson.replace(
         '"rule_set": [\n          "google-ip"\n        ],\n        "outbound": "alt-fallback"',

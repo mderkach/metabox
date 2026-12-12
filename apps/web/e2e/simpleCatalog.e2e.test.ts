@@ -387,6 +387,7 @@ test(
     await expect(suggestion).toBeFocused();
     await page.setViewportSize(DESKTOP);
     await routes.jsonView.click();
+    await routes.revealRawSecrets();
     await expect(routes.configText).toHaveValue(new RegExp(FIRST_SERVER));
     const serverDraft = await routes.configText.inputValue();
     await routes.editorView.click();
@@ -414,6 +415,7 @@ test(
     expect((await suggestion.boundingBox())?.y).toBe(position?.y);
     await expect(page).toHaveURL(`/config/simple?outbound=${FIRST_SERVER}`);
     await routes.jsonView.click();
+    await routes.revealRawSecrets();
     await expect(routes.configText).toHaveValue(serverDraft);
 
     await test.step('a failed core check keeps the same draft across the three views', async () => {
@@ -430,6 +432,7 @@ test(
       await routes.editorOutbounds.click();
       await expect(page.getByText(FIRST_SERVER, { exact: true })).toBeVisible();
       await routes.jsonView.click();
+      await routes.revealRawSecrets();
       await expect(routes.configText).toHaveValue(invalid);
     });
 
@@ -463,6 +466,7 @@ test(
       const outbounds: unknown[] = saved.outbounds;
       const compatible = { ...saved, ...CONFIG, outbounds: [...outbounds, ...CONFIG.outbounds] };
       await routes.jsonView.click();
+      await routes.revealRawSecrets();
       await routes.configText.fill(JSON.stringify(compatible, null, JSON_INDENT));
       await routes.simpleView.click();
       await suggestion.press('Enter');
@@ -480,6 +484,7 @@ test(
       await dns.advanced.press('Enter');
       await dns.select(dns.family, translate(CONFIG_DNS_EDIT_NS, 'options.strategy.prefer_ipv6'));
       await routes.jsonView.click();
+      await routes.revealRawSecrets();
       const staged: unknown = JSON.parse(await routes.configText.inputValue());
       expect(staged).toEqual({
         ...compatible,
@@ -509,6 +514,7 @@ test(
       await applyBar.confirmDiff();
       await expect(applyBar.confirmPrompt).toBeVisible();
       await routes.jsonView.click();
+      await routes.revealRawSecrets();
       await expect(applyBar.confirmPrompt).toBeVisible();
       await page.clock.fastForward(CONFIRM_WINDOW_MS);
       await expect(applyBar.rolledBack).toBeVisible();

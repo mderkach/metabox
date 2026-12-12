@@ -92,7 +92,6 @@ export function ConfigRawEditor({
   const [query, setQuery] = useState('');
   const [match, setMatch] = useState(0);
   const [isRevealed, setIsRevealed] = useState(false);
-  const [everHidden, setEverHidden] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const { wrap, toggle: toggleWrap } = useRawEditorWrap();
   const { mode: indentMode, setMode: setIndentMode } = useRawEditorIndent();
@@ -123,11 +122,7 @@ export function ConfigRawEditor({
   const maskedOffsets = isMasked && activeProjection !== null ? activeProjection.maskedOffsets : undefined;
   const activeIndentUnit = resolveIndentUnit(displayedText, indentMode);
 
-  if (hasHiddenContent && !everHidden) {
-    setEverHidden(true);
-  }
-
-  const showSecretControls = hasHiddenContent || everHidden;
+  const showSecretControls = hasHiddenContent;
 
   const editorRef = useRef<JsonTextareaHandle>(null);
   const revealKey = revealPath === undefined ? undefined : JSON.stringify(revealPath);
@@ -260,11 +255,9 @@ export function ConfigRawEditor({
 
           {showSecretControls && (
             <>
-              {isMasked && (
-                <Badge variant='secondary' className='h-auto py-1 text-xs font-normal'>
-                  {t(maskStatusKey(maskReason), { ns: SHARED_NS })}
-                </Badge>
-              )}
+              <Badge variant='secondary' className='h-auto py-1 text-xs font-normal'>
+                {t(isMasked ? maskStatusKey(maskReason) : 'jsonMask.statusRevealed', { ns: SHARED_NS })}
+              </Badge>
               <Button
                 type='button'
                 size='sm'
@@ -305,7 +298,7 @@ export function ConfigRawEditor({
           onChange(next);
           setMatch(0);
         }}
-        className='grow'
+        className='min-h-36 grow'
       />
 
       <ConfigRawFooter

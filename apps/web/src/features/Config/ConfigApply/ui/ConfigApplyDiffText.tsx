@@ -35,6 +35,7 @@ export function ConfigApplyDiffText({ folded }: { folded: boolean }) {
   const { t } = useTranslation(CONFIG_APPLY_NS);
   const [open, setOpen] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const [announcement, setAnnouncement] = useState('');
   const contentId = useId();
   const maskedLines = useConfigDiff({ maskCredentials: true });
   const unmaskedLines = useConfigDiff({ maskCredentials: false });
@@ -78,7 +79,7 @@ export function ConfigApplyDiffText({ folded }: { folded: boolean }) {
         ) : (
           <p className='text-xs text-muted-foreground'>{t('diff.changed', { count: changed })}</p>
         )}
-        {hasMaskedLines && (
+        {expanded && hasMaskedLines && (
           <Button
             type='button'
             variant='ghost'
@@ -86,7 +87,11 @@ export function ConfigApplyDiffText({ folded }: { folded: boolean }) {
             aria-controls={contentId}
             className='ml-auto max-md:min-h-11 pointer-coarse:min-h-11'
             onClick={() => {
-              setRevealed((prev) => !prev);
+              const nextRevealed = !revealed;
+              setRevealed(nextRevealed);
+              setAnnouncement(
+                t(nextRevealed ? 'jsonMask.announcedRevealed' : 'jsonMask.announcedMasked', { ns: SHARED_NS })
+              );
             }}
           >
             {revealed ? <EyeOff aria-hidden='true' /> : <Eye aria-hidden='true' />}
@@ -94,6 +99,11 @@ export function ConfigApplyDiffText({ folded }: { folded: boolean }) {
           </Button>
         )}
       </div>
+      {hasMaskedLines && (
+        <span role='status' className='sr-only'>
+          {announcement}
+        </span>
+      )}
       <div id={contentId} hidden={!expanded} className='flex min-h-0 min-w-0 flex-col'>
         {expanded && (
           <ScrollArea className='max-h-[50vh] rounded-lg border border-border'>

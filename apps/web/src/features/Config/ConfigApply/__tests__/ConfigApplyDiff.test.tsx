@@ -266,6 +266,7 @@ describe('ConfigApplyDiff', () => {
     const summary = await screen.findByRole('list', { name: 'Изменения записей и параметров' });
     expect(summary).toHaveTextContent('Параметр experimental.clash_api.secret: "••••••" → "••••••"');
     expect(summary).not.toHaveTextContent(/old-secret|new-secret/);
+    expect(screen.queryByRole('button', { name: 'Показать секреты' })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: /Текст изменений/ }));
     const table = await screen.findByRole('table');
