@@ -1,0 +1,244 @@
+{
+  "log": {
+    "level": "warn",
+    "timestamp": true
+  },
+  "inbounds": [
+    {
+      "type": "tun",
+      "tag": "tun-in",
+      "interface_name": "singtun0",
+      "mtu": 1400,
+      "address": ["172.19.0.1/30", "2001:db8:1::1/126"],
+      "auto_route": true,
+      "strict_route": true,
+      "stack": "mixed"
+    },
+    {
+      "type": "mixed",
+      "tag": "mixed-in",
+      "listen": "127.0.0.1",
+      "listen_port": 2080
+    }
+  ],
+  "endpoints": [
+    {
+      "type": "wireguard",
+      "tag": "wg-ep",
+      "mtu": 1280,
+      "address": ["172.16.0.2/32", "2001:db8:2::2/128"],
+      "private_key": "REDACTED",
+      "peers": [
+        {
+          "address": "198.51.100.20",
+          "port": 51820,
+          "public_key": "REDACTED",
+          "pre_shared_key": "REDACTED",
+          "allowed_ips": ["0.0.0.0/0", "::/0"],
+          "persistent_keepalive_interval": 25
+        }
+      ]
+    }
+  ],
+  "outbounds": [
+    {
+      "type": "hysteria2",
+      "tag": "hy2-node",
+      "server": "hy2.example",
+      "server_port": 443,
+      "up_mbps": 50,
+      "down_mbps": 200,
+      "password": "REDACTED",
+      "obfs": {
+        "type": "salamander",
+        "password": "REDACTED"
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "hy2.example"
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "trojan-ws-node",
+      "server": "trojan.example",
+      "server_port": 443,
+      "password": "REDACTED",
+      "tls": {
+        "enabled": true,
+        "server_name": "trojan.example",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "safari"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/ws",
+        "headers": {
+          "Host": "trojan.example"
+        }
+      }
+    },
+    {
+      "type": "urltest",
+      "tag": "auto",
+      "outbounds": ["hy2-node", "trojan-ws-node"],
+      "url": "https://example.invalid/generate_204",
+      "interval": "3m",
+      "tolerance": 80
+    },
+    {
+      "type": "selector",
+      "tag": "proxy",
+      "outbounds": ["auto", "hy2-node", "trojan-ws-node", "direct"],
+      "default": "auto"
+    },
+    {
+      "type": "direct",
+      "tag": "direct"
+    }
+  ],
+  "dns": {
+    "servers": [
+      {
+        "type": "hosts",
+        "tag": "dns-hosts",
+        "predefined": {
+          "portal-a.example": ["203.0.113.10"],
+          "portal-b.example": ["203.0.113.11"]
+        }
+      },
+      {
+        "type": "https",
+        "tag": "dns-remote",
+        "detour": "proxy",
+        "server": "198.51.100.53",
+        "tls": {
+          "enabled": true,
+          "server_name": "doh-remote.example"
+        }
+      },
+      {
+        "type": "udp",
+        "tag": "dns-local",
+        "server": "203.0.113.53"
+      },
+      {
+        "type": "fakeip",
+        "tag": "dns-fakeip",
+        "inet4_range": "198.18.0.0/15",
+        "inet6_range": "2001:db8:f::/48"
+      }
+    ],
+    "rules": [
+      {
+        "domain": ["portal-a.example", "portal-b.example"],
+        "action": "route",
+        "server": "dns-hosts"
+      },
+      {
+        "rule_set": ["block-telemetry"],
+        "action": "reject"
+      },
+      {
+        "rule_set": ["direct-sites"],
+        "action": "route",
+        "server": "dns-local"
+      },
+      {
+        "query_type": ["A", "AAAA"],
+        "action": "route",
+        "server": "dns-fakeip"
+      }
+    ],
+    "final": "dns-remote",
+    "strategy": "prefer_ipv4"
+  },
+  "route": {
+    "rules": [
+      {
+        "action": "sniff"
+      },
+      {
+        "protocol": "dns",
+        "action": "hijack-dns"
+      },
+      {
+        "rule_set": ["block-telemetry"],
+        "action": "reject"
+      },
+      {
+        "ip_is_private": true,
+        "outbound": "direct"
+      },
+      {
+        "rule_set": ["direct-sites", "direct-ip"],
+        "outbound": "direct"
+      },
+      {
+        "rule_set": ["wg-sites"],
+        "outbound": "wg-ep"
+      },
+      {
+        "rule_set": ["proxy-sites"],
+        "outbound": "proxy"
+      }
+    ],
+    "rule_set": [
+      {
+        "type": "inline",
+        "tag": "block-telemetry",
+        "rules": [
+          {
+            "domain_suffix": ["telemetry.invalid", "tracker.invalid"]
+          }
+        ]
+      },
+      {
+        "type": "inline",
+        "tag": "wg-sites",
+        "rules": [
+          {
+            "ip_cidr": ["203.0.113.128/25"]
+          }
+        ]
+      },
+      {
+        "type": "local",
+        "tag": "direct-sites",
+        "format": "binary",
+        "path": "/etc/sing-box/rule-sets/direct-sites.srs"
+      },
+      {
+        "type": "remote",
+        "tag": "direct-ip",
+        "format": "source",
+        "url": "https://example.invalid/rules/direct-ip.json",
+        "download_detour": "direct",
+        "update_interval": "24h"
+      },
+      {
+        "type": "remote",
+        "tag": "proxy-sites",
+        "format": "binary",
+        "url": "https://example.invalid/rules/proxy-sites.srs",
+        "download_detour": "proxy",
+        "update_interval": "24h"
+      }
+    ],
+    "final": "proxy",
+    "auto_detect_interface": true,
+    "default_domain_resolver": "dns-local"
+  },
+  "experimental": {
+    "cache_file": {
+      "enabled": true,
+      "store_fakeip": true
+    },
+    "clash_api": {
+      "external_controller": "127.0.0.1:9090",
+      "secret": "REDACTED"
+    }
+  }
+}

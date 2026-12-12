@@ -1,0 +1,407 @@
+{
+  "log": {
+    "level": "error",
+    "timestamp": true
+  },
+  "dns": {
+    "servers": [
+      {
+        "type": "hosts",
+        "tag": "dns-hosts",
+        "predefined": {
+          "edge-eu.example": ["198.51.100.11"],
+          "edge-us.example": ["198.51.100.12"],
+          "edge-nl.example": ["198.51.100.13"]
+        }
+      },
+      {
+        "type": "https",
+        "tag": "dns-direct-primary",
+        "server": "198.51.100.53",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns-primary.example"
+        }
+      },
+      {
+        "type": "tls",
+        "tag": "dns-direct-secondary",
+        "server": "203.0.113.53",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns-secondary.example"
+        }
+      },
+      {
+        "type": "https",
+        "tag": "dns-remote-primary",
+        "detour": "proxy",
+        "server": "198.51.100.54",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns-remote.example"
+        }
+      },
+      {
+        "type": "https",
+        "tag": "dns-region-primary",
+        "detour": "region-fallback",
+        "server": "203.0.113.54",
+        "tls": {
+          "enabled": true,
+          "server_name": "dns-region.example"
+        }
+      },
+      {
+        "type": "fallback",
+        "tag": "dns-direct",
+        "servers": ["dns-direct-secondary", "dns-direct-primary"],
+        "strategy": "sequential",
+        "timeout": "10s"
+      },
+      {
+        "type": "fallback",
+        "tag": "dns-remote",
+        "servers": ["dns-remote-primary", "dns-direct-primary"],
+        "strategy": "sequential",
+        "timeout": "10s"
+      },
+      {
+        "type": "fallback",
+        "tag": "dns-region",
+        "servers": ["dns-region-primary", "dns-remote-primary"],
+        "strategy": "sequential",
+        "timeout": "10s"
+      }
+    ],
+    "rules": [
+      {
+        "domain": ["edge-eu.example", "edge-us.example", "edge-nl.example"],
+        "action": "route",
+        "server": "dns-hosts"
+      },
+      {
+        "clash_mode": "Direct",
+        "action": "route",
+        "server": "dns-direct"
+      },
+      {
+        "clash_mode": "Global",
+        "action": "route",
+        "server": "dns-remote"
+      },
+      {
+        "source_ip_cidr": ["198.51.100.160/32"],
+        "rule_set": ["streaming"],
+        "action": "route",
+        "server": "dns-region"
+      },
+      {
+        "rule_set": ["ai-services", "payments"],
+        "action": "route",
+        "server": "dns-region"
+      },
+      {
+        "domain_suffix": ["dev-tools.example", "docs-hub.example"],
+        "action": "route",
+        "server": "dns-remote"
+      },
+      {
+        "domain_regex": ["(^|\\.)[^.]*edge[^.]*\\.example$", "\\.internal\\.invalid$"],
+        "action": "route",
+        "server": "dns-remote"
+      },
+      {
+        "action": "route",
+        "server": "dns-direct"
+      }
+    ],
+    "strategy": "ipv4_only",
+    "reverse_mapping": true
+  },
+  "inbounds": [
+    {
+      "type": "direct",
+      "tag": "dns-in",
+      "listen": "127.0.0.1",
+      "listen_port": 5333
+    },
+    {
+      "type": "redirect",
+      "tag": "redirect-in",
+      "listen": "0.0.0.0",
+      "listen_port": 5331
+    },
+    {
+      "type": "tproxy",
+      "listen": "0.0.0.0",
+      "listen_port": 5332,
+      "tag": "tproxy-in"
+    }
+  ],
+  "outbounds": [
+    {
+      "type": "urltest",
+      "tag": "proxy",
+      "providers": ["sub-eu", "sub-nl"],
+      "url": "https://example.invalid/generate_204",
+      "interval": "1m",
+      "tolerance": 100,
+      "interrupt_exist_connections": false
+    },
+    {
+      "type": "vless",
+      "tag": "eu-vision-static",
+      "server": "edge-eu.example",
+      "server_port": 443,
+      "uuid": "REDACTED",
+      "flow": "xtls-rprx-vision",
+      "tls": {
+        "enabled": true,
+        "server_name": "sni-eu.example",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        },
+        "reality": {
+          "enabled": true,
+          "public_key": "REDACTED",
+          "short_id": "REDACTED"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "eu-xhttp-static",
+      "server": "edge-eu.example",
+      "server_port": 8443,
+      "uuid": "REDACTED",
+      "tls": {
+        "enabled": true,
+        "server_name": "sni-eu.example",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "firefox"
+        },
+        "reality": {
+          "enabled": true,
+          "public_key": "REDACTED",
+          "short_id": "REDACTED"
+        }
+      },
+      "transport": {
+        "type": "xhttp",
+        "path": "/",
+        "mode": "auto",
+        "x_padding_bytes": "100-1000"
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "us-xhttp-static",
+      "server": "edge-us.example",
+      "server_port": 8443,
+      "uuid": "REDACTED",
+      "tls": {
+        "enabled": true,
+        "server_name": "sni-us.example",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        },
+        "reality": {
+          "enabled": true,
+          "public_key": "REDACTED",
+          "short_id": "REDACTED"
+        }
+      },
+      "transport": {
+        "type": "xhttp",
+        "path": "/xhttp",
+        "mode": "auto",
+        "x_padding_bytes": "100-1000"
+      }
+    },
+    {
+      "type": "urltest",
+      "tag": "region-us",
+      "outbounds": ["eu-vision-static", "us-xhttp-static"],
+      "providers": ["sub-us"],
+      "url": "https://example.invalid/generate_204",
+      "interval": "1m",
+      "tolerance": 100,
+      "interrupt_exist_connections": false
+    },
+    {
+      "type": "selector",
+      "tag": "region-fallback",
+      "outbounds": ["region-us", "proxy"]
+    },
+    {
+      "type": "direct",
+      "tag": "direct"
+    }
+  ],
+  "route": {
+    "rules": [
+      {
+        "action": "sniff"
+      },
+      {
+        "inbound": ["dns-in"],
+        "action": "hijack-dns"
+      },
+      {
+        "port": 53,
+        "action": "hijack-dns"
+      },
+      {
+        "source_ip_cidr": ["198.51.100.40/32"],
+        "source_port": [25565],
+        "outbound": "direct"
+      },
+      {
+        "clash_mode": "Direct",
+        "outbound": "direct"
+      },
+      {
+        "clash_mode": "Global",
+        "outbound": "proxy"
+      },
+      {
+        "source_ip_cidr": ["198.51.100.160/32"],
+        "rule_set": ["streaming"],
+        "outbound": "region-fallback"
+      },
+      {
+        "rule_set": ["ai-services", "payments"],
+        "outbound": "region-fallback"
+      },
+      {
+        "ip_cidr": ["198.51.100.0/24", "203.0.113.0/24"],
+        "outbound": "proxy"
+      },
+      {
+        "domain_suffix": ["local-bank.example", "local-isp.example"],
+        "outbound": "direct"
+      },
+      {
+        "rule_set": ["dev-apps", "local-custom"],
+        "outbound": "proxy"
+      },
+      {
+        "domain_regex": ["(^|\\.)[^.]*edge[^.]*\\.example$", "\\.internal\\.invalid$"],
+        "outbound": "proxy"
+      },
+      {
+        "outbound": "direct"
+      }
+    ],
+    "rule_set": [
+      {
+        "type": "remote",
+        "tag": "ai-services",
+        "format": "binary",
+        "url": "https://example.invalid/rules/ai-services.srs",
+        "download_detour": "proxy",
+        "update_interval": "24h"
+      },
+      {
+        "type": "remote",
+        "tag": "payments",
+        "format": "binary",
+        "url": "https://example.invalid/rules/payments.srs",
+        "download_detour": "proxy",
+        "update_interval": "24h"
+      },
+      {
+        "type": "remote",
+        "tag": "streaming",
+        "format": "binary",
+        "url": "https://example.invalid/rules/streaming.srs",
+        "download_detour": "proxy",
+        "update_interval": "24h"
+      },
+      {
+        "type": "remote",
+        "tag": "dev-apps",
+        "format": "binary",
+        "url": "https://example.invalid/rules/dev-apps.srs",
+        "download_detour": "proxy",
+        "update_interval": "24h"
+      },
+      {
+        "type": "local",
+        "tag": "local-custom",
+        "format": "source",
+        "path": "/etc/sing-box/rule-sets/local-custom.json"
+      }
+    ],
+    "default_domain_resolver": "dns-direct",
+    "default_mark": 100
+  },
+  "services": [
+    {
+      "type": "api",
+      "tag": "api",
+      "listen": "0.0.0.0",
+      "listen_port": 9095,
+      "access_control_allow_private_network": true
+    }
+  ],
+  "experimental": {
+    "cache_file": {
+      "enabled": true,
+      "path": "/etc/metabox/sing-box/cache.db",
+      "store_subscriptions": true
+    },
+    "clash_api": {
+      "external_controller": "127.0.0.1:9090",
+      "default_mode": "Rule"
+    }
+  },
+  "providers": [
+    {
+      "type": "remote",
+      "tag": "sub-eu",
+      "url": "https://example.invalid/sub/REDACTED",
+      "download_detour": "direct",
+      "update_interval": "5m",
+      "remove_emojis": true,
+      "health_check": {
+        "enabled": true,
+        "url": "https://example.invalid/generate_204",
+        "interval": "5m",
+        "timeout": "5s"
+      }
+    },
+    {
+      "type": "remote",
+      "tag": "sub-us",
+      "url": "https://example.invalid/sub/REDACTED",
+      "download_detour": "direct",
+      "update_interval": "5m",
+      "remove_emojis": true,
+      "health_check": {
+        "enabled": true,
+        "url": "https://example.invalid/generate_204",
+        "interval": "5m",
+        "timeout": "5s"
+      }
+    },
+    {
+      "type": "remote",
+      "tag": "sub-nl",
+      "url": "https://example.invalid/sub/REDACTED",
+      "download_detour": "direct",
+      "update_interval": "5m",
+      "remove_emojis": true,
+      "health_check": {
+        "enabled": true,
+        "url": "https://example.invalid/generate_204",
+        "interval": "5m",
+        "timeout": "5s"
+      }
+    }
+  ]
+}
