@@ -16,6 +16,8 @@ PRD = """\
 | ----- | ----------- |
 | NFR-1 | The panel starts without sing-box |
 | UX-1  | GUI is the main path |
+| SM-1  | Time of a typical routing edit |
+| SM-5  | Round-trip integrity |
 """
 
 GO_TEST = """\
@@ -78,6 +80,18 @@ class TraceCheckTest(unittest.TestCase):
     def test_open_criteria_and_principles_are_not_required(self):
         result = self.run_check("--strict-coverage")
         self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_success_metrics_can_be_linked_and_are_not_required_when_unlinked(self):
+        self.write("docs/Verification.md", ROWS + "| SM-5  | go-test | `internal/config/load_test.go` | `TestLoad` |\n")
+        result = self.run_check("--strict-coverage")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("coverage: 2 of 2", result.stdout)
+
+    def test_fails_on_an_undefined_success_metric_id(self):
+        self.write("docs/Verification.md", ROWS + "| SM-99 | go-test | `internal/config/load_test.go` | `TestLoad` |\n")
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("SM-99 is not defined", result.stdout)
 
     def test_fails_on_an_id_the_prd_does_not_define(self):
         self.write("docs/Verification.md", ROWS + "| AC-9 | manual | | open the panel |\n")

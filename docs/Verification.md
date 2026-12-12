@@ -1,6 +1,6 @@
 # Requirement checks
 
-Which check confirms which requirement: acceptance criteria (`AC-N`) and non-functional requirements (`NFR-N`) of [`openspec/specs/`](../openspec/specs/), which hold every built requirement, of the proposals in `openspec/changes/`, and interface principles (`UX-N`, [PRD](./PRD.md) section 7). A requirement in `openspec/specs/` counts as built. The links go from a requirement to its check; code does not name requirements or decisions. The decision behind this: [ADR-0076](./adr/ADR-0076-link-requirements-to-their-checks-not-code-to-documents.md).
+Which check confirms which requirement: acceptance criteria (`AC-N`) and non-functional requirements (`NFR-N`) of [`openspec/specs/`](../openspec/specs/), which hold every built requirement, of the proposals in `openspec/changes/`, interface principles (`UX-N`, [PRD](./PRD.md) section 7) and success metrics (`SM-N`, [PRD](./PRD.md) section 3.2). A requirement in `openspec/specs/` counts as built. The links go from a requirement to its check; code does not name requirements or decisions. The decision behind this: [ADR-0076](./adr/ADR-0076-link-requirements-to-their-checks-not-code-to-documents.md).
 
 `.github/scripts/trace-check.py` reads this table on pre-push and in CI (`make trace-check`). It fails when:
 
@@ -1331,6 +1331,13 @@ The mock browser run covers Chromium and simulated API responses. Live intercept
 | AC-135 | e2e    | `apps/web/e2e/manualVlessXhttp.e2e.test.ts` | `keeps link import and existing editors available for other profiles`                                                                                                   |
 | AC-135 | manual |                                             | Check the minimum guided config with the pinned core in a disposable bench.                                                                                             |
 | AC-135 | manual |                                             | Compare add, edit and recovery with the approved interaction at desktop, 375 and 320 CSS px, both themes and languages, with long names, keyboard and 200% text resize. |
+
+### Success metrics
+
+| ID   | Kind   | File                                                           | Check                                               |
+| ---- | ------ | -------------------------------------------------------------- | --------------------------------------------------- |
+| SM-5 | vitest | `apps/web/src/entities/Config/__tests__/Config.corpus.test.ts` | `$name survives a single-field edit without losses` |
+| SM-5 | vitest | `apps/web/src/entities/Config/__tests__/Config.corpus.test.ts` | `$name is accepted by the schema as a whole`        |
 
 ## Checked by hand on purpose
 

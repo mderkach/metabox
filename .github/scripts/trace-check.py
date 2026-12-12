@@ -21,9 +21,9 @@ CHANGES = "openspec/changes"
 # anywhere else is a check still owed.
 ON_PURPOSE = "## Checked by hand on purpose"
 
-ID = r"(?:AC|NFR|UX)-\d+"
+ID = r"(?:AC|NFR|UX|SM)-\d+"
 AC_LINE = re.compile(r"^- \[( |x)\] \*\*(AC-\d+)\.\*\*")
-TABLE_ID = re.compile(r"^\| ((?:NFR|UX)-\d+) +\|")
+TABLE_ID = re.compile(r"^\| ((?:NFR|UX|SM)-\d+) +\|")
 SPEC_REQUIREMENT = re.compile(rf"^### Requirement: ({ID})\b")
 ROW = re.compile(rf"^\| *({ID}) *\|")
 CODE = re.compile(r"`([^`]+)`")
