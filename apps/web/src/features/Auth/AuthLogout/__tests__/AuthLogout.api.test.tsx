@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { AUTH_ENDPOINT, AUTH_QUERY } from '@entities/Auth';
 import { ConfigDocumentState, CONFIG_QUERY } from '@entities/Config';
+import { RAW_EDITOR_INDENT, RAW_EDITOR_INDENT_STORAGE_KEY, setRawEditorIndent } from '@shared/lib/rawIndent';
 
 import { useLogout } from '../api/AuthLogout.api';
 
@@ -57,5 +58,31 @@ describe('useLogout', () => {
         .getAll()
         .map((query) => query.queryKey[0])
     ).toEqual([AUTH_QUERY.all[0]]);
+  });
+
+  it('preserves the personal raw editor indent preference while clearing the config draft', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+
+    setRawEditorIndent(RAW_EDITOR_INDENT.Four);
+    ConfigDocumentState.getState().load(TEXT, '"etag"');
+    ConfigDocumentState.getState().edit(['log', 'level'], 'debug');
+
+    expect(globalThis.localStorage.getItem(RAW_EDITOR_INDENT_STORAGE_KEY)).toBe('4');
+    expect(globalThis.localStorage.length).toBe(2);
+
+    const { result } = renderHook(useLogout, {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      ),
+    });
+
+    result.current.mutate();
+
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+
+    expect(globalThis.localStorage.getItem(RAW_EDITOR_INDENT_STORAGE_KEY)).toBe('4');
+    expect(globalThis.localStorage.length).toBe(1);
   });
 });

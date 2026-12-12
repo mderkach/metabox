@@ -8,7 +8,7 @@ import { JsonTextarea } from '../JsonTextarea';
 const LABEL = 'Узел текстом';
 const TEXT = '{\n  "outbounds": [\n    { "tag": "direct" },\n    { "tag": "block" }\n  ]\n}';
 
-function Editor({ initial, onEscape }: { initial: string; onEscape?: () => void }) {
+function Editor({ initial, indentUnit, onEscape }: { initial: string; indentUnit?: string; onEscape?: () => void }) {
   const [value, setValue] = useState(initial);
 
   return (
@@ -20,7 +20,7 @@ function Editor({ initial, onEscape }: { initial: string; onEscape?: () => void 
         }
       }}
     >
-      <JsonTextarea id='json' label={LABEL} value={value} onChange={setValue} />
+      <JsonTextarea id='json' label={LABEL} value={value} indentUnit={indentUnit} onChange={setValue} />
       <button type='button'>after</button>
     </div>
   );
@@ -137,5 +137,47 @@ describe('JsonTextarea keys in a real browser', () => {
     render(<Editor initial='{}' />);
 
     expect(field()).toHaveAccessibleDescription(/Escape/);
+  });
+
+  it('expands empty braces on Enter with an explicit 4-space unit and reverts with browser undo', async () => {
+    render(<Editor initial='{}' indentUnit='    ' />);
+
+    const input = field();
+
+    input.focus();
+    input.setSelectionRange(1, 1);
+    await userEvent.keyboard('{Enter}');
+
+    expect(input.value).toBe('{\n    \n}');
+    expect(input.selectionStart).toBe(6);
+    expect(input.selectionEnd).toBe(6);
+
+    document.execCommand('undo');
+
+    expect(input.value).toBe('{}');
+  });
+
+  it('uses an explicit tab unit for Tab, Shift+Tab, and Enter without altering untouched lines', async () => {
+    const initial = '{\n  "untouched": 1,\n  "next": {}\n}';
+
+    render(<Editor initial={initial} indentUnit={'\t'} />);
+
+    const input = field();
+    const bracePos = initial.indexOf('{}') + 1;
+
+    input.focus();
+    input.setSelectionRange(bracePos, bracePos);
+    await userEvent.keyboard('{Enter}');
+
+    expect(input.value).toBe('{\n  "untouched": 1,\n  "next": {\n  \t\n  }\n}');
+
+    input.setSelectionRange(0, 0);
+    await userEvent.keyboard('{Tab}');
+
+    expect(input.value).toBe('\t{\n  "untouched": 1,\n  "next": {\n  \t\n  }\n}');
+
+    await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+
+    expect(input.value).toBe('{\n  "untouched": 1,\n  "next": {\n  \t\n  }\n}');
   });
 });

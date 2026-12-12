@@ -248,4 +248,45 @@ describe('ConfigRawEditor', () => {
     expect(textarea.selectionStart).toBe(expectedStart);
     expect(textarea.selectionEnd).toBe(expectedStart + ruleText.length);
   });
+
+  describe('indentation control', () => {
+    it('shows the detected indent unit in Auto mode and falls back to 2 spaces when unindented', () => {
+      const { rerender } = render(
+        <ConfigRawEditor text={'{\n  "log": {}\n}'} onChange={vi.fn<(next: string) => void>()} issues={[]} />
+      );
+
+      expect(screen.getByRole('combobox', { name: 'Отступ' })).toHaveTextContent('Авто (2 пробела)');
+
+      rerender(<ConfigRawEditor text={'{\n    "log": {}\n}'} onChange={vi.fn<(next: string) => void>()} issues={[]} />);
+      expect(screen.getByRole('combobox', { name: 'Отступ' })).toHaveTextContent('Авто (4 пробела)');
+
+      rerender(<ConfigRawEditor text={'{\n   "log": {}\n}'} onChange={vi.fn<(next: string) => void>()} issues={[]} />);
+      expect(screen.getByRole('combobox', { name: 'Отступ' })).toHaveTextContent('Авто (3 пробела)');
+
+      rerender(
+        <ConfigRawEditor text={'{\n     "log": {}\n}'} onChange={vi.fn<(next: string) => void>()} issues={[]} />
+      );
+      expect(screen.getByRole('combobox', { name: 'Отступ' })).toHaveTextContent('Авто (5 пробелов)');
+
+      rerender(<ConfigRawEditor text={'{\n\t"log": {}\n}'} onChange={vi.fn<(next: string) => void>()} issues={[]} />);
+      expect(screen.getByRole('combobox', { name: 'Отступ' })).toHaveTextContent('Авто (табуляция)');
+
+      rerender(<ConfigRawEditor text='{}' onChange={vi.fn<(next: string) => void>()} issues={[]} />);
+      expect(screen.getByRole('combobox', { name: 'Отступ' })).toHaveTextContent('Авто (2 пробела)');
+    });
+
+    it('keeps untouched text unchanged when the indent mode changes', async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn<(next: string) => void>();
+
+      render(<ConfigRawEditor text={TEXT} onChange={onChange} issues={[]} />);
+
+      await user.click(screen.getByRole('combobox', { name: 'Отступ' }));
+      await user.click(await screen.findByRole('option', { name: '4 пробела' }));
+
+      expect(screen.getByRole('combobox', { name: 'Отступ' })).toHaveTextContent('4 пробела');
+      expect(onChange).not.toHaveBeenCalled();
+      expect(screen.getByLabelText('Конфиг текстом')).toHaveValue(TEXT);
+    });
+  });
 });

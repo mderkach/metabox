@@ -85,7 +85,7 @@ export const DIALOG_SIZE = {
 } as const;
 
 /** Font of every `JsonTextarea` layer: the layers overlay each other, so the metrics must match to the pixel. */
-export const JSON_CODE = 'font-mono text-xs/5';
+export const JSON_CODE = 'font-mono text-xs/5 tab-4';
 
 /**
  * Box of the highlight layer and the field. Both reserve space for the scrollbar:

@@ -38,7 +38,7 @@ metabox installs on the router as one apk package. It contains the `metaboxd` da
 - Rule sets: open a row to see its source and the rules that use it. Remote sets also show when the core last checked the address and the size of the saved copy.
 - Every config section as a form generated from the sing-box-extended schema; unknown fields are kept and marked
 - Field help shows the exact JSON key and available guidance. Existing deprecated values stay visible and can be edited or removed in the draft.
-- The whole config as text, with a line-by-line diff before applying
+- The whole config as text, with configurable indentation (`Auto`, `2 spaces`, `4 spaces`, `Tab`), `Enter` auto-indent, and a line-by-line diff before applying
 - Apply with health checks and automatic rollback; version history with restore
 - Connections: live list with filters, CSV and JSON export, and which rule routed each connection
 - Proxies: node groups showing configured selection behavior (manual switching for manual-choice groups, automatic selection otherwise), latency tests, server source inventory with group memberships and configured references, and subscription updates

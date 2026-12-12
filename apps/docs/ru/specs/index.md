@@ -6,6 +6,7 @@
 
 - [Доступ к панели (`access`)](/ru/specs/access) — [английский оригинал](/specs/access)
 - [Диагностический пакет (`diagnostic-bundle`)](/ru/specs/diagnostic-bundle) — [английский оригинал](/specs/diagnostic-bundle)
+- [Редактирование JSON (`json-editing`)](/ru/specs/json-editing) — [английский оригинал](/specs/json-editing)
 - [Простые маршруты (`simple-routes`)](/ru/specs/simple-routes) — [английский оригинал](/specs/simple-routes)
 
 ## Остальные домены
