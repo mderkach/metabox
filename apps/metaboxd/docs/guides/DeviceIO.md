@@ -230,6 +230,12 @@ The blocked connection counter follows the same source from daemon start wheneve
 
 Network checks run in parallel with a 5-second ceiling each.
 
+### Diagnostic bundle and bounded reproduction trace
+
+`diag.Bundler.Assemble` collects a read-only troubleshooting snapshot under per-collector 5-second timeouts: it calls `diag.Checker.Observe` (no active latency probes), reads network inventory and `nft` chains via `dataplane.Reader`, runs explicit-argv `ip rule list`, `ip -4 route show`, and `ip route show table <route_table>` (capped at 32 KiB each), and filters `nft list table inet fw4` strictly to `metabox_*` sets, chains, and hook jumps (capped at 64 KiB). Configuration bytes are masked via `redaction.MaskConfig` using `mcp.IsSecretKey`; `auth.json`, `sessions.json`, `mcp.json`, TLS private keys, and raw custom rule-set bodies are never read.
+
+`diag.Tracer` captures verbose core logs via Clash API `GET /logs?level=debug` (reporting `core_log_disabled` when `log.disabled` is true or `runtime_unavailable` when the controller does not answer, without restarting `metabox-singbox`) and daemon debug logs via an atomic `slog.Handler` combined with `stdout` through `slog.NewMultiHandler` so `logd` remains at startup `-log-level`. All entries pass through `redaction.URLs` into a bounded ring buffer (`4 KiB`/line, `2,000` entries, `512 KiB`, `15`-minute idle release).
+
 ## Transaction state
 
 The state is written to disk **after** the backup and **before** the config is written. Before the config: otherwise a power cut between the write and the timer start leaves the device on the new config without automatic rollback. After the backup: a state record on disk then means the backup belongs to that transaction. The replay judges a started write by the config hash, and the hash may match the target before anything is written, when the same text is applied again or only list files change; the rollback it then runs is safe only from this transaction's backup, not from the one an earlier transaction left ([ADR-0002](../../../../docs/adr/ADR-0002-apply-protocol-and-config-ownership.md)).

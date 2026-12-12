@@ -91,8 +91,8 @@ func TestMaskConfigHidesEveryCataloguedKey(t *testing.T) {
 // The after-host list is the hand-written remainder: a key the generator classifies must not
 // be in it, or the two rules would fight over the value.
 func TestURLKeysOutsideCatalogue(t *testing.T) {
-	for key := range urlKeys {
-		if secretFieldKeys[key] {
+	for key := range secretFieldKeys {
+		if redaction.IsURLKey(key) {
 			t.Errorf("%q is in both urlKeys and the generated catalogue", key)
 		}
 	}

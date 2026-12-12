@@ -50,6 +50,8 @@ var ru = map[string]string{
 	"If-Match with the ETag from GET /api/dataplane is required":                           "нужен If-Match с ETag из GET /api/dataplane",
 	"log query parameters not parsed":                                                      "параметры запроса лога не разобраны",
 	"diagnostics target parameters not parsed":                                             "параметры цели диагностики не разобраны",
+	"reproduction trace is already recording":                                              "запись трассировки воспроизведения уже идёт",
+	"trace duration must be between 15 and 300 seconds":                                    "длительность трассировки должна быть от 15 до 300 секунд",
 	"sign-in required":                                                                     "нужен вход в панель",
 	"MCP token required":                                                                   "нужен токен MCP",
 	"sign-in or password change body not parsed":                                           "тело входа или смены пароля не разобрано",
@@ -59,7 +61,8 @@ var ru = map[string]string{
 	"dataplane model rejected":                                                             "модель обвязки не принята",
 	"internal error":                                                                       "внутренняя ошибка",
 
-	"config is not valid JSON":                 "конфиг не является корректным JSON",
+	"config is not valid JSON": "конфиг не является корректным JSON",
+	"diagnostic bundle is a troubleshooting file and cannot be applied as a configuration": "диагностический пакет предназначен для разбора проблем и не может применяться как конфиг",
 	"config is not a JSON object":              "конфиг не является объектом JSON",
 	"%w: it starts with %q":                    "%w: он начинается с %q",
 	"%w: it is empty":                          "%w: он пустой",

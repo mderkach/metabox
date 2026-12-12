@@ -23,6 +23,7 @@ import {
 import { PageHeader } from '@widgets/PageHeader';
 
 import { DIAGNOSTICS_NS } from '../i18n/Diagnostics.namespace.generated';
+import { DiagnosticsBundleCard } from './DiagnosticsBundleCard';
 import { DIAGNOSTICS_COLUMN } from './DiagnosticsColumns';
 import { DiagnosticsRow } from './DiagnosticsRow';
 import { DiagnosticsServiceCard } from './DiagnosticsServiceCard';
@@ -133,6 +134,8 @@ export function DiagnosticsPage({
             </div>
           )}
         </section>
+
+        <DiagnosticsBundleCard proxy={target} />
       </div>
     </>
   );

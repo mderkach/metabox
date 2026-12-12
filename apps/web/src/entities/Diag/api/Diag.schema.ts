@@ -2,6 +2,11 @@ export {
   CHECK_NAME,
   CHECK_REASON,
   CHECK_STATUS,
+  DIAGNOSTIC_CORE_STREAM_STATUS,
+  DIAGNOSTIC_SECTION_STATUS,
+  DIAGNOSTIC_TRACE_STATE,
+  DiagnosticBundleSchema,
+  DiagnosticTraceStatusSchema,
   PROBE_ATTRIBUTION,
   PROBE_METHOD,
   PROBE_PROTOCOL,
@@ -17,6 +22,9 @@ export {
 } from '@shared/api/daemon.generated';
 export type {
   CheckWire,
+  DiagnosticBundleWire,
+  DiagnosticTraceEntryWire,
+  DiagnosticTraceStatusWire,
   ReportWire,
   ServiceObservationWire,
   ServiceObservationsWire,
