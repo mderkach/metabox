@@ -1361,6 +1361,28 @@ The mock browser run covers Chromium and simulated API responses. Live intercept
 | AC-136 | e2e     | `apps/web/e2e/accessStatus.e2e.test.ts`                                     | `read_failed keeps observed listeners visible and retries`                                                                     |
 | AC-136 | e2e     | `apps/web/e2e/accessStatus.e2e.test.ts`                                     | `404 not_found hides the card without breaking Settings → Access`                                                              |
 
+### Diagnostic bundle and bounded reproduction trace
+
+| ID     | Kind    | File                                                                          | Check                                                                                                               |
+| ------ | ------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| AC-140 | go-test | `apps/metaboxd/internal/redaction/redaction_test.go`                          | `TestMaskConfig`                                                                                                    |
+| AC-140 | go-test | `apps/metaboxd/internal/redaction/redaction_test.go`                          | `TestMaskRuleName`                                                                                                  |
+| AC-140 | go-test | `apps/metaboxd/internal/mcp/mask_test.go`                                     | `TestMaskConfigHidesEveryCataloguedKey`                                                                             |
+| AC-140 | go-test | `apps/metaboxd/internal/clashapi/bundle_test.go`                              | `TestIsDiagnosticBundle`                                                                                            |
+| AC-140 | go-test | `apps/metaboxd/internal/apply/bundle_test.go`                                 | `TestStartRejectsDiagnosticBundleBeforeCheckOrWrite`                                                                |
+| AC-140 | go-test | `apps/metaboxd/internal/diag/bundler_test.go`                                 | `TestBundlerMasksSecretsAndFiltersNFT`                                                                              |
+| AC-140 | go-test | `apps/metaboxd/internal/diag/bundler_test.go`                                 | `TestBundlerDegradedSubsystemsReturnPartialBundle`                                                                  |
+| AC-140 | go-test | `apps/metaboxd/internal/httpapi/diag_bundle_test.go`                          | `TestDiagBundleAndTraceRoutes`                                                                                      |
+| AC-140 | vitest  | `apps/web/src/features/Diag/DiagBundle/__tests__/DiagBundle.download.test.ts` | `downloads the exact previewed string without re-serialization`                                                     |
+| AC-140 | e2e     | `apps/web/e2e/diagnosticBundle.e2e.test.ts`                                   | `Diagnostic bundle previews exact redacted JSON, supports bounded trace, and downloads identical bytes`             |
+| AC-140 | e2e     | `apps/web/e2e/diagnosticBundle.e2e.test.ts`                                   | `Diagnostic bundle stress pass handles degraded sections, 512 KiB truncated trace, long tags, and 200% text resize` |
+| AC-141 | go-test | `apps/metaboxd/internal/diag/tracer_test.go`                                  | `TestTracerValidationAndConflict`                                                                                   |
+| AC-141 | go-test | `apps/metaboxd/internal/diag/tracer_test.go`                                  | `TestTracerStreamsCoreAndDaemonWithoutChangingStdoutLevel`                                                          |
+| AC-141 | go-test | `apps/metaboxd/internal/diag/tracer_test.go`                                  | `TestTracerCoreLogDisabled`                                                                                         |
+| AC-141 | go-test | `apps/metaboxd/internal/diag/tracer_test.go`                                  | `TestTracerRingBufferCeilingsAndIdleRelease`                                                                        |
+| AC-141 | go-test | `apps/metaboxd/internal/httpapi/diag_bundle_test.go`                          | `TestDiagBundleAndTraceRoutes`                                                                                      |
+| AC-141 | e2e     | `apps/web/e2e/diagnosticBundle.e2e.test.ts`                                   | `Diagnostic bundle previews exact redacted JSON, supports bounded trace, and downloads identical bytes`             |
+
 ### Common guided manual profiles and remote rule sets
 
 | ID     | Kind    | File                                                                                  | Check                                                                                                                     |

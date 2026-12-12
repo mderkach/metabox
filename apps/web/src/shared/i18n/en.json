@@ -202,6 +202,7 @@
       "masque_outbound": "MASQUE outbound"
     },
     "config_not_json": "the config has a syntax error and is not valid JSON",
+    "diagnostic_bundle_not_config": "this file is a diagnostic bundle for troubleshooting and cannot be applied as a configuration",
     "outbound_invalid": "Check the outbound name and usual latency.",
     "device_invalid": "the daemon rejected the device name",
     "dataplane_invalid": "the traffic interception settings in UCI contain errors",
@@ -209,6 +210,7 @@
     "log_unavailable": "the core log is unavailable. The logread command did not respond or the log file could not be opened",
     "log_query_invalid": "the daemon rejected the log level or line count",
     "diag_query_invalid": "the daemon rejected the diagnostics target parameters",
+    "trace_in_progress": "a reproduction trace is already recording",
     "log_stream_limit": "too many log streams are open — close extra tabs",
     "event_stream_limit": "too many panel tabs are open — close extra tabs",
     "log_clear_forbidden": "the log file is outside the config directory, /var/run and /tmp — the daemon does not clear it",

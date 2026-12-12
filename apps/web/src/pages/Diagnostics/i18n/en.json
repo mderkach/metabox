@@ -188,5 +188,106 @@
         "generic": "the probe could not produce a verified result"
       }
     }
+  },
+  "bundle": {
+    "title": "Diagnostic bundle",
+    "subtitle": "Inspect the redacted troubleshooting snapshot and retained identifiers before saving it locally.",
+    "trace": {
+      "durationLabel": "Trace duration",
+      "durationOption": "{{seconds}} s",
+      "start": "Start trace",
+      "stop": "Stop trace",
+      "clear": "Clear trace",
+      "recording": "Recording · {{remaining}} s · {{used}} / {{max}}",
+      "captured_one": "Captured · {{count}} entry · {{used}}",
+      "captured_other": "Captured · {{count}} entries · {{used}}",
+      "truncated": "ring buffer capped ({{dropped}} dropped)",
+      "coreDisabled": "Core log is disabled in config — only daemon trace entries are recorded.",
+      "coreUnavailable": "Core runtime controller is unreachable — only daemon trace entries are recorded.",
+      "actionFailed": "Trace action failed. Try again or check daemon connectivity.",
+      "announceStarted": "Reproduction trace started for {{seconds}} seconds.",
+      "announceStopped_one": "Reproduction trace stopped with {{count}} entry.",
+      "announceStopped_other": "Reproduction trace stopped with {{count}} entries.",
+      "announceTruncated": "Reproduction trace buffer reached its cap and dropped {{dropped}} older entries."
+    },
+    "actions": {
+      "prepare": "Prepare bundle",
+      "refresh": "Refresh preview",
+      "preparing": "Preparing…",
+      "includeTrace": "Include reproduction trace",
+      "download": "Download JSON",
+      "staleHint": "Preview settings changed — refresh the preview before downloading."
+    },
+    "privacy": {
+      "maskedHeading": "Masked or omitted",
+      "maskedItems": {
+        "secrets": "Catalogued config secrets replaced with ••••••",
+        "urls": "URL credentials, paths, and queries masked after scheme://host",
+        "comments": "Non-rule-name JSON comments stripped",
+        "credentials": "Panel passwords, sessions, MCP tokens, TLS private keys, and raw custom list bodies omitted"
+      },
+      "retainedHeading": "Visible in this bundle",
+      "retainedItems": {
+        "hosts": "Proxy server hosts and ports, TLS SNI (server_name), and public keys",
+        "urls": "Subscription and remote rule-set hosts",
+        "lan": "LAN interfaces, subnets, listed or excluded device IPv4 and MAC addresses",
+        "rules": "Outbound tags, rule names and match conditions, routing and metabox_* firewall counters",
+        "logs": "Plain-text destination domains or IP addresses logged by the core outside URLs"
+      }
+    },
+    "idle": {
+      "title": "No bundle prepared yet",
+      "description": "Preparing a bundle is read-only, stays inside your LAN, and creates a troubleshooting JSON file that cannot be restored as a backup."
+    },
+    "tabs": {
+      "system": "Summary & versions",
+      "settings": "Settings & interception",
+      "network": "Routes & firewall",
+      "config": "Configuration",
+      "logs": "Log tail",
+      "trace": "Reproduction trace",
+      "exact": "Exact file (JSON)"
+    },
+    "sectionStatus": {
+      "ok": "ok",
+      "skipped": "skipped",
+      "unavailable": "unavailable"
+    },
+    "sectionReason": {
+      "config_missing": "No applied configuration was found on the device.",
+      "config_unreadable": "The applied configuration could not be read.",
+      "log_unavailable": "The core log source could not be read.",
+      "network_utilities_unavailable": "Network and firewall utilities are unavailable on this host.",
+      "observer_unavailable": "Interception checks are unavailable.",
+      "checks_failed": "Interception checks failed to run.",
+      "no_trace_captured": "No reproduction trace has been recorded yet.",
+      "tracer_unavailable": "Trace capture is unavailable."
+    },
+    "fields": {
+      "daemonVersion": "Daemon version",
+      "coreVersion": "Core version",
+      "serviceStatus": "Routing service",
+      "uptime": "Daemon uptime",
+      "loadedRevision": "Loaded revision",
+      "revisionMatched": "Matches applied config",
+      "revisionUnverified": "Unverified",
+      "authEnabled": "Panel password",
+      "mcpEnabled": "MCP access",
+      "httpsEnabled": "HTTPS",
+      "logLevel": "Daemon log level",
+      "confirmWindow": "Confirmation window",
+      "interception": "Interception",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "configSum": "Config SHA-256",
+      "localRuleSets": "Local rule-set files (metadata only)",
+      "logSource": "Log source",
+      "interceptionChecks": "Interception checks",
+      "bytesSize": "{{bytes}} B",
+      "entriesCount_one": "{{count}} entry",
+      "entriesCount_other": "{{count}} entries",
+      "truncatedOutput": "Output truncated to size ceiling",
+      "nonRestorable": "Troubleshooting only · non-restorable"
+    }
   }
 }
