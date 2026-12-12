@@ -57,3 +57,38 @@ func TestLoadPairRejectsAMismatchedKey(t *testing.T) {
 		t.Fatal("a missing certificate file was accepted")
 	}
 }
+
+func TestPairMetadataParsesNilLeaf(t *testing.T) {
+	store := newMemStore()
+	m := newManager(t, store, []string{"192.168.1.1", "panel.local"}, testNow)
+
+	dir := t.TempDir()
+	certPath := filepath.Join(dir, "panel.crt")
+	keyPath := filepath.Join(dir, "panel.key")
+
+	for path, name := range map[string]string{certPath: ServerCertName, keyPath: ServerKeyName} {
+		if err := os.WriteFile(path, store.files[name], 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	config, err := LoadPair(certPath, keyPath)
+	if err != nil {
+		t.Fatalf("LoadPair: %v", err)
+	}
+
+	pair := config.Certificates[0]
+	pair.Leaf = nil
+
+	meta, err := PairMetadata(pair)
+	if err != nil {
+		t.Fatalf("PairMetadata: %v", err)
+	}
+
+	if meta.DaemonCA || meta.CAAvailable || meta.CASHA256 != "" || !meta.CAExpiresAt.IsZero() {
+		t.Errorf("custom pair metadata carried CA fields: %+v", meta)
+	}
+	if !meta.ExpiresAt.Equal(m.Expiry().UTC()) {
+		t.Errorf("ExpiresAt = %v, want %v", meta.ExpiresAt, m.Expiry().UTC())
+	}
+}

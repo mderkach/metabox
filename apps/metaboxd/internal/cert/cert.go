@@ -169,6 +169,57 @@ func (m *Manager) Expiry() time.Time {
 	return m.leafX509.NotAfter
 }
 
+// Metadata describes the active panel TLS certificate without private keys or file paths.
+type Metadata struct {
+	DaemonCA    bool
+	CAAvailable bool
+	Hosts       []string
+	ExpiresAt   time.Time
+	CASHA256    string
+	CAExpiresAt time.Time
+}
+
+// Metadata returns a thread-safe snapshot of the active leaf and daemon root certificate metadata.
+func (m *Manager) Metadata() Metadata {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	return Metadata{
+		DaemonCA:    true,
+		CAAvailable: true,
+		Hosts:       certHosts(m.leafX509),
+		ExpiresAt:   m.leafX509.NotAfter.UTC(),
+		CASHA256:    fingerprint(m.ca),
+		CAExpiresAt: m.ca.NotAfter.UTC(),
+	}
+}
+
+func certHosts(leaf *x509.Certificate) []string {
+	ips := make([]string, 0, len(leaf.IPAddresses))
+	for _, ip := range leaf.IPAddresses {
+		ips = append(ips, ip.String())
+	}
+
+	slices.Sort(ips)
+	ips = slices.Compact(ips)
+
+	dns := slices.Clone(leaf.DNSNames)
+	slices.Sort(dns)
+	dns = slices.Compact(dns)
+
+	hosts := make([]string, 0, len(ips)+len(dns))
+	hosts = append(hosts, ips...)
+	hosts = append(hosts, dns...)
+
+	return hosts
+}
+
+func cloneMetadata(meta Metadata) Metadata {
+	meta.Hosts = slices.Clone(meta.Hosts)
+
+	return meta
+}
+
 // certificate returns the server certificate for a handshake and reissues it when
 // expiry is close. A failed renewal keeps the current certificate: a panel with a
 // soon-to-expire certificate beats no panel.

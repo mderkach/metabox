@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"metabox/internal/apply"
+	"metabox/internal/cert"
 	"metabox/internal/clashapi"
 	"metabox/internal/config"
 	"metabox/internal/contract"
@@ -208,6 +209,17 @@ type Options struct {
 	// CA returns the panel root certificate in PEM, served at /metabox-ca.crt for the
 	// owner to install on their devices. nil means there is no file to serve.
 	CA func() []byte
+	// Access reads saved metabox.main UCI settings for GET /api/access. nil marks UCI unavailable.
+	Access AccessReader
+	// RequestedAddrs, BoundAddrs, and FailedAddrs are the startup listener snapshots for GET /api/access.
+	RequestedAddrs []string
+	BoundAddrs     []string
+	FailedAddrs    []string
+	// HTTPSCert and HTTPSKey are the startup -https-cert and -https-key flags used only for in-memory drift checks.
+	HTTPSCert string
+	HTTPSKey  string
+	// TLSMetadata returns a thread-safe snapshot of the active panel certificate metadata.
+	TLSMetadata func() cert.Metadata
 	// ConfigPath is the path of the file the daemon owns. The panel shows it
 	// as a fact about the device, and it is set by the flags `-config-dir` and
 	// `-config-name`: without this field the interface would show the default
@@ -305,6 +317,13 @@ type Server struct {
 	lang           locale.Lang
 	https          bool
 	ca             func() []byte
+	access         AccessReader
+	requestedAddrs []string
+	boundAddrs     []string
+	failedAddrs    []string
+	httpsCert      string
+	httpsKey       string
+	tlsMeta        func() cert.Metadata
 	configPath     string
 	confirmWindow  time.Duration
 	instance       string
@@ -353,6 +372,13 @@ func NewServer(applier Applier, reader ConfigReader, log *slog.Logger, opts Opti
 		lang:           opts.Lang,
 		https:          opts.HTTPS,
 		ca:             opts.CA,
+		access:         opts.Access,
+		requestedAddrs: opts.RequestedAddrs,
+		boundAddrs:     opts.BoundAddrs,
+		failedAddrs:    opts.FailedAddrs,
+		httpsCert:      opts.HTTPSCert,
+		httpsKey:       opts.HTTPSKey,
+		tlsMeta:        opts.TLSMetadata,
 		configPath:     opts.ConfigPath,
 		confirmWindow:  opts.ConfirmWindow,
 		instance:       rand.Text(),
@@ -377,6 +403,7 @@ func (s *Server) routes() http.Handler {
 	}
 
 	mux.HandleFunc("GET /api/status", s.handleStatus)
+	mux.HandleFunc("GET /api/access", noStore(s.handleAccess))
 	if s.notices != nil {
 		mux.HandleFunc("DELETE /api/status/recovery", s.handleDismissRecovery)
 	}

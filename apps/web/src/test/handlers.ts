@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 
+import { createAccessHandlers } from '@entities/Access/__tests__/Access.handlers';
 import { createAuthHandlers, OTHER_SESSIONS_FIXTURE } from '@entities/Auth/__tests__/Auth.handlers';
 import {
   STAND_CONFIG_FIXTURE,
@@ -135,6 +136,7 @@ export function createMissingHandlers(connections = 0) {
   }
 
   return [
+    ...createAccessHandlers(),
     ...createAuthHandlers({ others: OTHER_SESSIONS_FIXTURE }),
     ...createMcpHandlers(),
     standConfigHandler,

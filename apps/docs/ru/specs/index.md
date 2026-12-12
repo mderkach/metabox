@@ -4,6 +4,7 @@
 
 ## Переведённые домены
 
+- [Доступ к панели (`access`)](/ru/specs/access) — [английский оригинал](/specs/access)
 - [Простые маршруты (`simple-routes`)](/ru/specs/simple-routes) — [английский оригинал](/specs/simple-routes)
 
 ## Остальные домены

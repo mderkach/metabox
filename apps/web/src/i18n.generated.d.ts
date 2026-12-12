@@ -11,6 +11,7 @@ declare module 'i18next' {
       app: typeof import('./app/i18n/ru.json');
       'entities/Route': typeof import('./entities/Route/i18n/ru.json');
       'entities/RuleSet': typeof import('./entities/RuleSet/i18n/ru.json');
+      'features/Access/AccessStatus': typeof import('./features/Access/AccessStatus/i18n/ru.json');
       'features/Auth/AuthLogin': typeof import('./features/Auth/AuthLogin/i18n/ru.json');
       'features/Auth/AuthLogout': typeof import('./features/Auth/AuthLogout/i18n/ru.json');
       'features/Auth/AuthPassword': typeof import('./features/Auth/AuthPassword/i18n/ru.json');

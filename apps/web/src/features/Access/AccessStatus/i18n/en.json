@@ -1,0 +1,53 @@
+{
+  "title": "Listeners and HTTPS",
+  "description": "Where the running panel listens right now, which requests it accepts, and what is saved in router configuration.",
+  "observed": {
+    "heading": "Active in this daemon",
+    "listeners": "Active listeners",
+    "listenersEmpty": "No bound addresses reported",
+    "failedListeners": "Failed to open at startup: {{addresses}}",
+    "wildcardWarning": "Listening on all interfaces (0.0.0.0 or ::) instead of specific LAN addresses.",
+    "restrictions": "Request checks",
+    "hostPolicy": "Host: IP addresses and localhost",
+    "hostPolicyWithAllowed": "Host: IP addresses, localhost, and {{host}}",
+    "originPolicy": "Origin: mutating requests must match Host",
+    "originPolicyWithAllowed": "Origin: mutating requests must match Host or {{origin}}",
+    "https": "HTTPS",
+    "httpsOff": "Off — plain HTTP",
+    "httpsOffWarning": "Passwords, session cookies, and MCP tokens travel unencrypted on the local network.",
+    "httpsDaemonCa": "On — daemon root certificate",
+    "httpsCustom": "On — custom certificate",
+    "redirectHttp": "Plain HTTP redirects to HTTPS (308)",
+    "coveredNames": "Covered names",
+    "leafExpires": "Certificate expires",
+    "caFingerprint": "Root CA SHA-256",
+    "caExpires": "Root CA expires",
+    "downloadCa": "Download root certificate (/metabox-ca.crt)"
+  },
+  "configured": {
+    "heading": "Saved router configuration (metabox.main)",
+    "listeners": "Saved listeners",
+    "interfacesValue": "{{interfaces}} (listen_interface) on port {{port}} (listen_port)",
+    "interfacesOnlyValue": "{{interfaces}} (listen_interface)",
+    "addressValue": "{{address}} (listen_addr, overrides listen_interface) on port {{port}} (listen_port)",
+    "addressOnlyValue": "{{address}} (listen_addr, overrides listen_interface)",
+    "https": "Saved HTTPS",
+    "httpsOff": "Off (https = 0)",
+    "httpsDaemonCa": "On — daemon root certificate (https = 1)",
+    "httpsCustom": "On — custom certificate pair (https = 1, https_cert and https_key set)",
+    "driftBanner": "Pending restart: saved metabox.main settings differ from the running daemon ({{fields}}). Changes take effect after /etc/init.d/metaboxd restart.",
+    "driftField": {
+      "https": "HTTPS",
+      "tls_certificate": "TLS certificate",
+      "listen_port": "listen port",
+      "listen_address": "listen address"
+    },
+    "invalidWarning": "Invalid values in metabox.main: {{fields}}.",
+    "unavailable": "OpenWrt UCI is not used on this platform. Configure listeners and HTTPS with metaboxd startup flags: -listen, -allowed-origin, -https, -https-cert, -https-key.",
+    "readFailed": "Could not read metabox.main from UCI. Live daemon observations above remain current; default values were not substituted.",
+    "retry": "Retry",
+    "retrying": "Retrying…",
+    "editNoteOpenwrt": "Read-only here. Change settings over SSH with uci set metabox.main.<option>=<value>, uci commit metabox, and /etc/init.d/metaboxd restart.",
+    "editNoteFlags": "Read-only here. Change listeners and HTTPS via metaboxd startup flags and restart the daemon."
+  }
+}

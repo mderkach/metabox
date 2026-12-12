@@ -48,6 +48,7 @@ var roots = []rootType{
 	{pkg: "internal/contract", name: "Sessions"},
 	{pkg: "internal/contract", name: "MCP"},
 	{pkg: "internal/contract", name: "MCPToken"},
+	{pkg: "internal/contract", name: "PanelAccess"},
 	{pkg: "internal/device", name: "Stat"},
 	{pkg: "internal/diag", name: "Report"},
 	{pkg: "internal/diag", name: "ServiceReport"},

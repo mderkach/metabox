@@ -244,7 +244,8 @@
     "diag": "Could not run the diagnostics",
     "dataplane": "Could not read the traffic interception settings",
     "sessions": "Could not get the session list",
-    "dataplaneNetworks": "Could not discover local networks"
+    "dataplaneNetworks": "Could not discover local networks",
+    "access": "Could not load panel listener and HTTPS status"
   },
   "list": {
     "notFound": "Nothing matches this query.",

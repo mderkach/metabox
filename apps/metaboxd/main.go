@@ -4,7 +4,6 @@ package main
 
 import (
 	"context"
-	"crypto/tls"
 	"errors"
 	"flag"
 	"fmt"
@@ -17,6 +16,7 @@ import (
 	"syscall"
 	"time"
 
+	"metabox/internal/access"
 	"metabox/internal/apply"
 	"metabox/internal/auth"
 	"metabox/internal/cachefile"
@@ -374,16 +374,14 @@ func run(log *slog.Logger, s settings) error {
 		probe = clashapi.NewDNSProbe(s.healthDNSName, dnsProbeTimeout, healthPollInterval, 1)
 	}
 
-	var (
-		tlsConfig *tls.Config
-		rootCert  func() []byte
-	)
+	var panelTLS cert.PanelTLS
 
+	requestedAddrs := httpapi.Addrs(s.addr)
 	if s.https {
-		tlsConfig, rootCert, err = cert.Panel(ctx, store, log, cert.Source{
+		panelTLS, err = cert.Panel(ctx, store, log, cert.Source{
 			Cert:  s.httpsCert,
 			Key:   s.httpsKey,
-			Hosts: httpapi.Hosts(httpapi.Addrs(s.addr), s.allowedOrigin),
+			Hosts: httpapi.Hosts(requestedAddrs, s.allowedOrigin),
 		})
 		if err != nil {
 			return err
@@ -412,12 +410,12 @@ func run(log *slog.Logger, s settings) error {
 
 	// A broken token file leaves MCP off instead of stopping the daemon: the panel stays
 	// up, and a new token from the panel overwrites the file.
-	access, err := mcp.NewAccess(ctx, store)
+	mcpAccess, err := mcp.NewAccess(ctx, store)
 	if err != nil {
 		log.Error("MCP disabled: token file not read", "err", err)
 	}
 
-	agents := mcp.New(access, log, mcp.Options{
+	agents := mcp.New(mcpAccess, log, mcp.Options{
 		Lang:           s.lang,
 		Version:        version.Version,
 		SingboxVersion: singboxVersion,
@@ -437,6 +435,29 @@ func run(log *slog.Logger, s settings) error {
 	if err != nil {
 		return fmt.Errorf("daemon restart: %w", err)
 	}
+
+	listeners, failures, err := httpapi.Listen(requestedAddrs)
+	if err != nil {
+		return fmt.Errorf("listeners: %w", err)
+	}
+
+	serving := false
+	defer func() {
+		if serving {
+			return
+		}
+		for _, listener := range listeners {
+			_ = listener.Close()
+		}
+	}()
+
+	for _, failure := range failures {
+		log.Warn("address not opened, the panel is unavailable on it", "err", failure)
+	}
+
+	boundAddrs := httpapi.Bound(listeners)
+	failedAddrs := httpapi.FailedAddrs(failures)
+	accessReader := access.New(uci.PackageReadRunner(planeExec.CompleteCommandOutput, s.uci), s.uci)
 
 	api := httpapi.NewServer(manager, store, log, httpapi.Options{
 		Lang:           s.lang,
@@ -473,19 +494,17 @@ func run(log *slog.Logger, s settings) error {
 		ServiceDiag:    serviceDiag,
 		MCP:            agents,
 		HTTPS:          s.https,
-		CA:             rootCert,
+		CA:             panelTLS.CA,
+		Access:         accessReader,
+		RequestedAddrs: requestedAddrs,
+		BoundAddrs:     boundAddrs,
+		FailedAddrs:    failedAddrs,
+		HTTPSCert:      s.httpsCert,
+		HTTPSKey:       s.httpsKey,
+		TLSMetadata:    panelTLS.Metadata,
 		ConfigPath:     store.Path(),
 		ConfirmWindow:  s.confirmWindow,
 	})
-
-	listeners, failures, err := httpapi.Listen(httpapi.Addrs(s.addr))
-	if err != nil {
-		return fmt.Errorf("listeners: %w", err)
-	}
-
-	for _, failure := range failures {
-		log.Warn("address not opened, the panel is unavailable on it", "err", failure)
-	}
 
 	srv := &http.Server{
 		Handler:           api,
@@ -506,16 +525,17 @@ func run(log *slog.Logger, s settings) error {
 	served := make([]net.Listener, 0, 2*len(listeners))
 
 	for _, listener := range listeners {
-		if tlsConfig == nil {
+		if panelTLS.Config == nil {
 			served = append(served, listener)
 
 			continue
 		}
 
-		plain, secure := httpapi.SplitTLS(listener, tlsConfig)
+		plain, secure := httpapi.SplitTLS(listener, panelTLS.Config)
 		served = append(served, plain, secure)
 	}
 
+	serving = true
 	serveErr := make(chan error, len(served))
 
 	for _, listener := range served {
@@ -528,7 +548,7 @@ func run(log *slog.Logger, s settings) error {
 		}()
 	}
 
-	log.Info("daemon started", "addr", httpapi.Bound(listeners), "https", s.https, "version", version.Version)
+	log.Info("daemon started", "addr", boundAddrs, "https", s.https, "version", version.Version)
 
 	select {
 	case err := <-serveErr:
