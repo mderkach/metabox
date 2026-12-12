@@ -3,6 +3,7 @@ import { Info, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import type { SimpleFilterDropReason } from '@entities/Rule';
+import { formatList } from '@shared/lib/format';
 import type { PageLink } from '@shared/lib/navigation';
 import { cn } from '@shared/lib/utils';
 import { Alert, AlertDescription, AlertTitle, Button, buttonVariants } from '@shared/ui';
@@ -21,7 +22,7 @@ export function ConfigFilterDropNotice({
 }) {
   const { t, i18n } = useTranslation(CONFIG_TABS_NS);
   const labels = reasons.map((reason) => t(`filterDrop.reasons.${reason}`));
-  const formattedReasons = new Intl.ListFormat(i18n.language, { style: 'long', type: 'conjunction' }).format(labels);
+  const formattedReasons = formatList(labels, i18n.language);
 
   return (
     <div className='shrink-0 px-4 pt-4 sm:px-6'>

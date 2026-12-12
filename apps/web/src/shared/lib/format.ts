@@ -119,3 +119,16 @@ export function formatDate(at: Date): string {
 export function formatDateTime(at: Date): string {
   return at.toLocaleString(i18next.language, { ...DATE_PARTS, ...TIME_PARTS });
 }
+
+const listFormatters = new Map<string, Intl.ListFormat>();
+
+/** Conjunction list formatted for the given locale, reusing the formatter per language tag. */
+export function formatList(items: Iterable<string>, locale?: string): string {
+  const key = locale ?? '';
+  let formatter = listFormatters.get(key);
+  if (formatter === undefined) {
+    formatter = new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' });
+    listFormatters.set(key, formatter);
+  }
+  return formatter.format(items);
+}
