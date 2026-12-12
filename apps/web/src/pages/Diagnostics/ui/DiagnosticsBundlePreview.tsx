@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { DiagnosticBundleWire } from '@entities/Diag';
 import { cn } from '@shared/lib/utils';
-import { Badge, Button } from '@shared/ui';
+import { Badge, Tabs, TabsContent, TabsList, TabsTrigger } from '@shared/ui';
 
 import { DIAGNOSTICS_NS } from '../i18n/Diagnostics.namespace.generated';
 import { DiagnosticsBundleSectionBody, type BundlePreviewTab } from './DiagnosticsBundleSectionBody';
@@ -18,6 +18,12 @@ type SectionStatus = 'ok' | 'skipped' | 'unavailable';
 interface TabDef {
   id: BundlePreviewTab;
   status?: SectionStatus;
+}
+
+const VALID_TABS = new Set<string>(['system', 'settings', 'network', 'config', 'logs', 'trace', 'exact']);
+
+function isBundlePreviewTab(value: string): value is BundlePreviewTab {
+  return VALID_TABS.has(value);
 }
 
 function toSectionStatus(raw: string): SectionStatus {
@@ -38,7 +44,7 @@ function statusClass(status: SectionStatus): string {
   }
 }
 
-/** Section navigation pills with per-section status badges and exact JSON file viewer. */
+/** Section navigation tabs with per-section status badges and exact JSON file viewer. */
 export function DiagnosticsBundlePreview({ bundle, serialized }: DiagnosticsBundlePreviewProps) {
   const { t } = useTranslation(DIAGNOSTICS_NS);
   const [selectedTab, setSelectedTab] = useState<BundlePreviewTab>('system');
@@ -56,35 +62,39 @@ export function DiagnosticsBundlePreview({ bundle, serialized }: DiagnosticsBund
   const activeTab: BundlePreviewTab = tabs.some((tab) => tab.id === selectedTab) ? selectedTab : 'system';
 
   return (
-    <div className='flex min-w-0 flex-col gap-3 p-4'>
-      <div role='tablist' aria-label={t('bundle.title')} className='flex flex-wrap items-center gap-1.5'>
-        {tabs.map((tab) => {
-          const isActive = tab.id === activeTab;
-          return (
-            <Button
-              key={tab.id}
-              role='tab'
-              type='button'
-              size='sm'
-              aria-selected={isActive}
-              variant={isActive ? 'secondary' : 'ghost'}
-              className='gap-1.5 max-md:min-h-11 pointer-coarse:min-h-11'
-              onClick={() => {
-                setSelectedTab(tab.id);
-              }}
-            >
-              <span>{t(`bundle.tabs.${tab.id}`)}</span>
-              {tab.status !== undefined && (
-                <Badge variant='outline' className={cn('px-1.5 py-0 text-xs', statusClass(tab.status))}>
-                  {t(`bundle.sectionStatus.${tab.status}`)}
-                </Badge>
-              )}
-            </Button>
-          );
-        })}
-      </div>
+    <Tabs
+      value={activeTab}
+      onValueChange={(value) => {
+        if (typeof value === 'string' && isBundlePreviewTab(value)) {
+          setSelectedTab(value);
+        }
+      }}
+      className='flex min-w-0 flex-col gap-3 p-4'
+    >
+      <TabsList
+        variant='line'
+        aria-label={t('bundle.title')}
+        className='h-auto w-full flex-wrap justify-start gap-x-2 gap-y-1 border-b border-border pb-1.5 group-data-horizontal/tabs:h-auto'
+      >
+        {tabs.map((tab) => (
+          <TabsTrigger
+            key={tab.id}
+            value={tab.id}
+            className='h-auto flex-none gap-1.5 px-2 py-1.5 text-xs max-md:min-h-11 pointer-coarse:min-h-11'
+          >
+            <span>{t(`bundle.tabs.${tab.id}`)}</span>
+            {tab.status !== undefined && (
+              <Badge variant='outline' className={cn('px-1.5 py-0 text-xs', statusClass(tab.status))}>
+                {t(`bundle.sectionStatus.${tab.status}`)}
+              </Badge>
+            )}
+          </TabsTrigger>
+        ))}
+      </TabsList>
 
-      <DiagnosticsBundleSectionBody bundle={bundle} serialized={serialized} activeTab={activeTab} />
-    </div>
+      <TabsContent value={activeTab} className='min-w-0'>
+        <DiagnosticsBundleSectionBody bundle={bundle} serialized={serialized} activeTab={activeTab} />
+      </TabsContent>
+    </Tabs>
   );
 }

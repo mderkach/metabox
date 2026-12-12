@@ -199,12 +199,15 @@
       "stop": "Stop trace",
       "clear": "Clear trace",
       "recording": "Recording · {{remaining}} s · {{used}} / {{max}}",
-      "captured": "Captured · {{count}} entries · {{used}}",
+      "captured_one": "Captured · {{count}} entry · {{used}}",
+      "captured_other": "Captured · {{count}} entries · {{used}}",
       "truncated": "ring buffer capped ({{dropped}} dropped)",
       "coreDisabled": "Core log is disabled in config — only daemon trace entries are recorded.",
       "coreUnavailable": "Core runtime controller is unreachable — only daemon trace entries are recorded.",
+      "actionFailed": "Trace action failed. Try again or check daemon connectivity.",
       "announceStarted": "Reproduction trace started for {{seconds}} seconds.",
-      "announceStopped": "Reproduction trace stopped with {{count}} entries.",
+      "announceStopped_one": "Reproduction trace stopped with {{count}} entry.",
+      "announceStopped_other": "Reproduction trace stopped with {{count}} entries.",
       "announceTruncated": "Reproduction trace buffer reached its cap and dropped {{dropped}} older entries."
     },
     "actions": {
@@ -279,7 +282,10 @@
       "configSum": "Config SHA-256",
       "localRuleSets": "Local rule-set files (metadata only)",
       "logSource": "Log source",
-      "entriesCount": "{{count}} entries",
+      "interceptionChecks": "Interception checks",
+      "bytesSize": "{{bytes}} B",
+      "entriesCount_one": "{{count}} entry",
+      "entriesCount_other": "{{count}} entries",
       "truncatedOutput": "Output truncated to size ceiling",
       "nonRestorable": "Troubleshooting only · non-restorable"
     }

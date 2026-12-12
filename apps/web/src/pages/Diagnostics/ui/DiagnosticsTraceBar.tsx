@@ -27,6 +27,7 @@ interface DiagnosticsTraceBarProps {
   isStarting: boolean;
   isStopping: boolean;
   isClearing: boolean;
+  error?: Error | null;
 }
 
 /** Optional bounded reproduction trace toolbar with tabular countdown and polite screen-reader status. */
@@ -40,6 +41,7 @@ export function DiagnosticsTraceBar({
   isStarting,
   isStopping,
   isClearing,
+  error,
 }: DiagnosticsTraceBarProps) {
   const { t } = useTranslation(DIAGNOSTICS_NS);
 
@@ -158,6 +160,11 @@ export function DiagnosticsTraceBar({
       )}
       {status?.core_stream === 'runtime_unavailable' && (
         <p className='text-xs text-pretty text-signal-warn'>{t('bundle.trace.coreUnavailable')}</p>
+      )}
+      {error !== undefined && error !== null && (
+        <p role='alert' className='text-xs text-pretty text-destructive'>
+          {error.message || t('bundle.trace.actionFailed')}
+        </p>
       )}
 
       <div aria-live='polite' aria-atomic='true' className='sr-only'>

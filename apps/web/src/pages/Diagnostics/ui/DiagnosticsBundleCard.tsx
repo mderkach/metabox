@@ -69,12 +69,13 @@ export function DiagnosticsBundleCard({ proxy }: DiagnosticsBundleCardProps) {
         isStarting={workflow.startTrace.isPending}
         isStopping={workflow.stopTrace.isPending}
         isClearing={workflow.clearTrace.isPending}
+        error={workflow.startTrace.error ?? workflow.stopTrace.error ?? workflow.clearTrace.error}
       />
 
       <div className='flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-3.5 py-2.5'>
         <Button
           size='sm'
-          variant='default'
+          variant='outline'
           className='max-md:min-h-11 pointer-coarse:min-h-11'
           disabled={workflow.bundleQuery.isFetching}
           onClick={workflow.prepare}
@@ -92,7 +93,10 @@ export function DiagnosticsBundleCard({ proxy }: DiagnosticsBundleCardProps) {
                 workflow.setIncludeTrace(checked === true);
               }}
             />
-            <Label htmlFor={includeTraceId} className='cursor-pointer text-xs font-normal'>
+            <Label
+              htmlFor={includeTraceId}
+              className='flex min-h-9 cursor-pointer items-center text-xs font-normal max-md:min-h-11 pointer-coarse:min-h-11'
+            >
               {t('bundle.actions.includeTrace')}
             </Label>
           </div>

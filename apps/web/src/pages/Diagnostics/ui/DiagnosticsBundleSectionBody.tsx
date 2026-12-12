@@ -85,7 +85,10 @@ export function DiagnosticsBundleSectionBody({ bundle, serialized, activeTab }: 
             { label: t('bundle.fields.daemonVersion'), value: data.daemon_version },
             { label: t('bundle.fields.coreVersion'), value: data.core.version ?? '—' },
             { label: t('bundle.fields.serviceStatus'), value: data.service?.status ?? '—' },
-            { label: t('bundle.fields.uptime'), value: `${bundle.daemon_uptime_seconds} s` },
+            {
+              label: t('bundle.fields.uptime'),
+              value: t('bundle.trace.durationOption', { seconds: bundle.daemon_uptime_seconds }),
+            },
             {
               label: t('bundle.fields.loadedRevision'),
               value:
@@ -110,6 +113,12 @@ export function DiagnosticsBundleSectionBody({ bundle, serialized, activeTab }: 
       return <SectionNotice reason={bundle.settings.reason} />;
     }
     const flag = (enabled: boolean) => (enabled ? t('bundle.fields.enabled') : t('bundle.fields.disabled'));
+    let interceptionChecksValue = t('bundle.sectionStatus.unavailable');
+    if (bundle.diagnostics.status === 'ok') {
+      interceptionChecksValue = t('bundle.sectionStatus.ok');
+    } else if (bundle.diagnostics.reason !== undefined && isSectionReasonKey(bundle.diagnostics.reason)) {
+      interceptionChecksValue = t(SECTION_REASON_KEY[bundle.diagnostics.reason]);
+    }
 
     return (
       <KeyValueList
@@ -118,10 +127,17 @@ export function DiagnosticsBundleSectionBody({ bundle, serialized, activeTab }: 
           { label: t('bundle.fields.mcpEnabled'), value: flag(data.mcp_enabled) },
           { label: t('bundle.fields.httpsEnabled'), value: flag(data.https_enabled) },
           { label: t('bundle.fields.logLevel'), value: data.log_level },
-          { label: t('bundle.fields.confirmWindow'), value: `${data.confirm_window_seconds} s` },
+          {
+            label: t('bundle.fields.confirmWindow'),
+            value: t('bundle.trace.durationOption', { seconds: data.confirm_window_seconds }),
+          },
           {
             label: t('bundle.fields.interception'),
             value: data.dataplane !== undefined ? flag(data.dataplane.enabled) : t('bundle.sectionStatus.unavailable'),
+          },
+          {
+            label: t('bundle.fields.interceptionChecks'),
+            value: interceptionChecksValue,
           },
         ]}
       />
@@ -168,7 +184,9 @@ export function DiagnosticsBundleSectionBody({ bundle, serialized, activeTab }: 
               label: t('bundle.fields.localRuleSets'),
               value:
                 data.local_rule_sets !== undefined && data.local_rule_sets.length > 0
-                  ? data.local_rule_sets.map((rs) => `${rs.name} (${rs.size} B)`).join(', ')
+                  ? data.local_rule_sets
+                      .map((rs) => `${rs.name} (${t('bundle.fields.bytesSize', { bytes: rs.size })})`)
+                      .join(', ')
                   : '—',
             },
           ]}
