@@ -254,7 +254,7 @@ describe('rule set form document synchronization', () => {
     await waitFor(() => {
       expect(screen.getByLabelText('Имя')).toHaveValue('ads');
     });
-    await user.click(screen.getByRole('button', { name: 'Ещё настройки' }));
+    expect(screen.getByRole('button', { name: 'Ещё настройки' })).toHaveAttribute('aria-expanded', 'true');
     await user.clear(screen.getByLabelText('Интервал обновления'));
     await user.type(screen.getByLabelText('Интервал обновления'), '2d');
     await waitFor(() => {
@@ -309,5 +309,57 @@ describe('deprecated rule-set download outbound', () => {
     expect(screen.getByLabelText('Имя')).toHaveValue('ads-new');
     expect(screen.getByLabelText('Имя')).toHaveFocus();
     expect(screen.queryByLabelText('Выход для скачивания')).not.toBeInTheDocument();
+  });
+
+  it('reports specific URL errors, blocks http_client conflict with download_detour, and preserves inline http_client options', async () => {
+    const user = userEvent.setup();
+    const textWithInline = `{"route":{"rule_set":[{"type":"local","tag":"own","path":"p"},{"type":"remote","tag":"ads","url":"https://lists.example.com/ads.srs","format":"source","http_client":{"detour":"direct","connect_timeout":"5s"},"initial_path":"/etc/metabox/ads.srs"}]}}`;
+
+    ConfigDocumentState.getState().load(textWithInline);
+    render(
+      <RuleSetEditForm
+        index={INDEX}
+        node={{
+          type: 'remote',
+          tag: 'ads',
+          url: 'https://lists.example.com/ads.srs',
+          format: 'source',
+          http_client: { detour: 'direct', connect_timeout: '5s' },
+          initial_path: '/etc/metabox/ads.srs',
+        }}
+        takenTags={['own', 'ads']}
+        outbounds={['direct', 'proxy']}
+        httpClients={['corp']}
+        onDone={vi.fn<() => void>()}
+      />
+    );
+
+    expect(screen.getByRole('button', { name: 'Ещё настройки' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByLabelText('Формат')).toBeInTheDocument();
+    expect(screen.getByLabelText('HTTP-клиент')).toHaveValue('direct');
+    expect(screen.getByLabelText('Начальный файл')).toHaveValue('/etc/metabox/ads.srs');
+
+    const urlInput = screen.getByRole('textbox', { name: 'Адрес скачивания' });
+    await user.clear(urlInput);
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('без адреса скачивать нечего');
+    });
+
+    await user.type(urlInput, 'ftp://bad.example.com/list.srs');
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('адрес начинается с http:// или https://');
+    });
+  });
+
+  it('prevents setting http_client while deprecated download_detour is still present', async () => {
+    const user = userEvent.setup();
+    ConfigDocumentState.getState().load(TEXT.replace('"http_client": "default"', '"download_detour": "direct"'));
+    render(<LiveRuleSetForm />);
+
+    const client = screen.getByLabelText('HTTP-клиент');
+    await user.type(client, 'direct');
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('сначала удалите устаревшее поле download_detour');
+    });
   });
 });

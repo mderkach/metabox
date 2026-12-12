@@ -372,7 +372,16 @@
   },
   "jsonTextarea": {
     "keys": "Tab добавляет отступ выделенным строкам, Shift+Tab убирает его. Чтобы выйти из поля, нажмите Escape, затем Tab.",
-    "leave": "Esc, затем Tab: выйти из поля"
+    "leave": "Esc, затем Tab: выйти из поля",
+    "indent": {
+      "label": "Отступ",
+      "auto": "Авто ({{unit}})",
+      "spaces_one": "{{count}} пробел",
+      "spaces_few": "{{count}} пробела",
+      "spaces_many": "{{count}} пробелов",
+      "tab": "Табуляция",
+      "tabInline": "табуляция"
+    }
   },
   "liveRegion": {
     "label": "Результат действия"

@@ -169,7 +169,17 @@
     "link": "{{type}} в документации форка"
   },
   "guided": {
+    "heading": "Пошаговая настройка",
     "profile": "VLESS · REALITY · XHTTP",
+    "profiles": {
+      "vless-reality-xhttp": "VLESS · REALITY · XHTTP",
+      "shadowsocks": "Shadowsocks",
+      "trojan-tls": "Trojan (TLS)",
+      "hysteria2": "Hysteria2",
+      "direct": "Direct (напрямую)",
+      "wireguard": "WireGuard",
+      "mixed": "Mixed HTTP / SOCKS"
+    },
     "back": "Назад к добавлению",
     "stage": "Добавить в черновик"
   }

@@ -6,6 +6,7 @@ import {
   DnsSchema,
   EndpointSchema,
   InboundSchema,
+  OutboundHysteria2Schema,
   OutboundRealityOptionsSchema,
   OutboundSchema,
   OutboundVlessSchema,
@@ -86,6 +87,15 @@ export function nodeSchemaOf(registry: NodeRegistry, type: string): z.core.$ZodT
 const xhttp = V2RayTransportOptionsSchema.options.find((option) => option.shape.type.value === 'xhttp');
 
 export const VLESS_XHTTP_SCHEMA = xhttp === undefined ? null : OutboundVlessSchema.extend({ transport: xhttp });
+
+const salamanderObfs = z
+  .strictObject({
+    type: z.enum(['salamander']).optional(),
+    password: z.string().optional(),
+  })
+  .optional();
+
+export const HYSTERIA2_SALAMANDER_SCHEMA = OutboundHysteria2Schema.extend({ obfs: salamanderObfs });
 
 /**
  * A node that its type schema accepts entirely. An unfamiliar field, a wrong

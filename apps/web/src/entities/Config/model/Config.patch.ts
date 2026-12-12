@@ -73,6 +73,19 @@ export function diffNode(base: JSONPath, before: unknown, after: unknown, preser
     return [...keys].flatMap((key) => diffNode([...base, key], before[key], after[key], preserveEmpty));
   }
 
+  // Recurse into equal-length object arrays so editing one element (such as WireGuard peers[0])
+  // patches only the changed leaf and preserves sibling elements and JSONC comments.
+  if (
+    Array.isArray(before) &&
+    Array.isArray(after) &&
+    before.length === after.length &&
+    before.length > 0 &&
+    before.every(isRecord) &&
+    after.every((item) => isRecord(item) && (preserveEmpty || isRecord(compactNode(item))))
+  ) {
+    return before.flatMap((item, index) => diffNode([...base, index], item, after[index], preserveEmpty));
+  }
+
   const next = preserveEmpty ? after : compactNode(after);
 
   if (!preserveEmpty && compactNode(before) === undefined && next === undefined) {
