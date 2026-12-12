@@ -5,7 +5,9 @@
 ## Переведённые домены
 
 - [Доступ и защита секретов (`access`)](/ru/specs/access) — [английский оригинал](/specs/access)
+- [Редактор конфигурации (`config-editor`)](/ru/specs/config-editor) — [английский оригинал](/specs/config-editor)
 - [Редактирование JSON (`json-editing`)](/ru/specs/json-editing) — [английский оригинал](/specs/json-editing)
+- [Сеты правил (`rule-sets`)](/ru/specs/rule-sets) — [английский оригинал](/specs/rule-sets)
 - [Простые маршруты (`simple-routes`)](/ru/specs/simple-routes) — [английский оригинал](/specs/simple-routes)
 
 ## Остальные домены

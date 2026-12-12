@@ -19,7 +19,9 @@ export function writeRuleSetEdit(
   editMany: (edits: readonly NodeEdit[]) => void,
   index: number,
   data: RuleSetEditOutput,
-  withRemovals: boolean
+  withRemovals: boolean,
+  httpClients: readonly string[] = [],
+  initial?: { url?: string; format?: string }
 ): boolean {
   const path = ruleSetNodePath(index);
   const current = findValue(selectConfigCurrent(ConfigDocumentStore.getState()) ?? '', path);
@@ -28,7 +30,7 @@ export function writeRuleSetEdit(
     return false;
   }
 
-  const edits = diffNode(path, current, toRuleSetEditNode(current, data));
+  const edits = diffNode(path, current, toRuleSetEditNode(current, data, httpClients, initial));
   const written = withRemovals ? edits : edits.filter((item) => item.value !== undefined);
 
   editMany(written);

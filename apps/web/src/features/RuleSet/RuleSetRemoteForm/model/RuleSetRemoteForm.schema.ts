@@ -10,6 +10,7 @@ import {
   type RuleSetCatalog,
   type RuleSetList,
 } from '@entities/RuleSet';
+import { isRecord } from '@shared/lib/isRecord';
 
 import { CUSTOM_PROVIDER, HTTP_SCHEME, RULE_SET_ADD_ERROR } from './RuleSetAdd.constants';
 
@@ -38,6 +39,10 @@ export const RuleSetRemoteFormSchema = z.object({
   format: z.string(),
   /** How often to redownload; empty means core takes a day */
   updateInterval: z.string(),
+  /** Outbound tag or named http_clients tag used to download this set */
+  httpClient: z.string(),
+  /** Optional local file loaded on startup before the first download */
+  initialPath: z.string(),
 });
 
 export type RuleSetRemoteFormModel = z.infer<typeof RuleSetRemoteFormSchema>;
@@ -60,6 +65,8 @@ export function ruleSetAddDefaults(catalog: RuleSetCatalog): RuleSetRemoteFormMo
     tag: '',
     format: '',
     updateInterval: '',
+    httpClient: '',
+    initialPath: '',
   };
 }
 
@@ -83,6 +90,40 @@ export interface RuleSetAddPatch {
   url: string;
   format?: string;
   update_interval?: string;
+  http_client?: string | { detour: string };
+  initial_path?: string;
+}
+
+export interface RuleSetRemoteValidationOptions {
+  outbounds?: readonly string[];
+  httpClients?: readonly string[];
+  defaultHttpClient?: string;
+  hasDownloadDetour?: boolean;
+}
+
+/**
+ * Resolves `http_client` for writing: a named client tag stays a string, an
+ * outbound tag writes `{ detour }` (preserving sibling inline keys if present),
+ * and clearing removes only `detour` when sibling keys exist.
+ */
+export function resolveHttpClientValue(value: string, existing: unknown, httpClients: readonly string[]): unknown {
+  const trimmed = value.trim();
+
+  if (trimmed === '') {
+    if (!isRecord(existing)) {
+      return undefined;
+    }
+
+    const rest = Object.fromEntries(Object.entries(existing).filter(([key]) => key !== 'detour'));
+
+    return Object.keys(rest).length > 0 ? rest : undefined;
+  }
+
+  if (httpClients.includes(trimmed)) {
+    return trimmed;
+  }
+
+  return isRecord(existing) ? { ...existing, detour: trimmed } : { detour: trimmed };
 }
 
 /**
@@ -92,8 +133,14 @@ export interface RuleSetAddPatch {
  * field equal to the derived value is dropped by core on save anyway, and in
  * the diff it would look like a user edit.
  */
-export function makeRuleSetRemoteFormSchema(takenTags: readonly string[]) {
+export function makeRuleSetRemoteFormSchema(
+  takenTags: readonly string[],
+  options: RuleSetRemoteValidationOptions = {}
+) {
   const taken = new Set(takenTags);
+  const outbounds = options.outbounds ?? [];
+  const httpClients = options.httpClients ?? [];
+  const knownTargets = new Set([...outbounds, ...httpClients]);
 
   return RuleSetRemoteFormSchema.superRefine((data, ctx) => {
     const url = data.url.trim();
@@ -121,15 +168,35 @@ export function makeRuleSetRemoteFormSchema(takenTags: readonly string[]) {
     if (interval !== '' && parseDuration(interval) === null) {
       ctx.addIssue({ code: 'custom', path: ['updateInterval'], message: RULE_SET_ADD_ERROR.IntervalFormat });
     }
+
+    const client = data.httpClient.trim();
+
+    if (client !== '' && options.hasDownloadDetour === true) {
+      ctx.addIssue({ code: 'custom', path: ['httpClient'], message: RULE_SET_ADD_ERROR.HttpClientConflict });
+    } else if (
+      client !== '' &&
+      data.httpClient !== (options.defaultHttpClient ?? '') &&
+      knownTargets.size > 0 &&
+      !knownTargets.has(client)
+    ) {
+      ctx.addIssue({ code: 'custom', path: ['httpClient'], message: RULE_SET_ADD_ERROR.HttpClientUnknown });
+    }
   });
 }
 
-export function toRuleSetPatch(data: RuleSetRemoteFormModel): RuleSetAddPatch {
+export function toRuleSetPatch(data: RuleSetRemoteFormModel, httpClients: readonly string[] = []): RuleSetAddPatch {
   const url = data.url.trim();
   const interval = data.updateInterval.trim();
+  const initialPath = data.initialPath.trim();
+  const client = data.httpClient.trim();
   // The format is written only when it cannot be derived from the address:
   // otherwise it is the default value that core drops itself.
   const format = defaultFormatOf(url) === '' ? data.format : '';
+  let httpClient: string | { detour: string } | undefined;
+
+  if (client !== '') {
+    httpClient = httpClients.includes(client) ? client : { detour: client };
+  }
 
   return {
     type: RULE_SET_TYPE.Remote,
@@ -137,5 +204,7 @@ export function toRuleSetPatch(data: RuleSetRemoteFormModel): RuleSetAddPatch {
     url,
     ...(format !== '' && { format }),
     ...(interval !== '' && { update_interval: interval }),
+    ...(httpClient !== undefined && { http_client: httpClient }),
+    ...(initialPath !== '' && { initial_path: initialPath }),
   };
 }

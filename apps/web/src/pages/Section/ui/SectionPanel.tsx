@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { CONFIG_SECTION, NODE_REGISTRY, type GenericSection } from '@entities/Config';
-import { isVlessRealityXhttp } from '@features/Config/ConfigNodeForm';
+import { registryOfSection, type GenericSection } from '@entities/Config';
+import { matchGuidedProfile, type GuidedProfileId } from '@features/Config/ConfigNodeForm';
 import { isRecord } from '@shared/lib/isRecord';
 import { ConfigNodePanel, ConfigNodePanelSheet } from '@widgets/Config/ConfigNodePanel';
 
@@ -48,13 +48,15 @@ export function SectionPanel({
 }) {
   const { t } = useTranslation(SECTION_NS);
   const title = picked === null ? t('add.title') : picked.name;
-  const [guided, setGuided] = useState(false);
+  const [guidedProfileId, setGuidedProfileId] = useState<GuidedProfileId | null>(null);
+  const registry = registryOfSection(section);
   const bounded =
-    section === CONFIG_SECTION.Outbounds &&
-    (picked === null ? guided : isRecord(picked.node) && isVlessRealityXhttp(NODE_REGISTRY.Outbound, picked.node));
+    picked === null
+      ? guidedProfileId !== null
+      : registry !== null && isRecord(picked.node) && matchGuidedProfile(registry, picked.node) !== null;
 
   function close() {
-    setGuided(false);
+    setGuidedProfileId(null);
     onClose();
   }
 
@@ -74,8 +76,8 @@ export function SectionPanel({
         picked={picked}
         takenTags={takenTags}
         builtTags={builtTags}
-        guided={guided}
-        onGuidedChange={setGuided}
+        guidedProfileId={guidedProfileId}
+        onGuidedProfileChange={setGuidedProfileId}
         onAdded={onAdded}
       />
     </ConfigNodePanelSheet>
@@ -95,8 +97,8 @@ export function SectionPanel({
         picked={picked}
         takenTags={takenTags}
         builtTags={builtTags}
-        guided={guided}
-        onGuidedChange={setGuided}
+        guidedProfileId={guidedProfileId}
+        onGuidedProfileChange={setGuidedProfileId}
         onAdded={onAdded}
       />
     </ConfigNodePanel>

@@ -33,7 +33,6 @@ UNTRANSLATED_ALLOWLIST = frozenset(
     {
         "apply",
         "clash-api",
-        "config-editor",
         "connections",
         "dataplane",
         "dev-environment",
@@ -50,7 +49,6 @@ UNTRANSLATED_ALLOWLIST = frozenset(
         "proxies",
         "route-explanation",
         "routing-rules",
-        "rule-sets",
         "service",
         "service-route-diagnostics",
         "settings",

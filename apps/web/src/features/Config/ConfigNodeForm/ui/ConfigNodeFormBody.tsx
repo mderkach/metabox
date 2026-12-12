@@ -23,6 +23,7 @@ import {
   type ConfigNodeFormModel,
   type NodeOverride,
 } from '../model';
+import type { GuidedProfile } from '../model/ConfigNodeForm.guided';
 import { configuredLegacyFields, deprecatedFieldNames, visibleNodeFields } from '../model/ConfigNodeForm.legacy';
 import {
   LegacyNodeFieldsContext,
@@ -49,7 +50,7 @@ export function ConfigNodeFormBody({
   registry = 'root',
   type,
   prefix = '',
-  guided = false,
+  guidedProfile = null,
   creation,
 }: {
   schema: z.core.$ZodType;
@@ -60,7 +61,7 @@ export function ConfigNodeFormBody({
   registry?: string;
   type?: string;
   prefix?: string;
-  guided?: boolean;
+  guidedProfile?: GuidedProfile | null;
   creation?: ConfigNodeCreation;
 }) {
   const { t } = useTranslation(SHARED_NS);
@@ -68,8 +69,8 @@ export function ConfigNodeFormBody({
   const revision = ConfigDocumentState.use.revision();
   const plan = useMemo(() => toFieldPlan(schema), [schema]);
   const scope = useMemo(
-    () => ({ registry, type, prefix, transport: guided ? ('xhttp' as const) : undefined }),
-    [guided, registry, type, prefix]
+    () => ({ registry, type, prefix, transport: guidedProfile?.transport }),
+    [guidedProfile?.transport, registry, type, prefix]
   );
   const deprecated = useMemo(() => deprecatedFieldNames(plan, registry, type, prefix), [plan, prefix, registry, type]);
   const configured = useMemo(() => configuredLegacyFields(deprecated, node), [deprecated, node]);
@@ -201,11 +202,12 @@ export function ConfigNodeFormBody({
                 event.preventDefault();
 
                 if (creation !== undefined) void submit(event);
-                else if (guided) focusInvalidField();
+                else if (guidedProfile !== null) focusInvalidField();
               }}
             >
-              {guided ? (
+              {guidedProfile !== null ? (
                 <ConfigNodeFormGuidedFields
+                  profile={guidedProfile}
                   primary={layout.primary}
                   rest={[...rest.filled, ...rest.empty]}
                   builtTags={builtTags}
@@ -232,7 +234,7 @@ export function ConfigNodeFormBody({
                 </>
               )}
               {creation !== undefined && (
-                <div className='sticky bottom-0 z-10 flex justify-end border-t border-border bg-card py-3'>
+                <div className='sticky -bottom-4 z-10 -mx-4 -mb-4 flex justify-end border-t border-border bg-card px-4 py-3'>
                   <Button type='submit' className='max-md:min-h-11'>
                     {creation.submitLabel}
                   </Button>

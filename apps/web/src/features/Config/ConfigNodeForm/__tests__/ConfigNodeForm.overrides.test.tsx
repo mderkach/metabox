@@ -468,16 +468,16 @@ describe('secret fields', () => {
 }`);
     render(<NodeFromStore path={['outbounds', 0]} />);
 
-    const key = screen.getByRole('textbox', { name: 'Private key' });
+    const key = screen.getByRole('textbox', { name: 'Приватный ключ' });
 
     expect(key).toHaveAttribute('readonly');
     expect(key).toHaveValue('••••••\n••••••');
 
-    await user.click(screen.getByRole('button', { name: 'Показать Private key' }));
+    await user.click(screen.getByRole('button', { name: 'Показать Приватный ключ' }));
 
-    expect(screen.getByRole('textbox', { name: 'Private key' })).not.toHaveAttribute('readonly');
+    expect(screen.getByRole('textbox', { name: 'Приватный ключ' })).not.toHaveAttribute('readonly');
     expect(
-      within(screen.getByRole('list', { name: 'Private key: значения' }))
+      within(screen.getByRole('list', { name: 'Приватный ключ: значения' }))
         .getAllByRole('listitem')
         .map((item) => item.textContent)
     ).toEqual(['-----BEGIN KEY-----', 'k1']);

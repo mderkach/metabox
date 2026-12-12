@@ -106,6 +106,7 @@ export {
   newSectionNode,
   NODE_REGISTRY,
   nodeSchemaOf,
+  HYSTERIA2_SALAMANDER_SCHEMA,
   VLESS_XHTTP_SCHEMA,
   nodeVariants,
   readNodeTags,

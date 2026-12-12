@@ -272,10 +272,39 @@ func (w *walker) objectForm(t reflect.Type, name, path string) *schema {
 	return w.plainStruct(t, path)
 }
 
+// authUserSchema models github.com/sagernet/sing/common/auth.User, which has no json tags.
+// encoding/json accepts canonical lowercase keys while legacy configs may carry capitalized keys.
+func (w *walker) authUserSchema(t reflect.Type) *schema {
+	userField := func(goField, jsonName string) field {
+		var meta fieldMetadata
+		if f, ok := t.FieldByName(goField); ok {
+			meta = w.metadata.field(t, f, jsonName, w.docs.field(goTypeName(t), f.Name))
+		}
+		return field{
+			name:     jsonName,
+			schema:   scalar("z.string()"),
+			optional: true,
+			metadata: meta,
+		}
+	}
+	lower := &schema{kind: kindObject, fields: []field{
+		userField("Username", "username"),
+		userField("Password", "password"),
+	}}
+	legacy := &schema{kind: kindObject, fields: []field{
+		{name: "Username", schema: scalar("z.string()"), optional: true},
+		{name: "Password", schema: scalar("z.string()"), optional: true},
+	}}
+	return union(lower, legacy)
+}
+
 // override returns the schema for a type if there is a rule for it.
 func (w *walker) override(t reflect.Type, path string) (*schema, bool) {
 	name := goTypeName(t)
 
+	if name == "auth.User" {
+		return w.authUserSchema(t), true
+	}
 	if s, ok := w.byGoType[name]; ok {
 		return s, true
 	}

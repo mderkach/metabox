@@ -1134,7 +1134,7 @@ func TestConfigFieldCatalog(t *testing.T) {
 	})
 
 	t.Run("English description is the fallback and absence stays empty", func(t *testing.T) {
-		const documented = "route.rule_set.0.initial_path"
+		const documented = "route.rule_set.0.path"
 		englishField := field(t, en, documented)
 		russianField := field(t, ru, documented)
 		if englishField.Description == "" || englishField.Description != russianField.Description {
