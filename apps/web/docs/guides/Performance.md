@@ -39,6 +39,43 @@ Measured 2026-11-19 with Chromium headless shell of Playwright 1.64.1. A cell is
 | GitHub `ubuntu-latest` runner      | production     | 1×  | 1    | 0 in every step                           |                                                                                   |
 | Apple M4 Pro                       | production     | 4×  | 3    | 0–105 ms, one step of fifteen over 100 ms | the sort click, the search input, the `flush` timer                               |
 
+## Phone-class CPU profiles (4×–6× slowdown)
+
+Measured 2026-12-12 on an Apple M4 Pro (macOS, Node 24.21.0) with Chromium 159.0.8154.6 (Playwright 1.65.1), production React on the mock load stand (`METABOX_MOCK=all METABOX_REACT=production`, verified alongside `pnpm --filter web build`), mobile viewport `390×844`, and Chrome DevTools Protocol `Emulation.setCPUThrottlingRate` at `1×`, `4×`, and `6×`. Interaction to Next Paint (INP) comes from the Event Timing API (`durationThreshold: 0`); longest main-thread task comes from the Long Tasks API (0 means no task reached 50 ms).
+
+### Connections tab switch after a pause
+
+5000 active connections across 500 matched rule texts and 200 closed connections streaming at 1 snapshot/s. Stayed on Active for 10 ticks while Closed was hidden under `<Activity>` and `useWhileVisible`, then ran 3 alternating switches (`Active → Closed` and `Closed → Active`) with 5-tick pauses on each tab:
+
+| Direction       | CPU | INP mean / p95 / max  | Longest task |
+| --------------- | --- | --------------------- | ------------ |
+| Active → Closed | 1×  | 16.0 / 16.0 / 16.0 ms | 0 ms         |
+| Closed → Active | 1×  | 16.0 / 16.0 / 16.0 ms | 0 ms         |
+| Active → Closed | 4×  | 18.7 / 24.0 / 24.0 ms | 87 ms        |
+| Closed → Active | 4×  | 16.0 / 16.0 / 16.0 ms | 82 ms        |
+| Active → Closed | 6×  | 26.7 / 40.0 / 40.0 ms | 130 ms       |
+| Closed → Active | 6×  | 16.0 / 16.0 / 16.0 ms | 99 ms        |
+
+Both directions stay within the 100 ms budget at `1×` and `4×`, with `startTransition` keeping click-to-paint INP at 16–24 ms. At `6×`, `Closed → Active` stays at 99 ms max task, while `Active → Closed` reached 130 ms when a concurrent 1-second snapshot tick overlapped the transition. No change to `ConnectionsPage` was needed.
+
+### Raw config editor typing (`JsonTextarea`)
+
+16 keystrokes (`a`, `b`, `c`, `Enter`, `Tab`, `Backspace` ×3) split between the top and middle of `/config/raw` on two payloads: `router-like.json` (663 lines, 16,215 chars) and a 500-rule config derived from it (2,693 lines, 63,918 chars).
+
+Baseline (`JsonTextarea` re-tokenized the full document and reconciled a flat list of `<span>` tokens on every keystroke) exceeded 100 ms even at `1×` on the 500-rule config and hit 551–865 ms at `4×–6×`. Splitting highlighting into incrementally updated per-line memoized rows with stable line keys and a memoized gutter in `JsonTextarea.tsx` cut keystroke latency substantially:
+
+| Payload                   | CPU | Before INP mean / p95 / max | Before max task | After INP mean / p95 / max | After max task |
+| ------------------------- | --- | --------------------------- | --------------- | -------------------------- | -------------- |
+| `router-like` (663 lines) | 1×  | 20.5 / 48.0 / 48.0 ms       | 0 ms            | 16.0 / 48.0 / 48.0 ms      | 0 ms           |
+| `router-like` (663 lines) | 4×  | 79.0 / 152.0 / 152.0 ms     | 143 ms          | 52.0 / 128.0 / 128.0 ms    | 85 ms          |
+| `router-like` (663 lines) | 6×  | 116.0 / 208.0 / 208.0 ms    | 229 ms          | 82.5 / 176.0 / 176.0 ms    | 124 ms         |
+| 500-rule (2,693 lines)    | 1×  | 65.0 / 136.0 / 136.0 ms     | 124 ms          | 36.0 / 112.0 / 112.0 ms    | 83 ms          |
+| 500-rule (2,693 lines)    | 4×  | 257.5 / 600.0 / 600.0 ms    | 551 ms          | 157.5 / 392.0 / 392.0 ms   | 324 ms         |
+| 500-rule (2,693 lines)    | 6×  | 424.0 / 952.0 / 952.0 ms    | 865 ms          | 193.0 / 672.0 / 672.0 ms   | 593 ms         |
+
+- `router-like.json` at `4×` (85 ms) and the 500-rule config at `1×` (83 ms) are now within the 100 ms long-task budget.
+- Remaining bottleneck on 2,693 lines at `4×–6×`: `RawConfigPage` forwards every keystroke synchronously to `ConfigDocumentState.replace`, which re-parses the full config in `useConfigDocument` and re-runs `ConfigDnsAlignmentJsonPanel` whenever the draft is valid JSON (313–354 ms per keystroke at `4×` on valid JSON vs 62–80 ms when invalid). Deferring or debouncing whole-document parsing outside `JsonTextarea` is required to bring 500-rule raw editing under 100 ms at `4×–6×`.
+
 ## First page size budget
 
 The login screen and the panel shell must not wait for code of screens they do not show. The panel behind the login gate is a lazy chunk (`app/ui/Panel.tsx`), and each screen is a lazy route component, so the fork schema (`shared/api/generated.ts`) loads with the panel, not with the login screen.
