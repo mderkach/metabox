@@ -4,6 +4,7 @@ import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { JsonTextarea, type JsonTextareaHandle } from '../JsonTextarea';
+import { JSON_TONE } from '../styles';
 
 const TEXT = '{\n  "tag": "direct"\n}';
 const LABEL = 'Узел текстом';
@@ -45,5 +46,55 @@ describe('JsonTextarea', () => {
     expect(input).toHaveFocus();
     expect(input).toHaveProperty('selectionStart', at);
     expect(input).toHaveProperty('selectionEnd', at + '"direct"'.length);
+  });
+
+  it('keeps unchanged highlight line DOM nodes intact when editing or inserting a line', () => {
+    const initial = '{\n  "first": 1,\n  "second": 2,\n  "third": 3\n}';
+    const { rerender } = render(
+      <JsonTextarea id='json' label={LABEL} value={initial} onChange={vi.fn<(value: string) => void>()} />
+    );
+
+    const thirdBefore = screen.getByText('"third"');
+
+    rerender(
+      <JsonTextarea
+        id='json'
+        label={LABEL}
+        value={'{\n  "first": 10,\n  "second": 2,\n  "third": 3\n}'}
+        onChange={vi.fn<(value: string) => void>()}
+      />
+    );
+
+    expect(screen.getByText('"third"')).toBe(thirdBefore);
+
+    rerender(
+      <JsonTextarea
+        id='json'
+        label={LABEL}
+        value={'{\n  "first": 10,\n  "inserted": true,\n  "second": 2,\n  "third": 3\n}'}
+        onChange={vi.fn<(value: string) => void>()}
+      />
+    );
+
+    expect(screen.getByText('"third"')).toBe(thirdBefore);
+  });
+
+  it('highlights multiline keys and block comments across line breaks', () => {
+    const multilineKey = '{\n  "tag"\n  : "direct"\n}';
+    const { rerender } = render(
+      <JsonTextarea id='json' label={LABEL} value={multilineKey} onChange={vi.fn<(value: string) => void>()} />
+    );
+
+    const keySpan = screen.getByText('"tag"');
+    const valueSpan = screen.getByText('"direct"');
+
+    expect(keySpan).toHaveClass(JSON_TONE.Key);
+    expect(valueSpan).toHaveClass(JSON_TONE.String);
+
+    const withComment = '{\n  /* first\n     second */\n  "tag": "direct"\n}';
+    rerender(<JsonTextarea id='json' label={LABEL} value={withComment} onChange={vi.fn<(value: string) => void>()} />);
+
+    expect(screen.getByText('/* first')).toBeInTheDocument();
+    expect(screen.getByText('second */')).toBeInTheDocument();
   });
 });

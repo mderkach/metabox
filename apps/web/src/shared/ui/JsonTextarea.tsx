@@ -1,9 +1,9 @@
-import { useImperativeHandle, useMemo, useRef, type KeyboardEvent, type Ref } from 'react';
+import { memo, useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { SHARED_NS } from '../i18n';
 import { cn } from '../lib/utils';
-import { indentLines, indentUnit, lineIndexOf, replaceText, toJsonTokens, tokenIndexAt } from './JsonTextarea.lib';
+import { indentLines, indentUnit, lineIndexOf, replaceText, toJsonTokens, type JsonToken } from './JsonTextarea.lib';
 import { JSON_CODE, JSON_HEIGHT, JSON_LAYER, JSON_LAYOUT, SURFACE } from './styles';
 
 /** A selection is placed in the middle of the visible area, not at its edge. */
@@ -11,6 +11,208 @@ const HALVES = 2;
 
 /** Keys that do not cancel a pressed Escape: Shift is held down before Shift+Tab. */
 const RELEASE_KEYS = new Set(['Escape', 'Shift', 'Tab']);
+
+interface HighlightLine {
+  id: number;
+  text: string;
+  followedByColon: boolean;
+  tokens: readonly JsonToken[];
+}
+
+interface HighlightState {
+  value: string;
+  hasBlockComment: boolean;
+  nextId: number;
+  lines: readonly HighlightLine[];
+}
+
+function tokenizeLine(text: string, followedByColon: boolean): readonly JsonToken[] {
+  if (text.length === 0) {
+    return [];
+  }
+
+  if (!followedByColon) {
+    return toJsonTokens(text);
+  }
+
+  const tokens = toJsonTokens(`${text}:`);
+  tokens.pop();
+
+  return tokens;
+}
+
+function computeFollowedByColon(rawLines: readonly string[]): boolean[] {
+  const flags = Array.from<boolean>({ length: rawLines.length }).fill(false);
+  let nextStartsWithColon = false;
+
+  for (let index = rawLines.length - 1; index >= 0; index -= 1) {
+    const trimmed = rawLines[index].trimStart();
+
+    flags[index] = nextStartsWithColon;
+
+    if (trimmed.length > 0) {
+      nextStartsWithColon = trimmed.startsWith(':');
+    }
+  }
+
+  return flags;
+}
+
+function splitTokensByLine(tokens: readonly JsonToken[], lineCount: number): JsonToken[][] {
+  const perLine: JsonToken[][] = Array.from({ length: lineCount }, () => []);
+  let lineIndex = 0;
+
+  for (const token of tokens) {
+    if (!token.text.includes('\n')) {
+      perLine[lineIndex]?.push(token);
+      continue;
+    }
+
+    const parts = token.text.split('\n');
+
+    for (const [partIndex, part] of parts.entries()) {
+      if (partIndex > 0) {
+        lineIndex += 1;
+      }
+
+      if (part.length > 0) {
+        perLine[lineIndex]?.push({ text: part, tone: token.tone });
+      }
+    }
+  }
+
+  return perLine;
+}
+
+function buildFullHighlightState(value: string, startId: number): HighlightState {
+  const rawLines = value.split('\n');
+  const hasBlockComment = value.includes('/*');
+
+  if (hasBlockComment) {
+    const perLine = splitTokensByLine(toJsonTokens(value), rawLines.length);
+
+    return {
+      value,
+      hasBlockComment: true,
+      nextId: startId + rawLines.length,
+      lines: rawLines.map((text, index) => ({
+        id: startId + index,
+        text,
+        followedByColon: false,
+        tokens: perLine[index],
+      })),
+    };
+  }
+
+  const colonFlags = computeFollowedByColon(rawLines);
+
+  return {
+    value,
+    hasBlockComment: false,
+    nextId: startId + rawLines.length,
+    lines: rawLines.map((text, index) => ({
+      id: startId + index,
+      text,
+      followedByColon: colonFlags[index],
+      tokens: tokenizeLine(text, colonFlags[index]),
+    })),
+  };
+}
+
+function updateHighlightState(previous: HighlightState, value: string): HighlightState {
+  const hasBlockComment = value.includes('/*');
+
+  if (hasBlockComment || previous.hasBlockComment) {
+    return buildFullHighlightState(value, previous.nextId);
+  }
+
+  const nextRaw = value.split('\n');
+  const colonFlags = computeFollowedByColon(nextRaw);
+  const prevLines = previous.lines;
+  const prevLen = prevLines.length;
+  const nextLen = nextRaw.length;
+
+  let prefix = 0;
+
+  while (
+    prefix < prevLen &&
+    prefix < nextLen &&
+    prevLines[prefix].text === nextRaw[prefix] &&
+    prevLines[prefix].followedByColon === colonFlags[prefix]
+  ) {
+    prefix += 1;
+  }
+
+  let suffix = 0;
+
+  while (
+    suffix < prevLen - prefix &&
+    suffix < nextLen - prefix &&
+    prevLines[prevLen - 1 - suffix].text === nextRaw[nextLen - 1 - suffix] &&
+    prevLines[prevLen - 1 - suffix].followedByColon === colonFlags[nextLen - 1 - suffix]
+  ) {
+    suffix += 1;
+  }
+
+  const lines: HighlightLine[] = [];
+  let nextId = previous.nextId;
+
+  for (let index = 0; index < prefix; index += 1) {
+    lines.push(prevLines[index]);
+  }
+
+  const prevMiddleEnd = prevLen - suffix;
+  const nextMiddleEnd = nextLen - suffix;
+
+  for (let index = prefix; index < nextMiddleEnd; index += 1) {
+    const id = index < prevMiddleEnd ? prevLines[index].id : nextId++;
+
+    lines.push({
+      id,
+      text: nextRaw[index],
+      followedByColon: colonFlags[index],
+      tokens: tokenizeLine(nextRaw[index], colonFlags[index]),
+    });
+  }
+
+  for (let index = prevMiddleEnd; index < prevLen; index += 1) {
+    lines.push(prevLines[index]);
+  }
+
+  return { value, hasBlockComment: false, nextId, lines };
+}
+
+function JsonHighlightLineProto({ tokens }: { tokens: readonly JsonToken[] }) {
+  if (tokens.length === 0) {
+    return <span className='block'>{'\n'}</span>;
+  }
+
+  return (
+    <span className='block'>
+      {tokens.map((token, index) => (
+        <span key={index} className={token.tone}>
+          {token.text}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+const JsonHighlightLine = memo(JsonHighlightLineProto);
+
+function JsonGutterProto({ count }: { count: number }) {
+  return (
+    <>
+      {Array.from({ length: count }, (_, index) => (
+        <div key={index} className='px-2.5 text-muted-foreground/60 tabular-nums'>
+          {index + 1}
+        </div>
+      ))}
+    </>
+  );
+}
+
+const JsonGutter = memo(JsonGutterProto);
 
 export interface JsonTextareaHandle {
   /** Focus the field, select the range and scroll it to the middle of the visible area. */
@@ -65,8 +267,12 @@ export function JsonTextarea({
   const highlightRef = useRef<HTMLPreElement>(null);
   const gutterRef = useRef<HTMLDivElement>(null);
 
-  const tokens = useMemo(() => toJsonTokens(value), [value]);
-  const lines = useMemo(() => value.split('\n').length, [value]);
+  const [highlightState, setHighlightState] = useState(() => buildFullHighlightState(value, 0));
+
+  if (highlightState.value !== value) {
+    setHighlightState(updateHighlightState(highlightState, value));
+  }
+
   const layout = wrap ? JSON_LAYOUT.Wrap : JSON_LAYOUT.NoWrap;
 
   function syncScroll() {
@@ -128,21 +334,23 @@ export function JsonTextarea({
 
   /**
    * Height of a text position. Without wrapping a line is a file line. With
-   * wrapping the height comes from a highlight layer chunk: its wrapping is the same.
+   * wrapping the height comes from a highlight layer line: its wrapping is the same.
    */
   function offsetTop(input: HTMLTextAreaElement, at: number): number {
-    if (wrap) {
-      const token = highlightRef.current?.children.item(tokenIndexAt(tokens, at));
+    const lineIndex = lineIndexOf(value, at);
 
-      if (token instanceof HTMLElement) {
-        return token.offsetTop;
+    if (wrap) {
+      const line = highlightRef.current?.children.item(lineIndex);
+
+      if (line instanceof HTMLElement) {
+        return line.offsetTop;
       }
     }
 
     // The line step is taken from the DOM, not a constant: the font size is set in `rem` and grows
     // with the browser font setting, while a pixel constant would miss
     // more the farther the line.
-    return lineIndexOf(value, at) * parseFloat(globalThis.getComputedStyle(input).lineHeight);
+    return lineIndex * parseFloat(globalThis.getComputedStyle(input).lineHeight);
   }
 
   useImperativeHandle(ref, () => ({
@@ -180,11 +388,7 @@ export function JsonTextarea({
             JSON_CODE
           )}
         >
-          {Array.from({ length: lines }, (_, index) => (
-            <div key={index} className='px-2.5 text-muted-foreground/60 tabular-nums'>
-              {index + 1}
-            </div>
-          ))}
+          <JsonGutter count={highlightState.lines.length} />
         </div>
       )}
 
@@ -202,14 +406,9 @@ export function JsonTextarea({
             JSON_CODE
           )}
         >
-          {tokens.map((token, index) => (
-            <span key={index} className={token.tone}>
-              {token.text}
-            </span>
+          {highlightState.lines.map((line) => (
+            <JsonHighlightLine key={line.id} tokens={line.tokens} />
           ))}
-          {/* A trailing line feed draws no line in `pre`, while the field shows it: without
-              this one the empty last line would be missing from the layer and its height. */}
-          {'\n'}
         </pre>
 
         <textarea
