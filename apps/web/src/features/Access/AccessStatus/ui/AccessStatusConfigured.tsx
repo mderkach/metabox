@@ -1,5 +1,5 @@
 import { RotateCw, TriangleAlert } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
 import type { PanelAccessConfigured, PanelDriftField } from '@entities/Access';
 import { cn } from '@shared/lib/utils';
@@ -24,18 +24,23 @@ export function AccessStatusConfigured({
   const showRows = configured.status === 'available' || configured.status === 'invalid';
   const driftLabels = drift.map((field) => t(`configured.driftField.${field}`));
 
-  let listenerSummary: string | null = null;
+  let listenerSummary:
+    | { key: 'configured.addressValue'; values: { address: string; port: number } }
+    | { key: 'configured.addressOnlyValue'; values: { address: string } }
+    | { key: 'configured.interfacesValue'; values: { interfaces: string; port: number } }
+    | { key: 'configured.interfacesOnlyValue'; values: { interfaces: string } }
+    | null = null;
   if (configured.listenMode === 'address' && configured.listenAddress !== undefined) {
     listenerSummary =
       configured.listenPort !== undefined
-        ? t('configured.addressValue', { address: configured.listenAddress, port: configured.listenPort })
-        : t('configured.addressOnlyValue', { address: configured.listenAddress });
+        ? { key: 'configured.addressValue', values: { address: configured.listenAddress, port: configured.listenPort } }
+        : { key: 'configured.addressOnlyValue', values: { address: configured.listenAddress } };
   } else if (configured.listenMode === 'interfaces' && configured.listenInterfaces.length > 0) {
     const interfaces = configured.listenInterfaces.join(', ');
     listenerSummary =
       configured.listenPort !== undefined
-        ? t('configured.interfacesValue', { interfaces, port: configured.listenPort })
-        : t('configured.interfacesOnlyValue', { interfaces });
+        ? { key: 'configured.interfacesValue', values: { interfaces, port: configured.listenPort } }
+        : { key: 'configured.interfacesOnlyValue', values: { interfaces } };
   }
 
   let httpsSummaryKey: 'configured.httpsOff' | 'configured.httpsCustom' | 'configured.httpsDaemonCa' | null = null;
@@ -81,7 +86,14 @@ export function AccessStatusConfigured({
         <dl className='m-0'>
           {listenerSummary !== null && (
             <AccessStatusRow label={t('configured.listeners')}>
-              <span className='font-mono text-xs wrap-anywhere'>{listenerSummary}</span>
+              <span className='text-pretty'>
+                <Trans
+                  t={t}
+                  i18nKey={listenerSummary.key}
+                  values={listenerSummary.values}
+                  components={{ code: <code className='font-mono text-xs' /> }}
+                />
+              </span>
             </AccessStatusRow>
           )}
           {httpsSummaryKey !== null && (
@@ -100,8 +112,20 @@ export function AccessStatusConfigured({
 
       {configured.status === 'read_failed' && (
         <div className='space-y-2.5 border-t border-border pt-2.5'>
-          <p className='text-xs text-pretty text-signal-warn'>{t('configured.readFailed')}</p>
-          <Button variant='outline' size='sm' disabled={isFetching} onClick={onRetry}>
+          <div
+            role='status'
+            className='flex items-start gap-2 rounded-lg border border-signal-warn/40 bg-signal-warn/10 p-3 text-xs text-pretty text-signal-warn'
+          >
+            <TriangleAlert className='mt-0.5 size-3.5 shrink-0' aria-hidden='true' />
+            <span>{t('configured.readFailed')}</span>
+          </div>
+          <Button
+            variant='outline'
+            size='sm'
+            className='pointer-coarse:min-h-11'
+            disabled={isFetching}
+            onClick={onRetry}
+          >
             <RotateCw data-icon='inline-start' className={cn(isFetching && 'animate-spin')} />
             {isFetching ? t('configured.retrying') : t('configured.retry')}
           </Button>
