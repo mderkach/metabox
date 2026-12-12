@@ -35,6 +35,7 @@ test(
     await expect(applyBar.dirty).toBeVisible();
 
     await simpleRoutesPage.jsonView.click();
+    await simpleRoutesPage.revealRawSecrets();
     await expect
       .poll(async () => JSON.parse(await simpleRoutesPage.configText.inputValue()) as unknown)
       .toEqual({
@@ -91,6 +92,7 @@ test(
 
     await sectionPage.closePanel.click();
     await simpleRoutesPage.jsonView.click();
+    await simpleRoutesPage.revealRawSecrets();
     await expect(simpleRoutesPage.configText).toHaveValue(/\/\/ keep mixed comment/);
     await expect(simpleRoutesPage.configText).toHaveValue(/"listen_port": 1081/);
     await expect(simpleRoutesPage.configText).toHaveValue(/"Username": "legacy"/);

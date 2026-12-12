@@ -2,7 +2,10 @@ import { createScanner } from 'jsonc-parser';
 
 import { detectIndent } from '../lib/jsonc';
 import { RAW_EDITOR_INDENT, type RawEditorIndentMode } from '../lib/rawIndent';
+import { MASK } from '../lib/secretMask';
 import { JSON_TONE } from './styles';
+
+const QUOTED_MASK = `"${MASK}"`;
 
 export interface JsonToken {
   text: string;
@@ -74,7 +77,7 @@ const TOKEN_TONES: Readonly<Record<number, string>> = {
  * as an `Unknown` token, so highlighting works even where `JSON.parse` has already
  * refused — and that is exactly the case the text mode exists for.
  */
-export function toJsonTokens(text: string): JsonToken[] {
+export function toJsonTokens(text: string, maskedOffsets?: ReadonlySet<number>, baseOffset = 0): JsonToken[] {
   const scanner = createScanner(text, false);
   const tokens: JsonToken[] = [];
   // A key differs from a string only in that a colon follows it, and that is recognized
@@ -95,9 +98,25 @@ export function toJsonTokens(text: string): JsonToken[] {
       lastString = -1;
     }
 
+    const tone = TOKEN_TONES[kind] ?? (PUNCTUATION.has(kind) ? JSON_TONE.Punctuation : JSON_TONE.Plain);
+
+    if (maskedOffsets !== undefined && maskedOffsets.size > 0 && maskedOffsets.has(baseOffset + offset)) {
+      if (slice === QUOTED_MASK || !slice.includes(MASK)) {
+        tokens.push({ text: slice, tone: JSON_TONE.Masked });
+      } else {
+        const maskIndex = slice.indexOf(MASK);
+        const before = slice.slice(0, maskIndex);
+        const after = slice.slice(maskIndex + MASK.length);
+        if (before.length > 0) tokens.push({ text: before, tone });
+        tokens.push({ text: MASK, tone: JSON_TONE.Masked });
+        if (after.length > 0) tokens.push({ text: after, tone });
+      }
+      continue;
+    }
+
     tokens.push({
       text: slice,
-      tone: TOKEN_TONES[kind] ?? (PUNCTUATION.has(kind) ? JSON_TONE.Punctuation : JSON_TONE.Plain),
+      tone,
     });
   }
 

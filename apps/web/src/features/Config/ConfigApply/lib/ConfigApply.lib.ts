@@ -10,6 +10,7 @@ import {
   CONFIG_QUERY,
   ConfigDocumentState,
   ConfigDocumentStore,
+  findIntroducedMaskPlaceholders,
   getConfigOptions,
   readRuleNames,
   readRules,
@@ -130,13 +131,15 @@ export const APPLY_BLOCK = {
   NotLoaded: 'notLoaded',
   LoadFailed: 'loadFailed',
   Unparsed: 'unparsed',
+  MaskedPlaceholder: 'maskedPlaceholder',
 } as const;
 
 export type ApplyBlock =
   | { kind: typeof APPLY_BLOCK.Unreachable }
   | { kind: typeof APPLY_BLOCK.NotLoaded }
   | { kind: typeof APPLY_BLOCK.LoadFailed }
-  | { kind: typeof APPLY_BLOCK.Unparsed; line: number };
+  | { kind: typeof APPLY_BLOCK.Unparsed; line: number }
+  | { kind: typeof APPLY_BLOCK.MaskedPlaceholder; line: number };
 
 export interface ConfigApplyState {
   isDirty: boolean;
@@ -171,10 +174,11 @@ export interface ConfigApplyState {
  */
 export function useConfigApply(): ConfigApplyState {
   const status = useDaemonStatus();
-  const { text, base, listsBase, hasDraft, isDirty, isLoaded, isStale, discard } = useStore(
+  const { text, applied, base, listsBase, hasDraft, isDirty, isLoaded, isStale, discard } = useStore(
     ConfigDocumentStore,
     (state) => ({
       text: selectConfigCurrent(state),
+      applied: state.applied,
       hasDraft: state.draft !== null || Object.keys(state.listsDraft).length > 0,
       base: state.appliedEtag,
       listsBase: state.listsEtag,
@@ -205,9 +209,14 @@ export function useConfigApply(): ConfigApplyState {
 
     return checkedText === null || failure === null ? null : failureLine(checkedText, failure);
   }, [checkedText]);
+  const placeholderLine = useMemo(() => {
+    if (checkedText === null || applied === null || unparsedLine !== null) return null;
+
+    return findIntroducedMaskPlaceholders(checkedText, applied, [])[0]?.line ?? null;
+  }, [checkedText, applied, unparsedLine]);
   const blocked = useMemo(
-    () => toApplyBlock(isDirty, reachable, isLoaded, load.failed, unparsedLine),
-    [isDirty, reachable, isLoaded, load.failed, unparsedLine]
+    () => toApplyBlock(isDirty, reachable, isLoaded, load.failed, unparsedLine, placeholderLine),
+    [isDirty, reachable, isLoaded, load.failed, unparsedLine, placeholderLine]
   );
   const unsent = start.error instanceof ApiError && start.error.kind === API_FAILURE.Unreachable;
 
@@ -249,7 +258,8 @@ function toApplyBlock(
   reachable: boolean,
   isLoaded: boolean,
   loadFailed: boolean,
-  unparsedLine: number | null
+  unparsedLine: number | null,
+  placeholderLine: number | null
 ): ApplyBlock | null {
   if (!isDirty) {
     return null;
@@ -263,7 +273,11 @@ function toApplyBlock(
     return { kind: loadFailed ? APPLY_BLOCK.LoadFailed : APPLY_BLOCK.NotLoaded };
   }
 
-  return unparsedLine === null ? null : { kind: APPLY_BLOCK.Unparsed, line: unparsedLine };
+  if (unparsedLine !== null) {
+    return { kind: APPLY_BLOCK.Unparsed, line: unparsedLine };
+  }
+
+  return placeholderLine === null ? null : { kind: APPLY_BLOCK.MaskedPlaceholder, line: placeholderLine };
 }
 
 /** Routing rule changes that Apply will bring; without a draft, empty. */

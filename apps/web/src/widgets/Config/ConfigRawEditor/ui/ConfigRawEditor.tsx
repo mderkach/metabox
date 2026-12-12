@@ -1,10 +1,17 @@
 import type { JSONPath } from 'jsonc-parser';
-import { ChevronDown, ChevronUp, CircleAlert, CircleCheck, WrapText } from 'lucide-react';
+import { ChevronDown, ChevronUp, Eye, EyeOff, WrapText } from 'lucide-react';
 import { useDeferredValue, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 
-import type { ConfigIssue } from '@entities/Config';
-import { jsonPathRange } from '@shared/lib/jsonc';
+import {
+  findIntroducedMaskPlaceholders,
+  MASK_REASON,
+  maskJsoncText,
+  type ConfigIssue,
+  type MaskReason,
+} from '@entities/Config';
+import { SHARED_NS } from '@shared/i18n';
+import { jsonPathRange, lineOfOffset } from '@shared/lib/jsonc';
 import { useRawEditorIndent } from '@shared/lib/rawIndent';
 import { cn } from '@shared/lib/utils';
 import {
@@ -20,13 +27,38 @@ import {
 import { CONFIG_RAW_EDITOR_NS } from '../i18n/ConfigRawEditor.namespace.generated';
 import { findMatches, useRawEditorWrap } from '../lib';
 import { parseError } from '../lib/ConfigRawEditor.error';
+import { ConfigRawFooter } from './ConfigRawFooter';
 import { ConfigRawOutline } from './ConfigRawOutline';
-
-/** Remarks beyond this number are named by a counter: the footer is not a journal. */
-const VISIBLE_ISSUES = 3;
 
 export interface ConfigRawEditorHandle {
   selectPath: (path: JSONPath) => boolean;
+}
+
+const LINE_FEED = 10;
+
+function offsetOfLine(text: string, targetLine: number): number {
+  if (targetLine <= 1) return 0;
+  let line = 1;
+  for (let index = 0; index < text.length; index += 1) {
+    if (text.charCodeAt(index) === LINE_FEED) {
+      line += 1;
+      if (line === targetLine) return index + 1;
+    }
+  }
+
+  return text.length;
+}
+
+function maskStatusKey(reason: MaskReason) {
+  switch (reason) {
+    case MASK_REASON.SyntaxError:
+      return 'jsonMask.statusSyntaxError' as const;
+    case MASK_REASON.UnknownFields:
+      return 'jsonMask.statusUnknownFields' as const;
+    case MASK_REASON.None:
+    case MASK_REASON.Secrets:
+      return 'jsonMask.statusSecrets' as const;
+  }
 }
 
 /**
@@ -40,12 +72,15 @@ export interface ConfigRawEditorHandle {
 export function ConfigRawEditor({
   ref,
   text,
+  baseText,
   onChange,
   issues,
   revealPath,
 }: {
   ref?: Ref<ConfigRawEditorHandle>;
   text: string;
+  /** Applied config text used as baseline for detecting newly pasted mask placeholders. */
+  baseText?: string;
   onChange: (text: string) => void;
   issues: ConfigIssue[];
   revealPath?: JSONPath;
@@ -53,11 +88,13 @@ export function ConfigRawEditor({
   const { t } = useTranslation(CONFIG_RAW_EDITOR_NS);
   const [draft, setDraft] = useState(text);
   const [prevText, setPrevText] = useState(text);
+  const [initialBase] = useState(() => baseText ?? text);
   const [query, setQuery] = useState('');
   const [match, setMatch] = useState(0);
+  const [isRevealed, setIsRevealed] = useState(false);
+  const [announcement, setAnnouncement] = useState('');
   const { wrap, toggle: toggleWrap } = useRawEditorWrap();
   const { mode: indentMode, setMode: setIndentMode } = useRawEditorIndent();
-  const activeIndentUnit = resolveIndentUnit(draft, indentMode);
 
   if (text !== prevText) {
     setPrevText(text);
@@ -67,6 +104,26 @@ export function ConfigRawEditor({
     }
   }
 
+  const effectiveBaseText = baseText ?? initialBase;
+  const checkedDraft = useDeferredValue(draft);
+  const activeProjection = useMemo(() => (isRevealed ? null : maskJsoncText(draft, [])), [draft, isRevealed]);
+  const deferredProjection = useMemo(
+    () => (isRevealed ? maskJsoncText(checkedDraft, []) : null),
+    [checkedDraft, isRevealed]
+  );
+  const hasHiddenContent = isRevealed
+    ? (deferredProjection?.hasHiddenContent ?? false)
+    : (activeProjection?.hasHiddenContent ?? false);
+  const maskReason = isRevealed
+    ? (deferredProjection?.reason ?? MASK_REASON.None)
+    : (activeProjection?.reason ?? MASK_REASON.None);
+  const isMasked = !isRevealed && hasHiddenContent;
+  const displayedText = isMasked && activeProjection !== null ? activeProjection.text : draft;
+  const maskedOffsets = isMasked && activeProjection !== null ? activeProjection.maskedOffsets : undefined;
+  const activeIndentUnit = resolveIndentUnit(displayedText, indentMode);
+
+  const showSecretControls = hasHiddenContent;
+
   const editorRef = useRef<JsonTextareaHandle>(null);
   const revealKey = revealPath === undefined ? undefined : JSON.stringify(revealPath);
   const revealedKeyRef = useRef<string | undefined>(undefined);
@@ -75,13 +132,13 @@ export function ConfigRawEditor({
     ref,
     () => ({
       selectPath(path) {
-        const range = jsonPathRange(draft, path);
+        const range = jsonPathRange(displayedText, path);
         if (range === null) return false;
         editorRef.current?.select(range.offset, range.length);
         return true;
       },
     }),
-    [draft]
+    [displayedText]
   );
 
   useEffect(
@@ -92,22 +149,25 @@ export function ConfigRawEditor({
 
       revealedKeyRef.current = revealKey;
 
-      const range = jsonPathRange(text, revealPath);
+      const range = jsonPathRange(displayedText, revealPath);
 
       if (range !== null) {
         editorRef.current?.select(range.offset, range.length);
       }
     },
-    [revealKey, revealPath, text]
+    [displayedText, revealKey, revealPath]
   );
 
-  const matches = useMemo(() => findMatches(draft, query), [draft, query]);
-  const lines = useMemo(() => draft.split('\n').length, [draft]);
+  const matches = useMemo(() => findMatches(displayedText, query), [displayedText, query]);
+  const lines = useMemo(() => displayedText.split('\n').length, [displayedText]);
   // The parse error is found by a pass over the whole text, and a frame of lag does not
   // matter for it — it is deferred behind the input. Highlighting cannot be deferred: the field is
   // transparent over it, and a lagging layer would diverge from the text under the caret.
-  const checkedDraft = useDeferredValue(draft);
   const error = useMemo(() => parseError(t, checkedDraft), [t, checkedDraft]);
+  const placeholderIssues = useMemo(
+    () => findIntroducedMaskPlaceholders(checkedDraft, effectiveBaseText, []),
+    [checkedDraft, effectiveBaseText]
+  );
 
   function goToOffset(at: number, length: number) {
     editorRef.current?.select(at, length);
@@ -120,6 +180,13 @@ export function ConfigRawEditor({
 
     setMatch(next);
     goToOffset(matches[next], query.length);
+  }
+
+  function onToggleReveal() {
+    const nextRevealed = !isRevealed;
+    setIsRevealed(nextRevealed);
+    setMatch(0);
+    setAnnouncement(t(nextRevealed ? 'jsonMask.announcedRevealed' : 'jsonMask.announcedMasked', { ns: SHARED_NS }));
   }
 
   return (
@@ -139,7 +206,7 @@ export function ConfigRawEditor({
           <>
             <p role='status' className='text-xs text-muted-foreground tabular-nums'>
               {matches.length === 0
-                ? t('search.empty')
+                ? t(isMasked ? 'search.emptyMasked' : 'search.empty')
                 : t('search.position', { current: match + 1, total: matches.length })}
             </p>
             <Button
@@ -168,9 +235,9 @@ export function ConfigRawEditor({
         )}
 
         <div className='ml-auto flex flex-wrap items-center gap-2'>
-          <ConfigRawOutline text={draft} onJump={goToOffset} />
+          <ConfigRawOutline text={displayedText} onJump={goToOffset} />
 
-          <JsonIndentSelect text={draft} mode={indentMode} onModeChange={setIndentMode} />
+          <JsonIndentSelect text={displayedText} mode={indentMode} onModeChange={setIndentMode} />
 
           <Button
             variant='ghost'
@@ -185,75 +252,70 @@ export function ConfigRawEditor({
           >
             <WrapText />
           </Button>
+
+          {showSecretControls && (
+            <>
+              <Badge variant='secondary' className='h-auto py-1 text-xs font-normal'>
+                {t(isMasked ? maskStatusKey(maskReason) : 'jsonMask.statusRevealed', { ns: SHARED_NS })}
+              </Badge>
+              <Button
+                type='button'
+                size='sm'
+                variant={isMasked ? 'outline' : 'ghost'}
+                aria-controls='config-raw'
+                className='max-md:min-h-11 pointer-coarse:min-h-11'
+                onClick={onToggleReveal}
+              >
+                {isMasked ? <Eye aria-hidden='true' /> : <EyeOff aria-hidden='true' />}
+                {t(isMasked ? 'jsonMask.showSecrets' : 'jsonMask.hideSecrets', { ns: SHARED_NS })}
+              </Button>
+            </>
+          )}
         </div>
       </div>
+
+      {showSecretControls && (
+        <span role='status' className='sr-only'>
+          {announcement}
+        </span>
+      )}
 
       <JsonTextarea
         ref={editorRef}
         id='config-raw'
         label={t('editor.label')}
-        value={draft}
+        value={displayedText}
+        readOnly={isMasked}
+        maskedOffsets={maskedOffsets}
         indentUnit={activeIndentUnit}
+        invalid={error !== null || placeholderIssues.length > 0}
         wrap={wrap}
         height='fill'
         onChange={(next) => {
+          if (isMasked) return;
+          if (!isRevealed) setIsRevealed(true);
           setDraft(next);
           onChange(next);
           setMatch(0);
         }}
-        className='grow'
+        className='min-h-36 grow'
       />
 
-      <footer className='flex shrink-0 flex-wrap items-center gap-2.5 text-xs'>
-        <Badge variant='outline'>{t('lines', { count: lines })}</Badge>
-
-        {error === null ? (
-          <p className='flex items-center gap-1.5 text-signal-ok'>
-            <CircleCheck className='size-3.5' aria-hidden='true' />
-            {t('parsed')}
-          </p>
-        ) : (
-          <p role='alert' className='flex items-center gap-1.5 text-destructive'>
-            <CircleAlert className='size-3.5' aria-hidden='true' />
-            {error}
-          </p>
-        )}
-
-        {issues.length > 0 && (
-          <div className='w-full text-muted-foreground'>
-            <p>
-              <Trans
-                t={t}
-                i18nKey='issues'
-                values={{ count: issues.length }}
-                components={{ code: <code className='font-mono' /> }}
-              />
-            </p>
-            <ul className='mt-1 flex flex-col items-start gap-0.5'>
-              {issues.slice(0, VISIBLE_ISSUES).map((issue) => (
-                <li key={issue.text} className='font-mono text-xs'>
-                  {issue.offset === null ? (
-                    issue.text
-                  ) : (
-                    <Button
-                      variant='link'
-                      className='h-auto p-0 font-mono text-xs whitespace-normal text-muted-foreground underline decoration-dotted'
-                      onClick={() => {
-                        goToOffset(Math.min(issue.offset ?? 0, draft.length), 0);
-                      }}
-                    >
-                      {issue.text}
-                    </Button>
-                  )}
-                </li>
-              ))}
-              {issues.length > VISIBLE_ISSUES && (
-                <li className='text-xs'>{t('issuesMore', { count: issues.length - VISIBLE_ISSUES })}</li>
-              )}
-            </ul>
-          </div>
-        )}
-      </footer>
+      <ConfigRawFooter
+        lines={lines}
+        error={error}
+        placeholderLine={placeholderIssues[0]?.line ?? null}
+        issues={issues}
+        onJumpIssue={(offset) => {
+          const clamped = Math.min(offset, draft.length);
+          if (isMasked) {
+            const targetLine = lineOfOffset(draft, clamped);
+            goToOffset(offsetOfLine(displayedText, targetLine), 0);
+          } else {
+            goToOffset(clamped, 0);
+          }
+        }}
+      />
     </section>
   );
 }

@@ -4,6 +4,7 @@
     "placeholder": "Find in the config",
     "label": "Search the config text",
     "empty": "nothing found",
+    "emptyMasked": "nothing found · hidden secrets are not searched",
     "position": "{{current}} of {{total}}",
     "previous": "Previous match",
     "next": "Next match"

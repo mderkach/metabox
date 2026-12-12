@@ -29,21 +29,27 @@ interface HighlightLine {
 
 interface HighlightState {
   value: string;
+  maskedOffsets: ReadonlySet<number> | undefined;
   hasBlockComment: boolean;
   nextId: number;
   lines: readonly HighlightLine[];
 }
 
-function tokenizeLine(text: string, followedByColon: boolean): readonly JsonToken[] {
+function tokenizeLine(
+  text: string,
+  followedByColon: boolean,
+  maskedOffsets?: ReadonlySet<number>,
+  baseOffset = 0
+): readonly JsonToken[] {
   if (text.length === 0) {
     return [];
   }
 
   if (!followedByColon) {
-    return toJsonTokens(text);
+    return toJsonTokens(text, maskedOffsets, baseOffset);
   }
 
-  const tokens = toJsonTokens(`${text}:`);
+  const tokens = toJsonTokens(`${text}:`, maskedOffsets, baseOffset);
   tokens.pop();
 
   return tokens;
@@ -92,15 +98,16 @@ function splitTokensByLine(tokens: readonly JsonToken[], lineCount: number): Jso
   return perLine;
 }
 
-function buildFullHighlightState(value: string, startId: number): HighlightState {
+function buildFullHighlightState(value: string, startId: number, maskedOffsets?: ReadonlySet<number>): HighlightState {
   const rawLines = value.split('\n');
   const hasBlockComment = value.includes('/*');
 
   if (hasBlockComment) {
-    const perLine = splitTokensByLine(toJsonTokens(value), rawLines.length);
+    const perLine = splitTokensByLine(toJsonTokens(value, maskedOffsets, 0), rawLines.length);
 
     return {
       value,
+      maskedOffsets,
       hasBlockComment: true,
       nextId: startId + rawLines.length,
       lines: rawLines.map((text, index) => ({
@@ -113,25 +120,38 @@ function buildFullHighlightState(value: string, startId: number): HighlightState
   }
 
   const colonFlags = computeFollowedByColon(rawLines);
+  let lineOffset = 0;
 
   return {
     value,
+    maskedOffsets,
     hasBlockComment: false,
     nextId: startId + rawLines.length,
-    lines: rawLines.map((text, index) => ({
-      id: startId + index,
-      text,
-      followedByColon: colonFlags[index],
-      tokens: tokenizeLine(text, colonFlags[index]),
-    })),
+    lines: rawLines.map((text, index) => {
+      const tokens = tokenizeLine(text, colonFlags[index], maskedOffsets, lineOffset);
+      lineOffset += text.length + 1;
+
+      return {
+        id: startId + index,
+        text,
+        followedByColon: colonFlags[index],
+        tokens,
+      };
+    }),
   };
 }
 
-function updateHighlightState(previous: HighlightState, value: string): HighlightState {
+function updateHighlightState(
+  previous: HighlightState,
+  value: string,
+  maskedOffsets?: ReadonlySet<number>
+): HighlightState {
   const hasBlockComment = value.includes('/*');
+  const hasMasks = maskedOffsets !== undefined && maskedOffsets.size > 0;
+  const hadMasks = previous.maskedOffsets !== undefined && previous.maskedOffsets.size > 0;
 
-  if (hasBlockComment || previous.hasBlockComment) {
-    return buildFullHighlightState(value, previous.nextId);
+  if (hasBlockComment || previous.hasBlockComment || hasMasks || hadMasks) {
+    return buildFullHighlightState(value, previous.nextId, maskedOffsets);
   }
 
   const nextRaw = value.split('\n');
@@ -187,7 +207,7 @@ function updateHighlightState(previous: HighlightState, value: string): Highligh
     lines.push(prevLines[index]);
   }
 
-  return { value, hasBlockComment: false, nextId, lines };
+  return { value, maskedOffsets, hasBlockComment: false, nextId, lines };
 }
 
 function JsonHighlightLineProto({ tokens }: { tokens: readonly JsonToken[] }) {
@@ -255,6 +275,8 @@ export function JsonTextarea({
   wrap = false,
   height = 'content',
   invalid = false,
+  readOnly = false,
+  maskedOffsets,
   describedBy,
   className,
 }: {
@@ -269,6 +291,9 @@ export function JsonTextarea({
   /** `fill` takes the height the parent gives and scrolls inside, `content` grows with the text. */
   height?: 'fill' | 'content';
   invalid?: boolean;
+  readOnly?: boolean;
+  /** Start offsets in `value` of masked projection tokens styled in muted tone. */
+  maskedOffsets?: ReadonlySet<number>;
   describedBy?: string;
   className?: string;
 }) {
@@ -278,13 +303,15 @@ export function JsonTextarea({
   const highlightRef = useRef<HTMLPreElement>(null);
   const gutterRef = useRef<HTMLDivElement>(null);
 
-  const [highlightState, setHighlightState] = useState(() => buildFullHighlightState(value, 0));
+  const [highlightState, setHighlightState] = useState(() => buildFullHighlightState(value, 0, maskedOffsets));
 
-  if (highlightState.value !== value) {
-    setHighlightState(updateHighlightState(highlightState, value));
+  if (highlightState.value !== value || highlightState.maskedOffsets !== maskedOffsets) {
+    setHighlightState(updateHighlightState(highlightState, value, maskedOffsets));
   }
 
   const layout = wrap ? JSON_LAYOUT.Wrap : JSON_LAYOUT.NoWrap;
+  const editableDescribedBy = describedBy === undefined ? `${id}-keys` : `${describedBy} ${id}-keys`;
+  const fieldDescribedBy = readOnly ? describedBy : editableDescribedBy;
 
   function syncScroll() {
     const input = inputRef.current;
@@ -306,6 +333,12 @@ export function JsonTextarea({
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    const input = event.currentTarget;
+
+    if (input.readOnly) {
+      return;
+    }
+
     if (!RELEASE_KEYS.has(event.key)) {
       tabReleased.current = false;
     }
@@ -317,8 +350,6 @@ export function JsonTextarea({
       return;
     }
 
-    const input = event.currentTarget;
-
     if (
       event.key === 'Enter' &&
       !event.shiftKey &&
@@ -327,10 +358,6 @@ export function JsonTextarea({
       !event.metaKey &&
       !event.nativeEvent.isComposing
     ) {
-      if (input.readOnly) {
-        return;
-      }
-
       event.preventDefault();
 
       const unit = indentUnit ?? detectIndentUnit(input.value);
@@ -347,10 +374,6 @@ export function JsonTextarea({
     if (tabReleased.current) {
       tabReleased.current = false;
 
-      return;
-    }
-
-    if (input.readOnly) {
       return;
     }
 
@@ -448,7 +471,8 @@ export function JsonTextarea({
           id={id}
           aria-label={label}
           aria-invalid={invalid || undefined}
-          aria-describedby={describedBy === undefined ? `${id}-keys` : `${describedBy} ${id}-keys`}
+          aria-describedby={fieldDescribedBy}
+          readOnly={readOnly}
           spellCheck={false}
           wrap={wrap ? 'soft' : 'off'}
           value={value}
@@ -458,7 +482,9 @@ export function JsonTextarea({
             tabReleased.current = false;
           }}
           onChange={(event) => {
-            onChange(event.target.value);
+            if (!readOnly) {
+              onChange(event.target.value);
+            }
           }}
           className={cn(
             'peer absolute inset-0 size-full resize-none overflow-auto bg-transparent text-transparent caret-foreground outline-none',
@@ -467,17 +493,21 @@ export function JsonTextarea({
             JSON_CODE
           )}
         />
-        <span id={`${id}-keys`} className='sr-only'>
-          {t('jsonTextarea.keys')}
-        </span>
-        {/* The way out for a sighted keyboard user, over the corner of the field while it has
-            focus: a line under the field would shift the layout of every editor. */}
-        <span
-          aria-hidden='true'
-          className='pointer-events-none absolute right-2 bottom-2 hidden rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground peer-focus-visible:block'
-        >
-          {t('jsonTextarea.leave')}
-        </span>
+        {!readOnly && (
+          <>
+            <span id={`${id}-keys`} className='sr-only'>
+              {t('jsonTextarea.keys')}
+            </span>
+            {/* The way out for a sighted keyboard user, over the corner of the field while it has
+                focus: a line under the field would shift the layout of every editor. */}
+            <span
+              aria-hidden='true'
+              className='pointer-events-none absolute right-2 bottom-2 hidden rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground peer-focus-visible:block'
+            >
+              {t('jsonTextarea.leave')}
+            </span>
+          </>
+        )}
       </div>
     </div>
   );

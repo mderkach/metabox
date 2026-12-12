@@ -70,7 +70,7 @@ export function ConfigApplyDiff({
           <ConfigApplyRuleChanges ChangeLink={ChangeLink} onNavigate={close} />
           <ConfigApplyChanges ChangeLink={ChangeLink} onNavigate={close} />
           <ConfigApplyListChanges />
-          <ConfigApplyDiffText folded={summarized} />
+          <ConfigApplyDiffText key={String(open)} folded={summarized} />
         </div>
 
         <DialogFooter className='shrink-0 sm:items-center'>

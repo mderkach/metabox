@@ -246,4 +246,72 @@ describe('ConfigApplyDiff', () => {
     expect(removed).toHaveClass('text-destructive');
     expect(removed).toHaveTextContent('− "log": { "level": "info" }');
   });
+
+  it('masks secret scalar summaries and diff text by default, reveals on toggle, and resets on close', async () => {
+    const applied = toConfigText({
+      experimental: { clash_api: { external_controller: '127.0.0.1:9090', secret: 'old-secret' } },
+    });
+    const draft = toConfigText({
+      experimental: { clash_api: { external_controller: '127.0.0.1:9090', secret: 'new-secret' } },
+    });
+    ConfigDocumentState.getState().load(applied);
+    ConfigDocumentState.getState().replace(draft);
+
+    await renderScreen(function Screen() {
+      return <ConfigApplyDiff ChangeLink={TestChangeLink} canApply blocked={null} onApply={() => undefined} />;
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Применить' }));
+
+    const summary = await screen.findByRole('list', { name: 'Изменения записей и параметров' });
+    expect(summary).toHaveTextContent('Параметр experimental.clash_api.secret: "••••••" → "••••••"');
+    expect(summary).not.toHaveTextContent(/old-secret|new-secret/);
+    expect(screen.queryByRole('button', { name: 'Показать секреты' })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /Текст изменений/ }));
+    const table = await screen.findByRole('table');
+    expect(table).not.toHaveTextContent(/old-secret|new-secret/);
+    expect(table).toHaveTextContent('••••••');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Показать секреты' }));
+    expect(table).toHaveTextContent('old-secret');
+    expect(table).toHaveTextContent('new-secret');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Отмена' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Применить' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Текст изменений/ }));
+    const reopenedTable = await screen.findByRole('table');
+    expect(reopenedTable).not.toHaveTextContent(/old-secret|new-secret/);
+    expect(reopenedTable).toHaveTextContent('••••••');
+  });
+
+  it('blocks Apply when a newly pasted mask placeholder is present in the draft', async () => {
+    ConfigDocumentState.getState().load(
+      toConfigText({ outbounds: [{ type: 'vless', tag: 'edge', uuid: 'real-uuid' }] })
+    );
+    ConfigDocumentState.getState().replace(
+      toConfigText({ outbounds: [{ type: 'vless', tag: 'edge', uuid: '••••••' }] })
+    );
+
+    await renderScreen(function Screen() {
+      return (
+        <ConfigApplyDiff
+          ChangeLink={TestChangeLink}
+          canApply={false}
+          blocked={{ kind: 'maskedPlaceholder', line: 6 }}
+          onApply={() => undefined}
+        />
+      );
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Применить' }));
+
+    expect(await screen.findByText(/В строке 6 осталась маска ••••••/)).toBeInTheDocument();
+    const applyButtons = screen.getAllByRole('button', { name: 'Применить' });
+    expect(applyButtons.at(-1)).toBeDisabled();
+  });
 });

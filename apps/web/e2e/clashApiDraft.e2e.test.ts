@@ -33,6 +33,7 @@ for (const { name, edit } of [
     const stale = applyBar.region.getByText(translate(CONFIG_APPLY_NS, 'stale.title'), { exact: true });
 
     await page.goto('/config/raw');
+    await simpleRoutesPage.revealRawSecrets();
     await expect(configText).toHaveValue(/"clash_api"/);
     const original = await configText.inputValue();
     const submitted = editValue(original, CLASH_API, undefined);
@@ -79,12 +80,24 @@ for (const { name, edit } of [
           const expected = edit === null ? device : editValue(device, edit.path, edit.value);
 
           await expect
-            .poll(async () => (await configText.inputValue()) === expected, {
-              message: 'The editor text matches the device text with only the pending edit applied',
-            })
+            .poll(
+              async () => {
+                await simpleRoutesPage.revealRawSecrets();
+                return (await configText.inputValue()) === expected;
+              },
+              {
+                message: 'The editor text matches the device text with only the pending edit applied',
+              }
+            )
             .toBe(true);
         } else {
-          await expect.poll(async () => readValue(await configText.inputValue(), edit.path)).toBe(edit.value);
+          await expect
+            .poll(async () => {
+              await simpleRoutesPage.revealRawSecrets();
+              return readValue(await configText.inputValue(), edit.path);
+            })
+            .toBe(edit.value);
+          await simpleRoutesPage.revealRawSecrets();
           const draft = await configText.inputValue();
 
           expect(readValue(draft, controllerPath)).toBe(controller);
@@ -95,15 +108,26 @@ for (const { name, edit } of [
 
       await test.step('reopen the editor and check the pending changes', async () => {
         await page.reload();
+        await simpleRoutesPage.revealRawSecrets();
         await expect(stale).toBeHidden();
 
         if (edit === null) {
-          await expect.poll(async () => (await configText.inputValue()) === device).toBe(true);
+          await expect
+            .poll(async () => {
+              await simpleRoutesPage.revealRawSecrets();
+              return (await configText.inputValue()) === device;
+            })
+            .toBe(true);
           await expect(applyBar.dirty).toBeHidden();
           return;
         }
 
-        await expect.poll(async () => readValue(await configText.inputValue(), edit.path)).toBe(edit.value);
+        await expect
+          .poll(async () => {
+            await simpleRoutesPage.revealRawSecrets();
+            return readValue(await configText.inputValue(), edit.path);
+          })
+          .toBe(edit.value);
         await applyBar.apply();
         await expect(applyBar.nodeChanges.getByRole('listitem')).toHaveCount(1);
         await expect(applyBar.nodeChanges.getByRole('link', { name: edit.path.join('.'), exact: true })).toBeVisible();
@@ -121,7 +145,7 @@ for (const { name, edit } of [
     } finally {
       await test.step('restore the bench config for the other live scenarios', async () => {
         await page.goto('/config/raw');
-        await expect(configText).toBeVisible();
+        await simpleRoutesPage.revealRawSecrets();
         await configText.fill(original);
         await applyBar.apply();
         await applyBar.confirmDiff();
@@ -129,7 +153,12 @@ for (const { name, edit } of [
 
         await expect(applyBar.confirmed).toBeVisible();
         await expect(applyBar.dirty).toBeHidden();
-        await expect(configText).toHaveValue(original);
+        await expect
+          .poll(async () => {
+            await simpleRoutesPage.revealRawSecrets();
+            return (await configText.inputValue()) === original;
+          })
+          .toBe(true);
       });
     }
   });

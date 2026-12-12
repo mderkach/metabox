@@ -197,14 +197,20 @@ describe('section node', () => {
     await user.click(screen.getByRole('tab', { name: 'Форма' }));
 
     expect(screen.getByRole('textbox', { name: 'Запись hk-01 текстом', hidden: true })).toHaveValue(
-      '{ "type": "vless", '
+      '{ "type": "••••••", '
     );
 
     await user.click(screen.getByRole('tab', { name: 'JSON' }));
 
-    expect(jsonInput).toHaveValue('{ "type": "vless", ');
+    expect(jsonInput).toHaveAttribute('readonly');
+    expect(jsonInput).toHaveValue('{ "type": "••••••", ');
     expect(jsonInput).toHaveAttribute('aria-invalid', 'true');
     expect(jsonInput).toHaveAccessibleDescription(/В черновик не записано/);
+
+    await user.click(screen.getByRole('button', { name: 'Показать секреты' }));
+
+    expect(jsonInput).not.toHaveAttribute('readonly');
+    expect(jsonInput).toHaveValue('{ "type": "vless", ');
     expect(ConfigDocumentState.getState().draft).toBeNull();
   });
 
@@ -298,12 +304,45 @@ describe('section node', () => {
     expect(secret).toHaveAttribute('type', 'text');
 
     await user.click(screen.getByRole('tab', { name: 'JSON' }));
-    expect(screen.getByRole('textbox', { name: 'Запись experimental текстом' })).toHaveValue(
-      JSON.stringify(node, null, 2)
+    const rawBox = screen.getByRole('textbox', { name: 'Запись experimental текстом' });
+    expect(rawBox).toHaveAttribute('readonly');
+    expect(rawBox).toHaveValue(
+      JSON.stringify({ clash_api: { external_controller: '127.0.0.1:9090', secret: '••••••' } }, null, 2)
     );
+
+    await user.click(screen.getByRole('button', { name: 'Показать секреты' }));
+    expect(rawBox).toHaveValue(JSON.stringify(node, null, 2));
 
     await user.click(screen.getByRole('tab', { name: 'Форма' }));
     expect(screen.getByLabelText('Секрет')).toHaveAttribute('type', 'text');
+
+    await user.click(screen.getByRole('tab', { name: 'JSON' }));
+    expect(rawBox).toHaveAttribute('readonly');
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+  });
+
+  it('blocks writing a pasted mask placeholder into the draft when editing revealed JSON', async () => {
+    const user = userEvent.setup();
+    const node = { type: 'vless', tag: 'hk-01', server: 'edge.example', server_port: 443, uuid: 'real-uuid' };
+
+    ConfigDocumentState.getState().load(JSON.stringify({ outbounds: [node] }, null, 2));
+    render(<ConfigNode section={CONFIG_SECTION.Outbounds} node={node} name='hk-01' />);
+
+    await user.click(screen.getByRole('tab', { name: 'JSON' }));
+
+    const rawBox = screen.getByRole('textbox', { name: 'Запись hk-01 текстом' });
+    expect(rawBox).toHaveAttribute('readonly');
+    expect(rawBox).toHaveValue(JSON.stringify({ ...node, uuid: '••••••' }, null, 2));
+
+    await user.click(screen.getByRole('button', { name: 'Показать секреты' }));
+    expect(rawBox).not.toHaveAttribute('readonly');
+
+    await user.clear(rawBox);
+    await user.paste(JSON.stringify({ ...node, uuid: '••••••' }, null, 2));
+
+    expect(rawBox).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText(/маска •••••• не может заменить значение/)).toBeInTheDocument();
+    expect(ConfigDocumentState.getState().draft).toBeNull();
   });
 
   it('an experimental section with a key the schema does not know opens as text', () => {

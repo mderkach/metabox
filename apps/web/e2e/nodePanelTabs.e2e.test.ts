@@ -1,6 +1,7 @@
 import { SHARED_NS } from '../src/shared/i18n/Shared.namespace.generated.ts';
 import { CONFIG_NODE_NS } from '../src/widgets/Config/ConfigNode/i18n/ConfigNode.namespace.generated.ts';
 import { E2E_TAG, expect, test, translate } from './fixtures/index.ts';
+import { revealJsonSecrets } from './lib/rawSecrets.ts';
 
 const NODE = 'node-a-vless-reality';
 const DESKTOP = { width: 1440, height: 900, phone: false } as const;
@@ -75,7 +76,7 @@ for (const { width, height, phone } of VIEWPORTS) {
             await page.keyboard.press('Enter');
 
             await expect(jsonTab).toHaveAttribute('aria-selected', 'true');
-            await expect(jsonInput).toBeVisible();
+            await revealJsonSecrets(container, jsonInput);
 
             await jsonInput.fill('{ "type": "vless", ');
             await expect(jsonInput).toHaveAttribute('aria-invalid', 'true');
@@ -95,6 +96,7 @@ for (const { width, height, phone } of VIEWPORTS) {
             await formTab.focus();
             await page.keyboard.press('ArrowRight');
             await page.keyboard.press('Enter');
+            await revealJsonSecrets(container, jsonInput);
 
             await expect(jsonInput).toHaveValue('{ "type": "vless", ');
             await expect(jsonInput).toHaveAttribute('aria-invalid', 'true');
@@ -173,6 +175,7 @@ test(
     const latestServer = 'latest-form-edit.example';
     const originalServer = await server.inputValue();
     await jsonTab.click();
+    await revealJsonSecrets(editor, jsonInput);
     const originalJson = await jsonInput.inputValue();
     const jsonCandidate = originalJson.replace(originalServer, jsonServer);
     const conflict = editor.getByRole('alert').filter({ hasText: translate(SHARED_NS, 'nodeEditor.conflict.title') });
@@ -187,6 +190,7 @@ test(
       await expect(server).toHaveValue(formServer);
 
       await jsonTab.click();
+      await revealJsonSecrets(editor, jsonInput);
       await expect(jsonInput).toHaveValue(jsonCandidate.slice(0, -1));
       await jsonInput.fill(jsonCandidate);
       await expect(conflict).toBeInViewport({ ratio: 1 });
@@ -198,6 +202,7 @@ test(
       await server.fill(latestServer);
       await server.blur();
       await jsonTab.click();
+      await revealJsonSecrets(editor, jsonInput);
       await expect(jsonInput).toHaveValue(jsonCandidate);
       expect(await sectionPage.page.evaluate<number>('document.documentElement.scrollWidth')).toBeLessThanOrEqual(
         PHONE.width
@@ -210,6 +215,7 @@ test(
       await keep.press('Enter');
       await expect(conflict).toBeHidden();
       await expect(jsonInput).toBeFocused();
+      await revealJsonSecrets(editor, jsonInput);
       await expect(jsonInput).toHaveValue(originalJson.replace(originalServer, latestServer));
     });
   }
@@ -241,6 +247,7 @@ test(
     await port.blur();
 
     await json.click();
+    await revealJsonSecrets(panel, input);
     await input.fill(candidate);
     await panel.getByRole('button', { name: translate(SHARED_NS, 'nodeEditor.conflict.useJson') }).click();
     await expect(form).toBeHidden();

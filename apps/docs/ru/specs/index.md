@@ -4,7 +4,7 @@
 
 ## Переведённые домены
 
-- [Доступ к панели (`access`)](/ru/specs/access) — [английский оригинал](/specs/access)
+- [Доступ к панели и защита секретов (`access`)](/ru/specs/access) — [английский оригинал](/specs/access)
 - [Редактор конфигурации (`config-editor`)](/ru/specs/config-editor) — [английский оригинал](/specs/config-editor)
 - [Диагностический пакет (`diagnostic-bundle`)](/ru/specs/diagnostic-bundle) — [английский оригинал](/specs/diagnostic-bundle)
 - [Редактирование JSON (`json-editing`)](/ru/specs/json-editing) — [английский оригинал](/specs/json-editing)

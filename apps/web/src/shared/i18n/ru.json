@@ -142,6 +142,17 @@
       "useJson": "Заменить текстом JSON"
     }
   },
+  "jsonMask": {
+    "showSecrets": "Показать секреты",
+    "hideSecrets": "Скрыть секреты",
+    "statusSecrets": "Секреты скрыты · Только чтение",
+    "statusUnknownFields": "Неизвестные поля скрыты · Только чтение",
+    "statusSyntaxError": "Ошибка синтаксиса: значения скрыты · Только чтение",
+    "statusRevealed": "Редактирование открытого JSON",
+    "announcedRevealed": "Секреты показаны. Редактирование разблокировано.",
+    "announcedMasked": "Секреты скрыты. Редактор только для чтения.",
+    "placeholderError": "Строка {{line}}: маска •••••• не может заменить значение"
+  },
   "schema": {
     "unknownFields": "для этих полей нет формы: {{fields}}",
     "unknownFieldsAt": "{{path}}: для этих полей нет формы: {{fields}}",

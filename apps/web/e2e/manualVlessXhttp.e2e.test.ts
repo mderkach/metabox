@@ -7,6 +7,7 @@ import { CONFIG_NODE_FORM_NS } from '../src/features/Config/ConfigNodeForm/i18n/
 import { SECTION_NS } from '../src/pages/Section/i18n/Section.namespace.generated.ts';
 import { CONFIG_NODE_NS } from '../src/widgets/Config/ConfigNode/i18n/ConfigNode.namespace.generated.ts';
 import { E2E_TAG, expect, test, translate } from './fixtures/index.ts';
+import { revealJsonSecrets } from './lib/rawSecrets.ts';
 
 const CONFIG = readFileSync(new URL('./fixtures/manual-vless-xhttp.jsonc', import.meta.url), 'utf8');
 const TAG = 'provider-xhttp';
@@ -80,6 +81,7 @@ test(
     await expect(applyBar.dirty).toBeVisible();
 
     await simpleRoutesPage.jsonView.click();
+    await simpleRoutesPage.revealRawSecrets();
     const { configText } = simpleRoutesPage;
     await expect
       .poll(async () => {
@@ -175,6 +177,7 @@ test(
     const host = panel.getByRole('textbox', { name: XHTTP_HOST, exact: true });
     await expect(host).toHaveValue('uplink.example.net');
     await jsonTab.click();
+    await revealJsonSecrets(panel, json);
     const original = await json.inputValue();
     const withPort = original.replace(`"server_port": ${PORT}`, `"server_port": ${NEXT_PORT}`);
 
@@ -184,6 +187,7 @@ test(
       await port.fill(String(NEXT_PORT));
       await port.blur();
       await jsonTab.click();
+      await revealJsonSecrets(panel, json);
       await expect(json).toHaveValue(withPort);
     });
 
@@ -199,6 +203,7 @@ test(
       await expect(host).toHaveValue('');
       await expect(portField(panel)).toHaveValue(String(NEXT_PORT));
       await jsonTab.click();
+      await revealJsonSecrets(panel, json);
       await expect(json).toHaveValue(withTransport);
     });
 
@@ -206,6 +211,7 @@ test(
       await sectionPage.closePanel.click();
       await expect(applyBar.dirty).toBeVisible();
       await simpleRoutesPage.jsonView.click();
+      await simpleRoutesPage.revealRawSecrets();
       await expect(simpleRoutesPage.configText).toHaveValue(
         CONFIG.replace(`"server_port": ${PORT}`, `"server_port": ${NEXT_PORT}`)
           .replace(PATH, NEXT_PATH)

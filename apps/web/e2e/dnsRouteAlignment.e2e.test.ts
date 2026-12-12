@@ -258,6 +258,7 @@ test(
     await expect(applyBar.dirty).toBeHidden();
     await expect(banner.locator('[data-slot="dns-alignment-finding"]')).toHaveCount(1);
     await routes.jsonView.click();
+    await routes.revealRawSecrets();
     await expect(routes.configText).toHaveValue(JSONC_MISMATCH_CONFIG);
   }
 );

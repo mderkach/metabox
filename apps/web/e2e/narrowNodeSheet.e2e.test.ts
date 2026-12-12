@@ -1,6 +1,7 @@
 import { CONFIG_NODE_FORM_NS } from '../src/features/Config/ConfigNodeForm/i18n/ConfigNodeForm.namespace.generated.ts';
 import { CONFIG_NODE_NS } from '../src/widgets/Config/ConfigNode/i18n/ConfigNode.namespace.generated.ts';
 import { E2E_TAG, expect, test, translate } from './fixtures/index.ts';
+import { revealJsonSecrets } from './lib/rawSecrets.ts';
 
 const NODE = 'node-a-vless-reality';
 // The longest enum list of the mock VLESS node: its last value is wider than a phone sheet allows in one row.
@@ -78,7 +79,7 @@ for (const width of Object.values(SHEET_WIDTH)) {
 
           await page.keyboard.press('ArrowRight');
           await page.keyboard.press('Enter');
-          await expect(json).toBeVisible();
+          await revealJsonSecrets(sheet, json);
           await json.fill(compactNode);
           await expect(json).not.toHaveAttribute('aria-invalid', 'true');
 

@@ -38,6 +38,7 @@ test(
     await expect(applyBar.dirty).toBeVisible();
 
     await simpleRoutesPage.jsonView.click();
+    await simpleRoutesPage.revealRawSecrets();
     await expect
       .poll(async () => JSON.parse(await simpleRoutesPage.configText.inputValue()) as unknown)
       .toEqual({
@@ -93,6 +94,7 @@ test(
 
     await sectionPage.closePanel.click();
     await simpleRoutesPage.jsonView.click();
+    await simpleRoutesPage.revealRawSecrets();
     await expect(simpleRoutesPage.configText).toHaveValue(/\/\/ keep hy2 comment/);
     await expect(simpleRoutesPage.configText).toHaveValue(/"server_port": 8443/);
   }

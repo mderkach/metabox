@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 
+import { maskJsoncText } from '@entities/Config';
 import ROUTER_LIKE from '@entities/Config/__tests__/corpus/router-like.json?raw';
 import { firstJsoncError } from '@shared/lib/jsonc';
 import { toJsonTokens } from '@shared/ui/JsonTextarea.lib';
@@ -31,6 +32,9 @@ test('editor pass over router-like.json', async ({ bench }) => {
     }),
     bench('findMatches', () => {
       findMatches(ROUTER_LIKE, QUERY);
+    }),
+    bench('maskJsoncText', () => {
+      maskJsoncText(ROUTER_LIKE);
     })
   );
 });

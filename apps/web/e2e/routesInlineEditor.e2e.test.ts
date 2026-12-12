@@ -4,6 +4,7 @@ import { SHARED_NS } from '../src/shared/i18n/Shared.namespace.generated.ts';
 import { RULE_PANEL_NS } from '../src/widgets/Rule/RulePanel/i18n/RulePanel.namespace.generated.ts';
 import { E2E_TAG, expect, test, translate } from './fixtures/index.ts';
 import { FOCUS_METER } from './lib/focus.ts';
+import { revealJsonSecrets } from './lib/rawSecrets.ts';
 
 const RULE = { title: '192.168.1.100/32 → direct', index: 4 };
 const DESKTOP = { width: 1440, height: 900 };
@@ -366,6 +367,7 @@ test('repairing stale rule JSON preserves the intervening form edit', { tag: E2E
     await expect(edited).toBeVisible();
 
     await jsonTab.click();
+    await revealJsonSecrets(editor, jsonInput);
     await expect(jsonInput).toHaveValue(json.slice(0, -1));
     await jsonInput.fill(json);
     await expect(conflict).toBeInViewport({ ratio: 1 });

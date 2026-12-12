@@ -111,6 +111,7 @@ export const JSON_HEIGHT = {
 
 export const JSON_TONE = {
   String: 'text-code-string',
+  Masked: 'text-muted-foreground',
   Number: 'text-code-number',
   Literal: 'text-code-literal',
   Comment: 'text-code-comment italic',

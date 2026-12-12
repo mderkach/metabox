@@ -77,7 +77,15 @@ export {
   readCacheWriterTags,
   readSubscriptionTagReservations,
 } from './model/Config.subscriptionTags';
-export { CONFIG_SECRET_KEYS } from './model/Config.secrets';
+export {
+  CONFIG_SECRET_KEYS,
+  findIntroducedMaskPlaceholders,
+  isSecretKey,
+  MASK_REASON,
+  maskJsoncText,
+  maskSettingSummaryValue,
+} from './model/Config.secrets';
+export type { MaskedJsoncProjection, MaskPlaceholderIssue, MaskReason } from './model/Config.secrets';
 export { toElementName } from './model/Config.array';
 export { compactNode, diffNode } from './model/Config.patch';
 export { DEFAULT_XHTTP_PADDING, isValidXhttpPadding } from './model/Config.xhttp';

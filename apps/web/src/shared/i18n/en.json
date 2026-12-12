@@ -142,6 +142,17 @@
       "useJson": "Replace with JSON"
     }
   },
+  "jsonMask": {
+    "showSecrets": "Show secrets",
+    "hideSecrets": "Hide secrets",
+    "statusSecrets": "Secrets masked · Read-only",
+    "statusUnknownFields": "Unknown fields masked · Read-only",
+    "statusSyntaxError": "Syntax error: values masked · Read-only",
+    "statusRevealed": "Editing unmasked JSON",
+    "announcedRevealed": "Secrets shown. Editor unlocked.",
+    "announcedMasked": "Secrets hidden. Editor is read-only.",
+    "placeholderError": "Line {{line}}: masked placeholder •••••• cannot replace a value"
+  },
   "schema": {
     "unknownFields": "fields not covered by the UI: {{fields}}",
     "unknownFieldsAt": "{{path}}: fields not covered by the UI: {{fields}}",

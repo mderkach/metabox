@@ -41,6 +41,7 @@ test(
     await expect(applyBar.dirty).toBeVisible();
 
     await simpleRoutesPage.jsonView.click();
+    await simpleRoutesPage.revealRawSecrets();
     await expect
       .poll(async () => JSON.parse(await simpleRoutesPage.configText.inputValue()) as unknown)
       .toEqual({

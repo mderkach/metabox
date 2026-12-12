@@ -6,6 +6,7 @@ import { SECTION_NS } from '../src/pages/Section/i18n/Section.namespace.generate
 import { SHARED_NS } from '../src/shared/i18n/Shared.namespace.generated.ts';
 import { CONFIG_RAW_EDITOR_NS } from '../src/widgets/Config/ConfigRawEditor/i18n/ConfigRawEditor.namespace.generated.ts';
 import { E2E_TAG, expect, test, translate } from './fixtures/index.ts';
+import { revealJsonSecrets } from './lib/rawSecrets.ts';
 
 async function overrideMockWorker(page: Page, snippet: string) {
   await page.route(
@@ -70,7 +71,7 @@ test(
     await page.goto('/config/raw');
 
     const editor = page.getByRole('textbox', { name: translate(CONFIG_RAW_EDITOR_NS, 'editor.label') });
-    await expect(editor).toBeVisible();
+    await revealJsonSecrets(page, editor);
     const before = await editor.inputValue();
     const edited = `// cache conflict test\n${before}`;
     await editor.fill(edited);

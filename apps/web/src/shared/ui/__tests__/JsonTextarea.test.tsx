@@ -118,4 +118,27 @@ describe('JsonTextarea', () => {
 
     expect(onChange).toHaveBeenCalledWith('{\n    \n}');
   });
+
+  it('styles masked offsets in muted tone and hides the indentation hint when readOnly', () => {
+    const maskedValue = '{\n  "uuid": "••••••",\n  "url": "https://sub.example/••••••"\n}';
+    const offsets = new Set([maskedValue.indexOf('"••••••"'), maskedValue.indexOf('"https://sub.example/••••••"')]);
+
+    render(
+      <JsonTextarea
+        id='json'
+        label={LABEL}
+        value={maskedValue}
+        readOnly
+        maskedOffsets={offsets}
+        onChange={vi.fn<(value: string) => void>()}
+      />
+    );
+
+    const input = screen.getByRole('textbox', { name: LABEL });
+
+    expect(input).toHaveAttribute('readonly');
+    expect(input).not.toHaveAttribute('aria-describedby');
+    expect(screen.getByText('"••••••"')).toHaveClass(JSON_TONE.Masked);
+    expect(screen.getByText('••••••')).toHaveClass(JSON_TONE.Masked);
+  });
 });

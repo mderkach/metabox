@@ -26,6 +26,7 @@ export function RawConfigPage({ simpleLink }: { simpleLink?: PageLink } = {}) {
   const { t } = useTranslation(RAW_CONFIG_NS);
   const { rule, dnsRule, dnsDefault, finding } = useSearch({ strict: false });
   const raw = useConfigDocument();
+  const applied = ConfigDocumentState.use.applied();
   const replace = ConfigDocumentState.use.replace();
   const editorRef = useRef<ConfigRawEditorHandle>(null);
 
@@ -65,6 +66,7 @@ export function RawConfigPage({ simpleLink }: { simpleLink?: PageLink } = {}) {
             ref={editorRef}
             key={raw.revision}
             text={raw.text}
+            baseText={applied ?? undefined}
             onChange={replace}
             issues={raw.issues}
             revealPath={revealPath}

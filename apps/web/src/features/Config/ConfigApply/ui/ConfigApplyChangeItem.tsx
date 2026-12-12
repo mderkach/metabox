@@ -1,6 +1,6 @@
 import { Trans, useTranslation } from 'react-i18next';
 
-import { CONFIG_CHANGE, type ConfigChange } from '@entities/Config';
+import { CONFIG_CHANGE, maskSettingSummaryValue, type ConfigChange } from '@entities/Config';
 import { SHARED_NS } from '@shared/i18n';
 
 import { CONFIG_APPLY_NS } from '../i18n/ConfigApply.namespace.generated';
@@ -17,8 +17,8 @@ export function ConfigApplyChangeItem({
   const target = { section: change.section, node };
 
   if (change.kind === CONFIG_CHANGE.Setting) {
-    const from = toValueText(change.from);
-    const to = toValueText(change.to);
+    const from = toValueText(maskSettingSummaryValue(change.path, change.from));
+    const to = toValueText(maskSettingSummaryValue(change.path, change.to));
 
     return (
       <li>
