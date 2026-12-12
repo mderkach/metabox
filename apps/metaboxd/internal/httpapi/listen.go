@@ -46,6 +46,20 @@ func Hosts(addrs []string, allowedOrigin string) []string {
 	return hosts
 }
 
+// ListenError records a requested startup address that failed to bind.
+type ListenError struct {
+	Addr string
+	Err  error
+}
+
+func (e *ListenError) Error() string {
+	return fmt.Sprintf("%s: %v", e.Addr, e.Err)
+}
+
+func (e *ListenError) Unwrap() error {
+	return e.Err
+}
+
 // Listen opens listeners on each address.
 //
 // A failure on some addresses does not cancel the others: on a router interfaces come up
@@ -66,7 +80,7 @@ func Listen(addrs []string) ([]net.Listener, []error, error) {
 	for _, addr := range addrs {
 		listener, err := (&net.ListenConfig{Control: control}).Listen(context.Background(), "tcp", addr)
 		if err != nil {
-			failures = append(failures, fmt.Errorf("%s: %w", addr, err))
+			failures = append(failures, &ListenError{Addr: addr, Err: err})
 
 			continue
 		}
@@ -79,6 +93,20 @@ func Listen(addrs []string) ([]net.Listener, []error, error) {
 	}
 
 	return listeners, failures, nil
+}
+
+// FailedAddrs extracts only the requested host:port addresses from Listen failures,
+// omitting raw OS error strings.
+func FailedAddrs(failures []error) []string {
+	addrs := make([]string, 0, len(failures))
+
+	for _, err := range failures {
+		if listenErr, ok := errors.AsType[*ListenError](err); ok && listenErr.Addr != "" {
+			addrs = append(addrs, listenErr.Addr)
+		}
+	}
+
+	return addrs
 }
 
 // Bound returns the addresses on which listeners actually opened: the log

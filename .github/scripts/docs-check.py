@@ -31,7 +31,6 @@ REQUIRED_TRANSLATED = frozenset({"simple-routes"})
 # Remove a domain here in the same commit that adds apps/docs/ru/specs/<domain>.md.
 UNTRANSLATED_ALLOWLIST = frozenset(
     {
-        "access",
         "apply",
         "clash-api",
         "connections",

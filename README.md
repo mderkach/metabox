@@ -252,11 +252,13 @@ To switch to HTTPS, set `option https '1'` in `/etc/config/metabox` and restart 
 
 The browser warns until the root is installed on each device:
 
-1. Download it from `http://192.168.1.1:8088/metabox-ca.crt`.
-2. Compare its fingerprint with the `ca_sha256` line in `logread -e metaboxd`.
+1. Download it from `http://192.168.1.1:8088/metabox-ca.crt` (or from **Settings → Access → Listeners and HTTPS**).
+2. Compare its fingerprint with **Root CA SHA-256** in **Settings → Access** or the `ca_sha256` line in `logread -e metaboxd`.
 3. Add it to the system or browser trust store. On a phone, open the address and install the profile.
 
 If the router already has a certificate, for example one from `acme.sh` for LuCI, the panel can use it instead. Set `https_cert` and `https_key` in the same section to the PEM files and restart `metaboxd`. Restart it again after each renewal.
+
+**Settings → Access → Listeners and HTTPS** shows a read-only summary of the running daemon's bound addresses, startup bind failures, `Host`/`Origin` checks, and active HTTPS certificate alongside the saved `metabox.main` options in `/etc/config/metabox` (flagging unsynced edits until `/etc/init.d/metaboxd restart`). Listener and HTTPS changes are made over SSH via `uci set metabox.main.<option>=<value>`, `uci commit metabox`, and `/etc/init.d/metaboxd restart`.
 
 </details>
 
