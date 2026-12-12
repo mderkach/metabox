@@ -43,6 +43,8 @@ export interface RuleSetEditorState {
   takenTags: string[];
   /** Outbound tags: a rule set can be downloaded through one of them. */
   outbounds: string[];
+  /** Top-level `http_clients` tags: a rule set can reference one by name. */
+  httpClients: string[];
   /** The rule set cache is off, and the config has remote rule sets. */
   needsCache: boolean;
 }
@@ -102,6 +104,16 @@ export function useRuleSetEditor(): RuleSetEditorState {
     return sets.some((set) => set.type === RULE_SET_TYPE.Remote) && !hasRuleSetCache(text);
   }, [sets, text]);
 
+  const httpClients = useMemo(
+    () =>
+      text === null
+        ? []
+        : readSectionNodes(text, CONFIG_SECTION.HttpClients)
+            .map((item) => (typeof item === 'object' && item !== null && 'tag' in item ? item.tag : undefined))
+            .filter((tag): tag is string => typeof tag === 'string' && tag.trim() !== ''),
+    [text]
+  );
+
   return {
     source: document.query,
     catalogQuery,
@@ -111,6 +123,7 @@ export function useRuleSetEditor(): RuleSetEditorState {
     nodes,
     takenTags,
     outbounds: toOutboundTags(document.config),
+    httpClients,
     needsCache,
   };
 }

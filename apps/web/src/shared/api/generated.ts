@@ -2333,10 +2333,16 @@ export const EndpointOpenvpnServerSchema = z.strictObject({
   peer_address_ipv6: z.string().optional(),
   topology: z.string().optional(),
   duplicate_cn: z.boolean().optional(),
-  users: z.array(z.strictObject({
-    Username: z.string().optional(),
-    Password: z.string().optional(),
-  })).optional(),
+  users: z.array(z.union([
+    z.strictObject({
+      username: z.string().optional(),
+      password: z.string().optional(),
+    }),
+    z.strictObject({
+      Username: z.string().optional(),
+      Password: z.string().optional(),
+    }),
+  ])).optional(),
   static_key: z.union([
     z.string(),
     z.array(z.string()),
@@ -3623,10 +3629,16 @@ export const InboundHttpSchema = z.strictObject({
     return DomainStrategySchema.optional()
   },
   udp_disable_domain_unmapping: z.boolean().optional(),
-  users: z.array(z.strictObject({
-    Username: z.string().optional(),
-    Password: z.string().optional(),
-  })).optional(),
+  users: z.array(z.union([
+    z.strictObject({
+      username: z.string().optional(),
+      password: z.string().optional(),
+    }),
+    z.strictObject({
+      Username: z.string().optional(),
+      Password: z.string().optional(),
+    }),
+  ])).optional(),
   get domain_resolver() {
     return DomainResolveOptionsSchema.optional()
   },
@@ -3852,10 +3864,16 @@ export const InboundMixedSchema = z.strictObject({
     return DomainStrategySchema.optional()
   },
   udp_disable_domain_unmapping: z.boolean().optional(),
-  users: z.array(z.strictObject({
-    Username: z.string().optional(),
-    Password: z.string().optional(),
-  })).optional(),
+  users: z.array(z.union([
+    z.strictObject({
+      username: z.string().optional(),
+      password: z.string().optional(),
+    }),
+    z.strictObject({
+      Username: z.string().optional(),
+      Password: z.string().optional(),
+    }),
+  ])).optional(),
   get domain_resolver() {
     return DomainResolveOptionsSchema.optional()
   },
@@ -3958,10 +3976,16 @@ export const InboundNaiveSchema = z.strictObject({
     return DomainStrategySchema.optional()
   },
   udp_disable_domain_unmapping: z.boolean().optional(),
-  users: z.array(z.strictObject({
-    Username: z.string().optional(),
-    Password: z.string().optional(),
-  })).optional(),
+  users: z.array(z.union([
+    z.strictObject({
+      username: z.string().optional(),
+      password: z.string().optional(),
+    }),
+    z.strictObject({
+      Username: z.string().optional(),
+      Password: z.string().optional(),
+    }),
+  ])).optional(),
   get network() {
     return NetworkListSchema.optional()
   },
@@ -4233,10 +4257,16 @@ export const InboundSocksSchema = z.strictObject({
     return DomainStrategySchema.optional()
   },
   udp_disable_domain_unmapping: z.boolean().optional(),
-  users: z.array(z.strictObject({
-    Username: z.string().optional(),
-    Password: z.string().optional(),
-  })).optional(),
+  users: z.array(z.union([
+    z.strictObject({
+      username: z.string().optional(),
+      password: z.string().optional(),
+    }),
+    z.strictObject({
+      Username: z.string().optional(),
+      Password: z.string().optional(),
+    }),
+  ])).optional(),
   get domain_resolver() {
     return DomainResolveOptionsSchema.optional()
   },

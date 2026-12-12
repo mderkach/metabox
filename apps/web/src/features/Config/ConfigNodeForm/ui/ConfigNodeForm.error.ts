@@ -25,6 +25,19 @@ const ERROR_KEY: Readonly<Record<string, ParseKeys<typeof CONFIG_NODE_FORM_NS> |
   [NODE_OVERRIDE_ERROR.ServerPort]: 'error.serverPort',
   [NODE_OVERRIDE_ERROR.XhttpPadding]: 'error.xhttpPadding',
   [NODE_OVERRIDE_ERROR.XhttpDownloadConflict]: 'error.xhttpDownloadConflict',
+  [NODE_OVERRIDE_ERROR.ShadowsocksKey16]: 'error.shadowsocksKey16',
+  [NODE_OVERRIDE_ERROR.ShadowsocksKey32]: 'error.shadowsocksKey32',
+  [NODE_OVERRIDE_ERROR.ShadowsocksNoEih]: 'error.shadowsocksNoEih',
+  [NODE_OVERRIDE_ERROR.ShadowsocksPluginOpts]: 'error.shadowsocksPluginOpts',
+  [NODE_OVERRIDE_ERROR.ShadowsocksMuxUotConflict]: 'error.shadowsocksMuxUotConflict',
+  [NODE_OVERRIDE_ERROR.Hysteria2PortConflict]: 'error.hysteria2PortConflict',
+  [NODE_OVERRIDE_ERROR.Hysteria2PortRequired]: 'error.hysteria2PortRequired',
+  [NODE_OVERRIDE_ERROR.Hysteria2ServerPorts]: 'error.hysteria2ServerPorts',
+  [NODE_OVERRIDE_ERROR.DirectDetourUnsupported]: 'error.directDetourUnsupported',
+  [NODE_OVERRIDE_ERROR.WireguardKey]: 'error.wireguardKey',
+  [NODE_OVERRIDE_ERROR.WireguardCidr]: 'error.wireguardCidr',
+  [NODE_OVERRIDE_ERROR.WireguardDetourConflict]: 'error.wireguardDetourConflict',
+  [NODE_OVERRIDE_ERROR.ListenPort]: 'error.listenPort',
 };
 
 export function errorText(t: TFunction<typeof CONFIG_NODE_FORM_NS>, error: FormFieldError | undefined): string | null {

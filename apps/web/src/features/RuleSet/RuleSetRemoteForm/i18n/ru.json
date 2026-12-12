@@ -29,6 +29,13 @@
     "detour": {
       "placeholder": "тег выхода"
     },
+    "httpClient": {
+      "placeholder": "тег выхода или HTTP-клиента",
+      "inlineNotice": "Дополнительные параметры inline http_client настроены в JSON и будут сохранены."
+    },
+    "initialPath": {
+      "placeholder": "/etc/metabox/rules/list.srs"
+    },
     "kind": {
       "label": "Что в списке"
     }
@@ -49,7 +56,9 @@
     "tagTaken": "такое имя уже использует сет правил или подписка",
     "formatRequired": "выберите формат файла",
     "intervalFormat": "длительность пишется как 12h, 3d или 1h30m",
-    "detourUnknown": "в конфиге нет выхода с таким именем"
+    "detourUnknown": "в конфиге нет выхода с таким именем",
+    "httpClientConflict": "сначала удалите устаревшее поле download_detour, затем задайте http_client",
+    "httpClientUnknown": "в конфиге нет выхода или HTTP-клиента с таким именем"
   },
   "kind": {
     "geosite": "Сайты",

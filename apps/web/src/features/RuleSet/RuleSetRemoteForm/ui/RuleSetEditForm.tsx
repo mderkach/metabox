@@ -4,12 +4,14 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { ConfigDocumentState, ConfigDocumentStore, ruleSetNodePath } from '@entities/Config';
+import { defaultFormatOf } from '@entities/RuleSet';
 import { SHARED_NS } from '@shared/i18n';
 import { useWriteOnChange } from '@shared/lib/useWriteOnChange';
 import { Button } from '@shared/ui';
 
 import { writeRuleSetEdit } from '../model/RuleSetEdit.draft';
 import {
+  hasInlineHttpClientOptions,
   makeRuleSetEditSchema,
   ruleSetEditDefaults,
   type RuleSetEditModel,
@@ -27,11 +29,14 @@ import { RuleSetRemoteTagField } from './RuleSetRemoteTagField';
  * field. The address field hides everything after the host until revealed,
  * and the full address goes into the draft.
  */
+const EMPTY_LIST: readonly string[] = [];
+
 export function RuleSetEditForm({
   index,
   node,
   takenTags,
   outbounds,
+  httpClients = EMPTY_LIST,
   onDone,
 }: {
   /** Node position in `route.rule_set`. */
@@ -40,12 +45,20 @@ export function RuleSetEditForm({
   takenTags: readonly string[];
   /** Document outbound tags; an empty list means the config is not parsed. */
   outbounds: readonly string[];
+  /** Top-level `http_clients` tags, when configured. */
+  httpClients?: readonly string[];
   onDone: () => void;
 }) {
   const { t } = useTranslation(SHARED_NS);
   const editMany = ConfigDocumentState.use.editMany();
   const revision = ConfigDocumentState.use.revision();
   const defaults = ruleSetEditDefaults(node);
+  const hasDownloadDetour = Object.hasOwn(node, 'download_detour');
+  const hasInlineHttpClient = hasInlineHttpClientOptions(node);
+  const hasConfiguredExtra =
+    defaults.updateInterval !== '' || defaults.httpClient !== '' || defaults.initialPath !== '' || hasInlineHttpClient;
+  const derivedFormat = defaultFormatOf((defaults.url ?? '').trim());
+  const hasFormatOverride = derivedFormat !== '' && defaults.format !== '' && defaults.format !== derivedFormat;
   const [removed, setRemoved] = useState('');
 
   const form = useForm<RuleSetEditModel, unknown, RuleSetEditOutput>({
@@ -53,12 +66,16 @@ export function RuleSetEditForm({
     values: defaults,
     mode: 'onChange',
     shouldFocusError: false,
-    resolver: zodResolver(makeRuleSetEditSchema(takenTags, outbounds, defaults)),
+    resolver: zodResolver(makeRuleSetEditSchema(takenTags, outbounds, defaults, { httpClients, hasDownloadDetour })),
   });
 
   const formRef = useWriteOnChange(
     form,
-    (data, withRemovals) => writeRuleSetEdit(editMany, index, data, withRemovals),
+    (data, withRemovals) =>
+      writeRuleSetEdit(editMany, index, data, withRemovals, httpClients, {
+        url: defaults.url ?? '',
+        format: defaults.format,
+      }),
     () => ConfigDocumentStore.getState().revision !== revision
   );
 
@@ -82,11 +99,14 @@ export function RuleSetEditForm({
       >
         <RuleSetEditUrlField />
         <RuleSetRemoteTagField />
-        <RuleSetEditFormatField />
-        {Object.hasOwn(node, 'download_detour') && (
-          <RuleSetEditDetourField outbounds={outbounds} onRemove={removeDetour} />
-        )}
-        <RuleSetRemoteExtraFields />
+        <RuleSetEditFormatField explicitOverride={hasFormatOverride} />
+        {hasDownloadDetour && <RuleSetEditDetourField outbounds={outbounds} onRemove={removeDetour} />}
+        <RuleSetRemoteExtraFields
+          outbounds={outbounds}
+          httpClients={httpClients}
+          initiallyOpen={hasConfiguredExtra}
+          hasInlineHttpClient={hasInlineHttpClient}
+        />
         <span role='status' className='sr-only'>
           {removed}
         </span>

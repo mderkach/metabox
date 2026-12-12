@@ -169,7 +169,17 @@
     "link": "{{type}} in the fork documentation"
   },
   "guided": {
+    "heading": "Guided setup",
     "profile": "VLESS · REALITY · XHTTP",
+    "profiles": {
+      "vless-reality-xhttp": "VLESS · REALITY · XHTTP",
+      "shadowsocks": "Shadowsocks",
+      "trojan-tls": "Trojan (TLS)",
+      "hysteria2": "Hysteria2",
+      "direct": "Direct",
+      "wireguard": "WireGuard",
+      "mixed": "Mixed HTTP / SOCKS"
+    },
     "back": "Back to add options",
     "stage": "Add to draft"
   }

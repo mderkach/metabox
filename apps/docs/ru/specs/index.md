@@ -4,6 +4,8 @@
 
 ## Переведённые домены
 
+- [Редактор конфигурации (`config-editor`)](/ru/specs/config-editor) — [английский оригинал](/specs/config-editor)
+- [Сеты правил (`rule-sets`)](/ru/specs/rule-sets) — [английский оригинал](/specs/rule-sets)
 - [Простые маршруты (`simple-routes`)](/ru/specs/simple-routes) — [английский оригинал](/specs/simple-routes)
 
 ## Остальные домены

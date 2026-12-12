@@ -10,16 +10,34 @@ import { ConfigFieldHelp, Input, Label } from '@shared/ui';
 import { RULE_SET_REMOTE_FORM_NS } from '../i18n/RuleSetRemoteForm.namespace.generated';
 import { type RuleSetRemoteFormModel } from '../model/RuleSetRemoteForm.schema';
 import { RuleSetRemoteFieldError } from './RuleSetRemoteFieldError';
+import { RuleSetRemoteHttpClientField } from './RuleSetRemoteHttpClientField';
+import { RuleSetRemoteInitialPathField } from './RuleSetRemoteInitialPathField';
 
-export function RuleSetRemoteExtraFields() {
+const EMPTY_LIST: readonly string[] = [];
+
+export function RuleSetRemoteExtraFields({
+  outbounds = EMPTY_LIST,
+  httpClients = EMPTY_LIST,
+  initiallyOpen = false,
+  hasInlineHttpClient = false,
+}: {
+  outbounds?: readonly string[];
+  httpClients?: readonly string[];
+  initiallyOpen?: boolean;
+  hasInlineHttpClient?: boolean;
+}) {
   const { t } = useTranslation(RULE_SET_REMOTE_FORM_NS);
   const { control, formState } = useFormContext<RuleSetRemoteFormModel>();
   const metadata = useConfigFieldMetadata('rule-set', 'remote', 'update_interval');
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initiallyOpen);
   const intervalId = useId();
   const intervalErrorId = useId();
   const panelId = useId();
-  const expanded = open || formState.errors.updateInterval !== undefined;
+  const hasError =
+    formState.errors.updateInterval !== undefined ||
+    formState.errors.httpClient !== undefined ||
+    formState.errors.initialPath !== undefined;
+  const expanded = open || hasError;
 
   return (
     <div className='flex flex-col gap-3'>
@@ -67,6 +85,12 @@ export function RuleSetRemoteExtraFields() {
               </div>
             )}
           />
+          <RuleSetRemoteHttpClientField
+            outbounds={outbounds}
+            httpClients={httpClients}
+            hasInlineOptions={hasInlineHttpClient}
+          />
+          <RuleSetRemoteInitialPathField />
         </div>
       )}
     </div>

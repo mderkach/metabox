@@ -466,23 +466,24 @@ describe('JSON text field with secrets', () => {
     const user = userEvent.setup();
 
     render(<NodeFromStore registry={NODE_REGISTRY.Endpoint} path={WIREGUARD} />);
+    await user.click(screen.getByRole('button', { name: 'Расширенные параметры' }));
 
-    const peers = screen.getByRole('textbox', { name: 'Peers' });
+    const peers = screen.getByRole('textbox', { name: 'Пиры' });
 
     expect(peers).toHaveAttribute('readonly');
     expect(peers).not.toHaveDisplayValue(/psk-1/);
     expect(peers).toHaveDisplayValue(/"public_key": "pub"/);
 
-    await user.click(screen.getByRole('button', { name: 'Показать Peers' }));
+    await user.click(screen.getByRole('button', { name: 'Показать Пиры' }));
 
-    const revealed = screen.getByRole('textbox', { name: 'Peers' });
+    const revealed = screen.getByRole('textbox', { name: 'Пиры' });
 
     expect(revealed).not.toHaveAttribute('readonly');
     expect(revealed).toHaveDisplayValue(/"pre_shared_key": "psk-1"/);
 
-    await user.click(screen.getByRole('button', { name: 'Скрыть Peers' }));
+    await user.click(screen.getByRole('button', { name: 'Скрыть Пиры' }));
 
-    expect(screen.getByRole('textbox', { name: 'Peers' })).toHaveAttribute('readonly');
+    expect(screen.getByRole('textbox', { name: 'Пиры' })).toHaveAttribute('readonly');
   });
 
   it('the mask does not reach the draft: an edit of a neighbouring field keeps the secret', async () => {
@@ -491,7 +492,7 @@ describe('JSON text field with secrets', () => {
     render(<NodeFromStore registry={NODE_REGISTRY.Endpoint} path={WIREGUARD} />);
 
     await user.click(screen.getByRole('button', { name: 'Убрать 10.0.0.2/32' }));
-    await user.type(screen.getByRole('textbox', { name: 'Address' }), '10.0.0.3/32');
+    await user.type(screen.getByRole('textbox', { name: 'Адреса интерфейса' }), '10.0.0.3/32');
 
     await waitFor(() => {
       expect(findValue(draft(), [...WIREGUARD, 'address'])).toBe('10.0.0.3/32');
@@ -503,28 +504,32 @@ describe('JSON text field with secrets', () => {
     const user = userEvent.setup();
 
     render(<NodeFromStore registry={NODE_REGISTRY.Endpoint} path={WIREGUARD} />);
+    await user.click(screen.getByRole('button', { name: 'Расширенные параметры' }));
 
-    await user.click(screen.getByRole('button', { name: 'Показать Peers' }));
+    await user.click(screen.getByRole('button', { name: 'Показать Пиры' }));
 
-    const peers = screen.getByRole('textbox', { name: 'Peers' });
+    const peers = screen.getByRole('textbox', { name: 'Пиры' });
 
     await user.clear(peers);
     await user.paste('[{ "address": "c.example" }');
 
-    expect(screen.queryByRole('button', { name: 'Скрыть Peers' })).not.toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent('JSON не разобран');
+    expect(screen.queryByRole('button', { name: 'Скрыть Пиры' })).not.toBeInTheDocument();
+    expect(screen.getByText(/JSON не разобран/)).toHaveAttribute('role', 'alert');
 
     expect(ConfigDocumentState.getState().draft).toBeNull();
   });
 
-  it('a JSON field without secrets has no show button', () => {
+  it('a JSON field without secrets has no show button', async () => {
+    const user = userEvent.setup();
+
     ConfigDocumentState.getState().reset();
     ConfigDocumentState.getState().load(WIREGUARD_TEXT.replace(', "pre_shared_key": "psk-1"', ''));
 
     render(<NodeFromStore registry={NODE_REGISTRY.Endpoint} path={WIREGUARD} />);
+    await user.click(screen.getByRole('button', { name: 'Расширенные параметры' }));
 
-    expect(screen.getByRole('textbox', { name: 'Peers' })).not.toHaveAttribute('readonly');
-    expect(screen.queryByRole('button', { name: 'Показать Peers' })).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Пиры' })).not.toHaveAttribute('readonly');
+    expect(screen.queryByRole('button', { name: 'Показать Пиры' })).not.toBeInTheDocument();
   });
 });
 

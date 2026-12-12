@@ -19,7 +19,15 @@ export function RuleSetsPanelForm({
   }
 
   if (form === RULE_SET_FORM.Catalog) {
-    return <RuleSetAddForm catalog={editor.catalog} takenTags={editor.takenTags} onDone={onDone} />;
+    return (
+      <RuleSetAddForm
+        catalog={editor.catalog}
+        takenTags={editor.takenTags}
+        outbounds={editor.outbounds}
+        httpClients={editor.httpClients}
+        onDone={onDone}
+      />
+    );
   }
 
   const node: unknown = editing === null ? undefined : editor.nodes[editing];
@@ -35,6 +43,7 @@ export function RuleSetsPanelForm({
       node={{ ...node }}
       takenTags={editor.takenTags}
       outbounds={editor.outbounds}
+      httpClients={editor.httpClients}
       onDone={onDone}
     />
   );

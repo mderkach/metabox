@@ -1,4 +1,5 @@
 import { Fragment, useRef } from 'react';
+import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { FIELD_KIND, type FieldPlan } from '@entities/Config';
@@ -6,19 +7,25 @@ import { Button, FieldLegend, FieldSet } from '@shared/ui';
 
 import { CONFIG_NODE_FORM_NS } from '../i18n/ConfigNodeForm.namespace.generated';
 import { toFieldName, type ConfigNodeFormModel } from '../model';
+import type { GuidedGroup, GuidedProfile } from '../model/ConfigNodeForm.guided';
 import { readField } from '../model/ConfigNodeForm.overrides';
-import { VLESS_XHTTP_ADVANCED, VLESS_XHTTP_GROUPS } from '../model/ConfigNodeForm.vlessXhttp';
+import { WIREGUARD_KEEPALIVE_FIELD, WIREGUARD_PEER_FIELDS } from '../model/ConfigNodeForm.wireguard';
 import { useHasError } from './ConfigNodeForm.error';
 import { ConfigNodeFormAdvancedFields } from './ConfigNodeFormAdvancedFields';
+import { ConfigNodeFormHysteria2Obfs } from './ConfigNodeFormHysteria2Obfs';
+import { ConfigNodeFormMixedUsers } from './ConfigNodeFormMixedUsers';
 import { ConfigNodeFormNodeField } from './ConfigNodeFormNodeField';
+import { ConfigNodeFormWireguardPeer } from './ConfigNodeFormWireguardPeer';
 
 export function ConfigNodeFormGuidedFields({
+  profile,
   primary,
   rest,
   builtTags,
   node,
   creating,
 }: {
+  profile: GuidedProfile;
   primary: readonly FieldPlan[];
   rest: readonly FieldPlan[];
   builtTags: readonly string[] | null;
@@ -26,32 +33,50 @@ export function ConfigNodeFormGuidedFields({
   creating: boolean;
 }) {
   const { t } = useTranslation(CONFIG_NODE_FORM_NS);
+  const { control } = useFormContext<ConfigNodeFormModel>();
+  const watchedMethod = useWatch({ control, name: 'method' });
   const advancedTrigger = useRef<HTMLButtonElement>(null);
   const entries = new Map(primary.map((field) => [toFieldName(field.path), field]));
-  const advanced = VLESS_XHTTP_ADVANCED.flatMap((name) => {
+  const advanced = profile.advanced.flatMap((name) => {
     const field = entries.get(name);
 
     return field === undefined ? [] : [field];
   });
-  const advancedPaths = advanced.flatMap(fieldPaths);
+  const isWireguard = profile.id === 'wireguard';
+  const isVlessXhttp = profile.id === 'vless-reality-xhttp';
+  const advancedPaths = [
+    ...(isWireguard ? [toFieldName(WIREGUARD_KEEPALIVE_FIELD.path)] : []),
+    ...advanced.flatMap(fieldPaths),
+  ];
   const otherPaths = rest.flatMap(fieldPaths);
 
   function hasConfiguredValue(field: FieldPlan): boolean {
     if (field.kind === FIELD_KIND.Literal) return false;
 
-    if (field.children !== undefined) return field.children.some(hasConfiguredValue);
-
     const name = toFieldName(field.path);
 
-    return (
-      !['tls.enabled', 'tls.utls.enabled', 'tls.reality.enabled'].includes(name) && readField(node, name) !== undefined
-    );
+    if (isWireguard && name === 'peers') {
+      return (
+        (Array.isArray(node.peers) && node.peers.length > 1) ||
+        readField(node, 'peers.0.persistent_keepalive_interval') !== undefined
+      );
+    }
+
+    if (field.children !== undefined) return field.children.some(hasConfiguredValue);
+
+    return !profile.presetFlags.includes(name) && readField(node, name) !== undefined;
   }
 
   const configured = !creating && [...advanced, ...rest].some(hasConfiguredValue);
-  const modeHasError = useHasError(['transport.mode']);
-  const hasError = useHasError([...primary, ...rest].map((field) => toFieldName(field.path)));
-
+  const modeHasError = useHasError(isVlessXhttp ? ['transport.mode'] : []);
+  const allErrorPaths = [
+    ...primary.map((field) => toFieldName(field.path)),
+    ...rest.map((field) => toFieldName(field.path)),
+    ...(isWireguard
+      ? [...WIREGUARD_PEER_FIELDS.map((field) => toFieldName(field.path)), toFieldName(WIREGUARD_KEEPALIVE_FIELD.path)]
+      : []),
+  ];
+  const hasError = useHasError(allErrorPaths);
   const editStatus = hasError ? t('guided.pending') : t('guided.draft');
 
   function revealAdvanced() {
@@ -73,11 +98,46 @@ export function ConfigNodeFormGuidedFields({
     trigger?.focus();
   }
 
+  function renderGroupContent(group: GuidedGroup) {
+    if (group.custom === 'wireguard-peer') {
+      return <ConfigNodeFormWireguardPeer node={node} builtTags={builtTags} onRevealAdvanced={revealAdvanced} />;
+    }
+
+    if (group.custom === 'mixed-users') {
+      return <ConfigNodeFormMixedUsers />;
+    }
+
+    if (group.custom === 'hysteria2-obfs') {
+      return <ConfigNodeFormHysteria2Obfs entries={entries} builtTags={builtTags} />;
+    }
+
+    const twoCol = group.hostPort !== undefined;
+    const fullWidth = new Set(group.fullWidth ?? []);
+
+    return (
+      <div className={twoCol ? 'grid gap-3 sm:grid-cols-[minmax(0,1fr)_6rem]' : 'grid gap-3'}>
+        {group.fields.map((name) => {
+          if (profile.id === 'shadowsocks' && name === 'password' && watchedMethod === 'none') {
+            return null;
+          }
+
+          const field = entries.get(name);
+
+          return field === undefined ? null : (
+            <div key={name} className={twoCol && fullWidth.has(name) ? 'col-span-full min-w-0' : 'min-w-0'}>
+              <ConfigNodeFormNodeField field={field} builtTags={builtTags} />
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
   return (
     <>
       <div className='flex flex-col items-start gap-2'>
         <p className='text-xs text-muted-foreground' role={creating ? undefined : 'status'}>
-          {creating ? t('guided.help') : editStatus}
+          {creating ? t(`guided.${profile.helpKey}`) : editStatus}
         </p>
         <Button
           type='button'
@@ -86,35 +146,29 @@ export function ConfigNodeFormGuidedFields({
           className='h-auto max-w-full px-0 text-left wrap-break-word whitespace-normal max-md:min-h-11'
           onClick={revealAdvanced}
         >
-          {t('guided.jump')}
+          {t(`guided.${profile.jumpKey}`)}
         </Button>
       </div>
-      {VLESS_XHTTP_GROUPS.map(({ label, fields }) => (
-        <FieldSet key={label} className='min-w-0 gap-3'>
-          <FieldLegend variant='label'>{t(`guided.${label}`)}</FieldLegend>
-          <div className={label === 'connection' ? 'grid gap-3 sm:grid-cols-[minmax(0,1fr)_6rem]' : 'grid gap-3'}>
-            {fields.map((name) => {
-              const field = entries.get(name);
-
-              return field === undefined ? null : (
-                <div key={name} className={name === 'tag' || name === 'uuid' ? 'col-span-full min-w-0' : 'min-w-0'}>
-                  <ConfigNodeFormNodeField field={field} builtTags={builtTags} />
-                </div>
-              );
-            })}
-          </div>
+      {profile.groups.map((group) => (
+        <FieldSet key={group.label} className='min-w-0 gap-3'>
+          <FieldLegend variant='label'>{t(`guided.${group.label}`)}</FieldLegend>
+          {group.note !== undefined && (
+            <p className='text-xs text-muted-foreground'>{t(`guided.note.${group.note}`)}</p>
+          )}
+          {renderGroupContent(group)}
         </FieldSet>
       ))}
       <ConfigNodeFormAdvancedFields
         names={[...advancedPaths, ...otherPaths]}
         label={t('guided.advanced')}
-        hint={configured ? t('guided.configured') : t('guided.advancedHint')}
+        hint={configured ? t('guided.configured') : t(`guided.${profile.advancedHintKey}`)}
         triggerRef={advancedTrigger}
       >
+        {isWireguard && <ConfigNodeFormNodeField field={WIREGUARD_KEEPALIVE_FIELD} builtTags={builtTags} />}
         {advanced.map((field) => (
           <Fragment key={field.key}>
             <ConfigNodeFormNodeField field={field} builtTags={builtTags} />
-            {field.key === 'transport.mode' && modeHasError && (
+            {isVlessXhttp && field.key === 'transport.mode' && modeHasError && (
               <Button
                 type='button'
                 variant='link'
@@ -127,11 +181,13 @@ export function ConfigNodeFormGuidedFields({
             )}
           </Fragment>
         ))}
-        <ConfigNodeFormAdvancedFields names={otherPaths} label={t('guided.otherSettings')}>
-          {rest.map((field) => (
-            <ConfigNodeFormNodeField key={field.key} field={field} builtTags={builtTags} />
-          ))}
-        </ConfigNodeFormAdvancedFields>
+        {rest.length > 0 && (
+          <ConfigNodeFormAdvancedFields names={otherPaths} label={t('guided.otherSettings')}>
+            {rest.map((field) => (
+              <ConfigNodeFormNodeField key={field.key} field={field} builtTags={builtTags} />
+            ))}
+          </ConfigNodeFormAdvancedFields>
+        )}
       </ConfigNodeFormAdvancedFields>
     </>
   );

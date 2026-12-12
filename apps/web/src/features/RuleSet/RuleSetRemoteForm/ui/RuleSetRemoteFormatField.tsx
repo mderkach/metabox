@@ -16,7 +16,7 @@ import { RuleSetRemoteFieldError } from './RuleSetRemoteFieldError';
  * address: for `.srs` and `.json` core derives the format itself, and a written
  * value would be an edit the user did not make.
  */
-export function RuleSetRemoteFormatField() {
+export function RuleSetRemoteFormatField({ showOverride = false }: { showOverride?: boolean }) {
   const { t } = useTranslation(RULE_SET_REMOTE_FORM_NS);
   const { control } = useFormContext<RuleSetRemoteFormModel>();
   const url = useWatch({ control, name: 'url' });
@@ -24,7 +24,7 @@ export function RuleSetRemoteFormatField() {
   const id = useId();
   const errorId = useId();
 
-  if (url.trim() === '' || defaultFormatOf(url.trim()) !== '') {
+  if (url.trim() === '' || (!showOverride && defaultFormatOf(url.trim()) !== '')) {
     return null;
   }
 
