@@ -239,44 +239,46 @@ export function ConfigRawEditor({
           </>
         )}
 
-        <ConfigRawOutline text={displayedText} onJump={goToOffset} />
+        <div className='ml-auto flex flex-wrap items-center gap-2'>
+          <ConfigRawOutline text={displayedText} onJump={goToOffset} />
 
-        <JsonIndentSelect text={displayedText} mode={indentMode} onModeChange={setIndentMode} />
+          <JsonIndentSelect text={displayedText} mode={indentMode} onModeChange={setIndentMode} />
 
-        <Button
-          variant='ghost'
-          size='icon-sm'
-          aria-pressed={wrap}
-          aria-label={t('wrap')}
-          onClick={toggleWrap}
-          className={cn(
-            'text-muted-foreground hover:text-foreground',
-            wrap && 'bg-selected text-foreground ring-1 ring-selected-edge'
-          )}
-        >
-          <WrapText />
-        </Button>
-
-        {showSecretControls && (
-          <div className='ml-auto flex flex-wrap items-center gap-2'>
-            {isMasked && (
-              <Badge variant='secondary' className='h-auto py-1 text-xs font-normal'>
-                {t(maskStatusKey(maskReason), { ns: SHARED_NS })}
-              </Badge>
+          <Button
+            variant='ghost'
+            size='icon-sm'
+            aria-pressed={wrap}
+            aria-label={t('wrap')}
+            onClick={toggleWrap}
+            className={cn(
+              'text-muted-foreground hover:text-foreground',
+              wrap && 'bg-selected text-foreground ring-1 ring-selected-edge'
             )}
-            <Button
-              type='button'
-              size='sm'
-              variant={isMasked ? 'outline' : 'ghost'}
-              aria-controls='config-raw'
-              className='max-md:min-h-11 pointer-coarse:min-h-11'
-              onClick={onToggleReveal}
-            >
-              {isMasked ? <Eye aria-hidden='true' /> : <EyeOff aria-hidden='true' />}
-              {t(isMasked ? 'jsonMask.showSecrets' : 'jsonMask.hideSecrets', { ns: SHARED_NS })}
-            </Button>
-          </div>
-        )}
+          >
+            <WrapText />
+          </Button>
+
+          {showSecretControls && (
+            <>
+              {isMasked && (
+                <Badge variant='secondary' className='h-auto py-1 text-xs font-normal'>
+                  {t(maskStatusKey(maskReason), { ns: SHARED_NS })}
+                </Badge>
+              )}
+              <Button
+                type='button'
+                size='sm'
+                variant={isMasked ? 'outline' : 'ghost'}
+                aria-controls='config-raw'
+                className='max-md:min-h-11 pointer-coarse:min-h-11'
+                onClick={onToggleReveal}
+              >
+                {isMasked ? <Eye aria-hidden='true' /> : <EyeOff aria-hidden='true' />}
+                {t(isMasked ? 'jsonMask.showSecrets' : 'jsonMask.hideSecrets', { ns: SHARED_NS })}
+              </Button>
+            </>
+          )}
+        </div>
       </div>
 
       {showSecretControls && (
