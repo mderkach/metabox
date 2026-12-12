@@ -1,4 +1,5 @@
 import hashlib
+import importlib.util
 from pathlib import Path
 import shutil
 import subprocess
@@ -134,18 +135,31 @@ class DocsCheckTest(unittest.TestCase):
         self.assertIn("brand-new-domain", result.stdout)
 
     def test_translated_allowlisted_domain_fails_until_removed_from_allowlist(self):
-        access_source = "openspec/specs/access/spec.md"
-        access_en = f"# access\n\n### Requirement: {req_id('AC', 10)} Access\n"
-        self.write(access_source, access_en)
+        spec = importlib.util.spec_from_file_location("docs_check", SCRIPT)
+        self.assertIsNotNone(spec)
+        self.assertIsNotNone(spec.loader)
+        docs_check = importlib.util.module_from_spec(spec)
+        previous_dont_write_bytecode = sys.dont_write_bytecode
+        sys.dont_write_bytecode = True
+        try:
+            spec.loader.exec_module(docs_check)
+        finally:
+            sys.dont_write_bytecode = previous_dont_write_bytecode
+        if not docs_check.UNTRANSLATED_ALLOWLIST:
+            self.skipTest("UNTRANSLATED_ALLOWLIST is empty")
+        domain = sorted(docs_check.UNTRANSLATED_ALLOWLIST)[0]
+        domain_source = f"openspec/specs/{domain}/spec.md"
+        domain_en = f"# {domain}\n\n### Requirement: {req_id('AC', 10)} Allowlisted\n"
+        self.write(domain_source, domain_en)
         self.write(
-            "apps/docs/ru/specs/access.md",
+            f"apps/docs/ru/specs/{domain}.md",
             (
                 "---\n"
-                f"source: {access_source}\n"
-                f"source_sha256: {sha256_lf(access_en)}\n"
+                f"source: {domain_source}\n"
+                f"source_sha256: {sha256_lf(domain_en)}\n"
                 "---\n\n"
-                f"Перевод `{access_source}`. Приоритет имеет английская спецификация.\n\n"
-                f"### Требование: {req_id('AC', 10)} Доступ\n"
+                f"Перевод `{domain_source}`. Приоритет имеет английская спецификация.\n\n"
+                f"### Требование: {req_id('AC', 10)} В списке исключений\n"
             ),
         )
         result = self.run_check()
