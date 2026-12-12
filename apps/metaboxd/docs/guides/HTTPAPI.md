@@ -232,6 +232,10 @@ An upgrade to WebSocket on the proxy branch is rejected: runtime data goes throu
 
 `GET /api/diag?proxy=<node>` is a report `{checks: [{name, status, reason?, detail?, missing?, delay_ms?}]}` in a fixed order. `status` is `ok`, `fail` or `skipped`; a failed check is a report row, not an HTTP code. The panel picks the row text by `name` and `reason`, `detail` is a detail in the operator's language from `-lang`, with the original error under the daemon's words. What is checked: [DeviceIO](./DeviceIO.md), "Dataplane diagnostics".
 
+`GET /api/diag/bundle?lines=200&level=&proxy=&trace=false` assembles and returns a `contract.DiagnosticBundle` (`Cache-Control: no-store`): read-only troubleshooting snapshot with top-level envelope `kind: "metabox.diagnostic-bundle"`, `bundle_version: 1`, `restorable: false`, structured privacy disclosure, and named sections (`system`, `settings`, `diagnostics`, `network`, `config`, `logs`, optional `trace`). Unavailable subsystems mark only their own section `unavailable` or `skipped` instead of failing the whole export. Submitting a diagnostic bundle envelope to `POST /api/apply` is rejected before `sing-box check` or disk writes with `422 diagnostic_bundle_not_config`.
+
+`GET /api/diag/trace`, `POST /api/diag/trace`, `POST /api/diag/trace/stop`, and `DELETE /api/diag/trace` (`Cache-Control: no-store`) control the bounded in-memory reproduction trace (`15..300 s`, default `60 s`, `4 KiB`/line, `2,000` entries, `512 KiB` ring buffer, `15`-minute idle release). Starting a trace while one is recording returns `409 trace_in_progress`. Normal verbosity is restored automatically on stop, expiry, clear, or shutdown without modifying saved configuration or restarting the routing service.
+
 ## Tests
 
 Rules: [Testing](./Testing.md): `httptest` for the server and for a single handler, fakes instead of domain dependencies.

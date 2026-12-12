@@ -159,6 +159,10 @@ var (
 	// and the file on the device stays as it was.
 	ErrConfigNotJSON = clashapi.ErrNotJSON
 
+	// ErrDiagnosticBundle means the request body is a diagnostic bundle envelope rather than
+	// a core configuration: the apply is rejected before validation or any disk write.
+	ErrDiagnosticBundle = locale.New("diagnostic bundle is a troubleshooting file and cannot be applied as a configuration")
+
 	// ErrUnknownTransaction means the identifier does not match the active transaction.
 	ErrUnknownTransaction = locale.New("no transaction with this ID")
 
@@ -394,6 +398,10 @@ func (m *Manager) Confirm(ctx context.Context, id string) (Transaction, error) {
 // check: the client saw exactly this version, and its apply on top of it does not overwrite
 // an outside edit.
 func (m *Manager) Start(ctx context.Context, cfg []byte, lists Lists, base, listsBase string) (Transaction, error) {
+	if clashapi.IsDiagnosticBundle(cfg) {
+		return Transaction{}, ErrDiagnosticBundle
+	}
+
 	if err := validateLists(lists); err != nil {
 		return Transaction{}, err
 	}

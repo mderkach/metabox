@@ -57,6 +57,7 @@ export const ERROR_CODE = [
   'config_too_large',
   'config_not_object',
   'config_not_json',
+  'diagnostic_bundle_not_config',
   'cache_tag_conflict',
   'list_invalid',
   'workdir_mismatch',
@@ -68,6 +69,7 @@ export const ERROR_CODE = [
   'log_unavailable',
   'log_query_invalid',
   'diag_query_invalid',
+  'trace_in_progress',
   'log_stream_limit',
   'event_stream_limit',
   'log_clear_forbidden',
@@ -195,6 +197,25 @@ export const PANEL_DRIFT_FIELD = [
   'tls_certificate',
   'listen_port',
   'listen_address',
+] as const
+
+export const DIAGNOSTIC_SECTION_STATUS = [
+  'ok',
+  'skipped',
+  'unavailable',
+] as const
+
+export const DIAGNOSTIC_TRACE_STATE = [
+  'idle',
+  'recording',
+  'captured',
+] as const
+
+export const DIAGNOSTIC_CORE_STREAM_STATUS = [
+  'active',
+  'stopped',
+  'core_log_disabled',
+  'runtime_unavailable',
 ] as const
 
 export const TRAFFIC_ORIGIN = [
@@ -891,6 +912,216 @@ export const PanelAccessSchema = z.object({
   drift: z.array(z.string()),
 })
 
+/** DiagnosticPrivacy lists what the bundle masks or omits alongside retained identifiers. */
+export const DiagnosticPrivacySchema = z.object({
+  masked_or_omitted: z.array(z.string()),
+  retained_identifiers: z.array(z.string()),
+})
+
+/** DiagnosticLoadedRevision summarizes whether the running core matches the applied config snapshot. */
+export const DiagnosticLoadedRevisionSchema = z.object({
+  proven: z.boolean(),
+  match: z.boolean(),
+  sha256: z.string().optional(),
+  reason: z.string().optional(),
+})
+
+/** DiagnosticProxyGroup is a bounded Clash API proxy group selection summary. */
+export const DiagnosticProxyGroupSchema = z.object({
+  tag: z.string(),
+  type: z.string(),
+  now: z.string().optional(),
+  count: z.int(),
+})
+
+/** DiagnosticSystemData holds versions, service status, revision proof, and proxy group selections. */
+export const DiagnosticSystemDataSchema = z.object({
+  daemon_version: z.string(),
+  core: CoreSchema,
+  runtime: RuntimeSchema,
+  service: ServiceSchema.optional(),
+  loaded_revision: DiagnosticLoadedRevisionSchema.optional(),
+  proxy_groups: z.array(DiagnosticProxyGroupSchema).optional(),
+})
+
+/** DiagnosticSystemSection is the system and versions section of a diagnostic bundle. */
+export const DiagnosticSystemSectionSchema = z.object({
+  status: z.string(),
+  reason: z.string().optional(),
+  detail: z.string().optional(),
+  data: DiagnosticSystemDataSchema.optional(),
+})
+
+/** DiagnosticSettingsData summarizes non-secret daemon flags and the interception model. */
+export const DiagnosticSettingsDataSchema = z.object({
+  auth_enabled: z.boolean(),
+  mcp_enabled: z.boolean(),
+  https_enabled: z.boolean(),
+  custom_https_cert: z.boolean(),
+  lang: z.string(),
+  log_level: z.string(),
+  confirm_window_seconds: z.int(),
+  dataplane: ModelSchema.optional(),
+  dataplane_applied: z.boolean().optional(),
+  dataplane_applied_reason: z.string().optional(),
+  dataplane_error: z.string().optional(),
+})
+
+/** DiagnosticSettingsSection is the non-secret settings and interception section of a bundle. */
+export const DiagnosticSettingsSectionSchema = z.object({
+  status: z.string(),
+  reason: z.string().optional(),
+  detail: z.string().optional(),
+  data: DiagnosticSettingsDataSchema.optional(),
+})
+
+/** DiagnosticCheck is one side-effect-free interception check row inside a diagnostic bundle. */
+export const DiagnosticCheckSchema = z.object({
+  name: z.string(),
+  status: z.string(),
+  reason: z.string().optional(),
+  detail: z.string().optional(),
+  missing: z.array(z.string()).optional(),
+  delay_ms: z.int().optional(),
+})
+
+/** DiagnosticChecksSection holds side-effect-free interception checks. */
+export const DiagnosticChecksSectionSchema = z.object({
+  status: z.string(),
+  reason: z.string().optional(),
+  detail: z.string().optional(),
+  checks: z.array(DiagnosticCheckSchema).optional(),
+})
+
+/** DiagnosticRoutingSetup reports the init-script dataplane check verdict. */
+export const DiagnosticRoutingSetupSchema = z.object({
+  status: z.string(),
+  detail: z.string().optional(),
+})
+
+/** DiagnosticNetworkData holds network inventory, policy routing, and scoped metabox firewall state. */
+export const DiagnosticNetworkDataSchema = z.object({
+  networks: z.array(NetworkSchema).optional(),
+  networks_error: z.string().optional(),
+  nft_chains: z.array(z.string()).optional(),
+  nft_chains_reason: z.string().optional(),
+  routing_setup: DiagnosticRoutingSetupSchema.optional(),
+  ip_rules: z.string().optional(),
+  ip_rules_truncated: z.boolean().optional(),
+  ipv4_routes: z.string().optional(),
+  ipv4_routes_truncated: z.boolean().optional(),
+  table_routes: z.string().optional(),
+  table_routes_truncated: z.boolean().optional(),
+  nft_metabox: z.string().optional(),
+  nft_metabox_truncated: z.boolean().optional(),
+})
+
+/** DiagnosticNetworkSection is the routes, inventory, and firewall section of a diagnostic bundle. */
+export const DiagnosticNetworkSectionSchema = z.object({
+  status: z.string(),
+  reason: z.string().optional(),
+  detail: z.string().optional(),
+  data: DiagnosticNetworkDataSchema.optional(),
+})
+
+/** DiagnosticLocalRuleSet summarizes a custom local rule-set file without including its body. */
+export const DiagnosticLocalRuleSetSchema = z.object({
+  name: z.string(),
+  size: z.int(),
+  sha256: z.string().optional(),
+})
+
+/** DiagnosticConfigData holds the masked applied configuration and rule-set metadata. */
+export const DiagnosticConfigDataSchema = z.object({
+  sum: z.string().optional(),
+  last_running_sum: z.string().optional(),
+  masked_json: z.string(),
+  rule_names: z.record(z.string(), z.string()).optional(),
+  local_rule_sets: z.array(DiagnosticLocalRuleSetSchema).optional(),
+  cached_rule_sets: z.array(CachedRuleSetSchema).optional(),
+})
+
+/** DiagnosticConfigSection is the masked configuration section of a diagnostic bundle. */
+export const DiagnosticConfigSectionSchema = z.object({
+  status: z.string(),
+  reason: z.string().optional(),
+  detail: z.string().optional(),
+  data: DiagnosticConfigDataSchema.optional(),
+})
+
+/** DiagnosticLogsData holds a bounded, URL-redacted core log tail. */
+export const DiagnosticLogsDataSchema = z.object({
+  source: z.string(),
+  since: z.string().optional(),
+  entries: z.array(EntrySchema),
+})
+
+/** DiagnosticLogsSection is the bounded log tail section of a diagnostic bundle. */
+export const DiagnosticLogsSectionSchema = z.object({
+  status: z.string(),
+  reason: z.string().optional(),
+  detail: z.string().optional(),
+  data: DiagnosticLogsDataSchema.optional(),
+})
+
+/** DiagnosticTraceStatus is the response of `GET /api/diag/trace`, `POST /api/diag/trace`, and `POST /api/diag/trace/stop`. */
+export const DiagnosticTraceStatusSchema = z.object({
+  state: z.string(),
+  duration_seconds: z.int().optional(),
+  elapsed_seconds: z.int().optional(),
+  remaining_seconds: z.int().optional(),
+  started_at: z.string().optional(),
+  stopped_at: z.string().optional(),
+  entry_count: z.int(),
+  byte_size: z.int(),
+  max_entries: z.int(),
+  max_bytes: z.int(),
+  truncated: z.boolean(),
+  dropped_entries: z.int(),
+  core_stream: z.string().optional(),
+  core_stream_detail: z.string().optional(),
+})
+
+/** DiagnosticTraceEntry is one URL-redacted line captured during a reproduction trace. */
+export const DiagnosticTraceEntrySchema = z.object({
+  time: z.string(),
+  source: z.string(),
+  level: z.string(),
+  message: z.string(),
+})
+
+/** DiagnosticTraceSection is the optional bounded reproduction trace section of a bundle. */
+export const DiagnosticTraceSectionSchema = z.object({
+  status: z.string(),
+  reason: z.string().optional(),
+  detail: z.string().optional(),
+  meta: DiagnosticTraceStatusSchema.optional(),
+  entries: z.array(DiagnosticTraceEntrySchema).optional(),
+})
+
+/** DiagnosticBundle is the response of `GET /api/diag/bundle` and the exact JSON payload saved locally. */
+export const DiagnosticBundleSchema = z.object({
+  kind: z.string(),
+  bundle_version: z.int(),
+  restorable: z.boolean(),
+  generated_at: z.string(),
+  daemon_uptime_seconds: z.int(),
+  privacy: DiagnosticPrivacySchema,
+  system: DiagnosticSystemSectionSchema,
+  settings: DiagnosticSettingsSectionSchema,
+  diagnostics: DiagnosticChecksSectionSchema,
+  network: DiagnosticNetworkSectionSchema,
+  config: DiagnosticConfigSectionSchema,
+  logs: DiagnosticLogsSectionSchema,
+  trace: DiagnosticTraceSectionSchema.optional(),
+})
+
+/** DiagnosticTraceStart is the request body of `POST /api/diag/trace`. */
+export const DiagnosticTraceStartSchema = z.object({
+  /** DurationSeconds bounds trace capture between 15 and 300 seconds; 0 uses the 60-second default. */
+  duration_seconds: z.int().optional(),
+})
+
 /** Load is the average load. It cannot be converted to percent: it is the run queue length, and on four cores a value of 4.0 means full occupancy. */
 export const LoadSchema = z.object({
   one: z.number(),
@@ -1261,6 +1492,28 @@ export type DeviceNameWire = z.infer<typeof DeviceNameSchema>
 export type DevicePointWire = z.infer<typeof DevicePointSchema>
 export type DeviceWire = z.infer<typeof DeviceSchema>
 export type DevicesWire = z.infer<typeof DevicesSchema>
+export type DiagnosticBundleWire = z.infer<typeof DiagnosticBundleSchema>
+export type DiagnosticCheckWire = z.infer<typeof DiagnosticCheckSchema>
+export type DiagnosticChecksSectionWire = z.infer<typeof DiagnosticChecksSectionSchema>
+export type DiagnosticConfigDataWire = z.infer<typeof DiagnosticConfigDataSchema>
+export type DiagnosticConfigSectionWire = z.infer<typeof DiagnosticConfigSectionSchema>
+export type DiagnosticLoadedRevisionWire = z.infer<typeof DiagnosticLoadedRevisionSchema>
+export type DiagnosticLocalRuleSetWire = z.infer<typeof DiagnosticLocalRuleSetSchema>
+export type DiagnosticLogsDataWire = z.infer<typeof DiagnosticLogsDataSchema>
+export type DiagnosticLogsSectionWire = z.infer<typeof DiagnosticLogsSectionSchema>
+export type DiagnosticNetworkDataWire = z.infer<typeof DiagnosticNetworkDataSchema>
+export type DiagnosticNetworkSectionWire = z.infer<typeof DiagnosticNetworkSectionSchema>
+export type DiagnosticPrivacyWire = z.infer<typeof DiagnosticPrivacySchema>
+export type DiagnosticProxyGroupWire = z.infer<typeof DiagnosticProxyGroupSchema>
+export type DiagnosticRoutingSetupWire = z.infer<typeof DiagnosticRoutingSetupSchema>
+export type DiagnosticSettingsDataWire = z.infer<typeof DiagnosticSettingsDataSchema>
+export type DiagnosticSettingsSectionWire = z.infer<typeof DiagnosticSettingsSectionSchema>
+export type DiagnosticSystemDataWire = z.infer<typeof DiagnosticSystemDataSchema>
+export type DiagnosticSystemSectionWire = z.infer<typeof DiagnosticSystemSectionSchema>
+export type DiagnosticTraceEntryWire = z.infer<typeof DiagnosticTraceEntrySchema>
+export type DiagnosticTraceSectionWire = z.infer<typeof DiagnosticTraceSectionSchema>
+export type DiagnosticTraceStartWire = z.infer<typeof DiagnosticTraceStartSchema>
+export type DiagnosticTraceStatusWire = z.infer<typeof DiagnosticTraceStatusSchema>
 export type EntryWire = z.infer<typeof EntrySchema>
 export type ErrorWire = z.infer<typeof ErrorSchema>
 export type EventWire = z.infer<typeof EventSchema>

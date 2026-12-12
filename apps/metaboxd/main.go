@@ -23,6 +23,7 @@ import (
 	"metabox/internal/cert"
 	"metabox/internal/clashapi"
 	"metabox/internal/config"
+	"metabox/internal/contract"
 	"metabox/internal/dataplane"
 	"metabox/internal/device"
 	"metabox/internal/devices"
@@ -195,6 +196,17 @@ func main() {
 }
 
 func run(log *slog.Logger, s settings) error {
+	startedAt := time.Now()
+
+	store, err := config.NewStore(s.configDir, s.configName, s.serviceDir)
+	if err != nil {
+		return err
+	}
+
+	tracer := diag.NewTracer(store.Read, diag.TracerOptions{})
+	defer tracer.Close()
+	log = slog.New(slog.NewMultiHandler(log.Handler(), tracer.LogHandler()))
+
 	planeExec := singbox.NewExec(binaryTimeout)
 	plane := dataplane.New(uci.PackageReadRunner(planeExec.CompleteCommandOutput, s.uci), dataplane.Options{
 		UCI:   s.uci,
@@ -203,7 +215,7 @@ func run(log *slog.Logger, s settings) error {
 		Batch: planeExec.CommandInput,
 	})
 
-	manager, planeTx, store, service, err := build(log, s, plane)
+	manager, planeTx, service, err := build(log, s, store, plane)
 	if err != nil {
 		return err
 	}
@@ -459,6 +471,65 @@ func run(log *slog.Logger, s settings) error {
 	failedAddrs := httpapi.FailedAddrs(failures)
 	accessReader := access.New(uci.PackageReadRunner(planeExec.CompleteCommandOutput, s.uci), s.uci)
 
+	cachedRuleSets := ruleset.NewCachedReader(store, manager.CachePath)
+
+	var coreBuild *contract.CoreBuild
+	if build.Tags != nil {
+		coreBuild = &contract.CoreBuild{Tags: build.Tags}
+	}
+	var runtimeSources []contract.RuntimeSource
+	if clashHandler != nil {
+		runtimeSources = []contract.RuntimeSource{contract.SourceClashAPI}
+	}
+	var runtimeConn contract.RuntimeSource
+	if clashHandler != nil {
+		runtimeConn = contract.SourceClashAPI
+	}
+
+	bundler := diag.NewBundler(diag.BundlerOptions{
+		DaemonVersion: version.Version,
+		Core: contract.Core{
+			Type:    "sing-box",
+			Version: singboxVersion,
+			Build:   coreBuild,
+		},
+		Runtime: contract.Runtime{
+			Sources:     runtimeSources,
+			Connections: runtimeConn,
+		},
+		StartedAt: startedAt,
+		Timeout:   diagTimeout,
+		Settings: diag.BundleSettings{
+			AuthEnabled:          func() bool { enabled, _ := guard.Check(""); return enabled },
+			MCPEnabled:           func() bool { return mcpAccess != nil && mcpAccess.Enabled() },
+			HTTPSEnabled:         s.https,
+			CustomHTTPSCert:      s.httpsCert != "" && s.httpsKey != "",
+			Lang:                 s.lang,
+			LogLevel:             s.logLevel.String(),
+			ConfirmWindowSeconds: int(s.confirmWindow / time.Second),
+		},
+		Service:        service,
+		Alive:          sysinfo.Alive,
+		Config:         store,
+		CachedRuleSets: cachedRuleSets.Read,
+		IsSecretKey:    mcp.IsSecretKey,
+		Plane:          plane,
+		Observer:       diagnoser,
+		Logs:           logReader,
+		Tracer:         tracer,
+		Exec: func(ctx context.Context, name string, args ...string) ([]byte, error) {
+			out, code, err := singbox.NewExec(diagTimeout).Command(ctx, name, args...)
+			if err != nil {
+				return nil, err
+			}
+			if code != 0 {
+				return nil, fmt.Errorf("%s exited with status %d", name, code)
+			}
+			return []byte(out), nil
+		},
+		NFTBinary: s.nft,
+	})
+
 	api := httpapi.NewServer(manager, store, log, httpapi.Options{
 		Lang:           s.lang,
 		Version:        version.Version,
@@ -483,7 +554,7 @@ func run(log *slog.Logger, s settings) error {
 		RuntimeOutbounds:    source.OutboundTypes,
 
 		RuleSets:       ruleSets,
-		CachedRuleSets: ruleset.NewCachedReader(store, manager.CachePath),
+		CachedRuleSets: cachedRuleSets,
 		Runtime:        sysinfo.Alive,
 		Devices:        lan,
 		Dataplane:      plane,
@@ -492,6 +563,8 @@ func run(log *slog.Logger, s settings) error {
 		Logs:           logReader,
 		Diag:           diagnoser,
 		ServiceDiag:    serviceDiag,
+		DiagBundle:     bundler,
+		DiagTrace:      tracer,
 		MCP:            agents,
 		HTTPS:          s.https,
 		CA:             panelTLS.CA,
@@ -519,6 +592,7 @@ func run(log *slog.Logger, s settings) error {
 	// The stream outlives the request, so Shutdown will not close it itself: without this
 	// the daemon stop with an open panel would run into the timeout.
 	srv.RegisterOnShutdown(hub.Close)
+	srv.RegisterOnShutdown(tracer.Close)
 
 	// With HTTPS each address serves two listeners split off one socket: TLS and the
 	// plain http that is redirected to it.
@@ -578,18 +652,14 @@ func run(log *slog.Logger, s settings) error {
 func build(
 	log *slog.Logger,
 	s settings,
+	store *config.Store,
 	plane *dataplane.Reader,
-) (*apply.Manager, *apply.Plane, *config.Store, *singbox.Client, error) {
-	store, err := config.NewStore(s.configDir, s.configName, s.serviceDir)
-	if err != nil {
-		return nil, nil, nil, nil, err
-	}
-
+) (*apply.Manager, *apply.Plane, *singbox.Client, error) {
 	exec := singbox.NewExec(binaryTimeout)
 
 	service, err := singbox.New(exec, s.binary, initScript, s.logread, procd.New(exec.Command, s.ubus))
 	if err != nil {
-		return nil, nil, nil, nil, err
+		return nil, nil, nil, err
 	}
 
 	health := clashapi.NewChecker(healthRequestTimeout, healthPollInterval)
@@ -619,7 +689,7 @@ func build(
 		Lang:         s.lang,
 	})
 
-	return manager, planeTx, store, service, nil
+	return manager, planeTx, service, nil
 }
 
 type diagVerifier struct {
