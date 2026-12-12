@@ -63,6 +63,12 @@
         "rules": ["vitest/consistent-test-filename"],
       },
       {
+        // `this.resolve` in the Vite dev preload transform stays sequential to
+        // avoid contention in concurrent dev-server module resolution.
+        "files": ["tools/i18nPreload.ts"],
+        "rules": ["react-doctor/async-await-in-loop"],
+      },
+      {
         // `describe` is a pure formatter of a value, not an event callback.
         "files": ["src/shared/ui/FacetFilter.tsx"],
         "rules": ["react-doctor/no-prop-callback-in-render"],

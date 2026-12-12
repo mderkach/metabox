@@ -16,22 +16,16 @@ export function metaboxLocalePreloads(root: string): Plugin {
       async handler(code, id) {
         if (this.environment.name !== 'client' || !id.startsWith(app) || !code.includes('preloadNamespaces')) return;
 
-        const candidates = parseSync(id, code).module.staticImports.flatMap(({ moduleRequest, entries }) => {
-          if (entries.length !== 1 || !/^@(features|widgets)\//u.test(moduleRequest.value)) return [];
+        const imports = parseSync(id, code).module.staticImports;
+        let result = code;
+        for (let index = imports.length - 1; index >= 0; index -= 1) {
+          const { moduleRequest, entries } = imports[index];
+          if (entries.length !== 1 || !/^@(features|widgets)\//u.test(moduleRequest.value)) continue;
           const binding = entries[0];
           const symbol = binding.importName.name;
-          if (binding.isType || binding.importName.kind !== 'Name' || symbol?.endsWith('_NS') !== true) return [];
-          return [{ moduleRequest, symbol }];
-        });
-        const resolved = await Promise.all(
-          candidates.map(async (candidate) => ({
-            ...candidate,
-            entry: await this.resolve(candidate.moduleRequest.value, id),
-          }))
-        );
-        let result = code;
-        for (let index = resolved.length - 1; index >= 0; index -= 1) {
-          const { moduleRequest, symbol, entry } = resolved[index];
+          if (binding.isType || binding.importName.kind !== 'Name' || symbol?.endsWith('_NS') !== true) continue;
+
+          const entry = await this.resolve(moduleRequest.value, id);
           if (!entry || path.basename(entry.id) !== 'index.ts') continue;
           const target = namespaceExport(entry.id, symbol);
           if (target === undefined) continue;
