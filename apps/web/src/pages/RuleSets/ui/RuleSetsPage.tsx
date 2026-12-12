@@ -93,7 +93,7 @@ export function RuleSetsPage({ openedTag, ruleSetLinks }: { openedTag?: string; 
                 must not pop up in it afterwards. */}
             <RuleSetAddForm
               catalog={editor.catalog}
-              takenTags={editor.takenTags}
+              takenTags={editor.remoteTakenTags}
               outbounds={editor.outbounds}
               httpClients={editor.httpClients}
               onDone={panel.close}

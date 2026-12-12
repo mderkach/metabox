@@ -601,7 +601,7 @@ describe('node form on the config corpus', () => {
 describe('subscription tag collision in the editor form', () => {
   it('preserves the draft when a subscription is renamed to a rule set tag', async () => {
     const text =
-      '{"providers":[{"type":"remote","tag":"sub","url":"https://example.test/sub"}],"route":{"rule_set":[{"tag":"set"}]}}';
+      '{"providers":[{"type":"remote","tag":"sub","url":"https://example.test/sub"}],"route":{"rule_set":[{"type":"remote","tag":"set"}]}}';
     ConfigDocumentState.getState().reset();
     ConfigDocumentState.getState().load(text);
     const user = userEvent.setup();
@@ -626,6 +626,30 @@ describe('subscription tag collision in the editor form', () => {
       });
     });
     expect(screen.queryByText(/Этот тег уже использует/)).not.toBeInTheDocument();
+  });
+
+  it('rejects renaming a masque outbound to a remote rule set tag while allowing non-masque outbounds', async () => {
+    const text =
+      '{"outbounds":[{"type":"masque","tag":"cf","server":"engage.cloudflareclient.com","server_port":443,"private_key":"k","peer_public_key":"p","local_address":["172.16.0.2/32"]},{"type":"direct","tag":"direct"}],"route":{"rule_set":[{"type":"remote","tag":["geo","shared"]}]}}';
+    ConfigDocumentState.getState().reset();
+    ConfigDocumentState.getState().load(text);
+    const user = userEvent.setup();
+
+    render(<NodeFromStore registry={NODE_REGISTRY.Outbound} path={['outbounds', 0]} />);
+
+    const tag = screen.getByRole('textbox', { name: 'Имя' });
+
+    await user.clear(tag);
+    await user.paste('shared');
+    expect(await screen.findByText(/Этот тег уже использует/)).toBeInTheDocument();
+    expect(tag).toHaveValue('shared');
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+
+    await user.clear(tag);
+    await user.type(tag, 'cf-alt');
+    await waitFor(() => {
+      expect(findValue(draft(), ['outbounds', 0, 'tag'])).toBe('cf-alt');
+    });
   });
 });
 

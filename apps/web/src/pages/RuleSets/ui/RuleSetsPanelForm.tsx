@@ -22,7 +22,7 @@ export function RuleSetsPanelForm({
     return (
       <RuleSetAddForm
         catalog={editor.catalog}
-        takenTags={editor.takenTags}
+        takenTags={editor.remoteTakenTags}
         outbounds={editor.outbounds}
         httpClients={editor.httpClients}
         onDone={onDone}
@@ -41,7 +41,7 @@ export function RuleSetsPanelForm({
       key={editing}
       index={editing}
       node={{ ...node }}
-      takenTags={editor.takenTags}
+      takenTags={editor.remoteTakenTags}
       outbounds={editor.outbounds}
       httpClients={editor.httpClients}
       onDone={onDone}

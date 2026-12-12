@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { SHARED_NS } from '@shared/i18n';
+import { formatList } from '@shared/lib/format';
 
 import { OVERVIEW_NS } from '../i18n/Overview.namespace.generated';
 import type { OverviewRulePreview } from '../model/Overview.outbounds';
@@ -24,7 +25,7 @@ export function OverviewAttentionRules({
   const names =
     hidden > 0
       ? `${captions.join(', ')} ${t('list.andMore', { ns: SHARED_NS, count: hidden })}`
-      : new Intl.ListFormat(i18n.resolvedLanguage).format(captions);
+      : formatList(captions, i18n.resolvedLanguage);
 
   return (
     <p className='text-xs text-muted-foreground'>

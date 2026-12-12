@@ -61,17 +61,24 @@ export function DeviceRouteScope({
     },
     [progress, ownTransaction]
   );
+  const focusOwnProgressRef = useRef(focusOwnProgress);
   useEffect(
     function syncOwnProgressFocus() {
+      focusOwnProgressRef.current = focusOwnProgress;
       focusOwnProgress();
-      document.addEventListener(DEVICE_ROUTE_BAR_READY_EVENT, focusOwnProgress);
-
-      return function stopWatchingProgressBar() {
-        document.removeEventListener(DEVICE_ROUTE_BAR_READY_EVENT, focusOwnProgress);
-      };
     },
     [focusOwnProgress]
   );
+  useEffect(function watchProgressBarReady() {
+    function handleProgressBarReady() {
+      focusOwnProgressRef.current();
+    }
+    document.addEventListener(DEVICE_ROUTE_BAR_READY_EVENT, handleProgressBarReady);
+
+    return function stopWatchingProgressBar() {
+      document.removeEventListener(DEVICE_ROUTE_BAR_READY_EVENT, handleProgressBarReady);
+    };
+  }, []);
   const data = dataplane.data;
   if (data === undefined)
     return dataplane.isError ? <QueryFailure messageKey='source.dataplane' query={dataplane} /> : null;
