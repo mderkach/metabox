@@ -31,14 +31,20 @@ import { RuleSetRemoteExtraFields } from './RuleSetRemoteExtraFields';
 import { RuleSetRemoteFormatField } from './RuleSetRemoteFormatField';
 import { RuleSetRemoteTagField } from './RuleSetRemoteTagField';
 
+const EMPTY_LIST: readonly string[] = [];
+
 /** Adds a catalog set or a manually entered address to the draft. */
 export function RuleSetAddForm({
   catalog,
   takenTags,
+  outbounds = EMPTY_LIST,
+  httpClients = EMPTY_LIST,
   onDone,
 }: {
   catalog: RuleSetCatalog;
   takenTags: readonly string[];
+  outbounds?: readonly string[];
+  httpClients?: readonly string[];
   onDone?: () => void;
 }) {
   const { t } = useTranslation(RULE_SET_REMOTE_FORM_NS);
@@ -50,7 +56,7 @@ export function RuleSetAddForm({
   const form = useForm<RuleSetRemoteFormModel>({
     defaultValues: ruleSetAddDefaults(catalog),
     mode: 'onTouched',
-    resolver: zodResolver(makeRuleSetRemoteFormSchema(takenTags)),
+    resolver: zodResolver(makeRuleSetRemoteFormSchema(takenTags, { outbounds, httpClients })),
   });
 
   const onSubmit = form.handleSubmit((data) => {
@@ -58,7 +64,7 @@ export function RuleSetAddForm({
     // not in `takenTags`, and counting by them would insert in the middle.
     const end = readRuleSets(selectConfigCurrent(ConfigDocumentStore.getState()) ?? '').length;
 
-    if (!insert([...RULE_SETS_PATH, end], toRuleSetPatch(data))) {
+    if (!insert([...RULE_SETS_PATH, end], toRuleSetPatch(data, httpClients))) {
       showQueryError({ showError: true, errorMessageKey: 'toast.config.edit.failed' }, null);
 
       return;
@@ -82,7 +88,7 @@ export function RuleSetAddForm({
         <RuleSetAddAddressField catalog={catalog} />
         <RuleSetRemoteTagField />
         <RuleSetRemoteFormatField />
-        <RuleSetRemoteExtraFields />
+        <RuleSetRemoteExtraFields outbounds={outbounds} httpClients={httpClients} />
 
         <div className='flex flex-wrap items-center gap-2'>
           <Button type='submit'>{t('submit')}</Button>

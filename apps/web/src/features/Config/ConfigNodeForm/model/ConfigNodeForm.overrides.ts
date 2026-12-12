@@ -9,6 +9,19 @@ export const NODE_OVERRIDE_ERROR = {
   ServerPort: 'serverPort',
   XhttpPadding: 'xhttpPadding',
   XhttpDownloadConflict: 'xhttpDownloadConflict',
+  ShadowsocksKey16: 'shadowsocksKey16',
+  ShadowsocksKey32: 'shadowsocksKey32',
+  ShadowsocksNoEih: 'shadowsocksNoEih',
+  ShadowsocksPluginOpts: 'shadowsocksPluginOpts',
+  ShadowsocksMuxUotConflict: 'shadowsocksMuxUotConflict',
+  Hysteria2PortConflict: 'hysteria2PortConflict',
+  Hysteria2PortRequired: 'hysteria2PortRequired',
+  Hysteria2ServerPorts: 'hysteria2ServerPorts',
+  DirectDetourUnsupported: 'directDetourUnsupported',
+  WireguardKey: 'wireguardKey',
+  WireguardCidr: 'wireguardCidr',
+  WireguardDetourConflict: 'wireguardDetourConflict',
+  ListenPort: 'listenPort',
 } as const;
 
 export type NodeOverrideError = (typeof NODE_OVERRIDE_ERROR)[keyof typeof NODE_OVERRIDE_ERROR];
@@ -73,7 +86,7 @@ const REALITY_PUBLIC_KEY = /^[\w-]{43}$/;
 const REALITY_SHORT_ID = /^(?:[\da-f]{2}){0,8}$/i;
 
 /** uTLS fingerprints known to the fork (`uTLSClientHelloID` in `common/tls/utls_client.go`). */
-const UTLS_FINGERPRINTS = [
+export const UTLS_FINGERPRINTS = [
   'chrome',
   'chrome_psk',
   'chrome_psk_shuffle',
@@ -103,7 +116,7 @@ export function readField(node: NodeValue, name: string): unknown {
 }
 
 /** Empty field: its value is "no key" (`compactNode`). */
-function isEmpty(value: unknown): boolean {
+export function isEmpty(value: unknown): boolean {
   return value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0);
 }
 

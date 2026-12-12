@@ -1,10 +1,10 @@
 import type { JSONPath } from 'jsonc-parser';
 import { useMemo } from 'react';
 
-import { nodeSchemaOf, VLESS_XHTTP_SCHEMA, type NodeRegistry } from '@entities/Config';
+import { nodeSchemaOf, type NodeRegistry } from '@entities/Config';
 
 import { nodeOverrideOf, type ConfigNodeFormModel } from '../model';
-import { isVlessRealityXhttp, vlessXhttpOverride } from '../model/ConfigNodeForm.vlessXhttp';
+import { matchGuidedProfile, type GuidedProfile } from '../model/ConfigNodeForm.guided';
 import { NodeRegistryContext } from './ConfigNodeForm.context';
 import { ConfigNodeFormBody, type ConfigNodeCreation } from './ConfigNodeFormBody';
 
@@ -14,27 +14,32 @@ export function ConfigNodeForm({
   path,
   node,
   builtTags = null,
+  guidedProfile: explicitProfile,
   creation,
 }: {
   registry: NodeRegistry;
   path?: JSONPath;
   node: ConfigNodeFormModel;
   builtTags?: readonly string[] | null;
+  guidedProfile?: GuidedProfile | null;
   creation?: ConfigNodeCreation;
 }) {
   const type = typeof node.type === 'string' ? node.type : undefined;
-  const guided = VLESS_XHTTP_SCHEMA !== null && isVlessRealityXhttp(registry, node);
+  const guidedProfile = useMemo(
+    () => (explicitProfile !== undefined ? explicitProfile : matchGuidedProfile(registry, node)),
+    [explicitProfile, registry, node]
+  );
   const creating = creation !== undefined;
   const schema = useMemo(() => {
-    if (guided) return VLESS_XHTTP_SCHEMA;
+    if (guidedProfile !== null) return guidedProfile.schema();
 
     return type === undefined ? null : nodeSchemaOf(registry, type);
-  }, [guided, registry, type]);
+  }, [guidedProfile, registry, type]);
   const override = useMemo(() => {
-    if (guided) return vlessXhttpOverride(creating);
+    if (guidedProfile !== null) return guidedProfile.override(creating);
 
     return type === undefined ? null : nodeOverrideOf(registry, type);
-  }, [creating, guided, registry, type]);
+  }, [creating, guidedProfile, registry, type]);
 
   if (schema === null || type === undefined) {
     return null;
@@ -50,7 +55,7 @@ export function ConfigNodeForm({
         builtTags={builtTags}
         registry={registry}
         type={type}
-        guided={guided}
+        guidedProfile={guidedProfile}
         creation={creation}
       />
     </NodeRegistryContext>

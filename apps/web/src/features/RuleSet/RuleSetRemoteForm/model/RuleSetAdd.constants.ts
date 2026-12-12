@@ -16,6 +16,8 @@ export const RULE_SET_ADD_ERROR = {
   FormatRequired: 'formatRequired',
   IntervalFormat: 'intervalFormat',
   DetourUnknown: 'detourUnknown',
+  HttpClientConflict: 'httpClientConflict',
+  HttpClientUnknown: 'httpClientUnknown',
 } as const;
 
 /** Failure code to a dictionary key: a missed translation is caught by compilation. */
@@ -27,6 +29,8 @@ export const RULE_SET_ADD_ERROR_KEY: Readonly<Record<string, ParseKeys<typeof RU
   [RULE_SET_ADD_ERROR.FormatRequired]: 'error.formatRequired',
   [RULE_SET_ADD_ERROR.IntervalFormat]: 'error.intervalFormat',
   [RULE_SET_ADD_ERROR.DetourUnknown]: 'error.detourUnknown',
+  [RULE_SET_ADD_ERROR.HttpClientConflict]: 'error.httpClientConflict',
+  [RULE_SET_ADD_ERROR.HttpClientUnknown]: 'error.httpClientUnknown',
 };
 
 /** Value of the "source" field when the address is typed by hand. */

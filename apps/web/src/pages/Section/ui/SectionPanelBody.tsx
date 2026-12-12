@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { CONFIG_SECTION, ConfigDocumentState, type GenericSection } from '@entities/Config';
+import { ConfigDocumentState, type GenericSection } from '@entities/Config';
 import { CONFIG_NODE_ADD_NS, ConfigNodeAddForm } from '@features/Config/ConfigNodeAdd';
-import { HAS_VLESS_XHTTP_FORM } from '@features/Config/ConfigNodeForm';
+import { guidedProfilesForSection, type GuidedProfileId } from '@features/Config/ConfigNodeForm';
 import { Button } from '@shared/ui';
 import { ConfigNodeEditor, ConfigNodeMeta } from '@widgets/Config/ConfigNode';
 
@@ -15,8 +15,8 @@ export function SectionPanelBody({
   picked,
   takenTags,
   builtTags,
-  guided,
-  onGuidedChange,
+  guidedProfileId,
+  onGuidedProfileChange,
   onAdded,
 }: {
   section: GenericSection;
@@ -24,8 +24,8 @@ export function SectionPanelBody({
   picked: SectionPanelNode | null;
   takenTags: readonly string[];
   builtTags: readonly string[] | null;
-  guided: boolean;
-  onGuidedChange: (guided: boolean) => void;
+  guidedProfileId: GuidedProfileId | null;
+  onGuidedProfileChange: (profileId: GuidedProfileId | null) => void;
   onAdded: () => void;
 }) {
   // The revision in the key recreates the form and editor on an update not from the user:
@@ -33,32 +33,36 @@ export function SectionPanelBody({
   const revision = ConfigDocumentState.use.revision();
 
   const { t } = useTranslation(CONFIG_NODE_ADD_NS);
-  const restoreFocus = useRef(false);
-  const profile = useRef<HTMLButtonElement>(null);
-  const hasProfile = section === CONFIG_SECTION.Outbounds && HAS_VLESS_XHTTP_FORM;
+  const restoreFocusId = useRef<GuidedProfileId | null>(null);
+  const profileButtons = useRef<Partial<Record<GuidedProfileId, HTMLButtonElement | null>>>({});
+  const profiles = guidedProfilesForSection(section);
+  const activeProfile =
+    guidedProfileId === null ? null : (profiles.find((profile) => profile.id === guidedProfileId) ?? null);
 
   useLayoutEffect(
     function focusManualProfile() {
-      if (!guided && restoreFocus.current) {
-        profile.current?.focus();
-        restoreFocus.current = false;
+      if (guidedProfileId === null && restoreFocusId.current !== null) {
+        profileButtons.current[restoreFocusId.current]?.focus();
+        restoreFocusId.current = null;
       }
     },
-    [guided]
+    [guidedProfileId]
   );
 
   if (picked === null) {
-    return guided && hasProfile ? (
+    return activeProfile !== null ? (
       <SectionPanelGuidedAdd
+        key={activeProfile.id}
         section={section}
+        profile={activeProfile}
         takenTags={takenTags}
         builtTags={builtTags}
         onBack={() => {
-          restoreFocus.current = true;
-          onGuidedChange(false);
+          restoreFocusId.current = activeProfile.id;
+          onGuidedProfileChange(null);
         }}
         onAdded={() => {
-          onGuidedChange(false);
+          onGuidedProfileChange(null);
           onAdded();
         }}
       />
@@ -69,18 +73,28 @@ export function SectionPanelBody({
         builtTags={builtTags}
         onAdded={onAdded}
         manualProfile={
-          hasProfile ? (
-            <Button
-              ref={profile}
-              type='button'
-              variant='outline'
-              className='h-auto self-start whitespace-normal max-md:min-h-11'
-              onClick={() => {
-                onGuidedChange(true);
-              }}
-            >
-              {t('guided.profile')}
-            </Button>
+          profiles.length > 0 ? (
+            <div className='flex flex-col gap-2'>
+              <p className='text-xs font-medium text-muted-foreground'>{t('guided.heading')}</p>
+              <div className='flex flex-wrap gap-2'>
+                {profiles.map((profile) => (
+                  <Button
+                    key={profile.id}
+                    ref={(element) => {
+                      profileButtons.current[profile.id] = element;
+                    }}
+                    type='button'
+                    variant='outline'
+                    className='h-auto whitespace-normal max-md:min-h-11'
+                    onClick={() => {
+                      onGuidedProfileChange(profile.id);
+                    }}
+                  >
+                    {t(`guided.profiles.${profile.id}`)}
+                  </Button>
+                ))}
+              </div>
+            </div>
           ) : undefined
         }
       />

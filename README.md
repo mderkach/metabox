@@ -73,11 +73,16 @@ For other links and existing custom setups, use the supported paths below.
 
 If the core rejects the config, the panel shows the error and keeps the draft for correction. After a successful restart and health check, select **Link is alive, keep it** within one minute. If confirmation expires, the router restores the previous config and the panel keeps your edits in the draft. For a manual restore, open **Version history** and choose **Restore** on a saved version. It goes through the same checks and confirmation.
 
-### Add a VLESS server with REALITY and XHTTP
+### Add common manual profiles and remote rule sets
 
-If your provider gave you connection settings separately, open **Routes** → **Editor** → **Outbounds**, choose **Add node**, and select **VLESS · REALITY · XHTTP**. Enter a name for the node, the server address and port, the user UUID, and the REALITY server name (SNI) and public key. Fill in Short ID or the XHTTP path if your provider supplied them. Open **Advanced settings** for a separate XHTTP host, mode, or download server. Select **Add to draft**.
+If your provider gave you connection settings separately, open **Routes** → **Editor** and choose **Add node**:
 
-To edit an existing node with this profile, select it in **Outbounds**. **Form** and **JSON** edit the same draft. A change in **Form** keeps the other parameters as written. Review the draft and select **Apply** to send the changes to the router.
+- **Outbounds**: choose **VLESS · REALITY · XHTTP**, **Shadowsocks** (with 2022 base64 key validation and SIP003 plugin options), **Trojan (TLS)** (presets `tls.enabled: true` with optional SNI and transport overrides), **Hysteria2** (presets `tls.enabled: true` with port-hopping ranges, Salamander obfuscation, and BBR/Brutal bandwidth hints), or **Direct** (minimal tag-only setup with dial options in **Advanced settings**).
+- **Endpoints**: choose **WireGuard** to configure local interface prefixes, private key, and primary peer credentials while preserving any additional peers, AmneziaWG, and comments in the draft.
+- **Inbounds**: choose **Mixed HTTP / SOCKS** to open a listener (defaulting to `127.0.0.1`) with bind-exposure guidance and client `users` accounts.
+- **Rule sets**: add or edit remote rule sets with specific URL validation messages, auto-expanded **More settings** when configured, `http_client` download routing (with conflict protection against deprecated `download_detour`), `initial_path`, and lossless `.srs`/`.json` format round-tripping.
+
+To edit an existing node with a guided profile, select it in its section. **Form** and **JSON** edit the same draft, keeping untouched parameters and JSONC comments verbatim. Review the draft and select **Apply** to send the changes to the router.
 
 ### Set a server's usual latency
 

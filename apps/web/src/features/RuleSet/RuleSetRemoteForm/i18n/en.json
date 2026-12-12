@@ -29,6 +29,13 @@
     "detour": {
       "placeholder": "outbound tag"
     },
+    "httpClient": {
+      "placeholder": "outbound or HTTP client tag",
+      "inlineNotice": "Custom inline http_client options are configured in JSON and will be preserved."
+    },
+    "initialPath": {
+      "placeholder": "/etc/metabox/rules/list.srs"
+    },
     "kind": {
       "label": "List contents"
     }
@@ -49,7 +56,9 @@
     "tagTaken": "a rule set or subscription already uses that name",
     "formatRequired": "pick the file format",
     "intervalFormat": "a duration looks like 12h, 3d or 1h30m",
-    "detourUnknown": "no outbound in the config goes by that name"
+    "detourUnknown": "no outbound in the config goes by that name",
+    "httpClientConflict": "remove the deprecated download_detour field before setting http_client",
+    "httpClientUnknown": "no outbound or HTTP client in the config goes by that name"
   },
   "kind": {
     "geosite": "Domains",
