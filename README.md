@@ -46,7 +46,7 @@ metabox installs on the router as one apk package. It contains the `metaboxd` da
 - Devices from DHCP leases, with a per-device switch to turn traffic interception on or off, an expandable detail view of matching rules and bounded open connections (with a link to filtered Connections), and a shortcut to draft a device rule in **Simple**
 - How metabox works walks through one live connection and explains the panel terms. Open it from Help in the desktop sidebar footer or from More on a phone.
 - Overview: core status and controls, Needs attention block, traffic shares (proxy, direct, and blocked connections from the core log), outbounds with their rules and usual latency, open connections, top devices, and router load, temperature and memory
-- Core logs, traffic interception diagnostics with named failures for the policy routing rule, local route, and DNS forwarding, and scoped service route checks opened from **Simple**
+- Core logs, traffic interception diagnostics with named failures for the policy routing rule, local route, and DNS forwarding, scoped service route checks opened from **Simple**, and a previewable redacted diagnostic bundle with an optional bounded reproduction trace
 - Read-only MCP endpoint for AI agents such as Claude Code
 - Light and dark theme, English and Russian, desktop and phone layouts
 - Static DNS vs traffic path alignment check in **Routes** → **Simple** and **JSON**, with linked findings, explanations, honest `unknown` boundaries, and safe draft-only DNS repairs preserving JSONC formatting
@@ -118,7 +118,15 @@ Selecting **Check route** opens **Diagnostics** for that applied rule without se
    - **Check route** runs router-originated **TCP / HTTPS**, **UDP / STUN**, and **DNS** probes only along paths the daemon can strictly bind to without side effects (for example, through a bound SOCKS5/HTTP inbound, a marked direct socket, or the router's `dns-in` / DoH resolver). If a proxied path fails, the probe reports the proxy failure and never falls back to a direct connection.
    - **Compare directly** is separate and never runs automatically; click it when you explicitly want side-by-side direct WAN TCP/HTTPS, UDP/STUN, and DNS probes from the router.
    - Router probes to IP-reflection or neutral targets verify only that egress or resolver path; whether traffic from a specific LAN device or browser hits the rule is shown by **Live core observations**.
-3. **Interpreting `unknown` and unresolved states**: When a probe cannot bind strictly to the configured path (for example an internal outbound type with no bound inbound listener), when a path cannot be proved unambiguously against the applied revision, or when a target is unset or times out, the row stays **`unknown`** or **`unavailable`** and prints the specific reason instead of guessing. If the applied revision changed or the rule is draft-only, Diagnostics refuses to substitute another rule and asks you to return to **Simple** or apply first.
+
+### Export a diagnostic bundle and reproduction trace
+
+In **Diagnostics**, the **Diagnostic bundle** card assembles a read-only troubleshooting JSON file locally without sending anything outside your LAN:
+
+1. **Optional bounded reproduction trace**: choose a duration (`15 s`–`300 s`, default `60 s`) and select **Start trace** to capture verbose core and daemon log lines in bounded memory (`4 KiB`/line, `2,000` entries, `512 KiB`, auto-released after `15` minutes) without modifying saved configuration files or restarting the routing service. Normal verbosity is restored automatically when you stop the trace, when the timer expires, or on daemon shutdown.
+2. **Preview and privacy disclosure**: select **Prepare bundle** to inspect every section and the exact formatted JSON before saving. Catalogued configuration secrets are replaced with `••••••`, URLs are masked after `scheme://host`, non-rule-name comments are stripped, and panel passwords, sessions, MCP tokens, TLS private keys, and raw custom list bodies are omitted. The card explicitly lists identifiers that remain visible (proxy hosts/ports, TLS SNI and public keys, subscription/rule-set hosts, LAN subnets, listed device IPv4/MAC addresses, rule names/conditions, `metabox_*` firewall counters, and plain-text hosts in core logs).
+3. **Local download only (not a backup)**: **Download JSON** saves the exact previewed text locally. Exported bundles carry `"kind": "metabox.diagnostic-bundle"` and `"restorable": false` and are rejected by Apply before validation or disk writes.
+4. **Interpreting `unknown` and unresolved states**: When a probe cannot bind strictly to the configured path (for example an internal outbound type with no bound inbound listener), when a path cannot be proved unambiguously against the applied revision, or when a target is unset or times out, the row stays **`unknown`** or **`unavailable`** and prints the specific reason instead of guessing. If the applied revision changed or the rule is draft-only, Diagnostics refuses to substitute another rule and asks you to return to **Simple** or apply first.
 
 ### Check DNS and traffic path alignment
 

@@ -5,6 +5,7 @@
 ## Переведённые домены
 
 - [Доступ к панели (`access`)](/ru/specs/access) — [английский оригинал](/specs/access)
+- [Диагностический пакет (`diagnostic-bundle`)](/ru/specs/diagnostic-bundle) — [английский оригинал](/specs/diagnostic-bundle)
 - [Простые маршруты (`simple-routes`)](/ru/specs/simple-routes) — [английский оригинал](/specs/simple-routes)
 
 ## Остальные домены

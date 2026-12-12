@@ -220,6 +220,9 @@ const (
 	// ErrConfigNotJSON means the config in the apply request is not valid JSON: it has a syntax
 	// error, comments and commas before closing brackets aside.
 	ErrConfigNotJSON ErrorCode = "config_not_json"
+	// ErrDiagnosticBundleNotConfig means the apply request body is an exported diagnostic bundle
+	// envelope rather than a core configuration.
+	ErrDiagnosticBundleNotConfig ErrorCode = "diagnostic_bundle_not_config"
 	// ErrCacheTagConflict means two shared cache writers resolve to the same tag.
 	// The conflicting tag and writer kinds lie in Details.
 	ErrCacheTagConflict ErrorCode = "cache_tag_conflict"
@@ -254,6 +257,8 @@ const (
 	ErrLogQueryInvalid ErrorCode = "log_query_invalid"
 	// ErrDiagQueryInvalid means a diagnostics target query or request body could not be parsed.
 	ErrDiagQueryInvalid ErrorCode = "diag_query_invalid"
+	// ErrTraceInProgress means a reproduction trace is already recording.
+	ErrTraceInProgress ErrorCode = "trace_in_progress"
 	// ErrLogStreamLimit means the maximum number of log streams is open; a new one
 	// opens when one of them closes.
 	ErrLogStreamLimit ErrorCode = "log_stream_limit"

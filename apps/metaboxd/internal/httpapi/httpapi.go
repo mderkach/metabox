@@ -196,6 +196,10 @@ type Options struct {
 	// ServiceDiag inspects a resolved applied service rule and runs scoped probes. nil disables
 	// the contextual service route endpoints.
 	ServiceDiag ServiceDiagnoser
+	// DiagBundle assembles read-only redacted diagnostic bundles. nil disables GET /api/diag/bundle.
+	DiagBundle DiagBundler
+	// DiagTrace controls bounded in-memory reproduction traces. nil disables /api/diag/trace*.
+	DiagTrace DiagTracer
 	// Auth guards the panel with an optional password. nil means there is no guard: the
 	// API is open and there are no login handlers.
 	Auth Guard
@@ -312,6 +316,8 @@ type Server struct {
 	logs           LogReader
 	diag           Diagnoser
 	serviceDiag    ServiceDiagnoser
+	diagBundle     DiagBundler
+	diagTrace      DiagTracer
 	auth           Guard
 	mcp            MCP
 	lang           locale.Lang
@@ -367,6 +373,8 @@ func NewServer(applier Applier, reader ConfigReader, log *slog.Logger, opts Opti
 		logs:           opts.Logs,
 		diag:           opts.Diag,
 		serviceDiag:    opts.ServiceDiag,
+		diagBundle:     opts.DiagBundle,
+		diagTrace:      opts.DiagTrace,
 		auth:           opts.Auth,
 		mcp:            opts.MCP,
 		lang:           opts.Lang,
@@ -476,6 +484,15 @@ func (s *Server) routes() http.Handler {
 	if s.serviceDiag != nil {
 		mux.HandleFunc("GET /api/diag/service", s.handleServiceDiag)
 		mux.HandleFunc("POST /api/diag/service/probe", s.handleServiceProbe)
+	}
+	if s.diagBundle != nil {
+		mux.HandleFunc("GET /api/diag/bundle", noStore(s.handleDiagBundle))
+	}
+	if s.diagTrace != nil {
+		mux.HandleFunc("GET /api/diag/trace", noStore(s.handleDiagTraceStatus))
+		mux.HandleFunc("POST /api/diag/trace", noStore(s.handleDiagTraceStart))
+		mux.HandleFunc("POST /api/diag/trace/stop", noStore(s.handleDiagTraceStop))
+		mux.HandleFunc("DELETE /api/diag/trace", noStore(s.handleDiagTraceClear))
 	}
 
 	if s.auth != nil {

@@ -57,6 +57,10 @@ state=$(uci -q get metabox.main.state_dir || echo /etc/metabox)
 
 ### See what is wrong
 
+If the panel is still reachable over LAN, you can inspect and download a redacted troubleshooting snapshot (and an optional zero-restart bounded reproduction trace) from **Diagnostics** → **Diagnostic bundle**. A diagnostic bundle is for troubleshooting only (`"restorable": false`): it masks configuration secrets and omits panel credentials, TLS private keys, and raw custom list bodies, so it cannot be restored as a backup or applied as a core configuration (`POST /api/apply` rejects it before validation or disk writes).
+
+Over SSH:
+
 ```sh
 logread -e metabox-singbox
 logread -e sing-box

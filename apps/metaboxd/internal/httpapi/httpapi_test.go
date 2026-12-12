@@ -660,6 +660,7 @@ func TestApplyMapsDomainErrors(t *testing.T) {
 		{"apply already running", apply.ErrBusy, http.StatusConflict, contract.ErrApplyInProgress},
 		{"config edited from outside", apply.ErrConfigModified, http.StatusConflict, contract.ErrConfigModified},
 		{"config is not an object", apply.ErrConfigNotObject, http.StatusBadRequest, contract.ErrConfigNotObject},
+		{"diagnostic bundle rejected at apply", apply.ErrDiagnosticBundle, http.StatusUnprocessableEntity, contract.ErrDiagnosticBundleNotConfig},
 		{"config is not JSON", apply.ErrConfigNotJSON, http.StatusBadRequest, contract.ErrConfigNotJSON},
 	}
 

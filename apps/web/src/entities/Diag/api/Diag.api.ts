@@ -3,7 +3,13 @@ import type { AxiosRequestConfig } from 'axios';
 import { ApiClientInstance } from '@shared/api';
 
 import { DIAG_ENDPOINT } from './Diag.endpoints';
-import type { ReportWire, ServiceProbeReportWire, ServiceReportWire } from './Diag.schema';
+import type {
+  DiagnosticBundleWire,
+  DiagnosticTraceStatusWire,
+  ReportWire,
+  ServiceProbeReportWire,
+  ServiceReportWire,
+} from './Diag.schema';
 
 export interface ServiceDiagTarget {
   etag?: string;
@@ -15,6 +21,13 @@ export interface ServiceDiagTarget {
 
 export interface ServiceProbeInput extends ServiceDiagTarget {
   direct?: boolean;
+}
+
+export interface DiagnosticBundleParams {
+  lines?: number;
+  level?: string;
+  proxy?: string;
+  trace?: boolean;
 }
 
 /**
@@ -61,4 +74,47 @@ export async function probeServiceDiag(
     },
     config
   );
+}
+
+/** Assembles a read-only redacted diagnostic bundle on demand. */
+export async function getDiagnosticBundle(
+  params: DiagnosticBundleParams = {},
+  config?: AxiosRequestConfig
+): Promise<DiagnosticBundleWire> {
+  return ApiClientInstance.get<DiagnosticBundleWire>(DIAG_ENDPOINT.bundle(), {
+    ...config,
+    params: {
+      ...(params.lines !== undefined ? { lines: params.lines } : {}),
+      ...(params.level !== undefined && params.level !== '' ? { level: params.level } : {}),
+      ...(params.proxy !== undefined && params.proxy !== '' ? { proxy: params.proxy } : {}),
+      ...(params.trace !== undefined ? { trace: params.trace } : {}),
+    },
+  });
+}
+
+/** Reads the current bounded reproduction trace status without copying buffered entries. */
+export async function getDiagnosticTrace(config?: AxiosRequestConfig): Promise<DiagnosticTraceStatusWire> {
+  return ApiClientInstance.get<DiagnosticTraceStatusWire>(DIAG_ENDPOINT.trace(), config);
+}
+
+/** Starts a bounded reproduction trace in daemon memory without restarting services. */
+export async function startDiagnosticTrace(
+  durationSeconds: number,
+  config?: AxiosRequestConfig
+): Promise<DiagnosticTraceStatusWire> {
+  return ApiClientInstance.post<DiagnosticTraceStatusWire>(
+    DIAG_ENDPOINT.trace(),
+    { duration_seconds: durationSeconds },
+    config
+  );
+}
+
+/** Stops an active reproduction trace immediately and restores normal verbosity. */
+export async function stopDiagnosticTrace(config?: AxiosRequestConfig): Promise<DiagnosticTraceStatusWire> {
+  return ApiClientInstance.post<DiagnosticTraceStatusWire>(DIAG_ENDPOINT.traceStop(), undefined, config);
+}
+
+/** Stops any active trace and frees the in-memory ring buffer. */
+export async function clearDiagnosticTrace(config?: AxiosRequestConfig): Promise<void> {
+  await ApiClientInstance.delete(DIAG_ENDPOINT.trace(), config);
 }

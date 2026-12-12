@@ -13,6 +13,7 @@ import (
 	"metabox/internal/contract"
 	"metabox/internal/dataplane"
 	"metabox/internal/devices"
+	"metabox/internal/diag"
 	"metabox/internal/events"
 	"metabox/internal/locale"
 	"metabox/internal/logs"
@@ -215,6 +216,8 @@ func statusFor(err error) (status int, code contract.ErrorCode) {
 		return http.StatusBadRequest, contract.ErrConfigNotObject
 	case errors.Is(err, apply.ErrConfigNotJSON):
 		return http.StatusBadRequest, contract.ErrConfigNotJSON
+	case errors.Is(err, apply.ErrDiagnosticBundle):
+		return http.StatusUnprocessableEntity, contract.ErrDiagnosticBundleNotConfig
 	case errors.Is(err, apply.ErrListName), errors.Is(err, errBadApplyEnvelope):
 		return http.StatusBadRequest, contract.ErrListInvalid
 	case errors.Is(err, devices.ErrInvalidMAC), errors.Is(err, devices.ErrInvalidName),
@@ -240,8 +243,10 @@ func statusFor(err error) (status int, code contract.ErrorCode) {
 		return http.StatusConflict, contract.ErrLogClearForbidden
 	case errors.Is(err, errBadLogQuery):
 		return http.StatusBadRequest, contract.ErrLogQueryInvalid
-	case errors.Is(err, errBadDiagQuery):
+	case errors.Is(err, errBadDiagQuery), errors.Is(err, diag.ErrTraceDurationInvalid):
 		return http.StatusBadRequest, contract.ErrDiagQueryInvalid
+	case errors.Is(err, diag.ErrTraceInProgress):
+		return http.StatusConflict, contract.ErrTraceInProgress
 	case errors.Is(err, errUnauthorized), errors.Is(err, auth.ErrNoSession), errors.Is(err, errMCPToken):
 		return http.StatusUnauthorized, contract.ErrUnauthorized
 	// 403, not 401: the panel answers 401 by showing the login screen, and a wrong
