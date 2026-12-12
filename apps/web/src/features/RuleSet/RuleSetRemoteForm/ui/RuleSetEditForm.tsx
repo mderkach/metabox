@@ -111,7 +111,7 @@ export function RuleSetEditForm({
           {removed}
         </span>
 
-        <Button type='button' variant='outline' className='self-start' onClick={onDone}>
+        <Button type='button' variant='outline' className='self-start max-md:min-h-11' onClick={onDone}>
           {t('action.done')}
         </Button>
       </form>

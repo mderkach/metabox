@@ -234,7 +234,7 @@ export function ConfigNodeFormBody({
                 </>
               )}
               {creation !== undefined && (
-                <div className='sticky bottom-0 z-10 flex justify-end border-t border-border bg-card py-3'>
+                <div className='sticky -bottom-4 z-10 -mx-4 -mb-4 flex justify-end border-t border-border bg-card px-4 py-3'>
                   <Button type='submit' className='max-md:min-h-11'>
                     {creation.submitLabel}
                   </Button>

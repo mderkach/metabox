@@ -154,6 +154,10 @@ export function ConfigNodeFormMixedUsers() {
               variant='outline'
               size='sm'
               className='self-start max-md:min-h-11'
+              onMouseDown={(event) => {
+                // Keep empty auto-focused fields from blurring and shifting the button away before click fires.
+                event.preventDefault();
+              }}
               onClick={() => {
                 commit([...users, { username: '', password: '' }]);
               }}

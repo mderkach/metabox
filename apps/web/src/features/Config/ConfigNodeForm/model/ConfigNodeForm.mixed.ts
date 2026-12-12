@@ -59,8 +59,6 @@ export const MIXED_PROFILE: GuidedProfile = {
     {
       label: 'listener',
       fields: ['tag', 'listen', 'listen_port'],
-      hostPort: ['listen', 'listen_port'],
-      fullWidth: ['tag'],
     },
     { label: 'clientAuth', fields: ['users'], custom: 'mixed-users' },
   ],

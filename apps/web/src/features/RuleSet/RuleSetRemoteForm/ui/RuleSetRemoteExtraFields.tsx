@@ -48,7 +48,7 @@ export function RuleSetRemoteExtraFields({
         onClick={() => {
           setOpen((current) => !current);
         }}
-        className='flex w-fit items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none'
+        className='flex w-fit items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none max-md:min-h-11'
       >
         <ChevronDown className={cn('size-4 transition-transform', expanded && 'rotate-180')} />
         {t('extra.toggle')}

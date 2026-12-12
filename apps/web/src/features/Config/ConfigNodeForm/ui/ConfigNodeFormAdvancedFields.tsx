@@ -45,7 +45,10 @@ export function ConfigNodeFormAdvancedFields({
           size='sm'
           aria-expanded={open}
           aria-controls={contentId}
-          className='-mx-1 text-xs'
+          className='-mx-1 text-xs max-md:min-h-11'
+          onMouseDown={(event) => {
+            event.preventDefault();
+          }}
           onClick={() => {
             setOpen(!open);
           }}

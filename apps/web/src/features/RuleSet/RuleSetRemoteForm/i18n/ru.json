@@ -31,7 +31,7 @@
     },
     "httpClient": {
       "placeholder": "тег выхода или HTTP-клиента",
-      "inlineNotice": "Дополнительные параметры inline http_client настроены в JSON и будут сохранены."
+      "inlineNotice": "Дополнительные параметры http_client настроены в JSON и будут сохранены."
     },
     "initialPath": {
       "placeholder": "/etc/metabox/rules/list.srs"
