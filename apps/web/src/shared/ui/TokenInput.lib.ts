@@ -66,3 +66,7 @@ export function scrollParentOf(element: HTMLElement): HTMLElement | null {
 
   return null;
 }
+
+export function sameTokens(left: readonly string[], right: readonly string[]): boolean {
+  return left.length === right.length && left.every((item, index) => item === right[index]);
+}

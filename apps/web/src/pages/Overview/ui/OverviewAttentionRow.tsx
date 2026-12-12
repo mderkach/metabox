@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { SHARED_NS } from '@shared/i18n';
+import { formatList } from '@shared/lib/format';
 import { cn } from '@shared/lib/utils';
 import { Button } from '@shared/ui';
 
@@ -29,7 +30,7 @@ export function OverviewAttentionRow({
   if (kind === OVERVIEW_ATTENTION.Failed) {
     const examples = item.checks.slice(0, MAX_VISIBLE_SERVERS).map((check) => check.name);
     const hidden = item.checks.length - examples.length;
-    const names = hidden > 0 ? examples.join(', ') : new Intl.ListFormat(i18n.resolvedLanguage).format(examples);
+    const names = hidden > 0 ? examples.join(', ') : formatList(examples, i18n.resolvedLanguage);
     const group = item.group;
     const allFailed = group !== undefined && item.checks.length === group.total;
     const manualOutage = allFailed && item.selector === group.tag;
