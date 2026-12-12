@@ -5,8 +5,17 @@ import { Trans, useTranslation } from 'react-i18next';
 
 import type { ConfigIssue } from '@entities/Config';
 import { jsonPathRange } from '@shared/lib/jsonc';
+import { useRawEditorIndent } from '@shared/lib/rawIndent';
 import { cn } from '@shared/lib/utils';
-import { Badge, Button, JsonTextarea, type JsonTextareaHandle, SearchInput } from '@shared/ui';
+import {
+  Badge,
+  Button,
+  JsonIndentSelect,
+  JsonTextarea,
+  type JsonTextareaHandle,
+  resolveIndentUnit,
+  SearchInput,
+} from '@shared/ui';
 
 import { CONFIG_RAW_EDITOR_NS } from '../i18n/ConfigRawEditor.namespace.generated';
 import { findMatches, useRawEditorWrap } from '../lib';
@@ -47,6 +56,8 @@ export function ConfigRawEditor({
   const [query, setQuery] = useState('');
   const [match, setMatch] = useState(0);
   const { wrap, toggle: toggleWrap } = useRawEditorWrap();
+  const { mode: indentMode, setMode: setIndentMode } = useRawEditorIndent();
+  const activeIndentUnit = resolveIndentUnit(draft, indentMode);
 
   if (text !== prevText) {
     setPrevText(text);
@@ -156,21 +167,25 @@ export function ConfigRawEditor({
           </>
         )}
 
-        <ConfigRawOutline text={draft} onJump={goToOffset} />
+        <div className='ml-auto flex flex-wrap items-center gap-2'>
+          <ConfigRawOutline text={draft} onJump={goToOffset} />
 
-        <Button
-          variant='ghost'
-          size='icon-sm'
-          aria-pressed={wrap}
-          aria-label={t('wrap')}
-          onClick={toggleWrap}
-          className={cn(
-            'text-muted-foreground hover:text-foreground',
-            wrap && 'bg-selected text-foreground ring-1 ring-selected-edge'
-          )}
-        >
-          <WrapText />
-        </Button>
+          <JsonIndentSelect text={draft} mode={indentMode} onModeChange={setIndentMode} />
+
+          <Button
+            variant='ghost'
+            size='icon-sm'
+            aria-pressed={wrap}
+            aria-label={t('wrap')}
+            onClick={toggleWrap}
+            className={cn(
+              'text-muted-foreground hover:text-foreground',
+              wrap && 'bg-selected text-foreground ring-1 ring-selected-edge'
+            )}
+          >
+            <WrapText />
+          </Button>
+        </div>
       </div>
 
       <JsonTextarea
@@ -178,6 +193,7 @@ export function ConfigRawEditor({
         id='config-raw'
         label={t('editor.label')}
         value={draft}
+        indentUnit={activeIndentUnit}
         wrap={wrap}
         height='fill'
         onChange={(next) => {

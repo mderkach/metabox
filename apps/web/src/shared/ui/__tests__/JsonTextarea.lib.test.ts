@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { indentLines, indentUnit, lineIndexOf, toJsonTokens, tokenIndexAt } from '../JsonTextarea.lib';
+import { RAW_EDITOR_INDENT } from '../../lib/rawIndent';
+import {
+  indentLines,
+  indentUnit,
+  lineIndexOf,
+  newlineIndent,
+  resolveIndentUnit,
+  toJsonTokens,
+  tokenIndexAt,
+} from '../JsonTextarea.lib';
 
 describe('config split into colored chunks', () => {
   it('joined chunks repeat the source text verbatim', () => {
@@ -143,5 +152,78 @@ describe('Tab and Shift+Tab over lines', () => {
 
   it('changes nothing when there is nothing to outdent', () => {
     expect(indentLines('a\nb', 0, 3, '  ', true)).toBeNull();
+  });
+});
+
+/** Text after Enter, with the selection marked by `|` (caret) or `<` and `>` (range). */
+function pressEnter(marked: string, unit: string): string {
+  const caret = marked.indexOf('|');
+  let start: number;
+  let end: number;
+  let text: string;
+
+  if (caret !== -1) {
+    start = caret;
+    end = caret;
+    text = marked.slice(0, caret) + marked.slice(caret + 1);
+  } else {
+    start = marked.indexOf('<');
+    end = marked.indexOf('>') - 1;
+    text = marked.replace('<', '').replace('>', '');
+  }
+
+  const edit = newlineIndent(text, start, end, unit);
+  const after = text.slice(0, edit.from) + edit.text + text.slice(edit.to);
+
+  return `${after.slice(0, edit.selectionStart)}|${after.slice(edit.selectionEnd)}`;
+}
+
+describe('resolveIndentUnit', () => {
+  it('returns explicit space and tab overrides regardless of existing text', () => {
+    const twoSpace = '{\n  "a": 1\n}';
+
+    expect(resolveIndentUnit(twoSpace, RAW_EDITOR_INDENT.Two)).toBe('  ');
+    expect(resolveIndentUnit(twoSpace, RAW_EDITOR_INDENT.Four)).toBe('    ');
+    expect(resolveIndentUnit(twoSpace, RAW_EDITOR_INDENT.Tab)).toBe('\t');
+  });
+
+  it('uses detected text indentation in auto mode and falls back to two spaces', () => {
+    expect(resolveIndentUnit('{\n    "a": 1\n}', RAW_EDITOR_INDENT.Auto)).toBe('    ');
+    expect(resolveIndentUnit('{\n\t"a": 1\n}', RAW_EDITOR_INDENT.Auto)).toBe('\t');
+    expect(resolveIndentUnit('{}', RAW_EDITOR_INDENT.Auto)).toBe('  ');
+  });
+});
+
+describe('Enter auto-indentation', () => {
+  it('continues the current line leading whitespace', () => {
+    expect(pressEnter('{\n  "a": 1,|', '    ')).toBe('{\n  "a": 1,\n  |');
+    expect(pressEnter('{\n\t"a": 1,|', '  ')).toBe('{\n\t"a": 1,\n\t|');
+  });
+
+  it('steps in by one unit after an opening brace or bracket', () => {
+    expect(pressEnter('{\n  "route": {|', '    ')).toBe('{\n  "route": {\n      |');
+    expect(pressEnter('{\n\t"rules": [|', '\t')).toBe('{\n\t"rules": [\n\t\t|');
+  });
+
+  it('splits matching empty braces or brackets across three lines', () => {
+    expect(pressEnter('{|}', '    ')).toBe('{\n    |\n}');
+    expect(pressEnter('{\n  "rules": [|]\n}', '  ')).toBe('{\n  "rules": [\n    |\n  ]\n}');
+    expect(pressEnter('{\n  "route": {|   }\n}', '\t')).toBe('{\n  "route": {\n  \t|\n  }\n}');
+  });
+
+  it('preserves CRLF line breaks', () => {
+    expect(pressEnter('{\r\n  "route": {|},\r\n  "log": {}\r\n}', '  ')).toBe(
+      '{\r\n  "route": {\r\n    |\r\n  },\r\n  "log": {}\r\n}'
+    );
+  });
+
+  it('does not step in after braces inside strings or comments', () => {
+    expect(pressEnter('{\n  // comment {|', '  ')).toBe('{\n  // comment {\n  |');
+    expect(pressEnter('{\n  "pattern": "a{|b"\n}', '  ')).toBe('{\n  "pattern": "a{\n  |b"\n}');
+    expect(pressEnter('{\n  "pattern": "{|}"\n}', '  ')).toBe('{\n  "pattern": "{\n  |}"\n}');
+  });
+
+  it('replaces a selected range before inserting the newline', () => {
+    expect(pressEnter('{\n  "a": <1>,\n}', '  ')).toBe('{\n  "a": \n  |,\n}');
   });
 });

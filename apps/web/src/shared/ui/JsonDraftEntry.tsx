@@ -2,8 +2,11 @@ import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { SHARED_NS } from '../i18n';
+import { useRawEditorIndent } from '../lib/rawIndent';
 import { Button } from './Button';
+import { JsonIndentSelect } from './JsonIndentSelect';
 import { JsonTextarea, type JsonTextareaHandle } from './JsonTextarea';
+import { resolveIndentUnit } from './JsonTextarea.lib';
 import { Alert, AlertDescription, AlertTitle } from './shadcn/alert';
 
 export function JsonDraftEntry({
@@ -28,6 +31,8 @@ export function JsonDraftEntry({
   onReplace?: () => void;
 }) {
   const { t } = useTranslation(SHARED_NS);
+  const { mode: indentMode, setMode: setIndentMode } = useRawEditorIndent();
+  const activeIndentUnit = resolveIndentUnit(text, indentMode);
   const input = useRef<JsonTextareaHandle>(null);
   const notice = useRef<HTMLDivElement>(null);
   const errorId = `${editorId}-error`;
@@ -63,11 +68,15 @@ export function JsonDraftEntry({
 
   return (
     <section className='flex flex-col gap-2'>
+      <div className='flex flex-wrap items-center justify-end gap-2'>
+        <JsonIndentSelect text={text} mode={indentMode} onModeChange={setIndentMode} />
+      </div>
       <JsonTextarea
         ref={input}
         id={editorId}
         label={label}
         value={text}
+        indentUnit={activeIndentUnit}
         invalid={syntax !== null}
         describedBy={describedBy || undefined}
         onChange={changeText}
