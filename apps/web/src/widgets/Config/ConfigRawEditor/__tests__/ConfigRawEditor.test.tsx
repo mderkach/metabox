@@ -83,7 +83,8 @@ describe('ConfigRawEditor', () => {
 
   it('the next and previous buttons move the selection from match to match and wrap around', async () => {
     const user = userEvent.setup();
-    const text = '{\n  "tag": "a",\n  "tag": "b",\n  "tag": "c"\n}';
+    const text =
+      '{\n  "outbounds": [\n    { "type": "direct", "tag": "a" },\n    { "type": "direct", "tag": "b" },\n    { "type": "direct", "tag": "c" }\n  ]\n}';
     const first = text.indexOf('"tag"');
     const second = text.indexOf('"tag"', first + 1);
     const third = text.indexOf('"tag"', second + 1);
@@ -287,6 +288,42 @@ describe('ConfigRawEditor', () => {
       expect(screen.getByRole('combobox', { name: 'Отступ' })).toHaveTextContent('4 пробела');
       expect(onChange).not.toHaveBeenCalled();
       expect(screen.getByLabelText('Конфиг текстом')).toHaveValue(TEXT);
+    });
+  });
+
+  describe('secret masking', () => {
+    const WITH_SECRET = JSON.stringify(
+      {
+        outbounds: [{ type: 'vless', tag: 'edge', server: 'edge.example', server_port: 443, uuid: 'secret-uuid-123' }],
+      },
+      null,
+      2
+    );
+
+    it('opens masked and read-only, hides secrets from search until revealed, and reports pasted placeholders', async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn<(next: string) => void>();
+
+      render(<ConfigRawEditor text={WITH_SECRET} baseText={WITH_SECRET} onChange={onChange} issues={[]} />);
+
+      const input = screen.getByLabelText('Конфиг текстом');
+      expect(input).toHaveAttribute('readonly');
+      expect(input).toHaveValue(WITH_SECRET.replace('secret-uuid-123', '••••••'));
+      expect(screen.getByText('Секреты скрыты · Только чтение')).toBeInTheDocument();
+
+      await user.type(screen.getByLabelText('Поиск по тексту конфига'), 'secret-uuid-123');
+      expect(screen.getByText('ничего не найдено · скрытые секреты не ищутся')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Показать секреты' }));
+      expect(input).not.toHaveAttribute('readonly');
+      expect(input).toHaveValue(WITH_SECRET);
+      expect(screen.getByText('1 из 1')).toBeInTheDocument();
+
+      await user.clear(input);
+      await user.paste(WITH_SECRET.replace('secret-uuid-123', '••••••'));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(/маска •••••• не может заменить значение/);
+      expect(onChange).toHaveBeenCalled();
     });
   });
 });

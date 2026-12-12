@@ -8,7 +8,17 @@ import { JsonTextarea } from '../JsonTextarea';
 const LABEL = 'Узел текстом';
 const TEXT = '{\n  "outbounds": [\n    { "tag": "direct" },\n    { "tag": "block" }\n  ]\n}';
 
-function Editor({ initial, indentUnit, onEscape }: { initial: string; indentUnit?: string; onEscape?: () => void }) {
+function Editor({
+  initial,
+  indentUnit,
+  readOnly,
+  onEscape,
+}: {
+  initial: string;
+  indentUnit?: string;
+  readOnly?: boolean;
+  onEscape?: () => void;
+}) {
   const [value, setValue] = useState(initial);
 
   return (
@@ -20,7 +30,14 @@ function Editor({ initial, indentUnit, onEscape }: { initial: string; indentUnit
         }
       }}
     >
-      <JsonTextarea id='json' label={LABEL} value={value} indentUnit={indentUnit} onChange={setValue} />
+      <JsonTextarea
+        id='json'
+        label={LABEL}
+        value={value}
+        indentUnit={indentUnit}
+        readOnly={readOnly}
+        onChange={setValue}
+      />
       <button type='button'>after</button>
     </div>
   );
@@ -179,5 +196,23 @@ describe('JsonTextarea keys in a real browser', () => {
     await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
 
     expect(input.value).toBe('{\n  "untouched": 1,\n  "next": {\n  \t\n  }\n}');
+  });
+
+  it('releases Tab focus traversal and ignores typing or cut when readOnly', async () => {
+    const masked = '{\n  "uuid": "••••••"\n}';
+    render(<Editor initial={masked} readOnly />);
+
+    const input = field();
+
+    input.focus();
+    input.setSelectionRange(0, masked.length);
+    document.execCommand('cut');
+    await userEvent.keyboard('x');
+
+    expect(input.value).toBe(masked);
+
+    await userEvent.keyboard('{Tab}');
+
+    expect(screen.getByRole('button', { name: 'after' })).toHaveFocus();
   });
 });

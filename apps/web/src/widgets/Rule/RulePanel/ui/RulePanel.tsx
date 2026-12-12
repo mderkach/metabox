@@ -231,7 +231,13 @@ export function RulePanel({
               <TabsContent value={TAB.Raw} keepMounted className='pt-3'>
                 <Activity mode={activeTab === TAB.Raw ? 'visible' : 'hidden'}>
                   <ViewTransition enter='fade-in' exit='fade-out' default='none'>
-                    <RuleRawEditor key={revision} index={rule.index} node={node} onReplace={resetForm} />
+                    <RuleRawEditor
+                      key={revision}
+                      index={rule.index}
+                      node={node}
+                      onReplace={resetForm}
+                      active={activeTab === TAB.Raw}
+                    />
                   </ViewTransition>
                 </Activity>
               </TabsContent>

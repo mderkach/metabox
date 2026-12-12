@@ -52,7 +52,7 @@ Mutating requests with a mismatched `Origin`/`Host` SHALL be rejected.
 
 ### Requirement: AC-66 Secrets are masked in forms
 
-Secrets in forms — subscription URLs and the Clash API `secret` — SHALL be shown masked and revealed by a button; the full value goes into the diff. Done for node forms on 2026-10-09 (`secret`, `password`, `private_key`, `pre_shared_key`, `psk`, `token`, `auth_str`, `access_key_secret`; for `url` and `download_url` everything after the host is hidden). On 2026-10-19: the `experimental` section opens as a form, so `experimental.clash_api.secret` is masked too; a field that the form shows as JSON text and that holds a secret key at any depth is shown masked and read-only until revealed. Not masked by design: the JSON tab of a node and the whole-config text screen show values as they are — text there is edited in place, and a mask would not be a value. On 2026-10-20 the list grew by `uuid` (for vless and vmess it is the credential itself), `key` (every such key in the fork schema is key material: TLS, ECH, OpenVPN, VPN users), `auth_key`, `api_token`, `api_key`, `mac_key` and the `Authorization` and `Proxy-Authorization` headers; a key matches in any case, and a secret given as a list or an object is masked in every string inside it. The daemon masks MCP results by the same list (AC-73). Since 2026-10-24 the list is a catalogue `tools/schemagen` derives from the fork option types: a key that ends with `key`, `password`, `secret`, `token`, `psk`, `passphrase` or `uuid`, plus `auth` and `auth_str`, except `public_key`; it is printed into the generated schema and the generated field reference, and both the forms and the daemon read it. Only `url` and `download_url` stay hand-written.
+Secrets in panel forms SHALL be shown masked and revealed by a button: every key in the catalogue `tools/schemagen` derives from the fork option types (keys ending with `key`, `password`, `secret`, `token`, `psk`, `passphrase` or `uuid`, plus `auth`, `auth_str`, `Authorization` and `Proxy-Authorization`, excluding `public_key`, matched case-insensitively across strings, lists and objects at any depth) and credential-bearing `url` and `download_url` addresses. Form edits SHALL write the full unmasked value into the draft while the Apply diff masks secrets on screen until revealed (AC-148), raw JSON editors SHALL mask secrets under AC-147, and the daemon SHALL mask MCP results by the same catalogue (AC-73).
 
 #### Scenario: A password is masked and revealed by a button
 
@@ -64,7 +64,7 @@ Secrets in forms — subscription URLs and the Clash API `secret` — SHALL be s
 
 - **GIVEN** a password typed under the mask
 - **WHEN** the edit is written
-- **THEN** the draft and the diff carry the full value
+- **THEN** the draft and the underlying diff model carry the full value, while the Apply diff dialog masks it on screen until revealed
 
 #### Scenario: A subscription URL is hidden after the host
 
@@ -74,7 +74,7 @@ Secrets in forms — subscription URLs and the Clash API `secret` — SHALL be s
 
 #### Scenario: A remote rule set URL is hidden after the host
 
-- **GIVEN** a `remote` rule set with a URL
+- **GIVEN** a `remote` rule set with a credential-bearing URL
 - **WHEN** its form opens
 - **THEN** the address after the host is hidden and revealed by a button
 

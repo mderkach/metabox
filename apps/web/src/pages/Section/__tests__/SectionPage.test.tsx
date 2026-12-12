@@ -274,7 +274,12 @@ describe('section screen', () => {
 
     await user.click(node.getByRole('tab', { name: 'JSON' }));
 
-    expect(node.getByRole('textbox', { name: 'Запись hk-01 текстом' })).toHaveValue(JSON.stringify(HK_01, null, 2));
+    const rawBox = node.getByRole('textbox', { name: 'Запись hk-01 текстом' });
+    expect(rawBox).toHaveAttribute('readonly');
+    expect(rawBox).toHaveValue(JSON.stringify({ ...HK_01, uuid: '••••••' }, null, 2));
+
+    await user.click(node.getByRole('button', { name: 'Показать секреты' }));
+    expect(rawBox).toHaveValue(JSON.stringify(HK_01, null, 2));
     expect(screen.getByRole('button', { name: 'direct' })).toHaveAttribute('aria-pressed', 'false');
   });
 

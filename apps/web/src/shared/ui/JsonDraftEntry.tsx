@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { SHARED_NS } from '../i18n';
@@ -9,10 +10,38 @@ import { JsonTextarea, type JsonTextareaHandle } from './JsonTextarea';
 import { resolveIndentUnit } from './JsonTextarea.lib';
 import { Alert, AlertDescription, AlertTitle } from './shadcn/alert';
 
+type EntryMaskReason = 'none' | 'secrets' | 'unknownFields' | 'syntaxError';
+
+function maskedReasonKey(reason: EntryMaskReason) {
+  switch (reason) {
+    case 'syntaxError':
+      return 'jsonMask.statusSyntaxError' as const;
+    case 'unknownFields':
+      return 'jsonMask.statusUnknownFields' as const;
+    case 'none':
+    case 'secrets':
+      return 'jsonMask.statusSecrets' as const;
+  }
+}
+
 export function JsonDraftEntry({
   editorId,
   label,
-  editor: { text, syntax, conflict, warning, changeText, keepDraft, replaceWithJson },
+  editor: {
+    text,
+    readOnly = false,
+    maskedOffsets,
+    maskReason = 'none',
+    showSecretBar = false,
+    toggleReveal,
+    syntax,
+    placeholderLine = null,
+    conflict,
+    warning,
+    changeText,
+    keepDraft,
+    replaceWithJson,
+  },
   warningTitle,
   onReplace,
 }: {
@@ -20,7 +49,13 @@ export function JsonDraftEntry({
   label: string;
   editor: {
     text: string;
+    readOnly?: boolean;
+    maskedOffsets?: ReadonlySet<number>;
+    maskReason?: EntryMaskReason;
+    showSecretBar?: boolean;
+    toggleReveal?: () => void;
     syntax: { line: number; reason: string } | null;
+    placeholderLine?: number | null;
     conflict: boolean;
     warning: string;
     changeText: (value: string) => void;
@@ -35,11 +70,13 @@ export function JsonDraftEntry({
   const activeIndentUnit = resolveIndentUnit(text, indentMode);
   const input = useRef<JsonTextareaHandle>(null);
   const notice = useRef<HTMLDivElement>(null);
+  const [announcement, setAnnouncement] = useState('');
   const errorId = `${editorId}-error`;
   const conflictId = `${editorId}-conflict`;
   const warningId = `${editorId}-warning`;
+  const hasError = syntax !== null || placeholderLine !== null;
   const describedBy = [
-    syntax !== null ? errorId : '',
+    hasError ? errorId : '',
     conflict ? conflictId : '',
     warning !== '' && warningTitle !== undefined ? warningId : '',
   ]
@@ -55,6 +92,13 @@ export function JsonDraftEntry({
     [conflict]
   );
 
+  function onToggleReveal() {
+    if (toggleReveal === undefined) return;
+    const nextMasked = !readOnly;
+    toggleReveal();
+    setAnnouncement(nextMasked ? t('jsonMask.announcedMasked') : t('jsonMask.announcedRevealed'));
+  }
+
   function onKeepDraft() {
     keepDraft();
     input.current?.select(0, 0);
@@ -68,21 +112,49 @@ export function JsonDraftEntry({
 
   return (
     <section className='flex flex-col gap-2'>
-      <div className='flex flex-wrap items-center justify-end gap-2'>
-        <JsonIndentSelect text={text} mode={indentMode} onModeChange={setIndentMode} />
+      <div className='flex flex-wrap items-center justify-between gap-2'>
+        {showSecretBar ? (
+          <span className='text-xs text-muted-foreground'>
+            {readOnly ? t(maskedReasonKey(maskReason)) : t('jsonMask.statusRevealed')}
+          </span>
+        ) : (
+          <span />
+        )}
+        <div className='ml-auto flex flex-wrap items-center gap-2'>
+          {showSecretBar && toggleReveal !== undefined && (
+            <Button
+              type='button'
+              size='sm'
+              variant={readOnly ? 'outline' : 'ghost'}
+              aria-controls={editorId}
+              className='max-md:min-h-11 pointer-coarse:min-h-11'
+              onClick={onToggleReveal}
+            >
+              {readOnly ? <Eye aria-hidden='true' /> : <EyeOff aria-hidden='true' />}
+              {readOnly ? t('jsonMask.showSecrets') : t('jsonMask.hideSecrets')}
+            </Button>
+          )}
+          <JsonIndentSelect text={text} mode={indentMode} onModeChange={setIndentMode} />
+        </div>
       </div>
+      <span role='status' className='sr-only'>
+        {announcement}
+      </span>
       <JsonTextarea
         ref={input}
         id={editorId}
         label={label}
         value={text}
+        readOnly={readOnly}
+        maskedOffsets={maskedOffsets}
         indentUnit={activeIndentUnit}
-        invalid={syntax !== null}
+        invalid={hasError}
         describedBy={describedBy || undefined}
         onChange={changeText}
       />
       <p id={errorId} role='status' className='min-h-4 text-xs text-destructive'>
         {syntax !== null && t('nodeEditor.notWritten', { line: syntax.line, reason: syntax.reason })}
+        {syntax === null && placeholderLine !== null && t('jsonMask.placeholderError', { line: placeholderLine })}
       </p>
       {conflict && (
         <Alert ref={notice}>

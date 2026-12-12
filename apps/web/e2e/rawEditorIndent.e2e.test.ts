@@ -58,6 +58,9 @@ for (const { width, height, phone } of VIEWPORTS) {
       });
 
       await test.step('Enter, Tab, and Shift+Tab use the chosen unit on edited lines', async () => {
+        await page.getByRole('button', { name: translate(SHARED_NS, 'jsonMask.showSecrets') }).click();
+        const revealedOriginal = await textarea.inputValue();
+
         await textarea.fill('{}');
         await textarea.focus();
         await page.keyboard.press('ArrowLeft');
@@ -70,8 +73,8 @@ for (const { width, height, phone } of VIEWPORTS) {
         await page.keyboard.press('Shift+Tab');
         await expect(textarea).toHaveValue('{\n    \n}');
 
-        await textarea.fill(originalText);
-        await expect(textarea).toHaveValue(originalText);
+        await textarea.fill(revealedOriginal);
+        await expect(textarea).toHaveValue(revealedOriginal);
       });
 
       await test.step('per-entry raw JSON reflects the shared mode and syncs back to whole-config JSON', async () => {
@@ -128,6 +131,7 @@ test(
     await page.getByRole('option', { name: '4 spaces' }).click();
     await expect(select).toContainText('4 spaces');
 
+    await page.getByRole('button', { name: translate(SHARED_NS, 'jsonMask.showSecrets') }).click();
     await textarea.fill('{\n    "log": { "level": "debug" }\n}');
     await expect(textarea).toHaveValue('{\n    "log": { "level": "debug" }\n}');
 

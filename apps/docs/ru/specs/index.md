@@ -4,6 +4,7 @@
 
 ## Переведённые домены
 
+- [Доступ и защита секретов (`access`)](/ru/specs/access) — [английский оригинал](/specs/access)
 - [Редактирование JSON (`json-editing`)](/ru/specs/json-editing) — [английский оригинал](/specs/json-editing)
 - [Простые маршруты (`simple-routes`)](/ru/specs/simple-routes) — [английский оригинал](/specs/simple-routes)
 
