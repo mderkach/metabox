@@ -69,7 +69,10 @@ for (const { width, height, phone } of VIEWPORTS) {
         const container = phone ? sectionPage.sheet(NODE) : sectionPage.panel(NODE);
         await expect(container).toBeVisible();
 
-        await container.getByRole('tab', { name: 'JSON' }).click();
+        const formTab = container.getByRole('tab', { name: translate(CONFIG_NODE_NS, 'tab.form') });
+        const jsonTab = container.getByRole('tab', { name: 'JSON' });
+        await jsonTab.click();
+        await expect(jsonTab).toHaveAttribute('aria-selected', 'true');
         const entryTextarea = container.getByRole('textbox', {
           name: translate(CONFIG_NODE_NS, 'editor.label', { name: NODE }),
         });
@@ -79,8 +82,11 @@ for (const { width, height, phone } of VIEWPORTS) {
         await container.getByRole('button', { name: showSecrets }).click();
         await expect(entryTextarea).not.toHaveAttribute('readonly', '');
 
-        await container.getByRole('tab', { name: translate(CONFIG_NODE_NS, 'tab.form') }).click();
-        await container.getByRole('tab', { name: 'JSON' }).click();
+        await formTab.click();
+        await expect(formTab).toHaveAttribute('aria-selected', 'true');
+        await expect(entryTextarea).toBeHidden();
+        await jsonTab.click();
+        await expect(jsonTab).toHaveAttribute('aria-selected', 'true');
         await expect(entryTextarea).toHaveAttribute('readonly', '');
       });
     }
