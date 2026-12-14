@@ -881,7 +881,7 @@ test(
     });
 
     await test.step('In matching order exposes Check route for applied rules without modifying draft', async () => {
-      await page.goto('/config/simple');
+      await routes.configNav.click();
       await routes.rules.waitFor({ state: 'visible' });
       await routes.rules
         .getByRole('button', { name: translate(SIMPLE_ROUTES_NS, 'list.byOrder'), exact: true })
@@ -902,7 +902,7 @@ test(
     });
 
     await test.step('a draft-only service rule cannot open applied Diagnostics while existing applied rules keep links', async () => {
-      await page.goto('/config/simple');
+      await routes.configNav.click();
       await routes.rules.waitFor({ state: 'visible' });
       await routes.jsonView.click();
       await routes.revealRawSecrets();
@@ -931,12 +931,15 @@ test(
           exact: true,
         })
       ).toBeVisible();
-      await page.evaluate('localStorage.clear()');
+      await page.keyboard.press('Escape');
+      await applyBar.discardDraft();
+      await expect(applyBar.dirty).toBeHidden();
     });
 
     await test.step('at 375px phone displays text beside outbound with a 44px touch target and no overflow', async () => {
       await page.setViewportSize(PHONE);
-      await routes.goto('alt-fallback');
+      await routes.outboundTile('alt-fallback').click();
+      await expect(page).toHaveURL(/\/config\/simple\?outbound=alt-fallback/u);
 
       const phoneCheckLink = routes.rules.getByRole('link', {
         name: translate(SIMPLE_ROUTES_NS, 'checkRoute.forService', { service: 'google-ip' }),

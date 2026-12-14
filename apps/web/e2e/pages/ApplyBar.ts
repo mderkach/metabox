@@ -65,4 +65,12 @@ export class ApplyBar {
   async keep() {
     await this.keepButton.click();
   }
+
+  async discardDraft() {
+    await this.region.getByRole('button', { name: translate(CONFIG_APPLY_NS, 'bar.discard') }).click();
+    await this.page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: translate(CONFIG_APPLY_NS, 'discard.confirm') })
+      .click();
+  }
 }

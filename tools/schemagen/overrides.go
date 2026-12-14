@@ -114,6 +114,9 @@ var scalarOverrides = map[string]func() *schema{
 	"option.UDPTimeoutCompat": func() *schema {
 		return union(scalar("z.int().nonnegative()"), durationSchema())
 	},
+	"option.FallbackDelayCompat": func() *schema {
+		return union(scalar("z.int().nonnegative()"), durationSchema())
+	},
 
 	// A list of networks: "tcp" | "udp" | an array of them.
 	"option.NetworkList": func() *schema {
@@ -152,7 +155,6 @@ var flattenOnly = map[string]bool{
 	"option.ResolvedServiceOptions":       true,
 	"option.RouteOptionsActionOptions":    true,
 	"option.DNSRouteOptionsActionOptions": true,
-	"option.DirectActionOptions":          true,
 	"option.RejectActionOptions":          true,
 	"option.DNSRecordOptions":             true,
 	"option.CertificateOptions":           true,
@@ -184,7 +186,6 @@ var taggedSpecs = map[string]taggedSpec{
 	"option.RuleAction": {discr: "action", variants: []tagOption{
 		{C.RuleActionTypeRoute, "RouteOptions"},
 		{C.RuleActionTypeRouteOptions, "RouteOptionsOptions"},
-		{C.RuleActionTypeDirect, "DirectOptions"},
 		{C.RuleActionTypeBypass, "BypassOptions"},
 		{C.RuleActionTypeReject, "RejectOptions"},
 		{C.RuleActionTypeHijackDNS, ""},

@@ -6,10 +6,11 @@ import { isRecord } from '@shared/lib/isRecord';
 import type { ConfigDocument } from './Config.model';
 
 const VERIFIED_FORK = '1.14.3-extended-2.7.3';
+const VERIFIED_SCHEMA = '1.14.9-extended-2.7.5';
 
 // A schema update alone does not verify the new binary's upstream DNS path.
 export function hasVerifiedDnsCore(version: string | undefined): boolean {
-  return version === VERIFIED_FORK && SCHEMA_FORK_VERSION.replace(/^v/, '') === VERIFIED_FORK;
+  return version === VERIFIED_FORK && SCHEMA_FORK_VERSION.replace(/^v/, '') === VERIFIED_SCHEMA;
 }
 
 const IPV4 = z.ipv4();

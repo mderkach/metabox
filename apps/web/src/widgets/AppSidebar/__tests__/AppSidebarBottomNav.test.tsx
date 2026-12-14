@@ -12,15 +12,21 @@ import {
   SERVICE_DRIFT_FIXTURE,
   SERVICE_RUNNING_FIXTURE,
 } from '@entities/Daemon/__tests__/Daemon.fixture';
+import { SCHEMA_FORK_VERSION } from '@shared/api/generated';
 
 import { AppSidebarBottomNav } from '../ui/AppSidebarBottomNav';
 import { navigation } from './AppSidebar.fixture';
+
+const MATCHING_SERVICE_FIXTURE = {
+  ...SERVICE_RUNNING_FIXTURE,
+  binary: SCHEMA_FORK_VERSION.replace(/^v/, ''),
+};
 
 describe('AppSidebarBottomNav', () => {
   beforeEach(() => {
     server.use(
       http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.json(DAEMON_STATUS_FIXTURE)),
-      http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json(SERVICE_RUNNING_FIXTURE))
+      http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json(MATCHING_SERVICE_FIXTURE))
     );
   });
 
@@ -53,7 +59,7 @@ describe('AppSidebarBottomNav', () => {
 
   it('marks a stopped sing-box on the "More" item, not only inside its sheet', async () => {
     server.use(
-      http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json({ ...SERVICE_RUNNING_FIXTURE, status: 'stopped' }))
+      http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json({ ...MATCHING_SERVICE_FIXTURE, status: 'stopped' }))
     );
     renderWithRouter(() => <AppSidebarBottomNav navigation={navigation} />);
 
