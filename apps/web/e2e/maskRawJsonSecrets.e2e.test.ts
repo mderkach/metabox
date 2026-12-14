@@ -112,7 +112,7 @@ test(
     await test.step('broken JSONC draft reloads fail-closed and restores verbatim on reveal', async () => {
       const broken = `${original.slice(0, BROKEN_PREFIX_LEN)}\n  "secret": "unclosed-secret-draft`;
       await textarea.fill(broken);
-      await expect(page.getByRole('alert')).toBeVisible();
+      await expect(page.getByRole('alert').filter({ hasText: /unclosed/i })).toBeVisible();
 
       await page.reload();
       await expect(textarea).toHaveAttribute('readonly', '');
@@ -126,7 +126,7 @@ test(
     await test.step('pasting a mask placeholder into a secret blocks Apply', async () => {
       const withPlaceholder = original.replace(/"uuid":\s*"[^"]+"/, '"uuid": "••••••"');
       await textarea.fill(withPlaceholder);
-      await expect(page.getByRole('alert')).toContainText('••••••');
+      await expect(page.getByRole('alert').filter({ hasText: '••••••' })).toBeVisible();
 
       await applyBar.apply();
       const dialog = applyBar.diff;
