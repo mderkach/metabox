@@ -1,6 +1,15 @@
 import { Link } from '@tanstack/react-router';
 import { FileCode2, X } from 'lucide-react';
-import { Activity, startTransition, useState, ViewTransition, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  Activity,
+  startTransition,
+  useMemo,
+  useRef,
+  useState,
+  ViewTransition,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ConfigDocumentState } from '@entities/Config';
@@ -16,6 +25,7 @@ import {
   AlertTitle,
   Badge,
   Button,
+  ConfigFieldTargetContext,
   SECTION_HEADING,
   SURFACE,
   SURFACE_HEAD,
@@ -24,6 +34,8 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  type ConfigFieldTargetResolver,
+  type JsonRevealTarget,
 } from '@shared/ui';
 
 import { RULE_PANEL_NS } from '../i18n/RulePanel.namespace.generated';
@@ -87,10 +99,37 @@ export function RulePanel({
   const formable = recognized && formlessAction === null;
   const [tab, setTab] = useState<string>(formable ? TAB.Form : TAB.Raw);
   const [formVersion, setFormVersion] = useState(0);
+  const [revealTarget, setRevealTarget] = useState<JsonRevealTarget | null>(null);
+  const revealSeq = useRef(0);
   const activeTab = formable ? tab : TAB.Raw;
   // Keyed by revision, not by the node: the form writes on every keystroke and would lose focus.
   const revision = ConfigDocumentState.use.revision();
   const headingRef = useFocusReturn<HTMLHeadingElement>(onFallbackFocus);
+
+  const targetResolver = useMemo<ConfigFieldTargetResolver | null>(
+    () =>
+      creating
+        ? null
+        : {
+            resolveTarget(targetPath, sourcePath) {
+              return {
+                kind: 'json',
+                open() {
+                  revealSeq.current += 1;
+                  setRevealTarget({
+                    id: revealSeq.current,
+                    targetPath: targetPath.split('.'),
+                    sourcePath: sourcePath?.split('.'),
+                  });
+                  startTransition(() => {
+                    setTab(TAB.Raw);
+                  });
+                },
+              };
+            },
+          },
+    [creating]
+  );
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.key === 'Escape') {
@@ -189,60 +228,63 @@ export function RulePanel({
             </p>
           )}
 
-          <Tabs value={activeTab} onValueChange={onTabChange}>
-            <div className='flex flex-wrap items-center gap-2'>
-              <TabsList variant='line'>
-                <TabsTrigger value={TAB.Form} disabled={!formable}>
-                  {t('tab.form')}
-                </TabsTrigger>
-                {!creating && <TabsTrigger value={TAB.Raw}>JSON</TabsTrigger>}
-              </TabsList>
+          <ConfigFieldTargetContext value={targetResolver}>
+            <Tabs value={activeTab} onValueChange={onTabChange}>
+              <div className='flex flex-wrap items-center gap-2'>
+                <TabsList variant='line'>
+                  <TabsTrigger value={TAB.Form} disabled={!formable}>
+                    {t('tab.form')}
+                  </TabsTrigger>
+                  {!creating && <TabsTrigger value={TAB.Raw}>JSON</TabsTrigger>}
+                </TabsList>
 
-              {!creating && (
-                <Link
-                  to='/config/raw'
-                  search={{ rule: rule.index }}
-                  className='ml-auto inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-foreground underline decoration-muted-foreground underline-offset-4 hover:decoration-current focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:min-h-11'
-                >
-                  <FileCode2 aria-hidden='true' className='size-3.5 shrink-0' />
-                  {t('openInRaw')}
-                </Link>
-              )}
-            </div>
+                {!creating && (
+                  <Link
+                    to='/config/raw'
+                    search={{ rule: rule.index }}
+                    className='ml-auto inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-foreground underline decoration-muted-foreground underline-offset-4 hover:decoration-current focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:min-h-11'
+                  >
+                    <FileCode2 aria-hidden='true' className='size-3.5 shrink-0' />
+                    {t('openInRaw')}
+                  </Link>
+                )}
+              </div>
 
-            {/* Both views stay mounted under Activity while editing so switching preserves entered text and validation state. */}
-            <TabsContent value={TAB.Form} keepMounted className='pt-3'>
-              <Activity mode={activeTab === TAB.Form ? 'visible' : 'hidden'}>
-                <ViewTransition enter='fade-in' exit='fade-out' default='none'>
-                  {formable && (
-                    <RuleEditForm
-                      key={`${String(revision)}:${String(formVersion)}`}
-                      rule={rule}
-                      outbounds={outbounds}
-                      ruleSets={ruleSets}
-                      onCreate={onCreate}
-                    />
-                  )}
-                </ViewTransition>
-              </Activity>
-            </TabsContent>
-
-            {!creating && (
-              <TabsContent value={TAB.Raw} keepMounted className='pt-3'>
-                <Activity mode={activeTab === TAB.Raw ? 'visible' : 'hidden'}>
+              {/* Both views stay mounted under Activity while editing so switching preserves entered text and validation state. */}
+              <TabsContent value={TAB.Form} keepMounted className='pt-3'>
+                <Activity mode={activeTab === TAB.Form ? 'visible' : 'hidden'}>
                   <ViewTransition enter='fade-in' exit='fade-out' default='none'>
-                    <RuleRawEditor
-                      key={revision}
-                      index={rule.index}
-                      node={node}
-                      onReplace={resetForm}
-                      active={activeTab === TAB.Raw}
-                    />
+                    {formable && (
+                      <RuleEditForm
+                        key={`${String(revision)}:${String(formVersion)}`}
+                        rule={rule}
+                        outbounds={outbounds}
+                        ruleSets={ruleSets}
+                        onCreate={onCreate}
+                      />
+                    )}
                   </ViewTransition>
                 </Activity>
               </TabsContent>
-            )}
-          </Tabs>
+
+              {!creating && (
+                <TabsContent value={TAB.Raw} keepMounted className='pt-3'>
+                  <Activity mode={activeTab === TAB.Raw ? 'visible' : 'hidden'}>
+                    <ViewTransition enter='fade-in' exit='fade-out' default='none'>
+                      <RuleRawEditor
+                        key={revision}
+                        index={rule.index}
+                        node={node}
+                        onReplace={resetForm}
+                        active={activeTab === TAB.Raw}
+                        revealTarget={revealTarget}
+                      />
+                    </ViewTransition>
+                  </Activity>
+                </TabsContent>
+              )}
+            </Tabs>
+          </ConfigFieldTargetContext>
         </div>
       </div>
     </Container>

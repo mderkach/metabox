@@ -11,7 +11,7 @@ import {
 import { ConfigSectionForm } from '@features/Config/ConfigNodeForm';
 import { SHARED_NS } from '@shared/i18n';
 import { cn } from '@shared/lib/utils';
-import { Badge, Button, SURFACE } from '@shared/ui';
+import { Badge, Button, ConfigFieldTargetContext, SURFACE, type ConfigFieldTargetResolver } from '@shared/ui';
 
 import { CONFIG_SECTION_SETTINGS_NS } from '../i18n/ConfigSectionSettings.namespace.generated';
 
@@ -35,6 +35,18 @@ export function ConfigSectionSettings({ section }: { section: ListSettingsSectio
   const recognized = useMemo(
     () => settings !== null && isSectionSettingsRecognized(section, settings),
     [settings, section]
+  );
+  const targetResolver = useMemo<ConfigFieldTargetResolver>(
+    () => ({
+      resolveTarget() {
+        return {
+          kind: 'link',
+          to: '/config/raw',
+          search: section === 'dns' ? { dnsDefault: true } : undefined,
+        };
+      },
+    }),
+    [section]
   );
 
   if (!document.query.isSuccess || settings === null) {
@@ -72,7 +84,11 @@ export function ConfigSectionSettings({ section }: { section: ListSettingsSectio
         </p>
         {/* The revision in the key recreates the form on an update not from the user:
             after discarding changes the field must not keep the discarded value. */}
-        {recognized && <ConfigSectionForm key={document.revision} section={section} settings={settings} />}
+        {recognized && (
+          <ConfigFieldTargetContext value={targetResolver}>
+            <ConfigSectionForm key={document.revision} section={section} settings={settings} />
+          </ConfigFieldTargetContext>
+        )}
       </div>
     </section>
   );

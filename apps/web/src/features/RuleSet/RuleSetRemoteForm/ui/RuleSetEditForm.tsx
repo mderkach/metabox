@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { use, useLayoutEffect, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
@@ -7,7 +7,7 @@ import { ConfigDocumentState, ConfigDocumentStore, ruleSetNodePath } from '@enti
 import { defaultFormatOf } from '@entities/RuleSet';
 import { SHARED_NS } from '@shared/i18n';
 import { useWriteOnChange } from '@shared/lib/useWriteOnChange';
-import { Button } from '@shared/ui';
+import { Button, ConfigFieldTargetContext, type ConfigFieldTargetResolver } from '@shared/ui';
 
 import { writeRuleSetEdit } from '../model/RuleSetEdit.draft';
 import {
@@ -50,6 +50,7 @@ export function RuleSetEditForm({
   onDone: () => void;
 }) {
   const { t } = useTranslation(SHARED_NS);
+  const parentTargetResolver = use(ConfigFieldTargetContext);
   const editMany = ConfigDocumentState.use.editMany();
   const revision = ConfigDocumentState.use.revision();
   const defaults = ruleSetEditDefaults(node);
@@ -60,6 +61,7 @@ export function RuleSetEditForm({
   const derivedFormat = defaultFormatOf((defaults.url ?? '').trim());
   const hasFormatOverride = derivedFormat !== '' && defaults.format !== '' && defaults.format !== derivedFormat;
   const [removed, setRemoved] = useState('');
+  const [revealHttpClientSeq, setRevealHttpClientSeq] = useState(0);
 
   const form = useForm<RuleSetEditModel, unknown, RuleSetEditOutput>({
     defaultValues: defaults,
@@ -79,6 +81,52 @@ export function RuleSetEditForm({
     () => ConfigDocumentStore.getState().revision !== revision
   );
 
+  const targetResolver: ConfigFieldTargetResolver = {
+    resolveTarget(targetPath, sourcePath) {
+      if (targetPath === 'http_client' && !hasInlineHttpClient) {
+        return {
+          kind: 'form',
+          open() {
+            setRevealHttpClientSeq((seq) => seq + 1);
+          },
+        };
+      }
+
+      return parentTargetResolver?.resolveTarget(targetPath, sourcePath) ?? null;
+    },
+  };
+
+  useLayoutEffect(
+    function focusRevealedHttpClient() {
+      if (revealHttpClientSeq === 0) return;
+
+      const focusControl = () => {
+        const container = formRef.current?.querySelector<HTMLElement>('[data-rule-set-field="http_client"]');
+
+        if (container === null || container === undefined) return false;
+
+        if (typeof container.scrollIntoView === 'function') {
+          container.scrollIntoView({ block: 'center' });
+        }
+
+        form.setFocus('httpClient');
+
+        return true;
+      };
+
+      if (focusControl()) return;
+
+      const frame = requestAnimationFrame(() => {
+        focusControl();
+      });
+
+      return function cancelFocusReveal() {
+        cancelAnimationFrame(frame);
+      };
+    },
+    [form, formRef, revealHttpClientSeq]
+  );
+
   function removeDetour(label: string) {
     if (!ConfigDocumentStore.getState().remove([...ruleSetNodePath(index), 'download_detour'])) return;
 
@@ -89,32 +137,35 @@ export function RuleSetEditForm({
 
   return (
     <FormProvider {...form}>
-      <form
-        ref={formRef}
-        noValidate
-        className='flex flex-col gap-4'
-        onSubmit={(event) => {
-          event.preventDefault();
-        }}
-      >
-        <RuleSetEditUrlField />
-        <RuleSetRemoteTagField />
-        <RuleSetEditFormatField explicitOverride={hasFormatOverride} />
-        {hasDownloadDetour && <RuleSetEditDetourField outbounds={outbounds} onRemove={removeDetour} />}
-        <RuleSetRemoteExtraFields
-          outbounds={outbounds}
-          httpClients={httpClients}
-          initiallyOpen={hasConfiguredExtra}
-          hasInlineHttpClient={hasInlineHttpClient}
-        />
-        <span role='status' className='sr-only'>
-          {removed}
-        </span>
+      <ConfigFieldTargetContext value={targetResolver}>
+        <form
+          ref={formRef}
+          noValidate
+          className='flex flex-col gap-4'
+          onSubmit={(event) => {
+            event.preventDefault();
+          }}
+        >
+          <RuleSetEditUrlField />
+          <RuleSetRemoteTagField />
+          <RuleSetEditFormatField explicitOverride={hasFormatOverride} />
+          {hasDownloadDetour && <RuleSetEditDetourField outbounds={outbounds} onRemove={removeDetour} />}
+          <RuleSetRemoteExtraFields
+            outbounds={outbounds}
+            httpClients={httpClients}
+            initiallyOpen={hasConfiguredExtra}
+            hasInlineHttpClient={hasInlineHttpClient}
+            revealRequest={revealHttpClientSeq}
+          />
+          <span role='status' className='sr-only'>
+            {removed}
+          </span>
 
-        <Button type='button' variant='outline' className='self-start max-md:min-h-11' onClick={onDone}>
-          {t('action.done')}
-        </Button>
-      </form>
+          <Button type='button' variant='outline' className='self-start max-md:min-h-11' onClick={onDone}>
+            {t('action.done')}
+          </Button>
+        </form>
+      </ConfigFieldTargetContext>
     </FormProvider>
   );
 }

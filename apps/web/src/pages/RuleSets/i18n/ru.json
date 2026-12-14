@@ -16,6 +16,8 @@
     "title": "Свой список доменов и адресов"
   },
   "edit": {
-    "title": "Сет {{tag}}"
+    "title": "Сет {{tag}}",
+    "tabForm": "Форма",
+    "rawLabel": "JSON сета «{{tag}}»"
   }
 }

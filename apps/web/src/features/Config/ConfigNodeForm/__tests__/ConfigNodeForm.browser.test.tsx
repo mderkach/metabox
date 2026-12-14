@@ -61,4 +61,24 @@ describe('node form picked with the mouse', () => {
       expect(findValue(draft(), VMESS)).not.toHaveProperty('domain_strategy');
     });
   });
+
+  it('keyboard activation of a replacement action hands focus to the unset control instead of returning to the help trigger', async () => {
+    render(<NodeFromStore registry={NODE_REGISTRY.Outbound} path={VMESS} />);
+
+    const helpTrigger = screen.getByRole('button', { name: 'Справка о поле «Domain strategy»' });
+    helpTrigger.focus();
+    await userEvent.keyboard('{Enter}');
+
+    const action = await screen.findByRole('button', { name: 'Перейти к полю «Domain resolver»' });
+    action.focus();
+    await userEvent.keyboard('{Enter}');
+
+    const replacementControl = await screen.findByRole('textbox', { name: 'Domain resolver' });
+
+    await waitFor(() => {
+      expect(replacementControl).toHaveFocus();
+    });
+    expect(helpTrigger).not.toHaveFocus();
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+  });
 });

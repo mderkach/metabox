@@ -139,6 +139,69 @@ export function jsonPathRange(text: string, path: JSONPath): { offset: number; l
   return node === undefined ? null : { offset: node.offset, length: node.length };
 }
 
+/**
+ * Selection range for jumping to a target JSON property without editing the text:
+ * selects the property key when present, or places a zero-length caret inside the
+ * deepest existing containing object (right after `sourcePath` when it is a direct
+ * sibling, otherwise after the last property or inside empty braces).
+ */
+export function jsonTargetSelection(
+  text: string,
+  targetPath: JSONPath,
+  sourcePath?: JSONPath
+): { offset: number; length: number } | null {
+  const tree = parseTree(text, undefined, DIALECT);
+
+  if (tree === undefined) {
+    return null;
+  }
+
+  const targetNode = findNodeAtLocation(tree, targetPath);
+
+  if (targetNode !== undefined) {
+    if (targetNode.parent?.type === 'property') {
+      const keyNode = targetNode.parent.children?.at(0);
+
+      if (keyNode !== undefined) {
+        return { offset: keyNode.offset, length: keyNode.length };
+      }
+    }
+
+    return { offset: targetNode.offset, length: targetNode.length };
+  }
+
+  let container: Node | undefined;
+
+  for (let depth = targetPath.length - 1; depth >= 0; depth -= 1) {
+    const candidate = depth === 0 ? tree : findNodeAtLocation(tree, targetPath.slice(0, depth));
+
+    if (candidate?.type === 'object') {
+      container = candidate;
+      break;
+    }
+  }
+
+  if (container === undefined) {
+    return null;
+  }
+
+  if (sourcePath !== undefined && sourcePath.length > 0) {
+    const sourceNode = findNodeAtLocation(tree, sourcePath);
+
+    if (sourceNode?.parent?.type === 'property' && sourceNode.parent.parent === container) {
+      return { offset: sourceNode.parent.offset + sourceNode.parent.length, length: 0 };
+    }
+  }
+
+  const lastProperty = container.children?.at(-1);
+
+  if (lastProperty !== undefined) {
+    return { offset: lastProperty.offset + lastProperty.length, length: 0 };
+  }
+
+  return { offset: container.offset + 1, length: 0 };
+}
+
 export interface JsoncOutlineEntry {
   key: string;
   /** Offset of the key together with the opening quote: the cursor is placed here. */

@@ -312,6 +312,8 @@
     "key": "JSON key",
     "platform": "Platform",
     "replacement": "Replacement",
+    "openTarget": "Open {{name}}",
+    "openTargetInJson": "Open {{name}} in JSON",
     "deprecated": "Deprecated",
     "remove": "Remove",
     "removeNamed": "Remove {{name}}",

@@ -32,7 +32,7 @@ export function RuleSetRemoteHttpClientField({
       control={control}
       name='httpClient'
       render={({ field, fieldState }) => (
-        <div className='flex min-w-0 flex-col gap-1.5'>
+        <div data-rule-set-field='http_client' className='flex min-w-0 flex-col gap-1.5'>
           <div className='flex items-center gap-1'>
             <Label htmlFor={id}>{metadata.label}</Label>
             <ConfigFieldHelp {...metadata} />

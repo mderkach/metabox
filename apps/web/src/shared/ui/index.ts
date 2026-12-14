@@ -27,7 +27,12 @@ export * from './shadcn/toggle';
 export * from './shadcn/toggle-group';
 export * from './shadcn/tooltip';
 export { Autocomplete } from './Autocomplete';
-export { ConfigFieldHelp } from './ConfigFieldHelp';
+export { ConfigFieldHelp, type ConfigFieldReplacementTarget } from './ConfigFieldHelp';
+export {
+  ConfigFieldTargetContext,
+  type ConfigFieldTargetResolver,
+  type ResolvedConfigFieldTarget,
+} from './ConfigFieldTarget.context';
 export { ConfirmDialog } from './ConfirmDialog';
 export { DialogCloseButton } from './DialogCloseButton';
 export { FacetFilter } from './FacetFilter';
@@ -35,7 +40,7 @@ export type { FacetValue, FacetText } from './FacetFilter';
 export { JsonIndentSelect } from './JsonIndentSelect';
 export { JsonTextarea } from './JsonTextarea';
 export { resolveIndentUnit } from './JsonTextarea.lib';
-export { JsonDraftEntry } from './JsonDraftEntry';
+export { JsonDraftEntry, type JsonRevealTarget } from './JsonDraftEntry';
 export type { JsonTextareaHandle } from './JsonTextarea';
 export { ReorderButtons } from './ReorderButtons';
 export { ReorderGrip } from './ReorderGrip';

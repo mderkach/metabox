@@ -1,14 +1,21 @@
 import type { JSONPath } from 'jsonc-parser';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
 
-import { compactNode, ConfigDocumentState, ConfigDocumentStore, toFieldPlan } from '@entities/Config';
+import {
+  compactNode,
+  ConfigDocumentState,
+  ConfigDocumentStore,
+  FIELD_KIND,
+  toFieldPlan,
+  type FieldPlan,
+} from '@entities/Config';
 import { SHARED_NS } from '@shared/i18n';
 import { isRecord } from '@shared/lib/isRecord';
 import { useWriteOnChange } from '@shared/lib/useWriteOnChange';
-import { Button } from '@shared/ui';
+import { Button, ConfigFieldTargetContext, type ConfigFieldTargetResolver } from '@shared/ui';
 
 import {
   arrangePlan,
@@ -25,15 +32,84 @@ import {
 } from '../model';
 import type { GuidedProfile } from '../model/ConfigNodeForm.guided';
 import { configuredLegacyFields, deprecatedFieldNames, visibleNodeFields } from '../model/ConfigNodeForm.legacy';
+import { readField } from '../model/ConfigNodeForm.overrides';
 import {
   LegacyNodeFieldsContext,
+  NodeFieldRevealContext,
   NodeFieldScopeContext,
   RAW_PARSE_ERROR,
   RawFailuresContext,
+  type NodeFieldRevealRequest,
 } from './ConfigNodeForm.context';
 import { ConfigNodeFormAdvancedFields } from './ConfigNodeFormAdvancedFields';
 import { ConfigNodeFormGuidedFields } from './ConfigNodeFormGuidedFields';
 import { ConfigNodeFormNodeField } from './ConfigNodeFormNodeField';
+
+function collectFieldNames(
+  fields: readonly FieldPlan[],
+  node: ConfigNodeFormModel,
+  into = new Set<string>()
+): Set<string> {
+  for (const field of fields) {
+    if (field.kind === FIELD_KIND.Literal) continue;
+
+    const name = toFieldName(field.path);
+    into.add(name);
+
+    if (field.children !== undefined) {
+      if (field.kind === FIELD_KIND.BooleanGroup && !isRecord(readField(node, name))) {
+        continue;
+      }
+
+      collectFieldNames(field.children, node, into);
+    }
+  }
+
+  return into;
+}
+
+function focusRevealedFieldTarget(formElement: HTMLElement | null, name: string): boolean {
+  if (formElement === null) return false;
+
+  const escaped = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(name) : name;
+  const fieldContainer = formElement.querySelector<HTMLElement>(`[data-node-field="${escaped}"]`);
+
+  if (fieldContainer !== null) {
+    if (typeof fieldContainer.scrollIntoView === 'function') {
+      fieldContainer.scrollIntoView({ block: 'center' });
+    }
+
+    const labelFor = fieldContainer.querySelector<HTMLLabelElement>('label[for]')?.htmlFor;
+    const byLabel = labelFor !== undefined && labelFor !== '' ? document.getElementById(labelFor) : null;
+    const control =
+      byLabel ??
+      fieldContainer.querySelector<HTMLElement>(
+        'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [role="switch"]:not([disabled]), [role="combobox"]:not([disabled]), button:not([disabled])'
+      );
+
+    control?.focus({ preventScroll: true });
+
+    return control !== null;
+  }
+
+  const groupContainer = formElement.querySelector<HTMLElement>(`[data-node-group="${escaped}"]`);
+
+  if (groupContainer !== null) {
+    if (typeof groupContainer.scrollIntoView === 'function') {
+      groupContainer.scrollIntoView({ block: 'center' });
+    }
+
+    const control = groupContainer.querySelector<HTMLElement>(
+      'button[aria-expanded]:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [role="switch"]:not([disabled]), [role="combobox"]:not([disabled]), button:not([disabled]):not([data-slot="popover-trigger"])'
+    );
+
+    control?.focus({ preventScroll: true });
+
+    return control !== null;
+  }
+
+  return false;
+}
 
 export interface ConfigNodeCreation {
   submitLabel: string;
@@ -65,6 +141,7 @@ export function ConfigNodeFormBody({
   creation?: ConfigNodeCreation;
 }) {
   const { t } = useTranslation(SHARED_NS);
+  const parentTargetResolver = use(ConfigFieldTargetContext);
   const editMany = ConfigDocumentState.use.editMany();
   const revision = ConfigDocumentState.use.revision();
   const plan = useMemo(() => toFieldPlan(schema), [schema]);
@@ -74,11 +151,12 @@ export function ConfigNodeFormBody({
   );
   const deprecated = useMemo(() => deprecatedFieldNames(plan, registry, type, prefix), [plan, prefix, registry, type]);
   const configured = useMemo(() => configuredLegacyFields(deprecated, node), [deprecated, node]);
-  const layout = useMemo(
-    () => arrangePlan(visibleNodeFields(plan, deprecated, configured), override, node),
-    [configured, deprecated, node, override, plan]
-  );
+  const visibleFields = useMemo(() => visibleNodeFields(plan, deprecated, configured), [configured, deprecated, plan]);
+  const visibleNames = useMemo(() => collectFieldNames(visibleFields, node), [node, visibleFields]);
+  const layout = useMemo(() => arrangePlan(visibleFields, override, node), [node, override, visibleFields]);
   const [removed, setRemoved] = useState('');
+  const [revealRequest, setRevealRequest] = useState<NodeFieldRevealRequest | null>(null);
+  const revealSeq = useRef(0);
   const [openedNode] = useState(node);
   const resolver = useMemo(() => toNodeFormResolver(schema, override, path), [schema, override, path]);
   const [failures] = useState(() => new Map<string, unknown>());
@@ -153,6 +231,45 @@ export function ConfigNodeFormBody({
     creation === undefined
   );
 
+  const targetResolver = useMemo<ConfigFieldTargetResolver>(
+    () => ({
+      resolveTarget(targetPath, sourcePath) {
+        if (prefix === '' || targetPath.startsWith(prefix)) {
+          const formName = prefix === '' ? targetPath : targetPath.slice(prefix.length);
+
+          if (visibleNames.has(formName)) {
+            return {
+              kind: 'form',
+              open() {
+                revealSeq.current += 1;
+                setRevealRequest({ id: revealSeq.current, name: formName });
+              },
+            };
+          }
+        }
+
+        return parentTargetResolver?.resolveTarget(targetPath, sourcePath) ?? null;
+      },
+    }),
+    [parentTargetResolver, prefix, visibleNames]
+  );
+
+  useLayoutEffect(
+    function focusRevealedField() {
+      if (revealRequest === null) return;
+      if (focusRevealedFieldTarget(formRef.current, revealRequest.name)) return;
+
+      const frame = requestAnimationFrame(() => {
+        focusRevealedFieldTarget(formRef.current, revealRequest.name);
+      });
+
+      return function cancelFocusReveal() {
+        cancelAnimationFrame(frame);
+      };
+    },
+    [formRef, revealRequest]
+  );
+
   function focusInvalidField() {
     requestAnimationFrame(() => {
       const field = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
@@ -189,64 +306,68 @@ export function ConfigNodeFormBody({
 
   return (
     <FormProvider {...form}>
-      <NodeFieldScopeContext value={scope}>
-        <LegacyNodeFieldsContext value={legacy}>
-          <RawFailuresContext value={failures}>
-            <form
-              ref={formRef}
-              noValidate
-              // A port or a timeout stretched over a wide screen reads as a long value.
-              className='flex max-w-3xl flex-col gap-5'
-              tabIndex={-1}
-              onSubmit={(event) => {
-                event.preventDefault();
+      <ConfigFieldTargetContext value={targetResolver}>
+        <NodeFieldRevealContext value={revealRequest}>
+          <NodeFieldScopeContext value={scope}>
+            <LegacyNodeFieldsContext value={legacy}>
+              <RawFailuresContext value={failures}>
+                <form
+                  ref={formRef}
+                  noValidate
+                  // A port or a timeout stretched over a wide screen reads as a long value.
+                  className='flex max-w-3xl flex-col gap-5'
+                  tabIndex={-1}
+                  onSubmit={(event) => {
+                    event.preventDefault();
 
-                if (creation !== undefined) void submit(event);
-                else if (guidedProfile !== null) focusInvalidField();
-              }}
-            >
-              {guidedProfile !== null ? (
-                <ConfigNodeFormGuidedFields
-                  profile={guidedProfile}
-                  primary={layout.primary}
-                  rest={[...rest.filled, ...rest.empty]}
-                  builtTags={builtTags}
-                  node={node}
-                  creating={creation !== undefined}
-                />
-              ) : (
-                <>
-                  {layout.primary.map((field) => (
-                    <ConfigNodeFormNodeField key={field.key} field={field} builtTags={builtTags} />
-                  ))}
-
-                  {rest.filled.map((field) => (
-                    <ConfigNodeFormNodeField key={field.key} field={field} builtTags={builtTags} />
-                  ))}
-
-                  {rest.empty.length > 0 && (
-                    <ConfigNodeFormAdvancedFields names={rest.empty.map((field) => toFieldName(field.path))}>
-                      {rest.empty.map((field) => (
+                    if (creation !== undefined) void submit(event);
+                    else if (guidedProfile !== null) focusInvalidField();
+                  }}
+                >
+                  {guidedProfile !== null ? (
+                    <ConfigNodeFormGuidedFields
+                      profile={guidedProfile}
+                      primary={layout.primary}
+                      rest={[...rest.filled, ...rest.empty]}
+                      builtTags={builtTags}
+                      node={node}
+                      creating={creation !== undefined}
+                    />
+                  ) : (
+                    <>
+                      {layout.primary.map((field) => (
                         <ConfigNodeFormNodeField key={field.key} field={field} builtTags={builtTags} />
                       ))}
-                    </ConfigNodeFormAdvancedFields>
+
+                      {rest.filled.map((field) => (
+                        <ConfigNodeFormNodeField key={field.key} field={field} builtTags={builtTags} />
+                      ))}
+
+                      {rest.empty.length > 0 && (
+                        <ConfigNodeFormAdvancedFields names={rest.empty.map((field) => toFieldName(field.path))}>
+                          {rest.empty.map((field) => (
+                            <ConfigNodeFormNodeField key={field.key} field={field} builtTags={builtTags} />
+                          ))}
+                        </ConfigNodeFormAdvancedFields>
+                      )}
+                    </>
                   )}
-                </>
-              )}
-              {creation !== undefined && (
-                <div className='sticky -bottom-4 z-10 -mx-4 -mb-4 flex justify-end border-t border-border bg-card px-4 py-3'>
-                  <Button type='submit' className='max-md:min-h-11'>
-                    {creation.submitLabel}
-                  </Button>
-                </div>
-              )}
-              <span role='status' className='sr-only'>
-                {removed}
-              </span>
-            </form>
-          </RawFailuresContext>
-        </LegacyNodeFieldsContext>
-      </NodeFieldScopeContext>
+                  {creation !== undefined && (
+                    <div className='sticky -bottom-4 z-10 -mx-4 -mb-4 flex justify-end border-t border-border bg-card px-4 py-3'>
+                      <Button type='submit' className='max-md:min-h-11'>
+                        {creation.submitLabel}
+                      </Button>
+                    </div>
+                  )}
+                  <span role='status' className='sr-only'>
+                    {removed}
+                  </span>
+                </form>
+              </RawFailuresContext>
+            </LegacyNodeFieldsContext>
+          </NodeFieldScopeContext>
+        </NodeFieldRevealContext>
+      </ConfigFieldTargetContext>
     </FormProvider>
   );
 }

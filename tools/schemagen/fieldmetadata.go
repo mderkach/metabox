@@ -18,27 +18,48 @@ type fieldText struct {
 	RU string `json:"ru,omitempty"`
 }
 
+type replacementTarget struct {
+	Path   string    `json:"path,omitempty"`
+	Action fieldText `json:"action,omitzero"`
+}
+
 type fieldMetadata struct {
-	Label       fieldText `json:"label,omitzero"`
-	Description fieldText `json:"description,omitzero"`
-	Deprecated  bool      `json:"deprecated,omitempty"`
-	Source      string    `json:"source,omitempty"`
-	Platform    string    `json:"platform,omitempty"`
-	Replacement string    `json:"replacement,omitempty"`
+	Label             fieldText         `json:"label,omitzero"`
+	Description       fieldText         `json:"description,omitzero"`
+	Deprecated        bool              `json:"deprecated,omitempty"`
+	Source            string            `json:"source,omitempty"`
+	Platform          string            `json:"platform,omitempty"`
+	Replacement       string            `json:"replacement,omitempty"`
+	ReplacementTarget replacementTarget `json:"replacementTarget,omitzero"`
+
+	targetSpec string
+	targetDecl string
+}
+
+type manualFieldMetadata struct {
+	Label        fieldText `json:"label,omitzero"`
+	Description  fieldText `json:"description,omitzero"`
+	Deprecated   bool      `json:"deprecated,omitempty"`
+	Source       string    `json:"source,omitempty"`
+	Platform     string    `json:"platform,omitempty"`
+	Replacement  string    `json:"replacement,omitempty"`
+	Target       string    `json:"target,omitempty"`
+	TargetAction fieldText `json:"targetAction,omitzero"`
 }
 
 type fieldManual struct {
-	Labels map[string]fieldText     `json:"labels"`
-	Fields map[string]fieldMetadata `json:"fields"`
-	Notes  map[string]fieldText     `json:"notes"`
+	Labels map[string]fieldText           `json:"labels"`
+	Fields map[string]manualFieldMetadata `json:"fields"`
+	Notes  map[string]fieldText           `json:"notes"`
 }
 
 type metadataSource struct {
-	manual    fieldManual
-	pages     map[string]map[string][]markdownField
-	owners    map[string][]markdownPage
-	usedLabel map[string]bool
-	usedField map[string]bool
+	manual         fieldManual
+	pages          map[string]map[string][]markdownField
+	owners         map[string][]markdownPage
+	usedLabel      map[string]bool
+	usedField      map[string]bool
+	resolvedTarget map[string]bool
 }
 
 func newMetadataSource(dir string, groups []registryGroup) (*metadataSource, error) {
@@ -56,11 +77,12 @@ func newMetadataSource(dir string, groups []registryGroup) (*metadataSource, err
 	}
 
 	return &metadataSource{
-		manual:    manual,
-		pages:     pages,
-		owners:    markdownOwners(groups, pages),
-		usedLabel: map[string]bool{},
-		usedField: map[string]bool{},
+		manual:         manual,
+		pages:          pages,
+		owners:         markdownOwners(groups, pages),
+		usedLabel:      map[string]bool{},
+		usedField:      map[string]bool{},
+		resolvedTarget: map[string]bool{},
 	}, nil
 }
 
@@ -101,6 +123,11 @@ func (s *metadataSource) field(owner reflect.Type, f reflect.StructField, name, 
 		out.Source = cmp.Or(manual.Source, out.Source)
 		out.Platform = cmp.Or(manual.Platform, out.Platform)
 		out.Replacement = cmp.Or(manual.Replacement, out.Replacement)
+		out.targetSpec = manual.Target
+		out.ReplacementTarget.Action = manual.TargetAction
+		if manual.Target != "" || manual.TargetAction != (fieldText{}) {
+			out.targetDecl = decl
+		}
 	}
 
 	return out
@@ -125,8 +152,14 @@ func (s *metadataSource) check(g *fieldGraph) error {
 		}
 	}
 	for _, key := range sortedKeys(s.manual.Fields) {
-		if !s.usedField[key] || s.manual.Fields[key] == (fieldMetadata{}) {
+		entry := s.manual.Fields[key]
+		if !s.usedField[key] || entry == (manualFieldMetadata{}) {
 			missing = append(missing, "declaration "+key)
+			continue
+		}
+		needsTarget := (entry.Target != "" && entry.Target != "-") || entry.TargetAction != (fieldText{})
+		if needsTarget && !s.resolvedTarget[key] {
+			missing = append(missing, "target "+key)
 		}
 	}
 	for _, path := range sortedKeys(s.manual.Notes) {
@@ -147,13 +180,23 @@ func preferText(first, second fieldText) fieldText {
 
 func commonMetadata(a, b fieldMetadata) fieldMetadata {
 	return fieldMetadata{
-		Label:       fieldText{EN: commonText(a.Label.EN, b.Label.EN), RU: commonText(a.Label.RU, b.Label.RU)},
-		Description: fieldText{EN: commonText(a.Description.EN, b.Description.EN), RU: commonText(a.Description.RU, b.Description.RU)},
-		Deprecated:  a.Deprecated && b.Deprecated,
-		Source:      commonText(a.Source, b.Source),
-		Platform:    commonText(a.Platform, b.Platform),
-		Replacement: commonText(a.Replacement, b.Replacement),
+		Label:             fieldText{EN: commonText(a.Label.EN, b.Label.EN), RU: commonText(a.Label.RU, b.Label.RU)},
+		Description:       fieldText{EN: commonText(a.Description.EN, b.Description.EN), RU: commonText(a.Description.RU, b.Description.RU)},
+		Deprecated:        a.Deprecated && b.Deprecated,
+		Source:            commonText(a.Source, b.Source),
+		Platform:          commonText(a.Platform, b.Platform),
+		Replacement:       commonText(a.Replacement, b.Replacement),
+		ReplacementTarget: commonReplacementTarget(a.ReplacementTarget, b.ReplacementTarget),
+		targetSpec:        commonText(a.targetSpec, b.targetSpec),
+		targetDecl:        commonText(a.targetDecl, b.targetDecl),
 	}
+}
+
+func commonReplacementTarget(a, b replacementTarget) replacementTarget {
+	if a == b {
+		return a
+	}
+	return replacementTarget{}
 }
 
 func commonText(a, b string) string {
@@ -204,17 +247,27 @@ func mergeMetadata(into map[string]fieldMetadata, path string, metadata fieldMet
 	into[path] = metadata
 }
 
-func metadataCatalog(g *fieldGraph, groups []registryGroup, root *schema) map[string]fieldMetadata {
+func metadataCatalog(g *fieldGraph, groups []registryGroup, root *schema, source *metadataSource) map[string]fieldMetadata {
 	out := map[string]fieldMetadata{}
 	scopes := map[string]bool{"RuleSetSchema": true, "RuleSchema": true, "DNSRuleSchema": true}
 	for _, group := range groups {
 		scopes[camel(group.name)+"Schema"] = true
 	}
 
+	var resolved map[string]bool
+	if source != nil {
+		if source.resolvedTarget == nil {
+			source.resolvedTarget = map[string]bool{}
+		}
+		resolved = source.resolvedTarget
+	}
+
 	for _, group := range groups {
 		variants := map[string]map[string]fieldMetadata{}
 		for _, entry := range group.entries {
-			variants[entry.key] = g.metadataPaths(ref(variantName(group.name, entry.key)), scopes)
+			fields := g.metadataPaths(ref(variantName(group.name, entry.key)), scopes)
+			resolveReplacementTargets(fields, group.name, resolved)
+			variants[entry.key] = fields
 		}
 		addMetadataRegistry(out, group.name, variants)
 	}
@@ -237,14 +290,83 @@ func metadataCatalog(g *fieldGraph, groups []registryGroup, root *schema) map[st
 
 		fields := map[string]map[string]fieldMetadata{}
 		for variant, forms := range variants {
-			fields[variant] = g.metadataPaths(oneOf(forms), scopes)
+			variantFields := g.metadataPaths(oneOf(forms), scopes)
+			resolveReplacementTargets(variantFields, scope.name, resolved)
+			fields[variant] = variantFields
 		}
 		addMetadataRegistry(out, scope.name, fields)
 	}
 
-	addMetadataRegistry(out, "root", map[string]map[string]fieldMetadata{"": g.metadataPaths(root, scopes)})
+	rootFields := g.metadataPaths(root, scopes)
+	resolveReplacementTargets(rootFields, "root", resolved)
+	addMetadataRegistry(out, "root", map[string]map[string]fieldMetadata{"": rootFields})
 
 	return out
+}
+
+func resolveReplacementTargets(fields map[string]fieldMetadata, registry string, resolved map[string]bool) {
+	for path, meta := range fields {
+		candidate := ""
+		switch {
+		case meta.targetSpec == "-":
+			candidate = ""
+		case meta.targetSpec != "":
+			candidate = meta.targetSpec
+		case meta.Deprecated && meta.Replacement != "":
+			candidate = meta.Replacement
+		}
+
+		var target replacementTarget
+		if candidate != "" {
+			if targetPath, ok := resolveRelativeTargetPath(path, candidate); ok && targetPath != path {
+				if targetMeta, exists := fields[targetPath]; exists && !targetMeta.Deprecated {
+					if registry != "root" || sameTopLevelSection(path, targetPath) {
+						target = replacementTarget{
+							Path:   targetPath,
+							Action: meta.ReplacementTarget.Action,
+						}
+						if meta.targetDecl != "" && resolved != nil {
+							resolved[meta.targetDecl] = true
+						}
+					}
+				}
+			}
+		}
+
+		meta.ReplacementTarget = target
+		meta.targetSpec = ""
+		meta.targetDecl = ""
+		fields[path] = meta
+	}
+}
+
+func resolveRelativeTargetPath(fieldPath, candidate string) (string, bool) {
+	if candidate == "" {
+		return "", false
+	}
+	parts := strings.Split(fieldPath, ".")
+	dir := parts[:len(parts)-1]
+	rest := candidate
+	for strings.HasPrefix(rest, "../") {
+		if len(dir) == 0 {
+			return "", false
+		}
+		dir = dir[:len(dir)-1]
+		rest = strings.TrimPrefix(rest, "../")
+	}
+	if rest == "" || strings.Contains(rest, "/") {
+		return "", false
+	}
+	if len(dir) == 0 {
+		return rest, true
+	}
+	return strings.Join(dir, ".") + "." + rest, true
+}
+
+func sameTopLevelSection(a, b string) bool {
+	headA, _, hasA := strings.Cut(a, ".")
+	headB, _, hasB := strings.Cut(b, ".")
+	return hasA && hasB && headA == headB
 }
 
 func addMetadataRegistry(out map[string]fieldMetadata, registry string, variants map[string]map[string]fieldMetadata) {
@@ -319,6 +441,10 @@ func emitPanelMetadata(metadata map[string]fieldMetadata, version string) (strin
   readonly source?: string;
   readonly platform?: string;
   readonly replacement?: string;
+  readonly replacementTarget?: {
+    readonly path: string;
+    readonly action?: { readonly en?: string; readonly ru?: string };
+  };
 };
 
 `)
@@ -348,7 +474,12 @@ func emitPanelMetadata(metadata map[string]fieldMetadata, version string) (strin
 }
 
 func emitGoFieldMetadata(b *strings.Builder, metadata fieldMetadata) {
-	if metadata == (fieldMetadata{}) {
+	if metadata.Label == (fieldText{}) &&
+		metadata.Description == (fieldText{}) &&
+		!metadata.Deprecated &&
+		metadata.Source == "" &&
+		metadata.Platform == "" &&
+		metadata.Replacement == "" {
 		return
 	}
 

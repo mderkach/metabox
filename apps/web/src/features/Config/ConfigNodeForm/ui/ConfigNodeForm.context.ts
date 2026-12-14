@@ -29,3 +29,14 @@ export const LegacyNodeFieldsContext = createContext<{
   configured: ReadonlySet<string>;
   remove: (name: string, label: string) => boolean;
 }>({ configured: new Set(), remove: () => false });
+
+export interface NodeFieldRevealRequest {
+  readonly id: number;
+  readonly name: string;
+}
+
+export const NodeFieldRevealContext = createContext<NodeFieldRevealRequest | null>(null);
+
+export function matchesRevealTarget(containerName: string, targetName: string): boolean {
+  return targetName === containerName || targetName.startsWith(`${containerName}.`);
+}

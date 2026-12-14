@@ -7,7 +7,7 @@ import { Button, ConfigFieldHelp, FieldLegend, FieldSet } from '@shared/ui';
 
 import { countFilled, isFilledGroup, type ConfigNodeFormModel } from '../model';
 import { configuredLegacyChildren } from '../model/ConfigNodeForm.legacy';
-import { LegacyNodeFieldsContext } from './ConfigNodeForm.context';
+import { LegacyNodeFieldsContext, matchesRevealTarget, NodeFieldRevealContext } from './ConfigNodeForm.context';
 import { useHasError } from './ConfigNodeForm.error';
 import type { NodeFieldProps } from './ConfigNodeForm.field';
 import { useNodeFieldMetadata } from './ConfigNodeForm.labels';
@@ -33,11 +33,23 @@ export function ConfigNodeFormGroupField({ field, name, children }: NodeFieldPro
   const value: unknown = useWatch({ control, name });
   const total = field.children?.length ?? 0;
   const flat = total <= FLAT_GROUP_FIELDS;
-  const [open, setOpen] = useState(() => flat || legacyChildren.size > 0 || isFilledGroup(getValues(name)));
+  const revealRequest = use(NodeFieldRevealContext);
+  const matchesReveal = revealRequest !== null && matchesRevealTarget(name, revealRequest.name);
+  const [open, setOpen] = useState(
+    () => flat || matchesReveal || legacyChildren.size > 0 || isFilledGroup(getValues(name))
+  );
+  const [handledRevealId, setHandledRevealId] = useState<number | null>(matchesReveal ? revealRequest.id : null);
   const hasError = useHasError([name]);
 
   if (hasError && !open) {
     setOpen(true);
+  }
+
+  if (matchesReveal && revealRequest.id !== handledRevealId) {
+    setHandledRevealId(revealRequest.id);
+    if (!open) {
+      setOpen(true);
+    }
   }
 
   const contentId = useId();
@@ -78,13 +90,17 @@ export function ConfigNodeFormGroupField({ field, name, children }: NodeFieldPro
           size='sm'
           aria-expanded={open}
           aria-controls={contentId}
-          className='-mx-1'
+          className='-mx-1 h-auto min-h-7 max-w-full py-1 text-left wrap-anywhere whitespace-normal max-md:min-h-11'
           onClick={() => {
             setOpen(!open);
           }}
         >
-          <ChevronRight className={cn('transition-transform motion-reduce:transition-none', open && 'rotate-90')} />
-          <span id={labelId}>{metadata.label}</span>
+          <ChevronRight
+            className={cn('shrink-0 transition-transform motion-reduce:transition-none', open && 'rotate-90')}
+          />
+          <span id={labelId} className='min-w-0'>
+            {metadata.label}
+          </span>
         </Button>
         {metadata.deprecated && <ConfigNodeFormDeprecatedBadge />}
         <ConfigFieldHelp {...metadata} />

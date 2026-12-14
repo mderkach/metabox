@@ -1,8 +1,10 @@
+import type { JSONPath } from 'jsonc-parser';
 import { Eye, EyeOff } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { SHARED_NS } from '../i18n';
+import { jsonTargetSelection } from '../lib/jsonc';
 import { useRawEditorIndent } from '../lib/rawIndent';
 import { Button } from './Button';
 import { JsonIndentSelect } from './JsonIndentSelect';
@@ -22,6 +24,12 @@ function maskedReasonKey(reason: EntryMaskReason) {
     case 'secrets':
       return 'jsonMask.statusSecrets' as const;
   }
+}
+
+export interface JsonRevealTarget {
+  readonly id: number;
+  readonly targetPath: JSONPath;
+  readonly sourcePath?: JSONPath;
 }
 
 export function JsonDraftEntry({
@@ -44,6 +52,8 @@ export function JsonDraftEntry({
   },
   warningTitle,
   onReplace,
+  active = true,
+  revealTarget = null,
 }: {
   editorId: string;
   label: string;
@@ -64,12 +74,15 @@ export function JsonDraftEntry({
   };
   warningTitle?: string;
   onReplace?: () => void;
+  active?: boolean;
+  revealTarget?: JsonRevealTarget | null;
 }) {
   const { t } = useTranslation(SHARED_NS);
   const { mode: indentMode, setMode: setIndentMode } = useRawEditorIndent();
   const activeIndentUnit = resolveIndentUnit(text, indentMode);
   const input = useRef<JsonTextareaHandle>(null);
   const notice = useRef<HTMLDivElement>(null);
+  const handledRevealId = useRef<number | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const errorId = `${editorId}-error`;
   const conflictId = `${editorId}-conflict`;
@@ -90,6 +103,25 @@ export function JsonDraftEntry({
       }
     },
     [conflict]
+  );
+
+  useLayoutEffect(
+    function revealTargetSelection() {
+      if (!active || revealTarget === null || revealTarget.id === handledRevealId.current) {
+        return;
+      }
+
+      handledRevealId.current = revealTarget.id;
+
+      const range = jsonTargetSelection(text, revealTarget.targetPath, revealTarget.sourcePath);
+
+      if (range !== null) {
+        input.current?.select(range.offset, range.length);
+      } else {
+        input.current?.select(0, 0);
+      }
+    },
+    [active, revealTarget, text]
   );
 
   function onToggleReveal() {

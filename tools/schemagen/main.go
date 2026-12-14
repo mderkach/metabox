@@ -112,6 +112,8 @@ func generateBoth() (*output, error) {
 		return nil, err
 	}
 
+	catalog := metadataCatalog(reference, groups, root, source)
+
 	if err := source.check(reference); err != nil {
 		return nil, err
 	}
@@ -123,7 +125,7 @@ func generateBoth() (*output, error) {
 		return nil, err
 	}
 
-	metadata, err := emitPanelMetadata(metadataCatalog(reference, groups, root), forkVersion)
+	metadata, err := emitPanelMetadata(catalog, forkVersion)
 	if err != nil {
 		return nil, err
 	}
