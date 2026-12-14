@@ -26,9 +26,8 @@ import (
 	"github.com/sagernet/sing/service"
 )
 
-// The daemon repairs a cache entry the fork wrote and then refuses to read. These tests pin
-// each step of that failure on its own, so a fork bump that fixes one of them fails exactly
-// the test of what it fixed.
+// These tests pin the fork's xhttp padding and cached subscription restore behaviour so a
+// fork bump catches changes in how subscriptions are parsed, rejected, or restored.
 
 var updateCacheFixture = flag.Bool("update-cache-fixture", false, "rewrite the daemon's cache file fixture")
 
@@ -46,7 +45,7 @@ const (
 	ruleSetURL    = "https://example.test/remote.srs"
 )
 
-func TestForkParsesXHTTPLinkWithoutPaddingAsZero(t *testing.T) {
+func TestForkFillsDefaultXHTTPPaddingOnOmittedLink(t *testing.T) {
 	outbound, err := link.ParseSubscriptionLink(
 		"vless://11111111-1111-1111-1111-111111111111@127.0.0.1:443?type=xhttp&path=%2Fx&security=none#n1")
 	if err != nil {
@@ -62,8 +61,8 @@ func TestForkParsesXHTTPLinkWithoutPaddingAsZero(t *testing.T) {
 	}
 
 	padding := options.Transport.XHTTPOptions.XPaddingBytes
-	if padding.From != 0 || padding.To != 0 {
-		t.Errorf("x_padding_bytes %d-%d: the fork now fills the range a link omits", padding.From, padding.To)
+	if padding.From != 100 || padding.To != 1000 {
+		t.Errorf("x_padding_bytes got %d-%d, want 100-1000", padding.From, padding.To)
 	}
 }
 
@@ -90,9 +89,9 @@ func TestForkFailsStartOnUnreadableCachedSubscription(t *testing.T) {
 	}
 }
 
-// The whole chain of issue 338 in one test: the link parsed the way the provider parses a
-// download, the entry written the way the provider saves it, and the start that restores it.
-func TestForkFailsStartOnItsOwnSavedXHTTPSubscription(t *testing.T) {
+// Regression check for issue 338: the link parsed the way the provider parses a download,
+// the entry written the way the provider saves it, and the start that restores it.
+func TestForkReadsBackItsOwnSavedXHTTPSubscription(t *testing.T) {
 	outbound, err := link.ParseSubscriptionLink(
 		"vless://11111111-1111-1111-1111-111111111111@127.0.0.1:443?type=xhttp&path=%2Fx&security=none#n1")
 	if err != nil {
@@ -108,9 +107,8 @@ func TestForkFailsStartOnItsOwnSavedXHTTPSubscription(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "cache.db")
 	writeCache(t, path, "", map[string]string{"sub": string(content)}, nil)
 
-	err = startWithCache(t, path)
-	if err == nil || !strings.Contains(err.Error(), "restore cached outbound provider") || !strings.Contains(err.Error(), "x_padding_bytes") {
-		t.Errorf("start error %v: the fork now reads back the xhttp subscription it saved", err)
+	if err = startWithCache(t, path); err != nil {
+		t.Errorf("start with saved xhttp subscription failed: %v", err)
 	}
 }
 
