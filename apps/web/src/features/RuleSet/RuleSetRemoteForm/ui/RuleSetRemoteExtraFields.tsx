@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useConfigFieldMetadata } from '@entities/Config';
 import { cn } from '@shared/lib/utils';
-import { ConfigFieldHelp, Input, Label } from '@shared/ui';
+import { Button, ConfigFieldHelp, Input, Label } from '@shared/ui';
 
 import { RULE_SET_REMOTE_FORM_NS } from '../i18n/RuleSetRemoteForm.namespace.generated';
 import { type RuleSetRemoteFormModel } from '../model/RuleSetRemoteForm.schema';
@@ -20,16 +20,26 @@ export function RuleSetRemoteExtraFields({
   httpClients = EMPTY_LIST,
   initiallyOpen = false,
   hasInlineHttpClient = false,
+  revealRequest = 0,
 }: {
   outbounds?: readonly string[];
   httpClients?: readonly string[];
   initiallyOpen?: boolean;
   hasInlineHttpClient?: boolean;
+  revealRequest?: number;
 }) {
   const { t } = useTranslation(RULE_SET_REMOTE_FORM_NS);
   const { control, formState } = useFormContext<RuleSetRemoteFormModel>();
   const metadata = useConfigFieldMetadata('rule-set', 'remote', 'update_interval');
   const [open, setOpen] = useState(initiallyOpen);
+  const [handledReveal, setHandledReveal] = useState(0);
+
+  if (revealRequest > 0 && revealRequest !== handledReveal) {
+    setHandledReveal(revealRequest);
+    if (!open) {
+      setOpen(true);
+    }
+  }
   const intervalId = useId();
   const intervalErrorId = useId();
   const panelId = useId();
@@ -41,18 +51,23 @@ export function RuleSetRemoteExtraFields({
 
   return (
     <div className='flex flex-col gap-3'>
-      <button
+      <Button
         type='button'
+        variant='ghost'
+        size='sm'
         aria-expanded={expanded}
         aria-controls={panelId}
         onClick={() => {
           setOpen((current) => !current);
         }}
-        className='flex w-fit items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none max-md:min-h-11'
+        className='-mx-1 h-auto min-h-7 w-fit max-w-full py-1 text-left wrap-anywhere whitespace-normal text-muted-foreground hover:text-foreground max-md:min-h-11'
       >
-        <ChevronDown className={cn('size-4 transition-transform', expanded && 'rotate-180')} />
+        <ChevronDown
+          aria-hidden
+          className={cn('size-4 shrink-0 transition-transform motion-reduce:transition-none', expanded && 'rotate-180')}
+        />
         {t('extra.toggle')}
-      </button>
+      </Button>
 
       {expanded && (
         <div id={panelId} className='flex flex-col gap-3 border-l border-border pl-3.5'>

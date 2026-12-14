@@ -754,4 +754,72 @@ describe('deprecated fields in a node form', () => {
     expect(screen.getByRole('textbox', { name: 'Выход для скачивания' })).toHaveValue('direct');
     expect(screen.queryByText('Устарело')).not.toBeInTheDocument();
   });
+
+  it('opens an unset replacement control inside collapsed Advanced without modifying the draft', async () => {
+    const user = userEvent.setup();
+    const hysteriaPath: JSONPath = ['outbounds', 0];
+    const source = JSON.stringify({
+      outbounds: [{ type: 'hysteria', tag: 'hy', server: 'hy.example', disable_mtu_discovery: false }],
+    });
+
+    ConfigDocumentState.getState().load(source);
+    const initialRevision = ConfigDocumentState.getState().revision;
+
+    render(<NodeFromStore registry={NODE_REGISTRY.Outbound} path={hysteriaPath} />);
+
+    expect(screen.queryByRole('switch', { name: 'Disable path mtu discovery' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Справка о поле «Отключить определение MTU»' }));
+    await user.click(await screen.findByRole('button', { name: 'Перейти к полю «Disable path mtu discovery»' }));
+
+    const replacementControl = await screen.findByRole('switch', { name: 'Disable path mtu discovery' });
+
+    await waitFor(() => {
+      expect(replacementControl).toHaveFocus();
+    });
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+    expect(ConfigDocumentState.getState().revision).toBe(initialRevision);
+  });
+
+  it('opens an unset replacement control inside a collapsed nested group without modifying the draft', async () => {
+    const user = userEvent.setup();
+    const inboundPath: JSONPath = ['inbounds', 0];
+    const source = JSON.stringify({
+      inbounds: [
+        {
+          type: 'http',
+          tag: 'in-http',
+          listen: '127.0.0.1',
+          tls: { enabled: true, acme: { domain: ['example.com'] } },
+        },
+      ],
+    });
+
+    ConfigDocumentState.getState().load(source);
+    render(<NodeFromStore registry={NODE_REGISTRY.Inbound} path={inboundPath} />);
+
+    await user.click(screen.getByRole('button', { name: 'Справка о поле «Acme»' }));
+    await user.click(await screen.findByRole('button', { name: 'Перейти к полю «Certificate provider»' }));
+
+    const replacementControl = await screen.findByRole('textbox', { name: 'Certificate provider' });
+
+    await waitFor(() => {
+      expect(replacementControl).toHaveFocus();
+    });
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+  });
+
+  it('shows plain deprecation guidance without a link when no single-entry replacement target exists', async () => {
+    const user = userEvent.setup();
+    const tunPath: JSONPath = ['inbounds', 0];
+
+    ConfigDocumentState.getState().load(JSON.stringify({ inbounds: [{ type: 'tun', tag: 'tun0', gso: true }] }));
+    render(<NodeFromStore registry={NODE_REGISTRY.Inbound} path={tunPath} />);
+
+    await user.click(screen.getByRole('button', { name: 'Справка о поле «Gso»' }));
+
+    expect(await screen.findByText('gso')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Перейти к полю/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Открыть / })).not.toBeInTheDocument();
+  });
 });

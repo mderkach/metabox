@@ -193,16 +193,87 @@ func TestFieldMetadataMatchesPinnedForkAndManualLayer(t *testing.T) {
 }
 
 func TestManualFieldMetadataRejectsStaleSelectors(t *testing.T) {
-	catalog := &metadataSource{manual: fieldManual{
-		Fields: map[string]fieldMetadata{"option.Gone.Field": {Deprecated: true}},
-		Notes:  map[string]fieldText{"missing.field": {EN: "Note", RU: "Справка"}},
-	}}
+	catalog := &metadataSource{
+		manual: fieldManual{
+			Fields: map[string]manualFieldMetadata{
+				"option.Gone.Field":  {Deprecated: true},
+				"option.Stale.Field": {Target: "missing_field"},
+			},
+			Notes: map[string]fieldText{"missing.field": {EN: "Note", RU: "Справка"}},
+		},
+		usedField:      map[string]bool{"option.Stale.Field": true},
+		resolvedTarget: map[string]bool{},
+	}
 	graph, err := fieldReference(newSchemaSet(), &schema{kind: kindObject})
 	if err != nil {
 		t.Fatal(err)
 	}
 	err = catalog.check(graph)
-	if err == nil || !strings.Contains(err.Error(), "declaration option.Gone.Field") || !strings.Contains(err.Error(), "note missing.field") {
+	if err == nil ||
+		!strings.Contains(err.Error(), "declaration option.Gone.Field") ||
+		!strings.Contains(err.Error(), "target option.Stale.Field") ||
+		!strings.Contains(err.Error(), "note missing.field") {
 		t.Errorf("stale selectors not reported: %v", err)
+	}
+}
+
+func TestResolveReplacementTargetsHandlesSiblingParentAndOmission(t *testing.T) {
+	fields := map[string]fieldMetadata{
+		"tls.acme": {
+			Deprecated:  true,
+			Replacement: "certificate_provider",
+		},
+		"tls.certificate_provider": {},
+		"experimental.clash_api.cache_file": {
+			Deprecated: true,
+			targetSpec: "../cache_file.path",
+			targetDecl: "option.ClashAPIOptions.CacheFile",
+		},
+		"experimental.cache_file.path": {},
+		"experimental.clash_api.cross_section": {
+			Deprecated: true,
+			targetSpec: "../../dns.final",
+		},
+		"dns.final": {},
+		"suppressed": {
+			Deprecated:  true,
+			Replacement: "live",
+			targetSpec:  "-",
+		},
+		"deprecated_target_source": {
+			Deprecated:  true,
+			Replacement: "also_deprecated",
+		},
+		"also_deprecated": {
+			Deprecated: true,
+		},
+		"missing_target_source": {
+			Deprecated:  true,
+			Replacement: "does_not_exist",
+		},
+		"live": {},
+	}
+
+	resolved := map[string]bool{}
+	resolveReplacementTargets(fields, "root", resolved)
+
+	if got := fields["tls.acme"].ReplacementTarget; got.Path != "tls.certificate_provider" {
+		t.Errorf("sibling target not resolved: %+v", got)
+	}
+	if got := fields["experimental.clash_api.cache_file"].ReplacementTarget; got.Path != "experimental.cache_file.path" {
+		t.Errorf("parent target not resolved: %+v", got)
+	}
+	if !resolved["option.ClashAPIOptions.CacheFile"] {
+		t.Error("resolved manual target declaration was not recorded")
+	}
+	for _, key := range []string{
+		"experimental.clash_api.cross_section",
+		"suppressed",
+		"deprecated_target_source",
+		"missing_target_source",
+	} {
+		if got := fields[key].ReplacementTarget; got != (replacementTarget{}) {
+			t.Errorf("%s should omit replacementTarget, got %+v", key, got)
+		}
 	}
 }

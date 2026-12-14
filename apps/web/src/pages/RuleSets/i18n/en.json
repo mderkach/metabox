@@ -16,6 +16,8 @@
     "title": "Own list of domains and addresses"
   },
   "edit": {
-    "title": "Rule set {{tag}}"
+    "title": "Rule set {{tag}}",
+    "tabForm": "Form",
+    "rawLabel": "JSON of rule set {{tag}}"
   }
 }

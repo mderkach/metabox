@@ -30,7 +30,11 @@ export function RuleSetPanelSheet({
         }
       }}
     >
-      <SheetContent side='bottom' showCloseButton={false} className={cn(SHEET_BOTTOM, 'max-h-[85svh] gap-0 p-0')}>
+      <SheetContent
+        side='bottom'
+        showCloseButton={false}
+        className={cn(SHEET_BOTTOM, 'max-h-[85svh] min-h-[85svh] gap-0 p-0')}
+      >
         <RuleSetPanel title={title} sheet onClose={onClose}>
           {children}
         </RuleSetPanel>

@@ -1,7 +1,7 @@
 import type { JSONPath } from 'jsonc-parser';
 
 import { useConfigRawEntry } from '@entities/Config';
-import { JsonDraftEntry } from '@shared/ui';
+import { JsonDraftEntry, type JsonRevealTarget } from '@shared/ui';
 
 export function ConfigNodeRawEditor({
   path,
@@ -11,6 +11,7 @@ export function ConfigNodeRawEditor({
   onReplace,
   preserveNodeText = false,
   active = true,
+  revealTarget = null,
 }: {
   path: JSONPath;
   node: unknown;
@@ -19,8 +20,18 @@ export function ConfigNodeRawEditor({
   onReplace?: () => void;
   preserveNodeText?: boolean;
   active?: boolean;
+  revealTarget?: JsonRevealTarget | null;
 }) {
   const editor = useConfigRawEntry(path, node, undefined, preserveNodeText, active);
 
-  return <JsonDraftEntry editor={editor} editorId={editorId} label={label} onReplace={onReplace} />;
+  return (
+    <JsonDraftEntry
+      editor={editor}
+      editorId={editorId}
+      label={label}
+      onReplace={onReplace}
+      active={active}
+      revealTarget={revealTarget}
+    />
+  );
 }

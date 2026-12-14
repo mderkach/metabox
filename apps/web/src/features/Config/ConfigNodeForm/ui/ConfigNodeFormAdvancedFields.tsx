@@ -1,11 +1,12 @@
 import { ChevronRight } from 'lucide-react';
-import { useId, useState, type ReactNode, type RefObject } from 'react';
+import { use, useId, useState, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@shared/lib/utils';
 import { Button, FieldLegend, FieldSet } from '@shared/ui';
 
 import { CONFIG_NODE_FORM_NS } from '../i18n/ConfigNodeForm.namespace.generated';
+import { matchesRevealTarget, NodeFieldRevealContext } from './ConfigNodeForm.context';
 import { useHasError } from './ConfigNodeForm.error';
 
 /**
@@ -26,11 +27,21 @@ export function ConfigNodeFormAdvancedFields({
   triggerRef?: RefObject<HTMLButtonElement | null>;
 }) {
   const { t } = useTranslation(CONFIG_NODE_FORM_NS);
-  const [open, setOpen] = useState(false);
+  const revealRequest = use(NodeFieldRevealContext);
+  const matchesReveal = revealRequest !== null && names.some((name) => matchesRevealTarget(name, revealRequest.name));
+  const [open, setOpen] = useState(matchesReveal);
+  const [handledRevealId, setHandledRevealId] = useState<number | null>(matchesReveal ? revealRequest.id : null);
   const hasError = useHasError(names);
 
   if (hasError && !open) {
     setOpen(true);
+  }
+
+  if (matchesReveal && revealRequest.id !== handledRevealId) {
+    setHandledRevealId(revealRequest.id);
+    if (!open) {
+      setOpen(true);
+    }
   }
 
   const contentId = useId();
@@ -45,7 +56,7 @@ export function ConfigNodeFormAdvancedFields({
           size='sm'
           aria-expanded={open}
           aria-controls={contentId}
-          className='-mx-1 text-xs max-md:min-h-11'
+          className='-mx-1 h-auto min-h-7 max-w-full py-1 text-left text-xs wrap-anywhere whitespace-normal max-md:min-h-11'
           onMouseDown={(event) => {
             event.preventDefault();
           }}

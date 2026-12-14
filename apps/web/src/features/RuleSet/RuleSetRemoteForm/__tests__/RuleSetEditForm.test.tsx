@@ -362,4 +362,34 @@ describe('deprecated rule-set download outbound', () => {
       expect(screen.getByRole('alert')).toHaveTextContent('сначала удалите устаревшее поле download_detour');
     });
   });
+
+  it('opens the collapsed HTTP client field from download_detour help without modifying the draft', async () => {
+    const user = userEvent.setup();
+    const source = `{"route":{"rule_set":[{"type":"local","tag":"own","path":"p"},{"type":"remote","tag":"ads","url":"https://lists.example.com/ads.srs","download_detour":"direct"}]}}`;
+
+    ConfigDocumentState.getState().load(source);
+    render(
+      <RuleSetEditForm
+        index={INDEX}
+        node={{ type: 'remote', tag: 'ads', url: 'https://lists.example.com/ads.srs', download_detour: 'direct' }}
+        takenTags={['own', 'ads']}
+        outbounds={['direct']}
+        onDone={vi.fn<() => void>()}
+      />
+    );
+
+    expect(screen.queryByLabelText('HTTP-клиент')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Справка о поле «Выход для скачивания»' }));
+    expect(await screen.findByText('http_client')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Открыть настройки HTTP-клиента' }));
+
+    const client = await screen.findByLabelText('HTTP-клиент');
+
+    await waitFor(() => {
+      expect(client).toHaveFocus();
+    });
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+  });
 });

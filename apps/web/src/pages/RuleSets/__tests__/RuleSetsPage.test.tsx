@@ -671,4 +671,56 @@ describe('rule set cache warning', () => {
     expect(within(table).getAllByRole('row')).toHaveLength(2 + HEADER_ROWS);
     expect(screen.queryByText(CACHE_NOTICE)).not.toBeInTheDocument();
   });
+
+  it('edits a remote rule set across Form and JSON tabs and jumps to inline http_client in JSON without modifying the draft', async () => {
+    const configWithLegacyAndInline = JSON.stringify(
+      {
+        outbounds: [{ type: 'direct', tag: 'direct' }],
+        route: {
+          rule_set: [
+            {
+              type: 'remote',
+              tag: 'legacy-set',
+              url: 'https://example.test/legacy.srs',
+              download_detour: 'direct',
+              http_client: { detour: 'direct', connect_timeout: '5s' },
+            },
+          ],
+          rules: [],
+        },
+        experimental: { cache_file: { enabled: true } },
+      },
+      null,
+      2
+    );
+
+    server.use(http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(configWithLegacyAndInline)));
+
+    const user = userEvent.setup();
+
+    renderWithRouter(RuleSetsScreen);
+
+    const table = await screen.findByRole('table', { name: 'Подключённые сеты' });
+    const row = within(table).getByRole('row', { name: /legacy-set/ });
+
+    await user.click(within(row).getByRole('button', { name: /Изменить/ }));
+
+    expect(await screen.findByRole('tab', { name: 'Форма' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'JSON' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Справка о поле «Выход для скачивания»' }));
+    await user.click(await screen.findByRole('button', { name: 'Открыть настройки HTTP-клиента' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('tab', { name: 'JSON' })).toHaveAttribute('aria-selected', 'true');
+    });
+
+    const jsonEditor = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'JSON сета «legacy-set»' });
+
+    await waitFor(() => {
+      expect(jsonEditor).toHaveFocus();
+      expect(jsonEditor.value.slice(jsonEditor.selectionStart, jsonEditor.selectionEnd)).toBe('"http_client"');
+    });
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+  });
 });

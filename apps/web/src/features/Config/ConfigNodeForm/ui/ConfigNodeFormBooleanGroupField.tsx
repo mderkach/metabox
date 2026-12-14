@@ -18,7 +18,7 @@ import {
   type ConfigNodeFormModel,
 } from '../model';
 import { configuredLegacyChildren } from '../model/ConfigNodeForm.legacy';
-import { LegacyNodeFieldsContext } from './ConfigNodeForm.context';
+import { LegacyNodeFieldsContext, NodeFieldRevealContext } from './ConfigNodeForm.context';
 import { errorText, useHasError } from './ConfigNodeForm.error';
 import type { NodeFieldProps } from './ConfigNodeForm.field';
 import { useNodeFieldMetadata } from './ConfigNodeForm.labels';
@@ -40,13 +40,23 @@ export function ConfigNodeFormBooleanGroupField({ field, name, children }: NodeF
   const id = useId();
   const errorId = useId();
   const contentId = useId();
+  const revealRequest = use(NodeFieldRevealContext);
+  const childRevealId = revealRequest?.name.startsWith(`${name}.`) === true ? revealRequest.id : null;
   const [open, setOpen] = useState(
-    () => legacyChildren.size > 0 || countFilled(booleanGroupDetails(getValues(name))) > 0
+    () => childRevealId !== null || legacyChildren.size > 0 || countFilled(booleanGroupDetails(getValues(name))) > 0
   );
+  const [handledRevealId, setHandledRevealId] = useState<number | null>(childRevealId);
   const hasError = useHasError([name]);
 
   if (hasError && !open) {
     setOpen(true);
+  }
+
+  if (childRevealId !== null && childRevealId !== handledRevealId) {
+    setHandledRevealId(childRevealId);
+    if (!open) {
+      setOpen(true);
+    }
   }
 
   return (
@@ -100,7 +110,7 @@ export function ConfigNodeFormBooleanGroupField({ field, name, children }: NodeF
                 aria-expanded={open}
                 aria-controls={contentId}
                 aria-label={t('booleanGroup.detailsOf', { name: label })}
-                className='-mx-2 self-start text-xs'
+                className='-mx-2 self-start text-xs max-md:min-h-11'
                 onClick={() => {
                   if (!open && details === null) {
                     input.onChange(toBooleanGroupObject(input.value));

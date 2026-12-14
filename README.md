@@ -37,7 +37,7 @@ metabox installs on the router as one apk package. It contains the `metaboxd` da
 - Routing rules: search (including by LAN device name) and filters by action, outbound, and LAN device, add, delete, reorder; a form for each rule or the raw rule as JSON
 - Rule sets: open a row to see its source and the rules that use it. Remote sets also show when the core last checked the address and the size of the saved copy.
 - Every config section as a form generated from the sing-box-extended schema; unknown fields are kept and marked
-- Field help shows the exact JSON key and available guidance. Existing deprecated values stay visible and can be edited or removed in the draft.
+- Field help shows the exact JSON key and available guidance. Existing deprecated values stay visible, can jump directly to their replacement setting in Form or JSON without altering the draft, and can be edited or removed separately.
 - The whole config as text, with credentials masked by default (read-only until **Show secrets**), configurable indentation (`Auto`, `2 spaces`, `4 spaces`, `Tab`), `Enter` auto-indent, and a masked-by-default line-by-line diff with a reveal toggle before applying
 - Apply with health checks and automatic rollback; version history with restore
 - Connections: live list with filters, CSV and JSON export, and which rule routed each connection

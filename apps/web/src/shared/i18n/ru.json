@@ -319,6 +319,8 @@
     "key": "Ключ в JSON",
     "platform": "Платформа",
     "replacement": "Чем заменить",
+    "openTarget": "Перейти к полю «{{name}}»",
+    "openTargetInJson": "Открыть «{{name}}» в JSON",
     "deprecated": "Устарело",
     "remove": "Удалить",
     "removeNamed": "Удалить «{{name}}»",

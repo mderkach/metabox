@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { firstJsoncError, jsoncOutline, parseJsonc } from '../jsonc';
+import { firstJsoncError, jsoncOutline, jsonTargetSelection, parseJsonc } from '../jsonc';
 
 /** Line number by offset: the parse reports the position in characters. */
 function lineOf(text: string, offset: number): number {
@@ -80,5 +80,65 @@ describe('jsoncOutline', () => {
   it('text without a root object has no table of contents', () => {
     expect(jsoncOutline('[1, 2]')).toEqual([]);
     expect(jsoncOutline('')).toEqual([]);
+  });
+});
+
+describe('jsonTargetSelection', () => {
+  it('selects an existing property key with its quotes', () => {
+    const text = '{\n  "download_detour": "proxy",\n  "http_client": "proxy"\n}';
+    const range = jsonTargetSelection(text, ['http_client'], ['download_detour']);
+
+    expect(range).toEqual({ offset: text.indexOf('"http_client"'), length: '"http_client"'.length });
+  });
+
+  it('places a zero-length caret right after a sibling deprecated property when the target key is unset', () => {
+    const text = '{\n  "tag": "ads",\n  "download_detour": "proxy",\n  "url": "https://example.com/ads.srs"\n}';
+    const range = jsonTargetSelection(text, ['http_client'], ['download_detour']);
+    const expectedOffset = text.indexOf('"download_detour": "proxy"') + '"download_detour": "proxy"'.length;
+
+    expect(range).toEqual({ offset: expectedOffset, length: 0 });
+  });
+
+  it('places a caret inside nested objects or falls back to the deepest existing object', () => {
+    const withTls = '{\n  "tls": {\n    "acme": { "domain": ["example.com"] }\n  }\n}';
+    const nestedRange = jsonTargetSelection(withTls, ['tls', 'certificate_provider'], ['tls', 'acme']);
+    const acmeEnd =
+      withTls.indexOf('"acme": { "domain": ["example.com"] }') + '"acme": { "domain": ["example.com"] }'.length;
+
+    expect(nestedRange).toEqual({ offset: acmeEnd, length: 0 });
+
+    const withoutTls = '{\n  "tag": "in-1"\n}';
+    const fallbackRange = jsonTargetSelection(withoutTls, ['tls', 'certificate_provider']);
+    const tagEnd = withoutTls.indexOf('"tag": "in-1"') + '"tag": "in-1"'.length;
+
+    expect(fallbackRange).toEqual({ offset: tagEnd, length: 0 });
+  });
+
+  it('places a caret inside empty braces when the containing object has no properties', () => {
+    expect(jsonTargetSelection('{}', ['http_client'])).toEqual({ offset: 1, length: 0 });
+  });
+
+  it('computes exact offsets in JSONC with comments and trailing commas', () => {
+    const text = [
+      '{',
+      '  // keep this comment',
+      '  "download_detour": "proxy", /* inline */',
+      '  // another comment',
+      '  "http_client": { "detour": "direct", },',
+      '}',
+    ].join('\n');
+
+    expect(jsonTargetSelection(text, ['http_client'], ['download_detour'])).toEqual({
+      offset: text.indexOf('"http_client"'),
+      length: '"http_client"'.length,
+    });
+
+    const unsetText = ['{', '  // keep this comment', '  "download_detour": "proxy", /* inline */', '}'].join('\n');
+    const detourEnd = unsetText.indexOf('"download_detour": "proxy"') + '"download_detour": "proxy"'.length;
+
+    expect(jsonTargetSelection(unsetText, ['http_client'], ['download_detour'])).toEqual({
+      offset: detourEnd,
+      length: 0,
+    });
   });
 });

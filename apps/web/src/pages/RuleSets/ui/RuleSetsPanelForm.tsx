@@ -1,7 +1,8 @@
 import { RuleSetCustomForm } from '@features/RuleSet/RuleSetCustom';
-import { RuleSetAddForm, RuleSetEditForm } from '@features/RuleSet/RuleSetRemoteForm';
+import { RuleSetAddForm } from '@features/RuleSet/RuleSetRemoteForm';
 
 import { RULE_SET_FORM, type RuleSetEditorState, type RuleSetForm } from '../lib/RuleSets.lib';
+import { RuleSetsEditPanel } from './RuleSetsEditPanel';
 
 export function RuleSetsPanelForm({
   editor,
@@ -37,7 +38,7 @@ export function RuleSetsPanelForm({
   }
 
   return (
-    <RuleSetEditForm
+    <RuleSetsEditPanel
       key={editing}
       index={editing}
       node={{ ...node }}

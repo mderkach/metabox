@@ -52,13 +52,13 @@ export function RuleSetPanel({
     >
       <header className={cn('flex items-center gap-2.5', SURFACE_HEAD)}>
         {sheet ? (
-          <SheetTitle className={cn('min-w-0 grow', SECTION_HEADING)}>{title}</SheetTitle>
+          <SheetTitle className={cn('min-w-0 grow wrap-anywhere', SECTION_HEADING)}>{title}</SheetTitle>
         ) : (
           <h2
             ref={headingRef}
             tabIndex={-1}
             className={cn(
-              '-mx-1.5 -my-0.5 min-w-0 grow rounded-md px-1.5 py-0.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+              '-mx-1.5 -my-0.5 min-w-0 grow rounded-md px-1.5 py-0.5 wrap-anywhere outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
               SECTION_HEADING
             )}
           >

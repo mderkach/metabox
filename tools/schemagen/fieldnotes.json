@@ -282,11 +282,29 @@
         "ru": "Имя пользователя для аутентификации на прокси."
       }
     },
+    "option.AbstractDialerOptions.DomainStrategy": {
+      "target": "domain_resolver"
+    },
     "option.BondOutboundOptions.Outbounds": {
       "label": {
         "en": "Group members",
         "ru": "Участники группы"
       }
+    },
+    "option.ClashAPIOptions.CacheFile": {
+      "target": "../cache_file.path"
+    },
+    "option.ClashAPIOptions.CacheID": {
+      "target": "../cache_file.cache_id"
+    },
+    "option.ClashAPIOptions.StoreFakeIP": {
+      "target": "../cache_file.store_fakeip"
+    },
+    "option.ClashAPIOptions.StoreMode": {
+      "target": "../cache_file.enabled"
+    },
+    "option.ClashAPIOptions.StoreSelected": {
+      "target": "../cache_file.enabled"
     },
     "option.FailoverOutboundOptions.Outbounds": {
       "label": {
@@ -442,6 +460,12 @@
         "ru": "DNS-сервер по умолчанию"
       }
     },
+    "option.RawDefaultDNSRule.Deprecated_RulesetIPCIDRMatchSource": {
+      "target": "rule_set_ip_cidr_match_source"
+    },
+    "option.RawDefaultRule.Deprecated_RulesetIPCIDRMatchSource": {
+      "target": "rule_set_ip_cidr_match_source"
+    },
     "option.RawDefaultRule.DomainSuffix": {
       "description": {
         "ru": "Условие подходит для указанного домена и его поддоменов."
@@ -466,7 +490,12 @@
       "description": {
         "ru": "Выход, через который ядро скачивает сет правил. Поле устарело в sing-box 1.14.0. Удалите его и выберите выход в поле «HTTP-клиент»."
       },
-      "replacement": "http_client"
+      "replacement": "http_client",
+      "target": "http_client",
+      "targetAction": {
+        "en": "Open HTTP client settings",
+        "ru": "Открыть настройки HTTP-клиента"
+      }
     },
     "option.RuleSet.Format": {
       "description": {
@@ -571,6 +600,24 @@
         "en": "Optional V2Ray transport (such as WebSocket, gRPC, or HTTPUpgrade) when your provider does not use plain Trojan over TLS.",
         "ru": "Необязательный транспорт V2Ray (например, WebSocket, gRPC или HTTPUpgrade), если провайдер использует его поверх Trojan TLS."
       }
+    },
+    "option.TunInboundOptions.Inet4Address": {
+      "target": "address"
+    },
+    "option.TunInboundOptions.Inet4RouteAddress": {
+      "target": "route_address"
+    },
+    "option.TunInboundOptions.Inet4RouteExcludeAddress": {
+      "target": "route_exclude_address"
+    },
+    "option.TunInboundOptions.Inet6Address": {
+      "target": "address"
+    },
+    "option.TunInboundOptions.Inet6RouteAddress": {
+      "target": "route_address"
+    },
+    "option.TunInboundOptions.Inet6RouteExcludeAddress": {
+      "target": "route_exclude_address"
     },
     "option.URLTestOutboundOptions.Interval": {
       "label": {

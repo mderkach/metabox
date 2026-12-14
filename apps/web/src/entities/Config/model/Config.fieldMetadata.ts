@@ -25,6 +25,30 @@ export function useConfigFieldMetadata(registry: string, type: string | undefine
   const fieldKey = fieldPath.split('.').at(-1) ?? fieldPath;
   const metadata = configFieldMetadata(registry, type, fieldPath);
   const descriptionLanguage: 'en' | 'ru' = metadata.description?.[language] !== undefined ? language : 'en';
+  const targetMeta = metadata.replacementTarget;
+  let replacementTarget:
+    | {
+        readonly path: string;
+        readonly sourcePath: string;
+        readonly key: string;
+        readonly label: string;
+        readonly actionLabel?: string;
+      }
+    | undefined;
+
+  if (targetMeta !== undefined) {
+    const targetMetadata = configFieldMetadata(registry, type, targetMeta.path);
+    const targetKey = targetMeta.path.split('.').at(-1) ?? targetMeta.path;
+    const targetLabel = targetMetadata.label?.[language] ?? targetMetadata.label?.en ?? readableFieldKey(targetKey);
+
+    replacementTarget = {
+      path: targetMeta.path,
+      sourcePath: fieldPath,
+      key: targetKey,
+      label: targetLabel,
+      actionLabel: targetMeta.action?.[language] ?? targetMeta.action?.en,
+    };
+  }
 
   return {
     fieldKey,
@@ -34,5 +58,6 @@ export function useConfigFieldMetadata(registry: string, type: string | undefine
     deprecated: metadata.deprecated === true,
     platform: metadata.platform,
     replacement: metadata.replacement,
+    replacementTarget,
   };
 }
