@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { JSONPath } from 'jsonc-parser';
-import { useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 
 import {
   analyzeDnsRouteAlignment,
@@ -84,8 +84,9 @@ export function useDnsAlignmentAnalysis(text: string): {
   coreVersion: string | undefined;
   options: DnsAlignmentOptions;
 } {
+  const deferredText = useDeferredValue(text);
   const status = useQuery(getDaemonStatusOptions());
-  const needsCatalog = useMemo(() => text.includes('rule_set'), [text]);
+  const needsCatalog = useMemo(() => deferredText.includes('rule_set'), [deferredText]);
   const catalog = useQuery({
     ...getRuleSetCatalogOptions(),
     select: toRuleSetCatalog,
@@ -94,9 +95,15 @@ export function useDnsAlignmentAnalysis(text: string): {
   const core = status.isSuccess ? status.data.core : undefined;
   const coreVersion = core?.type === 'sing-box' && core.variant === 'extended' ? core.version : undefined;
 
-  const domainRuleSetTags = useMemo(() => collectDomainRuleSetTags(text, catalog.data), [text, catalog.data]);
+  const domainRuleSetTags = useMemo(
+    () => collectDomainRuleSetTags(deferredText, catalog.data),
+    [deferredText, catalog.data]
+  );
   const options = useMemo<DnsAlignmentOptions>(() => ({ domainRuleSetTags }), [domainRuleSetTags]);
-  const summary = useMemo(() => analyzeDnsRouteAlignment(text, coreVersion, options), [text, coreVersion, options]);
+  const summary = useMemo(
+    () => analyzeDnsRouteAlignment(deferredText, coreVersion, options),
+    [deferredText, coreVersion, options]
+  );
 
   return { summary, coreVersion, options };
 }
