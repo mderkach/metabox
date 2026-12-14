@@ -1,5 +1,5 @@
 import { useSearch } from '@tanstack/react-router';
-import { useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -16,6 +16,8 @@ import { ConfigRawEditor, type ConfigRawEditorHandle } from '@widgets/Config/Con
 
 import { RAW_CONFIG_NS } from '../i18n/RawConfig.namespace.generated';
 
+const DRAFT_SYNC_DELAY_MS = 150;
+
 /**
  * The whole config as text.
  *
@@ -29,6 +31,53 @@ export function RawConfigPage({ simpleLink }: { simpleLink?: PageLink } = {}) {
   const applied = ConfigDocumentState.use.applied();
   const replace = ConfigDocumentState.use.replace();
   const editorRef = useRef<ConfigRawEditorHandle>(null);
+  const pendingTextRef = useRef<string | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const revisionRef = useRef(raw.revision);
+
+  const clearPending = useCallback(() => {
+    if (timerRef.current !== null) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    pendingTextRef.current = null;
+  }, []);
+
+  const flushPending = useCallback(() => {
+    const next = pendingTextRef.current;
+    clearPending();
+    if (next !== null) {
+      replace(next);
+    }
+  }, [clearPending, replace]);
+
+  const scheduleReplace = useCallback(
+    (next: string) => {
+      pendingTextRef.current = next;
+      if (timerRef.current !== null) {
+        clearTimeout(timerRef.current);
+      }
+      timerRef.current = setTimeout(flushPending, DRAFT_SYNC_DELAY_MS);
+    },
+    [flushPending]
+  );
+
+  useEffect(
+    function clearPendingOnRevisionChange() {
+      if (revisionRef.current !== raw.revision) {
+        revisionRef.current = raw.revision;
+        clearPending();
+      }
+    },
+    [clearPending, raw.revision]
+  );
+
+  useEffect(
+    function flushOnUnmount() {
+      return flushPending;
+    },
+    [flushPending]
+  );
 
   let revealPath;
   if (typeof rule === 'number' && Number.isInteger(rule) && rule > 0) {
@@ -40,7 +89,7 @@ export function RawConfigPage({ simpleLink }: { simpleLink?: PageLink } = {}) {
   }
 
   return (
-    <div className='flex min-h-0 grow flex-col gap-3 overflow-y-auto px-4 py-5 sm:px-6'>
+    <div onBlur={flushPending} className='flex min-h-0 grow flex-col gap-3 overflow-y-auto px-4 py-5 sm:px-6'>
       {raw.query.isPending && <SkeletonRows className={SURFACE} />}
 
       {raw.query.isLoadingError && <QueryFailure messageKey='source.config' query={raw.query} />}
@@ -67,7 +116,7 @@ export function RawConfigPage({ simpleLink }: { simpleLink?: PageLink } = {}) {
             key={raw.revision}
             text={raw.text}
             baseText={applied ?? undefined}
-            onChange={replace}
+            onChange={scheduleReplace}
             issues={raw.issues}
             revealPath={revealPath}
           />

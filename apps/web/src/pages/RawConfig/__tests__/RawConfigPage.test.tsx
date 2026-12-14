@@ -181,4 +181,25 @@ describe('config as text', () => {
     expect(editor).not.toHaveAttribute('readonly');
     expect(editor).toHaveValue(brokenDraft);
   });
+
+  it('defers keystroke sync to the store and flushes immediately on blur or unmount', async () => {
+    serveConfig(VALID_CONFIG);
+
+    const user = userEvent.setup();
+    const { unmount } = renderWithRouter(RawConfigPage);
+
+    const editor = await screen.findByRole('textbox', { name: 'Конфиг текстом' });
+
+    await user.type(editor, ' ');
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+
+    await user.click(screen.getByRole('textbox', { name: 'Поиск по тексту конфига' }));
+    expect(ConfigDocumentState.getState().draft).toBe(`${VALID_CONFIG} `);
+
+    await user.type(editor, ' ');
+    expect(ConfigDocumentState.getState().draft).toBe(`${VALID_CONFIG} `);
+
+    unmount();
+    expect(ConfigDocumentState.getState().draft).toBe(`${VALID_CONFIG}  `);
+  });
 });
