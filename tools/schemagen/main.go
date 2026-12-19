@@ -18,7 +18,7 @@ import (
 
 // forkVersion goes into the header of the generated file: it shows which
 // schema the frontend is built on.
-const forkVersion = "v1.14.9-extended-2.7.5"
+const forkVersion = "v1.14.10-extended-2.7.6"
 
 func main() {
 	outPath := flag.String("out", "", "path of the generated schema file")
