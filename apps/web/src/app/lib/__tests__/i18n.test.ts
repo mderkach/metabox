@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { SHARED_NS } from '@shared/i18n';
 vi.mock('i18next', async (importOriginal) => {
   const actual = await importOriginal<typeof import('i18next')>();

@@ -15,6 +15,8 @@ import { metaboxLocalePreloads } from './tools/i18nPreload.ts';
 
 const BUDGET_TESTS = 'src/**/*.budget.test.{ts,tsx}';
 const BROWSER_TESTS = 'src/**/*.browser.test.{ts,tsx}';
+const JSDOM_DIRECTIVE = /^\s*(?:\/\/|\/\*+)\s*@vitest-environment\s+jsdom\b/m;
+const DIRECTIVE_SCAN_BYTES = 256;
 
 // Inline projects inherit the root `test` and merge `setupFiles`, so the jsdom setup is
 // given to its projects only: the browser one has no `msw/node` and needs no jsdom stubs.
@@ -146,6 +148,24 @@ function* walk(dir: string): Generator<string> {
   }
 }
 
+function findJsdomTsTests(rootDir: string): string[] {
+  const matches: string[] = [];
+
+  for (const file of walk(path.join(rootDir, 'src'))) {
+    if (!file.endsWith('.test.ts') || file.endsWith('.budget.test.ts') || file.endsWith('.browser.test.ts')) {
+      continue;
+    }
+
+    if (JSDOM_DIRECTIVE.test(readFileSync(file, 'utf8').slice(0, DIRECTIVE_SCAN_BYTES))) {
+      matches.push(path.relative(rootDir, file).split(path.sep).join('/'));
+    }
+  }
+
+  return matches;
+}
+
+const jsdomTsTests = findJsdomTsTests(import.meta.dirname);
+
 const daemonTarget = process.env.METABOX_API_TARGET ?? 'http://127.0.0.1:8080';
 
 // changeOrigin replaces only Host, while the daemon checks Origin against the panel address and
@@ -213,9 +233,20 @@ export default defineConfig({
       },
       {
         test: {
+          name: 'node',
+          environment: 'node',
+          setupFiles: './src/test/nodeSetup.ts',
+          testTimeout: 15_000,
+          include: ['src/**/*.test.ts'],
+          exclude: [...configDefaults.exclude, BUDGET_TESTS, BROWSER_TESTS, ...jsdomTsTests],
+          sequence: { groupOrder: 0 },
+        },
+      },
+      {
+        test: {
           ...JSDOM_PROJECT,
           name: 'unit',
-          include: ['src/**/*.test.{ts,tsx}'],
+          include: ['src/**/*.test.tsx', ...jsdomTsTests],
           exclude: [...configDefaults.exclude, BUDGET_TESTS, BROWSER_TESTS],
           sequence: { groupOrder: 0 },
         },

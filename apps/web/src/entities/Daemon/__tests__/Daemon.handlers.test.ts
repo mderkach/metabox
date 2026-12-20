@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { server } from '@test/server';
 import { describe, expect, it } from 'vitest';
 

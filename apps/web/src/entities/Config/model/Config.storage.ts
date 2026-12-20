@@ -65,10 +65,14 @@ export function readStoredDraft(): StoredDraft {
 /** Without edits the record is deleted: an empty draft is not needed on the next open. */
 export function writeStoredDraft(stored: StoredDraft): void {
   try {
+    const storage = globalThis.localStorage;
+    // eslint-disable-next-line typescript/no-unnecessary-condition -- Node runs without a browser storage object.
+    if (storage === undefined) return;
+
     if (stored.draft === null && Object.keys(stored.lists).length === 0) {
-      globalThis.localStorage.removeItem(STORAGE_KEY);
+      storage.removeItem(STORAGE_KEY);
     } else {
-      globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...stored, version: FINGERPRINT_VERSION }));
+      storage.setItem(STORAGE_KEY, JSON.stringify({ ...stored, version: FINGERPRINT_VERSION }));
     }
   } catch (error) {
     console.warn('[DRAFT] draft was not saved in the browser', error);

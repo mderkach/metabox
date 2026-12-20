@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 
 import { DIAGNOSTIC_BUNDLE_HEALTHY_FIXTURE } from '@entities/Diag/__tests__/DiagBundle.fixture';
