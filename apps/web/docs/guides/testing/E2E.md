@@ -2,6 +2,15 @@
 
 Playwright Test runs whole user flows in the served panel. Why a separate runner, which stands and where the runs go: [ADR-0075](../../../../../docs/adr/ADR-0075-run-end-to-end-scenarios-with-playwright-test-on-the-mock-stand-and-the-live-daemon.md). Which flows get a scenario: [the testing index](./README.md#choosing-a-level).
 
+## Scope
+
+Keep Playwright lean. Every `@mock` scenario boots the full panel in Chromium and is an order of magnitude slower than Vitest.
+
+- **Keep in Vitest (`unit` or `browser`):** form validation, single-screen state transitions, error toasts, dialog open/close and Escape focus, input parsing, and mocked API edge cases.
+- **Keep in Playwright:** cross-screen flows, router transitions with a dirty draft, the full Apply/Confirm/Rollback lifecycle across the shell, and live-daemon (`@live`) or load (`@load`) checks.
+- **Do not multiply logic scenarios across `viewport × theme` loops in E2E.** Check business logic once at the lowest level; verify narrow viewports or theme contrast in a dedicated Vitest `browser` test or a single targeted layout check.
+- When a check is moved down to Vitest, remove the duplicate from E2E using the [moving and removing protocol](../../../../../docs/Testing.md#moving-and-removing-tests).
+
 ## Layout
 
 ```text

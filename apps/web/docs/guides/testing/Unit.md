@@ -1,6 +1,6 @@
 # Unit and component tests
 
-Vitest + Testing Library: components and logic run in jsdom, what needs a real browser runs in Chromium in the `browser` project ([ADR-0064](../../../../../docs/adr/ADR-0064-run-browser-tests-in-a-vitest-browser-project-next-to-jsdom.md)). Which level a test belongs to: [the testing index](./README.md).
+Vitest + Testing Library: pure logic (`*.test.ts`) runs in Node in the `node` project ([ADR-0105](../../../../../docs/adr/ADR-0105-run-pure-frontend-logic-tests-in-a-vitest-node-project.md)), components and DOM hooks (`*.test.tsx`, plus `*.test.ts` files marked with `// @vitest-environment jsdom`) run in jsdom in the `unit` project, and what needs a real browser runs in Chromium in the `browser` project ([ADR-0064](../../../../../docs/adr/ADR-0064-run-browser-tests-in-a-vitest-browser-project-next-to-jsdom.md)). Which level a test belongs to: [the testing index](./README.md).
 
 ## Layout and naming
 
@@ -26,9 +26,9 @@ import { ROUTE_EXPLANATION_FIXTURE } from '@entities/Route/__tests__/Route.fixtu
 
 For the same reason a test may use the Public API of a neighbouring slice of its own layer: a mock drives a scenario across several slices at once; the apply cycle lives in the daemon mocks together with the config rollback endpoint. For production code this rule still applies.
 
-`src/test` keeps only tooling without domain knowledge: `setup`, render wrappers with `QueryClient` and the router, the virtualizer size override, the runtime stream override (`fakeEventSource`), the chart override (`fakePlot`), the test dictionary, the end-of-transition helpers for the side panel and the apply bar (`finishSidePanelTransition`, `finishApplyBarTransition`: jsdom does not play transitions), the MSW server instance and the handler assembly point for dev mode. A fixture of a specific API never moves there.
+`src/test` keeps only tooling without domain knowledge: `setup` (jsdom, `msw/node`, Testing Library cleanup and browser stubs), `nodeSetup` (test dictionary initialization for pure Node tests), render wrappers with `QueryClient` and the router, the virtualizer size override, the runtime stream override (`fakeEventSource`), the chart override (`fakePlot`), the test dictionary, the end-of-transition helpers for the side panel and the apply bar (`finishSidePanelTransition`, `finishApplyBarTransition`: jsdom does not play transitions), the MSW server instance and the handler assembly point for dev mode. A fixture of a specific API never moves there.
 
-- File name: `<TestedFile>.test.<ts|tsx>`, matching `include: ["src/**/*.test.{ts,tsx}"]` from `vite.config.ts`. A browser test is `<TestedFile>.browser.test.tsx`.
+- File name: `<TestedFile>.test.<ts|tsx>`. Plain `*.test.ts` runs in the `node` project; `*.test.tsx` and `*.test.ts` files carrying `// @vitest-environment jsdom` at the top run in the `unit` (jsdom) project. A browser test is `<TestedFile>.browser.test.tsx`.
 - Test titles are in English and read as a specification: `it("rejects an empty domain")`.
 - Grouping by component/function through `describe`.
 
@@ -131,6 +131,7 @@ A set of real `config.json` files is parsed, edited at specific points and compa
 ## Timers and streams
 
 - Polling, the Apply confirmation window and stream throttling: `vi.useFakeTimers()` and `await vi.advanceTimersByTimeAsync(ms)`. Waiting for time is not imitated by a real delay: a test that waits a second really waits it.
+- Any timer or subscription started by a tested helper, store, or component must be torn down when the test ends: an unclosed `setInterval` or listener leaks across files and makes runs order-dependent.
 - A tick of the real clock between fake clock steps is an exception, and it is needed: msw responses and React's deferred render run outside the replaced timers, so `advanceTimersByTimeAsync` alone does not reach them. The reference to the real `setTimeout` is captured **before** the replacement (`ConfigApplyBar.test.tsx`), otherwise it turns out fake too.
 - The runtime stream is replaced with `fakeEventSource` from `src/test`: the test sends topic frames and checks the store state, not the handler internals. The handler takes a `StreamSource`, so there is no need to imitate the `EventSource` protocol; jsdom has none at all.
 - Virtualized lists: jsdom does not compute sizes, the container and row heights are supplied by a mock, otherwise zero elements render.
@@ -152,16 +153,23 @@ The `browser` project runs the test file in headless Chromium through `@vitest/b
 
 The test starts from the schema: a fixture with a set of node types → the expected set of widgets and labels. Checked: widget choice by type, field requiredness and the path the form passes up.
 
-## Coverage
+## Coverage and discipline
 
-Targets, not hard CI gates:
+No target test ratios or hard coverage gates are mandated; choose tests by risk ([`docs/Testing.md`](../../../../../docs/Testing.md#what-a-test-checks)). As an informational sanity check when auditing gaps:
 
-| Area                          | Threshold |
-| ----------------------------- | --------- |
-| schemas and adapters, `model` | ≥ 90%     |
-| zustand stores                | ≥ 85%     |
-| query hooks                   | ≥ 80%     |
-| `ui` of features and widgets  | 60–70%    |
+| Area                          | Rough signal |
+| ----------------------------- | ------------ |
+| schemas and adapters, `model` | ≥ 90%        |
+| zustand stores                | ≥ 85%        |
+| query hooks                   | ≥ 80%        |
+| `ui` of features and widgets  | 60–70%       |
+
+What must not appear in tests or runs:
+
+- `.only` (`vitest/no-focused-tests`), `.skip` without an environment reason (`vitest/no-disabled-tests`), or a test without assertions (`vitest/expect-expect`) — Oxlint fails on all three.
+- Weakening an assertion instead of diagnosing why a test failed.
+- `--passWithNoTests`: an empty test selection is an error, not a green run.
+- Unnecessary `jsdom` startup for pure logic: `*.test.ts` runs in the `node` project without jsdom or `msw/node`; add `// @vitest-environment jsdom` only when a `.test.ts` file genuinely exercises browser globals (`window`, `document`, `localStorage`), `renderHook`, or relative-URL HTTP requests against `msw/node`.
 
 ## Commands
 
