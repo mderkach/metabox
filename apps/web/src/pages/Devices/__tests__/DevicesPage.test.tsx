@@ -945,5 +945,183 @@ describe('devices screen', () => {
       const region = await screen.findByRole('region', { name: 'Детали маршрутизации для tv-living' });
       expect(await within(region).findByText('Загружаю')).toBeInTheDocument();
     });
+
+    it('reviews each interception impact before any write and confirms the reviewed candidate', async () => {
+      const user = userEvent.setup();
+      let impact: unknown = {
+        status: 'removed',
+        reason: 'no_longer_listed_by_address',
+        address: '192.168.1.36',
+      };
+      const writes: unknown[] = [];
+      const pendingReads: Promise<void>[] = [];
+
+      server.use(
+        ...createDeviceHandlers(),
+        http.post(DATAPLANE_ENDPOINT.preview(), () => HttpResponse.json({ interception_impact: impact }))
+      );
+      const onRequest = ({ request }: { request: Request }) => {
+        if (request.method === 'PUT' && new URL(request.url).pathname === DATAPLANE_ENDPOINT.dataplane()) {
+          pendingReads.push(
+            request
+              .clone()
+              .json()
+              .then((body: unknown) => {
+                writes.push({ base: request.headers.get('If-Match'), body });
+              })
+          );
+        }
+      };
+      server.events.on('request:start', onRequest);
+
+      try {
+        const { unmount } = renderScreen();
+
+        const tv = await readySwitch('tv-living');
+        await user.click(tv);
+        let dialog = await screen.findByRole('alertdialog', { name: 'Выключить перехват трафика для «tv-living»?' });
+        expect(await within(dialog).findByText(/В новом списке больше нет адреса 192\.168\.1\.36/)).toBeVisible();
+        await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Отмена' })).toHaveFocus());
+        await user.keyboard('{Escape}');
+        await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+        await waitFor(() => expect(tv).toHaveFocus());
+        expect(writes).toHaveLength(0);
+
+        impact = { status: 'retained' };
+        const laptop = await readySwitch('Ноутбук');
+        await user.click(laptop);
+        dialog = await screen.findByRole('alertdialog');
+        await readyApply(dialog);
+        expect(within(dialog).getByRole('status')).toHaveTextContent('');
+        await user.click(within(dialog).getByRole('button', { name: 'Отмена' }));
+
+        impact = { status: 'unknown', reason: 'unavailable_address' };
+        await user.click(tv);
+        dialog = await screen.findByRole('alertdialog');
+        expect(
+          await within(dialog).findByText(/Адрес устройства, с которого вы открыли панель, неизвестен/)
+        ).toBeVisible();
+        await user.click(within(dialog).getByRole('button', { name: 'Отмена' }));
+        expect(writes).toHaveLength(0);
+
+        unmount();
+        serveDataplane({
+          ...DATAPLANE_FIXTURE,
+          model: { ...DATAPLANE_FIXTURE.model, source_ip: ['192.168.1.0/24'], source_mac: [] },
+        });
+        server.use(
+          ...createDeviceHandlers(),
+          http.post(DATAPLANE_ENDPOINT.preview(), () => HttpResponse.json({ interception_impact: impact }))
+        );
+        renderScreen();
+
+        impact = {
+          status: 'removed',
+          reason: 'explicit_exclusion',
+          address: '192.168.1.36',
+          subnet: '192.168.1.0/24',
+        };
+        const subnetTv = await readySwitch('tv-living');
+        await user.click(subnetTv);
+        dialog = await screen.findByRole('alertdialog');
+        expect(
+          await within(dialog).findByText(/Адрес 192\.168\.1\.36 будет исключён, хотя подсеть 192\.168\.1\.0\/24/)
+        ).toBeVisible();
+        await user.click(within(dialog).getByRole('button', { name: 'Отмена' }));
+
+        impact = {
+          status: 'removed',
+          reason: 'no_longer_listed_by_subnet',
+          address: '192.168.1.36',
+          subnet: '192.168.1.0/24',
+        };
+        await user.click(screen.getByRole('button', { name: 'Убрать 192.168.1.0/24' }));
+        await user.click(screen.getByRole('button', { name: 'Применить список' }));
+        dialog = await screen.findByRole('alertdialog');
+        expect(
+          await within(dialog).findByText(/После удаления подсети 192\.168\.1\.0\/24 адрес 192\.168\.1\.36/)
+        ).toBeVisible();
+        const applyBtn = await readyApply(dialog);
+        await user.click(applyBtn);
+
+        const keepBtn = await screen.findByRole('button', { name: 'Связь есть, оставить' });
+        await Promise.all(pendingReads);
+        expect(writes).toHaveLength(1);
+        expect(writes[0]).toMatchObject({ base: '"dataplane-1"' });
+        await user.click(keepBtn);
+        await waitFor(() =>
+          expect(screen.queryByRole('button', { name: 'Связь есть, оставить' })).not.toBeInTheDocument()
+        );
+      } finally {
+        server.events.removeListener('request:start', onRequest);
+      }
+    });
+
+    it('keeps Apply blocked after a failed or stale preview, supports retry, and ignores a superseded result', async () => {
+      const user = userEvent.setup();
+      let responder: () => Promise<Response> | Response = () =>
+        HttpResponse.json({ code: 'internal', message: 'boom' }, { status: 500 });
+
+      server.use(
+        ...createDeviceHandlers(),
+        http.post(DATAPLANE_ENDPOINT.preview(), async () => responder())
+      );
+      renderScreen();
+
+      const tv = await readySwitch('tv-living');
+      await user.click(tv);
+      let dialog = await screen.findByRole('alertdialog');
+      expect(await within(dialog).findByText('Не удалось проверить изменение. Повторите проверку.')).toBeVisible();
+      expect(within(dialog).getByRole('button', { name: /^Применить$/ })).toBeDisabled();
+
+      responder = () =>
+        HttpResponse.json({
+          interception_impact: { status: 'removed', reason: 'no_longer_listed_by_address', address: '192.168.1.36' },
+        });
+      await user.click(within(dialog).getByRole('button', { name: 'Повторить проверку' }));
+      expect(await within(dialog).findByText(/В новом списке больше нет адреса 192\.168\.1\.36/)).toBeVisible();
+      await user.click(within(dialog).getByRole('button', { name: 'Отмена' }));
+
+      responder = () => HttpResponse.json({ code: 'dataplane_modified', message: 'stale' }, { status: 412 });
+      await user.click(tv);
+      dialog = await screen.findByRole('alertdialog');
+      expect(await within(dialog).findByText(/Закройте окно и проверьте актуальный охват/)).toBeVisible();
+      expect(within(dialog).getByRole('button', { name: /^Применить$/ })).toBeDisabled();
+      expect(within(dialog).queryByRole('button', { name: 'Повторить проверку' })).not.toBeInTheDocument();
+      await user.click(within(dialog).getByRole('button', { name: 'Отмена' }));
+
+      let releaseSuperseded!: (res: Response) => void;
+      const pendingFirst = new Promise<Response>((resolve) => {
+        releaseSuperseded = resolve;
+      });
+      responder = async () => pendingFirst;
+      await user.click(tv);
+      dialog = await screen.findByRole('alertdialog');
+      expect(within(dialog).getByText('Проверяем, как изменится перехват…')).toBeVisible();
+      expect(within(dialog).getByRole('button', { name: /^Применить$/ })).toBeDisabled();
+      await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Отмена' })).toHaveFocus());
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(tv).toHaveFocus());
+
+      responder = () =>
+        HttpResponse.json({
+          interception_impact: { status: 'unknown', reason: 'unavailable_address' },
+        });
+      await user.click(tv);
+      dialog = await screen.findByRole('alertdialog');
+      expect(
+        await within(dialog).findByText(/Адрес устройства, с которого вы открыли панель, неизвестен/)
+      ).toBeVisible();
+
+      releaseSuperseded(
+        HttpResponse.json({
+          interception_impact: { status: 'removed', reason: 'no_longer_listed_by_address', address: '192.168.1.36' },
+        })
+      );
+      await act(async () => {});
+      expect(within(dialog).getByText(/Адрес устройства, с которого вы открыли панель, неизвестен/)).toBeVisible();
+      expect(within(dialog).queryByText(/В новом списке больше нет адреса/)).not.toBeInTheDocument();
+      expect(within(dialog).getByRole('button', { name: /^Применить$/ })).toBeEnabled();
+    });
   });
 });

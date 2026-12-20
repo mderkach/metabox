@@ -246,4 +246,77 @@ describe('interception scope', () => {
     const progressBar = await screen.findByRole('region', { name: 'Смена перехвата' });
     expect(movesOn ? otherAction : progressBar).toHaveFocus();
   });
+
+  it('warns that the reviewed scope removes the current device, cancels without writing, and confirms the reviewed candidate', async () => {
+    serveScope();
+    const writes: { base: string | null; body: unknown }[] = [];
+    const pendingReads: Promise<void>[] = [];
+    server.use(
+      http.post(DATAPLANE_ENDPOINT.preview(), () =>
+        HttpResponse.json({
+          interception_impact: {
+            status: 'removed',
+            reason: 'no_longer_listed_by_address',
+            address: '192.168.1.36',
+          },
+        })
+      )
+    );
+    const onRequest = ({ request }: { request: Request }) => {
+      if (request.method === 'PUT' && new URL(request.url).pathname === DATAPLANE_ENDPOINT.dataplane()) {
+        pendingReads.push(
+          request
+            .clone()
+            .json()
+            .then((body: unknown) => {
+              writes.push({ base: request.headers.get('If-Match'), body });
+            })
+        );
+      }
+    };
+    server.events.on('request:start', onRequest);
+
+    try {
+      const user = userEvent.setup();
+      renderWithQuery(<ScopeWithBar />);
+
+      await user.click(await screen.findByText('Выбрать устройства'));
+      const tv = await screen.findByRole('checkbox', { name: /tv-living/ });
+      expect(tv).toBeChecked();
+      await user.click(tv);
+
+      const review = screen.getByRole('button', { name: 'Проверить изменение охвата' });
+      await user.click(review);
+
+      let dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByText('Текущий охват')).toBeVisible();
+      expect(within(dialog).getByText('Предлагаемый охват')).toBeVisible();
+      expect(await within(dialog).findByText(/В новом списке больше нет адреса 192\.168\.1\.36/)).toBeVisible();
+      await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Отмена' })).toHaveFocus());
+
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(review).toHaveFocus());
+      expect(writes).toHaveLength(0);
+
+      await user.click(review);
+      dialog = await screen.findByRole('dialog');
+      const apply = await readyScopeApply(dialog);
+      await user.click(apply);
+
+      const keep = await screen.findByRole('button', { name: 'Связь есть, оставить' });
+      await Promise.all(pendingReads);
+      expect(writes).toHaveLength(1);
+      expect(writes[0]).toMatchObject({
+        base: '"dataplane-1"',
+        body: { model: { acl_mode: 'listed', source_ip: [], source_mac: ['AA:BB:CC:00:01:04'] } },
+      });
+      await user.click(keep);
+      await waitFor(() =>
+        expect(screen.queryByRole('button', { name: 'Связь есть, оставить' })).not.toBeInTheDocument()
+      );
+      expect(tv).not.toBeChecked();
+    } finally {
+      server.events.removeListener('request:start', onRequest);
+    }
+  });
 });

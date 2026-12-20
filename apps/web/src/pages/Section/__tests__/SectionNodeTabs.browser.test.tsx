@@ -246,4 +246,36 @@ describe('node panel Form and JSON tab conflicts, focus retention and ViewTransi
     expect(vtSpy === null || vtSpy.mock.calls.length >= 2).toBe(true);
     expect(applyCalls).not.toHaveBeenCalled();
   });
+
+  it('per-entry outbound JSON opens masked and re-masks after switching to Form', async () => {
+    await page.viewport(1280, 800);
+    serveDoc(VLESS_DOC);
+    renderWithRouter(() => <SectionNodes section='outbounds' />);
+
+    await userEvent.click(await screen.findByRole('button', { name: NODE }));
+    const panelElement = await screen.findByRole('complementary', { name: NODE });
+    const panel = within(panelElement);
+
+    const formTab = () => panel.getByRole('tab', { name: 'Form' });
+    const jsonTab = () => panel.getByRole('tab', { name: 'JSON' });
+    await userEvent.click(jsonTab());
+
+    const entryTextarea = await panel.findByRole<HTMLTextAreaElement>('textbox', { name: `Node ${NODE} as text` });
+    expect(entryTextarea).toHaveAttribute('readonly');
+    expect(entryTextarea.value).toContain('••••••');
+
+    await userEvent.click(panel.getByRole('button', { name: 'Show secrets' }));
+    expect(entryTextarea).not.toHaveAttribute('readonly');
+
+    await userEvent.click(formTab());
+    await waitFor(() => {
+      expect(formTab()).toHaveAttribute('aria-selected', 'true');
+    });
+
+    await userEvent.click(jsonTab());
+    await waitFor(() => {
+      expect(jsonTab()).toHaveAttribute('aria-selected', 'true');
+      expect(entryTextarea).toHaveAttribute('readonly');
+    });
+  });
 });

@@ -248,4 +248,153 @@ describe('ConfigDnsEdit backup chains, static records, and DNS assignments in Ch
       });
     });
   });
+
+  it('the 375px DNS assignment distinguishes the proxy group from a specific exit without an eligible resolver', async () => {
+    await page.viewport(375, 812);
+    document.documentElement.classList.add('dark');
+    const assignmentConfig = {
+      log: { level: 'warn' },
+      inbounds: [
+        { type: 'socks', tag: 'client', listen: '127.0.0.1', listen_port: 11080 },
+        { type: 'direct', tag: 'queries', listen: '127.0.0.1', listen_port: 1053, network: 'udp' },
+      ],
+      outbounds: [
+        { type: 'direct', tag: 'wan' },
+        { type: 'socks', tag: 'relay', server: '192.0.2.5', server_port: 1080 },
+        { type: 'selector', tag: 'proxy', outbounds: ['relay'] },
+      ],
+      route: {
+        rules: [
+          { action: 'hijack-dns', inbound: ['queries'] },
+          { action: 'route', domain: ['office.example'], outbound: 'wan' },
+          { action: 'route', domain: ['proxy.example'], outbound: 'proxy' },
+          { action: 'route', domain: ['relay.example'], outbound: 'relay' },
+        ],
+        final: 'proxy',
+      },
+      dns: {
+        servers: [
+          { type: 'tcp', tag: 'old-dns', server: '192.0.2.53' },
+          { type: 'tcp', tag: 'group-dns', server: '192.0.2.55', detour: 'proxy' },
+          { type: 'hosts', tag: 'imported', predefined: { 'local.example': '192.0.2.1' } },
+        ],
+        rules: [{ action: 'route', domain: ['office.example'], server: 'old-dns' }],
+        final: 'old-dns',
+        disable_cache: true,
+      },
+    };
+    const initial = JSON.stringify(assignmentConfig, null, 2);
+    ConfigDocumentStore.getState().load(initial, '"dns-etag"');
+    renderWithQuery(<LiveDnsEdit initial={initial} />);
+
+    const findPathRow = (domain: string) =>
+      screen.getAllByRole('listitem').find((item) => item.textContent.includes(domain));
+
+    await screen.findByRole('heading', { name: 'DNS assignment' });
+    await waitFor(() => {
+      expect(findPathRow('relay.example')?.textContent).toContain(
+        'No suitable DNS server for this outbound. Add a server with a matching connection.'
+      );
+    });
+    expect(ConfigDocumentStore.getState().draft).toBeNull();
+
+    const proxyRow = findPathRow('proxy.example');
+    if (proxyRow === undefined) throw new Error('Expected proxy.example row');
+    await userEvent.click(within(proxyRow).getByRole('combobox'));
+    await userEvent.click(await screen.findByRole('option', { name: 'group-dns' }));
+    expect(within(within(proxyRow).getByRole('combobox')).getByText('group-dns')).toBeVisible();
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(375);
+
+    const addServer = screen.getByRole('button', { name: 'Add server' });
+    await waitFor(() => {
+      expect(addServer).toBeEnabled();
+    });
+    await userEvent.click(addServer);
+    await userEvent.fill(screen.getByRole('textbox', { name: 'Server name' }), 'relay-dns');
+    await userEvent.fill(screen.getByRole('textbox', { name: 'DNS server address' }), '192.0.2.54');
+    await userEvent.click(screen.getByRole('combobox', { name: 'Connection to the DNS server' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'relay' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add to draft' }));
+
+    const relayRow = await waitFor(() => {
+      const row = findPathRow('relay.example');
+      if (row === undefined) throw new Error('Expected relay.example row');
+      expect(within(row).getByRole('combobox')).toBeVisible();
+      return row;
+    });
+    await userEvent.click(within(relayRow).getByRole('combobox'));
+    await userEvent.click(await screen.findByRole('option', { name: 'relay-dns' }));
+
+    await waitFor(() => {
+      expect(parse(ConfigDocumentStore.getState().draft ?? '')).toEqual({
+        ...assignmentConfig,
+        dns: {
+          ...assignmentConfig.dns,
+          servers: [
+            ...assignmentConfig.dns.servers,
+            { type: 'tcp', tag: 'relay-dns', server: '192.0.2.54', detour: 'relay' },
+          ],
+          rules: [
+            ...assignmentConfig.dns.rules,
+            { action: 'route', domain: ['proxy.example'], server: 'group-dns' },
+            { action: 'route', domain: ['relay.example'], server: 'relay-dns' },
+          ],
+        },
+      });
+    });
+  });
+
+  it('an exact DNS assignment stays editable ahead of a later catalog pair', async () => {
+    await page.viewport(1280, 800);
+    const catalogDns = { action: 'route', rule_set: ['geosite-youtube'], server: 'old-dns' };
+    const config = {
+      log: { level: 'warn' },
+      inbounds: [
+        { type: 'socks', tag: 'client', listen: '127.0.0.1', listen_port: 11080 },
+        { type: 'direct', tag: 'queries', listen: '127.0.0.1', listen_port: 1053, network: 'udp' },
+      ],
+      outbounds: [
+        { type: 'direct', tag: 'wan' },
+        { type: 'socks', tag: 'relay', server: '192.0.2.5', server_port: 1080 },
+        { type: 'selector', tag: 'proxy', outbounds: ['relay'] },
+      ],
+      route: {
+        rules: [
+          { action: 'hijack-dns', inbound: ['queries'] },
+          { action: 'route', domain: ['office.example'], outbound: 'wan' },
+          { action: 'route', rule_set: ['geosite-youtube'], outbound: 'wan' },
+        ],
+        rule_set: [{ type: 'remote', tag: 'geosite-youtube', url: 'https://catalog.example.invalid/youtube.srs' }],
+        final: 'proxy',
+      },
+      dns: {
+        servers: [
+          { type: 'tcp', tag: 'old-dns', server: '192.0.2.53' },
+          { type: 'tcp', tag: 'office-dns', server: '192.0.2.54' },
+        ],
+        rules: [{ action: 'route', domain: ['office.example'], server: 'old-dns' }, catalogDns],
+        final: 'old-dns',
+      },
+    };
+    const initial = JSON.stringify(config, null, 2);
+    ConfigDocumentStore.getState().load(initial, '"dns-etag"');
+    renderWithQuery(<LiveDnsEdit initial={initial} />);
+
+    await screen.findByRole('heading', { name: 'DNS assignment' });
+    const officeRow = screen.getAllByRole('listitem').find((item) => item.textContent.includes('office.example'));
+    if (officeRow === undefined) throw new Error('Expected office.example row');
+
+    await userEvent.click(within(officeRow).getByRole('combobox'));
+    await userEvent.click(await screen.findByRole('option', { name: 'office-dns' }));
+
+    await waitFor(() => {
+      expect(parse(ConfigDocumentStore.getState().draft ?? '')).toEqual({
+        ...config,
+        dns: {
+          ...config.dns,
+          rules: [{ action: 'route', domain: ['office.example'], server: 'office-dns' }, catalogDns],
+        },
+      });
+    });
+  });
 });

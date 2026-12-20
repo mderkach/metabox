@@ -1,7 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { createMissingHandlers } from '@test/handlers';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { setupWorker } from 'msw/browser';
 import { ThemeProvider } from 'next-themes';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -147,4 +147,29 @@ describe('narrow and tablet screen horizontal overflow boundaries', () => {
       }
     }
   );
+
+  it('keeps Help accessible, visibly focused, and current in the collapsed desktop sidebar', async () => {
+    await page.viewport(1280, VIEWPORT_HEIGHT);
+    const { unmount } = renderRoute('/overview');
+
+    try {
+      const collapseBtn = await screen.findByRole('button', { name: 'Свернуть панель' }, { timeout: READY_TIMEOUT_MS });
+      await userEvent.click(collapseBtn);
+
+      const nav = screen.getByRole('navigation', { name: 'Разделы панели' });
+      within(nav).getByRole('link', { name: 'Настройки' }).focus();
+      await userEvent.tab();
+
+      const help = screen.getByRole('link', { name: 'Справка' });
+      expect(help).toHaveFocus();
+      expect(getComputedStyle(help).boxShadow).not.toBe('none');
+
+      await userEvent.keyboard('{Enter}');
+      await waitFor(() => {
+        expect(help).toHaveAttribute('aria-current', 'page');
+      });
+    } finally {
+      unmount();
+    }
+  });
 });

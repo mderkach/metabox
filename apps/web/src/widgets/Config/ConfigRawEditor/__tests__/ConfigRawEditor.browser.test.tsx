@@ -104,4 +104,55 @@ describe('ConfigRawEditor indentation sync and narrow 200% zoom toolbar', () => 
     expect(select.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
   });
+
+  it('masks secrets by default, filters search until revealed, and preserves 44px touch targets at 375 and 320 px', async () => {
+    await page.viewport(375, 812);
+    const secretText = JSON.stringify(
+      {
+        outbounds: [
+          {
+            type: 'vless',
+            tag: 'secret-vless',
+            server: 'example.com',
+            server_port: 443,
+            uuid: 'unique-secret-token-123',
+            tls: { enabled: true, reality: { enabled: true, public_key: 'public-visible-key' } },
+          },
+        ],
+      },
+      null,
+      2
+    );
+
+    function SecretEditorHarness() {
+      const [text, setText] = useState(secretText);
+      return (
+        <div className='flex h-svh flex-col overflow-hidden'>
+          <div className='flex min-h-0 grow flex-col gap-3 overflow-y-auto px-4 py-5'>
+            <ConfigRawEditor text={text} onChange={setText} issues={[]} />
+          </div>
+        </div>
+      );
+    }
+
+    render(<SecretEditorHarness />);
+
+    const textarea = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Конфиг текстом' });
+    const showSecretsBtn = screen.getByRole('button', { name: 'Показать секреты' });
+    expect(textarea).toHaveAttribute('readonly');
+    expect(showSecretsBtn.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    expect(textarea.value).toContain('••••••');
+    expect(textarea.value).toContain('"public_key"');
+
+    const searchInput = screen.getByLabelText('Поиск по тексту конфига');
+    await userEvent.fill(searchInput, 'unique-secret-token-123');
+    expect(await screen.findByText(/Секреты скрыты/u)).toBeVisible();
+
+    await userEvent.click(showSecretsBtn);
+    expect(textarea).not.toHaveAttribute('readonly');
+    expect(await screen.findByText('1 из 1')).toBeVisible();
+
+    await page.viewport(320, 812);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+  });
 });

@@ -1,13 +1,15 @@
 import { worker } from '@test/browserWorker';
+import { measureTextContrast } from '@test/focusMeter';
 import { renderWithRouter } from '@test/renderWithRouter';
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
-import { CONFIG_ENDPOINT, ConfigDocumentState } from '@entities/Config';
+import { CONFIG_ENDPOINT, ConfigDocumentState, findValue } from '@entities/Config';
 import { createDeviceHandlers } from '@entities/Device/__tests__/Device.handlers';
 import { parseRuleSearch } from '@entities/Rule';
+import { Toaster } from '@shared/ui';
 
 import { EditorPage } from '../ui/EditorPage';
 import { CONFIG, configHandlers, editConfig, HITS } from './EditorPage.fixture';
@@ -37,6 +39,10 @@ const emptyRuleSetsHandler = http.get(CONFIG_ENDPOINT.ruleSetFiles(), () =>
 describe('EditorPage responsive layout, hit footer and LAN-device facet popovers', () => {
   beforeEach(() => {
     ConfigDocumentState.getState().reset();
+  });
+
+  afterEach(() => {
+    document.documentElement.classList.remove('dark');
   });
 
   it('shows three touch options at the bottom of the rule sheet without horizontal overflow at 375 px', async () => {
@@ -205,5 +211,235 @@ describe('EditorPage responsive layout, hit footer and LAN-device facet popovers
       )
     ).toBeVisible();
     expect(ConfigDocumentState.getState().draft).toBeNull();
+  });
+
+  it('inline rule editor works in a long filtered list on phone without horizontal overflow', async () => {
+    await page.viewport(375, 812);
+    const filteredRules = [
+      { domain_suffix: ['alpha.example'], outbound: 'proxy' },
+      { domain_suffix: ['beta.example'], outbound: 'proxy' },
+      { domain_suffix: ['gamma.example'], outbound: 'proxy' },
+      { source_ip_cidr: ['192.168.1.100/32'], outbound: 'direct' },
+    ];
+    worker.use(
+      ...configHandlers(editConfig(filteredRules), {
+        seconds: 3600,
+        rules: filteredRules.map((_, index) => ({ index, hits: 1, counted: true })),
+        final: 0,
+      }),
+      ...createDeviceHandlers(),
+      emptyRuleSetsHandler
+    );
+
+    renderWithRouter(
+      () => (
+        <div className='flex h-svh flex-col overflow-hidden'>
+          <EditorPage />
+        </div>
+      ),
+      { validateSearch: parseRuleSearch }
+    );
+
+    const search = await screen.findByRole('textbox', { name: /Поиск/iu });
+    await userEvent.fill(search, 'proxy');
+
+    const table = await screen.findByRole('table', { name: 'Правила маршрутизации' });
+    const targetRow = within(table).getByRole('button', { name: /alpha\.example → proxy, правило 1/ });
+    const nextRow = within(table).getByRole('button', { name: /beta\.example → proxy, правило 2/ });
+    targetRow.scrollIntoView({ block: 'nearest' });
+    await userEvent.click(targetRow);
+
+    const editor = await within(table).findByRole('region');
+    const editorBox = editor.getBoundingClientRect();
+    const nextRowBox = nextRow.getBoundingClientRect();
+    expect(nextRowBox.y).toBeGreaterThanOrEqual(editorBox.bottom - 1);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(375);
+
+    await userEvent.click(within(editor).getByRole('tab', { name: 'JSON' }));
+    expect((await within(editor).findByRole<HTMLTextAreaElement>('textbox')).value).toContain('proxy');
+
+    await userEvent.click(within(editor).getByRole('tab', { name: 'Форма' }));
+    await userEvent.fill(within(editor).getByRole('textbox', { name: 'Имя' }), 'Filtered rule');
+    await waitFor(() => {
+      expect(ConfigDocumentState.getState().draft).toContain('Filtered rule');
+    });
+  });
+
+  it('previews, confirms and undoes a destructive rule action change while keeping invalid JSON buffer', async () => {
+    await page.viewport(375, 812);
+    const rules = [{ source_ip_cidr: ['192.168.1.100/32'], outbound: 'direct' }];
+    worker.use(
+      ...configHandlers(editConfig(rules), { seconds: 3600, rules: [{ index: 0, hits: 1, counted: true }], final: 0 }),
+      ...createDeviceHandlers(),
+      emptyRuleSetsHandler
+    );
+
+    renderWithRouter(
+      () => (
+        <div className='flex h-svh flex-col overflow-hidden'>
+          <EditorPage />
+          <Toaster />
+        </div>
+      ),
+      { validateSearch: parseRuleSearch }
+    );
+
+    await userEvent.click(await screen.findByRole('button', { name: /192\.168\.1\.100\/32 → direct, правило 1/ }));
+    const editor = await screen.findByRole('region', { name: '192.168.1.100/32 → direct' });
+
+    await userEvent.click(within(editor).getByRole('combobox', { name: 'Что делать' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'оборвать' }));
+
+    const warning = await within(editor).findByRole('alert');
+    expect(within(warning).getByRole('listitem')).toHaveTextContent('Куда отправить');
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(375);
+
+    await userEvent.click(within(editor).getByRole('button', { name: 'Сменить действие' }));
+    await waitFor(() => {
+      expect(findValue(ConfigDocumentState.getState().draft ?? '', ['route', 'rules', 0])).toEqual({
+        source_ip_cidr: ['192.168.1.100/32'],
+        action: 'reject',
+      });
+    });
+
+    await userEvent.click(screen.getByRole('tab', { name: 'JSON' }));
+    const jsonInput = await screen.findByRole<HTMLTextAreaElement>('textbox', { name: /Правило 1 текстом/ });
+    if (jsonInput.hasAttribute('readonly')) {
+      await userEvent.click(screen.getByRole('button', { name: 'Показать секреты' }));
+    }
+    await userEvent.fill(jsonInput, '{ "action": ');
+    expect(jsonInput).toHaveAttribute('aria-invalid', 'true');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Отменить' }));
+    expect(jsonInput).toHaveValue('{ "action": ');
+    expect(jsonInput).toHaveAttribute('aria-invalid', 'true');
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Форма' }));
+    const actionSelect = await screen.findByRole('combobox', { name: 'Что делать' });
+    expect(within(actionSelect).getByText('направить через выход')).toBeVisible();
+    expect(within(screen.getByRole('combobox', { name: 'Куда отправить' })).getByText('direct')).toBeVisible();
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+  });
+
+  it.each(['light', 'dark'] as const)(
+    'the inline rule link to the whole config meets AA text contrast in the %s theme',
+    async (theme) => {
+      await page.viewport(375, 812);
+      document.documentElement.classList.toggle('dark', theme === 'dark');
+      const rules = [{ source_ip_cidr: ['192.168.1.100/32'], outbound: 'direct' }];
+      worker.use(
+        ...configHandlers(editConfig(rules), {
+          seconds: 3600,
+          rules: [{ index: 0, hits: 1, counted: true }],
+          final: 0,
+        }),
+        ...createDeviceHandlers(),
+        emptyRuleSetsHandler
+      );
+
+      renderWithRouter(
+        () => (
+          <div className='flex h-svh flex-col overflow-hidden'>
+            <EditorPage />
+          </div>
+        ),
+        { validateSearch: parseRuleSearch }
+      );
+
+      await userEvent.click(await screen.findByRole('button', { name: /192\.168\.1\.100\/32 → direct, правило 1/ }));
+      const link = await screen.findByRole('link', { name: 'В общем конфиге' });
+      expect(getComputedStyle(link).textDecorationLine).toContain('underline');
+      expect(measureTextContrast(link)).toBeGreaterThanOrEqual(4.5);
+
+      await userEvent.hover(link);
+      expect(measureTextContrast(link)).toBeGreaterThanOrEqual(4.5);
+    }
+  );
+
+  it('repairing stale rule JSON surfaces conflict alert and resolves intervening form edit', async () => {
+    await page.viewport(1280, 800);
+    const rules = [{ source_ip_cidr: ['192.168.1.100/32'], outbound: 'direct' }];
+    worker.use(
+      ...configHandlers(editConfig(rules), { seconds: 3600, rules: [{ index: 0, hits: 1, counted: true }], final: 0 }),
+      ...createDeviceHandlers(),
+      emptyRuleSetsHandler
+    );
+
+    renderWithRouter(
+      () => (
+        <div className='flex h-svh flex-col overflow-hidden'>
+          <EditorPage />
+        </div>
+      ),
+      { validateSearch: parseRuleSearch }
+    );
+
+    await userEvent.click(await screen.findByRole('button', { name: /192\.168\.1\.100\/32 → direct, правило 1/ }));
+    await userEvent.click(screen.getByRole('tab', { name: 'JSON' }));
+
+    const jsonInput = await screen.findByRole<HTMLTextAreaElement>('textbox', { name: /Правило 1 текстом/ });
+    const originalJson = jsonInput.value;
+    await userEvent.fill(jsonInput, originalJson.slice(0, -1));
+    expect(jsonInput).toHaveAttribute('aria-invalid', 'true');
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Форма' }));
+    await userEvent.click(screen.getByRole('combobox', { name: 'Куда отправить' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'proxy' }));
+    await waitFor(() => {
+      expect(findValue(ConfigDocumentState.getState().draft ?? '', ['route', 'rules', 0, 'outbound'])).toBe('proxy');
+    });
+
+    await userEvent.click(screen.getByRole('tab', { name: 'JSON' }));
+    const editedJson = await screen.findByRole<HTMLTextAreaElement>('textbox', { name: /Правило 1 текстом/ });
+    if (editedJson.hasAttribute('readonly')) {
+      await userEvent.click(screen.getByRole('button', { name: 'Показать секреты' }));
+    }
+    expect(editedJson).toHaveValue(originalJson.slice(0, -1));
+    await userEvent.fill(editedJson, originalJson);
+
+    const conflict = await screen.findByRole('alert');
+    await userEvent.click(within(conflict).getByRole('button', { name: 'Заменить текстом JSON' }));
+    await waitFor(() => {
+      expect(findValue(ConfigDocumentState.getState().draft ?? CONFIG, ['route', 'rules', 0, 'outbound'])).toBe(
+        'direct'
+      );
+    });
+  });
+
+  it('Editor stages a new domain rule with the name entered before its first condition', async () => {
+    await page.viewport(1280, 800);
+    const rules = [{ source_ip_cidr: ['192.168.1.100/32'], outbound: 'direct' }];
+    worker.use(
+      ...configHandlers(editConfig(rules), { seconds: 3600, rules: [{ index: 0, hits: 1, counted: true }], final: 0 }),
+      ...createDeviceHandlers(),
+      emptyRuleSetsHandler
+    );
+
+    renderWithRouter(
+      () => (
+        <div className='flex h-svh flex-col overflow-hidden'>
+          <EditorPage />
+        </div>
+      ),
+      { validateSearch: parseRuleSearch }
+    );
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Добавить правило' }));
+    const nameInput = await screen.findByRole('textbox', { name: 'Имя' });
+    await userEvent.fill(nameInput, 'New domain rule');
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Добавить условие' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Домен' }));
+
+    const domainInput = await screen.findByRole('combobox', { name: /^Домен$/ });
+    await userEvent.type(domainInput, 'new-rule.example{Enter}');
+    await userEvent.keyboard('{Escape}');
+
+    await waitFor(() => {
+      expect(ConfigDocumentState.getState().draft ?? '').toContain('// New domain rule');
+    });
+    expect(ConfigDocumentState.getState().draft ?? '').toContain('new-rule.example');
   });
 });

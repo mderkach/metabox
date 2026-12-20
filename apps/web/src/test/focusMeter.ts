@@ -210,3 +210,8 @@ export function createFocusMeter() {
     },
   };
 }
+
+export function measureTextContrast(element: HTMLElement): number | null {
+  const style = getComputedStyle(element);
+  return measureContrast(style.color, element, Number.parseFloat(style.opacity));
+}
