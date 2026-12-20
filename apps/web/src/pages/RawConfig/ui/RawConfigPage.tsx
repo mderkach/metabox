@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import {
   CONFIG_SECTION,
   ConfigDocumentState,
+  ConfigDocumentStore,
   ruleNodePath,
   sectionNodePath,
   useConfigDocument,
@@ -53,13 +54,21 @@ export function RawConfigPage({ simpleLink }: { simpleLink?: PageLink } = {}) {
 
   const scheduleReplace = useCallback(
     (next: string) => {
+      const { applied: currentApplied, draft: currentDraft } = ConfigDocumentStore.getState();
+      const wasTextDirty = currentDraft !== null && currentDraft !== currentApplied;
+      if (wasTextDirty !== (next !== currentApplied)) {
+        clearPending();
+        replace(next);
+        return;
+      }
+
       pendingTextRef.current = next;
       if (timerRef.current !== null) {
         clearTimeout(timerRef.current);
       }
       timerRef.current = setTimeout(flushPending, DRAFT_SYNC_DELAY_MS);
     },
-    [flushPending]
+    [clearPending, flushPending, replace]
   );
 
   useEffect(
@@ -70,6 +79,19 @@ export function RawConfigPage({ simpleLink }: { simpleLink?: PageLink } = {}) {
       }
     },
     [clearPending, raw.revision]
+  );
+
+  useEffect(
+    function flushOnPageUnload() {
+      window.addEventListener('pagehide', flushPending);
+      window.addEventListener('beforeunload', flushPending);
+
+      return function removeFlushOnPageUnload() {
+        window.removeEventListener('pagehide', flushPending);
+        window.removeEventListener('beforeunload', flushPending);
+      };
+    },
+    [flushPending]
   );
 
   useEffect(

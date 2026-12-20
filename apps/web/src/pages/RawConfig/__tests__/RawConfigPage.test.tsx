@@ -182,7 +182,7 @@ describe('config as text', () => {
     expect(editor).toHaveValue(brokenDraft);
   });
 
-  it('defers keystroke sync to the store and flushes immediately on blur or unmount', async () => {
+  it('commits clean-dirty transitions immediately, defers intermediate keystrokes, and flushes on blur, pagehide or unmount', async () => {
     serveConfig(VALID_CONFIG);
 
     const user = userEvent.setup();
@@ -191,9 +191,24 @@ describe('config as text', () => {
     const editor = await screen.findByRole('textbox', { name: 'Конфиг текстом' });
 
     await user.type(editor, ' ');
-    expect(ConfigDocumentState.getState().draft).toBeNull();
+    expect(ConfigDocumentState.getState().draft).toBe(`${VALID_CONFIG} `);
+
+    await user.type(editor, ' ');
+    expect(ConfigDocumentState.getState().draft).toBe(`${VALID_CONFIG} `);
 
     await user.click(screen.getByRole('textbox', { name: 'Поиск по тексту конфига' }));
+    expect(ConfigDocumentState.getState().draft).toBe(`${VALID_CONFIG}  `);
+
+    await user.type(editor, ' ');
+    expect(ConfigDocumentState.getState().draft).toBe(`${VALID_CONFIG}  `);
+
+    window.dispatchEvent(new Event('pagehide'));
+    expect(ConfigDocumentState.getState().draft).toBe(`${VALID_CONFIG}   `);
+
+    await user.type(editor, '{Backspace}{Backspace}{Backspace}');
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+
+    await user.type(editor, ' ');
     expect(ConfigDocumentState.getState().draft).toBe(`${VALID_CONFIG} `);
 
     await user.type(editor, ' ');
