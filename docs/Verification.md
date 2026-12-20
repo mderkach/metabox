@@ -863,14 +863,14 @@ On the mock stand, keyboard checks at 1440 and 375 px in both themes exercised r
 
 ### Compact norm editor
 
-The layout matrix runs at 320 and 375 px with touch and at 901, 1101, 2213 and 2711 px, all in both themes. It checks stable row height and the positions of the field, action slot and neighbors through editing, Save and both reset paths.
+The browser layout matrix runs at 320, 375, 901, 1101, 2213 and 2711 px across light and dark themes. It checks stable row height and the positions of the field, action slot and neighbors through editing, Save and both reset paths.
 
-| ID     | Kind   | File                                                          | Check                                                                                              |
-| ------ | ------ | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| AC-113 | e2e    | `apps/web/e2e/proxyLatencyNorm.e2e.test.ts`                   | `keeps the row and controls fixed in`                                                              |
-| AC-113 | e2e    | `apps/web/e2e/proxyLatencyNorm.e2e.test.ts`                   | `clears the norm immediately when a raw sample has no hourly median`                               |
-| AC-113 | e2e    | `apps/web/e2e/proxyLatencyNorm.e2e.test.ts`                   | `updates the chart from current automatic data while refetch waits and preserves no-answer status` |
-| AC-113 | vitest | `apps/web/src/entities/Proxy/__tests__/Proxy.latency.test.ts` | `keeps the delay but withholds a stale warning when the current streak cannot be proven`           |
+| ID     | Kind   | File                                                                    | Check                                                                                              |
+| ------ | ------ | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| AC-113 | vitest | `apps/web/src/pages/Proxies/__tests__/ProxiesMetadata.browser.test.tsx` | `keeps the row and controls fixed at`                                                              |
+| AC-113 | vitest | `apps/web/src/pages/Proxies/__tests__/ProxiesMetadata.test.tsx`         | `clears the norm immediately when a raw sample has no hourly median`                               |
+| AC-113 | vitest | `apps/web/src/pages/Proxies/__tests__/ProxiesMetadata.test.tsx`         | `updates the chart from current automatic data while refetch waits and preserves no-answer status` |
+| AC-113 | vitest | `apps/web/src/entities/Proxy/__tests__/Proxy.latency.test.ts`           | `keeps the delay but withholds a stale warning when the current streak cannot be proven`           |
 
 ### Simple Routes foundation
 
@@ -1029,17 +1029,18 @@ An independent Impeccable review on the mock stand at 1280 × 800 and 375 × 812
 
 ### Overview states and panel motion
 
-| ID     | Kind | File                                      | Check                                                                                                             |
-| ------ | ---- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| AC-95  | e2e  | `apps/web/e2e/overviewStates.e2e.test.ts` | `renders the normal state with shares, outbound rows and deep links`                                              |
-| AC-96  | e2e  | `apps/web/e2e/overviewStates.e2e.test.ts` | `updates the Overview latency warning when a custom norm is saved and reset on Proxies`                           |
-| AC-97  | e2e  | `apps/web/e2e/overviewStates.e2e.test.ts` | `renders the normal state with shares, outbound rows and deep links`                                              |
-| AC-98  | e2e  | `apps/web/e2e/overviewStates.e2e.test.ts` | `renders the normal state with shares, outbound rows and deep links`                                              |
-| AC-99  | e2e  | `apps/web/e2e/overviewStates.e2e.test.ts` | `renders the normal state with shares, outbound rows and deep links`                                              |
-| AC-100 | e2e  | `apps/web/e2e/overviewStates.e2e.test.ts` | `renders the core stopped state with restore action, folded error, history and daemon readings`                   |
-| AC-114 | e2e  | `apps/web/e2e/panelMotion.e2e.test.ts`    | `animates route transitions in both directions including browser history and keeps popover geometry stable`       |
-| AC-114 | e2e  | `apps/web/e2e/panelMotion.e2e.test.ts`    | `removes non-essential animation under prefers-reduced-motion while preserving state, focus and popover geometry` |
-| AC-114 | e2e  | `apps/web/e2e/panelMotion.e2e.test.ts`    | `navigates in both directions and keeps controls usable without the View Transition API`                          |
+| ID     | Kind   | File                                                                    | Check                                                                                                                |
+| ------ | ------ | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| AC-95  | e2e    | `apps/web/e2e/overviewStates.e2e.test.ts`                               | `renders the normal state with shares, outbound rows and deep links`                                                 |
+| AC-96  | e2e    | `apps/web/e2e/overviewStates.e2e.test.ts`                               | `updates the Overview latency warning when a custom norm is saved and reset on Proxies`                              |
+| AC-97  | e2e    | `apps/web/e2e/overviewStates.e2e.test.ts`                               | `renders the normal state with shares, outbound rows and deep links`                                                 |
+| AC-98  | e2e    | `apps/web/e2e/overviewStates.e2e.test.ts`                               | `renders the normal state with shares, outbound rows and deep links`                                                 |
+| AC-99  | e2e    | `apps/web/e2e/overviewStates.e2e.test.ts`                               | `renders the normal state with shares, outbound rows and deep links`                                                 |
+| AC-100 | e2e    | `apps/web/e2e/overviewStates.e2e.test.ts`                               | `renders the core stopped state with restore action, folded error, history and daemon readings`                      |
+| AC-114 | e2e    | `apps/web/e2e/panelMotion.e2e.test.ts`                                  | `animates route transitions in both directions including browser history and keeps shell navigation geometry stable` |
+| AC-114 | e2e    | `apps/web/e2e/panelMotion.e2e.test.ts`                                  | `removes non-essential animation under prefers-reduced-motion while preserving navigation, state and focus`          |
+| AC-114 | e2e    | `apps/web/e2e/panelMotion.e2e.test.ts`                                  | `navigates in both directions and keeps controls usable without the View Transition API`                             |
+| AC-114 | vitest | `apps/web/src/pages/Overview/__tests__/OverviewMotion.browser.test.tsx` | `keeps anchored help popover geometry stable, animates mode notice and toggles disclosures at`                       |
 
 ### Server latency
 
@@ -1165,9 +1166,6 @@ The mock browser run covers Chromium and simulated API responses. Live intercept
 | AC-97  | e2e     | `apps/web/e2e/overviewStatesAndLatency.e2e.test.ts`                              | `renders normal Overview state without attention items or horizontal overflow`                                                                                       |
 | AC-98  | e2e     | `apps/web/e2e/overviewStatesAndLatency.e2e.test.ts`                              | `reflects custom and automatic usual latency changes from Proxies on Overview`                                                                                       |
 | AC-102 | e2e     | `apps/web/e2e/overviewStatesAndLatency.e2e.test.ts`                              | `reflects custom and automatic usual latency changes from Proxies on Overview`                                                                                       |
-| AC-114 | e2e     | `apps/web/e2e/panelTransitions.e2e.test.ts`                                      | `animates navigation in both directions and browser history, and keeps popover geometry and focus stable`                                                            |
-| AC-114 | e2e     | `apps/web/e2e/panelTransitions.e2e.test.ts`                                      | `completes navigation and contextual disclosures under reduced motion`                                                                                               |
-| AC-114 | e2e     | `apps/web/e2e/panelTransitions.e2e.test.ts`                                      | `navigates cleanly when View Transition API is unavailable`                                                                                                          |
 | AC-120 | vitest  | `apps/web/src/pages/Editor/__tests__/EditorPage.test.tsx`                        | `opens the panel from a rule row and closes it`                                                                                                                      |
 | AC-120 | e2e     | `apps/web/e2e/routesInlineEditor.e2e.test.ts`                                    | `repairing stale rule JSON preserves the intervening form edit`                                                                                                      |
 | AC-120 | vitest  | `apps/web/src/pages/Editor/__tests__/EditorPage.test.tsx`                        | `opens a rule inline under its row on a narrow screen, not as a sheet`                                                                                               |
@@ -1341,43 +1339,39 @@ The mock browser run covers Chromium and simulated API responses. Live intercept
 
 ### Manual VLESS, REALITY and XHTTP
 
-| ID     | Kind   | File                                        | Check                                                                                                                                                                   |
-| ------ | ------ | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| AC-135 | e2e    | `apps/web/e2e/manualVlessXhttp.e2e.test.ts` | `adds a VLESS REALITY XHTTP server from provider settings in one draft edit`                                                                                            |
-| AC-135 | e2e    | `apps/web/e2e/manualVlessXhttp.e2e.test.ts` | `reveals and focuses the incompatible XHTTP mode before staging the node`                                                                                               |
-| AC-135 | e2e    | `apps/web/e2e/manualVlessXhttp.e2e.test.ts` | `preserves existing node settings and comments across Form and JSON edits`                                                                                              |
-| AC-135 | e2e    | `apps/web/e2e/manualVlessXhttp.e2e.test.ts` | `keeps link import and existing editors available for other profiles`                                                                                                   |
-| AC-135 | manual |                                             | Check the minimum guided config with the pinned core in a disposable bench.                                                                                             |
-| AC-135 | manual |                                             | Compare add, edit and recovery with the approved interaction at desktop, 375 and 320 CSS px, both themes and languages, with long names, keyboard and 200% text resize. |
+| ID     | Kind   | File                                                                          | Check                                                                                                                                                                   |
+| ------ | ------ | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-135 | e2e    | `apps/web/e2e/manualVlessXhttp.e2e.test.ts`                                   | `adds a VLESS REALITY XHTTP server from provider settings in one draft edit`                                                                                            |
+| AC-135 | vitest | `apps/web/src/pages/Section/__tests__/SectionGuidedProfiles.browser.test.tsx` | `reveals and focuses an incompatible VLESS XHTTP mode before staging, then stages once corrected`                                                                       |
+| AC-135 | vitest | `apps/web/src/pages/Section/__tests__/SectionGuidedProfiles.test.tsx`         | `preserves VLESS XHTTP settings and comments across Form and JSON, stages link padding, and keeps other editors available`                                              |
+| AC-135 | manual |                                                                               | Check the minimum guided config with the pinned core in a disposable bench.                                                                                             |
+| AC-135 | manual |                                                                               | Compare add, edit and recovery with the approved interaction at desktop, 375 and 320 CSS px, both themes and languages, with long names, keyboard and 200% text resize. |
 
 ### Effective panel listeners and HTTPS status
 
-| ID     | Kind    | File                                                                        | Check                                                                                                                          |
-| ------ | ------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| AC-136 | go-test | `apps/metaboxd/internal/cert/cert_test.go`                                  | `TestManagerMetadataUpdatesOnHandshakeRenewal`                                                                                 |
-| AC-136 | go-test | `apps/metaboxd/internal/cert/pair_test.go`                                  | `TestPairMetadataParsesNilLeaf`                                                                                                |
-| AC-136 | go-test | `apps/metaboxd/internal/cert/panel_test.go`                                 | `TestPanelIssuesOwnRootWithoutPair`                                                                                            |
-| AC-136 | go-test | `apps/metaboxd/internal/cert/panel_test.go`                                 | `TestPanelServesTheOwnerPair`                                                                                                  |
-| AC-136 | go-test | `apps/metaboxd/internal/access/access_test.go`                              | `TestReaderRead`                                                                                                               |
-| AC-136 | go-test | `apps/metaboxd/internal/access/access_test.go`                              | `TestDrift`                                                                                                                    |
-| AC-136 | go-test | `apps/metaboxd/internal/httpapi/access_test.go`                             | `TestAccessRequiresSessionWhenPasswordProtected`                                                                               |
-| AC-136 | go-test | `apps/metaboxd/internal/httpapi/access_test.go`                             | `TestAccessPlainHTTPWithDriftAndBindFailure`                                                                                   |
-| AC-136 | go-test | `apps/metaboxd/internal/httpapi/access_test.go`                             | `TestAccessWildcardDetection`                                                                                                  |
-| AC-136 | go-test | `apps/metaboxd/internal/httpapi/access_test.go`                             | `TestAccessTLSModesAndPrivacy`                                                                                                 |
-| AC-136 | go-test | `apps/metaboxd/internal/httpapi/access_test.go`                             | `TestAccessKeepsObservedWhenUCIReadFails`                                                                                      |
-| AC-136 | vitest  | `apps/web/src/entities/Access/__tests__/Access.test.ts`                     | `parses and adapts a daemon_ca access payload`                                                                                 |
-| AC-136 | vitest  | `apps/web/src/entities/Access/__tests__/Access.test.ts`                     | `rejects unknown enum values and unexpected fields strictly`                                                                   |
-| AC-136 | vitest  | `apps/web/src/features/Access/AccessStatus/__tests__/AccessStatus.test.tsx` | `renders daemon CA details, SHA-256 fingerprint, and /metabox-ca.crt link separately from saved UCI settings`                  |
-| AC-136 | vitest  | `apps/web/src/features/Access/AccessStatus/__tests__/AccessStatus.test.tsx` | `shows wildcard warning, startup bind failure, extra allowed origin, plain HTTP note, and pending drift banner`                |
-| AC-136 | vitest  | `apps/web/src/features/Access/AccessStatus/__tests__/AccessStatus.test.tsx` | `shows custom certificate metadata without /metabox-ca.crt or CA fingerprint`                                                  |
-| AC-136 | vitest  | `apps/web/src/features/Access/AccessStatus/__tests__/AccessStatus.test.tsx` | `keeps live observations visible when UCI is invalid, unavailable, or read_failed with retry`                                  |
-| AC-136 | vitest  | `apps/web/src/features/Access/AccessStatus/__tests__/AccessStatus.test.tsx` | `hides cleanly when an older daemon returns 404 not_found`                                                                     |
-| AC-136 | vitest  | `apps/web/src/pages/Settings/__tests__/SettingsPage.test.tsx`               | `shows access, agents and system as sections of one screen`                                                                    |
-| AC-136 | e2e     | `apps/web/e2e/accessStatus.e2e.test.ts`                                     | `shows effective panel listeners, restrictions, daemon CA fingerprint, and saved UCI in Settings → Access`                     |
-| AC-136 | e2e     | `apps/web/e2e/accessStatus.e2e.test.ts`                                     | `stress dataset with wildcard, IPv6, bind failures, 95-char SHA-256, drift, and invalid UCI wraps without horizontal overflow` |
-| AC-136 | e2e     | `apps/web/e2e/accessStatus.e2e.test.ts`                                     | `custom TLS certificate omits /metabox-ca.crt download`                                                                        |
-| AC-136 | e2e     | `apps/web/e2e/accessStatus.e2e.test.ts`                                     | `read_failed keeps observed listeners visible and retries`                                                                     |
-| AC-136 | e2e     | `apps/web/e2e/accessStatus.e2e.test.ts`                                     | `404 not_found hides the card without breaking Settings → Access`                                                              |
+| ID     | Kind    | File                                                                                | Check                                                                                                           |
+| ------ | ------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| AC-136 | go-test | `apps/metaboxd/internal/cert/cert_test.go`                                          | `TestManagerMetadataUpdatesOnHandshakeRenewal`                                                                  |
+| AC-136 | go-test | `apps/metaboxd/internal/cert/pair_test.go`                                          | `TestPairMetadataParsesNilLeaf`                                                                                 |
+| AC-136 | go-test | `apps/metaboxd/internal/cert/panel_test.go`                                         | `TestPanelIssuesOwnRootWithoutPair`                                                                             |
+| AC-136 | go-test | `apps/metaboxd/internal/cert/panel_test.go`                                         | `TestPanelServesTheOwnerPair`                                                                                   |
+| AC-136 | go-test | `apps/metaboxd/internal/access/access_test.go`                                      | `TestReaderRead`                                                                                                |
+| AC-136 | go-test | `apps/metaboxd/internal/access/access_test.go`                                      | `TestDrift`                                                                                                     |
+| AC-136 | go-test | `apps/metaboxd/internal/httpapi/access_test.go`                                     | `TestAccessRequiresSessionWhenPasswordProtected`                                                                |
+| AC-136 | go-test | `apps/metaboxd/internal/httpapi/access_test.go`                                     | `TestAccessPlainHTTPWithDriftAndBindFailure`                                                                    |
+| AC-136 | go-test | `apps/metaboxd/internal/httpapi/access_test.go`                                     | `TestAccessWildcardDetection`                                                                                   |
+| AC-136 | go-test | `apps/metaboxd/internal/httpapi/access_test.go`                                     | `TestAccessTLSModesAndPrivacy`                                                                                  |
+| AC-136 | go-test | `apps/metaboxd/internal/httpapi/access_test.go`                                     | `TestAccessKeepsObservedWhenUCIReadFails`                                                                       |
+| AC-136 | vitest  | `apps/web/src/entities/Access/__tests__/Access.test.ts`                             | `parses and adapts a daemon_ca access payload`                                                                  |
+| AC-136 | vitest  | `apps/web/src/entities/Access/__tests__/Access.test.ts`                             | `rejects unknown enum values and unexpected fields strictly`                                                    |
+| AC-136 | vitest  | `apps/web/src/features/Access/AccessStatus/__tests__/AccessStatus.test.tsx`         | `renders daemon CA details, SHA-256 fingerprint, and /metabox-ca.crt link separately from saved UCI settings`   |
+| AC-136 | vitest  | `apps/web/src/features/Access/AccessStatus/__tests__/AccessStatus.test.tsx`         | `shows wildcard warning, startup bind failure, extra allowed origin, plain HTTP note, and pending drift banner` |
+| AC-136 | vitest  | `apps/web/src/features/Access/AccessStatus/__tests__/AccessStatus.test.tsx`         | `shows custom certificate metadata without /metabox-ca.crt or CA fingerprint`                                   |
+| AC-136 | vitest  | `apps/web/src/features/Access/AccessStatus/__tests__/AccessStatus.test.tsx`         | `keeps live observations visible when UCI is invalid, unavailable, or read_failed with retry`                   |
+| AC-136 | vitest  | `apps/web/src/features/Access/AccessStatus/__tests__/AccessStatus.test.tsx`         | `hides cleanly when an older daemon returns 404 not_found`                                                      |
+| AC-136 | vitest  | `apps/web/src/pages/Settings/__tests__/SettingsPage.test.tsx`                       | `shows access, agents and system as sections of one screen`                                                     |
+| AC-136 | vitest  | `apps/web/src/pages/Settings/__tests__/SettingsPage.test.tsx`                       | `hides the listeners card on 404 not_found without breaking Settings → Access`                                  |
+| AC-136 | vitest  | `apps/web/src/features/Access/AccessStatus/__tests__/AccessStatus.browser.test.tsx` | `wraps wildcard, IPv6, bind failures, 95-char SHA-256, drift, and invalid UCI without horizontal overflow at`   |
 
 ### Diagnostic bundle and bounded reproduction trace
 
@@ -1403,31 +1397,26 @@ The mock browser run covers Chromium and simulated API responses. Live intercept
 
 ### Common guided manual profiles and remote rule sets
 
-| ID     | Kind    | File                                                                                  | Check                                                                                                                     |
-| ------ | ------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| AC-152 | go-test | `tools/schemagen/guided_profiles_test.go`                                             | `TestGuidedManualProfileFixturesCheckOnPinnedFork`                                                                        |
-| AC-152 | vitest  | `apps/web/src/features/Config/ConfigNodeForm/__tests__/ConfigNodeForm.guided.test.ts` | `validates Shadowsocks 2022 keys, EIH, SIP003 plugin_opts, and uot/multiplex conflicts`                                   |
-| AC-152 | vitest  | `apps/web/src/features/Config/ConfigNodeForm/__tests__/ConfigNodeForm.guided.test.ts` | `validates Hysteria2 port-hopping conflict and Salamander obfs password`                                                  |
-| AC-152 | vitest  | `apps/web/src/features/Config/ConfigNodeForm/__tests__/ConfigNodeForm.guided.test.ts` | `rejects detour on a direct outbound`                                                                                     |
-| AC-152 | e2e     | `apps/web/e2e/manualShadowsocks.e2e.test.ts`                                          | `adds a Shadowsocks outbound and validates 2022 base64 key format before staging`                                         |
-| AC-152 | e2e     | `apps/web/e2e/manualShadowsocks.e2e.test.ts`                                          | `edits a Shadowsocks outbound across Form and JSON while preserving comments and SIP003 options`                          |
-| AC-152 | e2e     | `apps/web/e2e/manualTrojan.e2e.test.ts`                                               | `adds a Trojan TLS outbound with tls.enabled preset in one draft edit`                                                    |
-| AC-152 | e2e     | `apps/web/e2e/manualTrojan.e2e.test.ts`                                               | `edits Trojan TLS preserving comments and keeps non-TLS Trojan on generic schema editor`                                  |
-| AC-152 | e2e     | `apps/web/e2e/manualHysteria2.e2e.test.ts`                                            | `adds a Hysteria2 outbound validating port conflict and Salamander obfs password`                                         |
-| AC-152 | e2e     | `apps/web/e2e/manualHysteria2.e2e.test.ts`                                            | `edits a Hysteria2 outbound across Form and JSON preserving comments and bandwidth`                                       |
-| AC-152 | e2e     | `apps/web/e2e/manualDirect.e2e.test.ts`                                               | `adds a minimal direct outbound from tag alone with no extra dial keys`                                                   |
-| AC-152 | e2e     | `apps/web/e2e/manualDirect.e2e.test.ts`                                               | `edits a direct outbound preserving untouched dial fields and comments`                                                   |
-| AC-153 | go-test | `tools/schemagen/guided_profiles_test.go`                                             | `TestGuidedManualProfileFixturesCheckOnPinnedFork`                                                                        |
-| AC-153 | vitest  | `apps/web/src/features/Config/ConfigNodeForm/__tests__/ConfigNodeForm.guided.test.ts` | `validates WireGuard keys, CIDRs, and listen_port/detour conflict`                                                        |
-| AC-153 | vitest  | `apps/web/src/features/Config/ConfigNodeForm/__tests__/ConfigNodeForm.guided.test.ts` | `patches WireGuard peers[0] via leaf JSONPath without touching peers[1..]`                                                |
-| AC-153 | e2e     | `apps/web/e2e/manualWireguard.e2e.test.ts`                                            | `adds a single-peer WireGuard endpoint in Endpoints`                                                                      |
-| AC-153 | e2e     | `apps/web/e2e/manualWireguard.e2e.test.ts`                                            | `edits peers[0] on a multi-peer WireGuard endpoint without losing peers[1] or comments`                                   |
-| AC-153 | e2e     | `apps/web/e2e/manualMixedInbound.e2e.test.ts`                                         | `adds a mixed HTTP/SOCKS inbound defaulting to 127.0.0.1 with lowercase user accounts`                                    |
-| AC-153 | e2e     | `apps/web/e2e/manualMixedInbound.e2e.test.ts`                                         | `edits a mixed inbound preserving legacy capitalized user keys and JSONC comments`                                        |
-| AC-154 | go-test | `tools/schemagen/guided_profiles_test.go`                                             | `TestGuidedManualProfileFixturesCheckOnPinnedFork`                                                                        |
-| AC-154 | vitest  | `apps/web/src/features/RuleSet/RuleSetRemoteForm/__tests__/RuleSetEditForm.test.tsx`  | `reports specific URL errors, blocks http_client conflict with download_detour, and preserves inline http_client options` |
-| AC-154 | vitest  | `apps/web/src/features/RuleSet/RuleSetRemoteForm/__tests__/RuleSetEditForm.test.tsx`  | `prevents setting http_client while deprecated download_detour is still present`                                          |
-| AC-154 | e2e     | `apps/web/e2e/ruleSets.e2e.test.ts`                                                   | `remote rule-set edit shows specific URL errors, auto-expands extra settings, and writes http_client`                     |
+| ID     | Kind    | File                                                                                  | Check                                                                                                                                 |
+| ------ | ------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-152 | go-test | `tools/schemagen/guided_profiles_test.go`                                             | `TestGuidedManualProfileFixturesCheckOnPinnedFork`                                                                                    |
+| AC-152 | vitest  | `apps/web/src/features/Config/ConfigNodeForm/__tests__/ConfigNodeForm.guided.test.ts` | `validates Shadowsocks 2022 keys, EIH, SIP003 plugin_opts, and uot/multiplex conflicts`                                               |
+| AC-152 | vitest  | `apps/web/src/features/Config/ConfigNodeForm/__tests__/ConfigNodeForm.guided.test.ts` | `validates Hysteria2 port-hopping conflict and Salamander obfs password`                                                              |
+| AC-152 | vitest  | `apps/web/src/features/Config/ConfigNodeForm/__tests__/ConfigNodeForm.guided.test.ts` | `rejects detour on a direct outbound`                                                                                                 |
+| AC-152 | vitest  | `apps/web/src/pages/Section/__tests__/SectionGuidedProfiles.browser.test.tsx`         | `adds a Shadowsocks outbound and validates 2022 base64 key format via the Method dropdown before staging`                             |
+| AC-152 | vitest  | `apps/web/src/pages/Section/__tests__/SectionGuidedProfiles.test.tsx`                 | `edits a Shadowsocks outbound across Form and JSON while preserving comments and SIP003 options`                                      |
+| AC-152 | vitest  | `apps/web/src/pages/Section/__tests__/SectionGuidedProfiles.test.tsx`                 | `adds and edits a Trojan TLS outbound with tls.enabled preset while preserving comments`                                              |
+| AC-152 | vitest  | `apps/web/src/pages/Section/__tests__/SectionGuidedProfiles.test.tsx`                 | `adds and edits a Hysteria2 outbound while rejecting simultaneous port and port ranges and preserving bandwidth`                      |
+| AC-152 | vitest  | `apps/web/src/pages/Section/__tests__/SectionGuidedProfiles.test.tsx`                 | `adds a minimal direct outbound with no extra dial keys and renames an existing one preserving dial fields and comments`              |
+| AC-153 | go-test | `tools/schemagen/guided_profiles_test.go`                                             | `TestGuidedManualProfileFixturesCheckOnPinnedFork`                                                                                    |
+| AC-153 | vitest  | `apps/web/src/features/Config/ConfigNodeForm/__tests__/ConfigNodeForm.guided.test.ts` | `validates WireGuard keys, CIDRs, and listen_port/detour conflict`                                                                    |
+| AC-153 | vitest  | `apps/web/src/features/Config/ConfigNodeForm/__tests__/ConfigNodeForm.guided.test.ts` | `patches WireGuard peers[0] via leaf JSONPath without touching peers[1..]`                                                            |
+| AC-153 | vitest  | `apps/web/src/pages/Section/__tests__/SectionGuidedProfiles.test.tsx`                 | `adds a single-peer WireGuard endpoint and edits peers[0] on a multi-peer endpoint without losing peers[1] or comments`               |
+| AC-153 | vitest  | `apps/web/src/pages/Section/__tests__/SectionGuidedProfiles.test.tsx`                 | `adds a mixed inbound defaulting to 127.0.0.1 with lowercase user accounts and edits preserving legacy capitalized keys and comments` |
+| AC-154 | go-test | `tools/schemagen/guided_profiles_test.go`                                             | `TestGuidedManualProfileFixturesCheckOnPinnedFork`                                                                                    |
+| AC-154 | vitest  | `apps/web/src/features/RuleSet/RuleSetRemoteForm/__tests__/RuleSetEditForm.test.tsx`  | `reports specific URL errors, blocks http_client conflict with download_detour, and preserves inline http_client options`             |
+| AC-154 | vitest  | `apps/web/src/features/RuleSet/RuleSetRemoteForm/__tests__/RuleSetEditForm.test.tsx`  | `prevents setting http_client while deprecated download_detour is still present`                                                      |
+| AC-154 | e2e     | `apps/web/e2e/ruleSets.e2e.test.ts`                                                   | `remote rule-set edit shows specific URL errors, auto-expands extra settings, and writes http_client`                                 |
 
 ### Configurable raw JSON indentation
 

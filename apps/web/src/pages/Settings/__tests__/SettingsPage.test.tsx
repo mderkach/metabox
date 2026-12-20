@@ -4,6 +4,7 @@ import { screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 
+import { ACCESS_ENDPOINT } from '@entities/Access';
 import { createAccessHandlers } from '@entities/Access/__tests__/Access.handlers';
 import { createAuthHandlers } from '@entities/Auth/__tests__/Auth.handlers';
 import { DAEMON_ENDPOINT } from '@entities/Daemon';
@@ -41,5 +42,31 @@ describe('settings screen', () => {
     expect(await screen.findByRole('heading', { level: 3, name: 'Адреса и HTTPS' })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Включить' })).toBeInTheDocument();
     expect(await screen.findByText('работает')).toBeInTheDocument();
+  });
+
+  it('hides the listeners card on 404 not_found without breaking Settings → Access', async () => {
+    server.use(
+      http.get(ACCESS_ENDPOINT.state(), () =>
+        HttpResponse.json({ code: 'not_found', message: 'not found' }, { status: 404 })
+      ),
+      ...createAuthHandlers(),
+      ...createMcpHandlers(),
+      ...createDataplaneMock().handlers,
+      http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.json(DAEMON_STATUS_FIXTURE)),
+      http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json(SERVICE_RUNNING_FIXTURE))
+    );
+
+    renderWithRouter(() => (
+      <SettingsPage
+        devicesTo='/devices'
+        simpleTo='/config/simple'
+        inboundsTo={{ to: '/config/$section', params: { section: 'inbounds' } }}
+        routeTo={{ to: '/config/$section', params: { section: 'route' } }}
+      />
+    ));
+
+    expect(await screen.findByLabelText('Новый пароль')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Доступ' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 3, name: 'Адреса и HTTPS' })).not.toBeInTheDocument();
   });
 });
