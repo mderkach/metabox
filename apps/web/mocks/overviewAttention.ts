@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw';
 
 import { STAND_CONFIG_ETAG } from '@entities/Config/__tests__/Config.handlers';
-import { DAEMON_STATUS_FIXTURE, RECOVERY_FIXTURE } from '@entities/Daemon/__tests__/Daemon.fixture';
+import { RECOVERY_FIXTURE } from '@entities/Daemon/__tests__/Daemon.fixture';
 import { createStatefulDaemonHandlers } from '@entities/Daemon/__tests__/Daemon.handlers';
 import { CLASH_DELAY_FIXTURE, type CLASH_PROXIES_FIXTURE } from '@entities/Proxy/__tests__/Proxy.fixture';
 import { createStatefulProxyHandlers } from '@entities/Proxy/__tests__/Proxy.handlers';
@@ -87,25 +87,5 @@ export function groupAttentionHandlers() {
     }),
     ...createStatefulProxyHandlers({ proxies }),
     ...createStatefulDaemonHandlers(undefined, RECOVERY_FIXTURE),
-  ];
-}
-
-export const unavailableLatency = http.get('/api/latency', () => HttpResponse.json({ available: false, servers: [] }));
-
-export function recoveryOnlyHandlers() {
-  return [unavailableLatency, ...createStatefulDaemonHandlers(undefined, RECOVERY_FIXTURE)];
-}
-
-/** Independent browser contexts share the mock daemon's recovery state through their test fixture. */
-export function sharedRecoveryHandlers(present: () => Promise<boolean>, dismiss: () => Promise<void>) {
-  return [
-    unavailableLatency,
-    http.get('/api/status', async () =>
-      HttpResponse.json({ ...DAEMON_STATUS_FIXTURE, recovery: (await present()) ? RECOVERY_FIXTURE : undefined })
-    ),
-    http.delete('/api/status/recovery', async () => {
-      await dismiss();
-      return new HttpResponse(null, { status: 204 });
-    }),
   ];
 }
