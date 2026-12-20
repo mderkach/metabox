@@ -303,4 +303,18 @@ describe('section screen picked with the mouse', () => {
       await i18next.changeLanguage('ru');
     }
   });
+
+  it('desktop add action stays reachable while editing a node at 1280 px', async () => {
+    await page.viewport(1280, 800);
+    serveConfig(CONFIG_TEXT);
+
+    renderWithRouter(OutboundsSection);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'hk-01' }));
+    expect(await screen.findByRole('complementary', { name: 'hk-01' })).toBeVisible();
+
+    await openAddPanel();
+    expect(await screen.findByRole('complementary', { name: 'Новая запись' })).toBeVisible();
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+  });
 });

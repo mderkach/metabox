@@ -165,4 +165,45 @@ describe('EditorPage responsive layout, hit footer and LAN-device facet popovers
     expect(screen.getByRole('button', { name: 'Устройства: Ноутбук' })).toHaveFocus();
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
   });
+
+  it('desktop add action stays reachable while editing an inline rule at 1280 px', async () => {
+    await page.viewport(1280, 800);
+    const rules = [
+      { source_ip_cidr: ['192.168.1.100/32'], outbound: 'direct' },
+      { domain_suffix: ['example.org'], outbound: 'proxy' },
+    ];
+    worker.use(
+      ...configHandlers(editConfig(rules), {
+        seconds: 3600,
+        rules: [
+          { index: 0, hits: 10, counted: true },
+          { index: 1, hits: 5, counted: true },
+        ],
+        final: 0,
+      }),
+      ...createDeviceHandlers(),
+      emptyRuleSetsHandler
+    );
+
+    renderWithRouter(
+      () => (
+        <div className='flex h-svh flex-col overflow-hidden'>
+          <EditorPage />
+        </div>
+      ),
+      { validateSearch: parseRuleSearch }
+    );
+
+    const row = await screen.findByRole('button', { name: /192\.168\.1\.100\/32 → direct, правило 1/ });
+    await userEvent.click(row);
+    expect(await screen.findByRole('region', { name: '192.168.1.100/32 → direct' })).toBeVisible();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Добавить правило' }));
+    expect(
+      await screen.findByText(
+        'Правило появится в черновике, когда у него будет условие или сет правил: без условий оно забрало бы весь трафик.'
+      )
+    ).toBeVisible();
+    expect(ConfigDocumentState.getState().draft).toBeNull();
+  });
 });

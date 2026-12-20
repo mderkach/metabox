@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ACCESS_ENDPOINT } from '@entities/Access';
 import { createAccessHandlers } from '@entities/Access/__tests__/Access.handlers';
-import { createAuthHandlers } from '@entities/Auth/__tests__/Auth.handlers';
+import { createAuthHandlers, OTHER_SESSIONS_FIXTURE } from '@entities/Auth/__tests__/Auth.handlers';
 import { CONFIG_ENDPOINT, ConfigDocumentStore } from '@entities/Config';
 import { DAEMON_ENDPOINT, useDaemonReachable } from '@entities/Daemon';
 import { DAEMON_STATUS_FIXTURE, SERVICE_RUNNING_FIXTURE } from '@entities/Daemon/__tests__/Daemon.fixture';
@@ -369,5 +369,29 @@ describe('settings screen', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Демон metaboxd недоступен');
     expect(screen.queryByText('Подтверждения не было — прежняя настройка возвращена')).not.toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Смена перехвата' })).toBeInTheDocument();
+  });
+
+  it('setting a first password lists active sessions and ends another session with focus on the list', async () => {
+    const user = userEvent.setup();
+    serveSettingsScreen(DATAPLANE_FIXTURE.model);
+    server.use(...createAuthHandlers({ others: OTHER_SESSIONS_FIXTURE }));
+
+    renderWithRouter(SettingsWithDeviceRouteBar);
+
+    const newPassword = await screen.findByLabelText('Новый пароль');
+    await user.type(newPassword, 'correct horse');
+    await user.type(screen.getByLabelText('Новый пароль ещё раз'), 'correct horse');
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }));
+
+    const sessions = await screen.findByRole('list', { name: 'Сессии' });
+    expect(within(sessions).getByText('Этот браузер')).toBeInTheDocument();
+    expect(within(sessions).getByText('192.168.1.23')).toBeInTheDocument();
+
+    await user.click(within(sessions).getByRole('button', { name: 'Завершить сессию с 192.168.1.23' }));
+
+    await waitFor(() => {
+      expect(within(sessions).queryByText('192.168.1.23')).not.toBeInTheDocument();
+      expect(sessions).toHaveFocus();
+    });
   });
 });

@@ -392,4 +392,50 @@ describe('deprecated rule-set download outbound', () => {
     });
     expect(ConfigDocumentState.getState().draft).toBeNull();
   });
+
+  it('recovers from a URL scheme error and writes http_client detour to the draft', async () => {
+    const user = userEvent.setup();
+    const initial = `{"route":{"rule_set":[{"type":"local","tag":"own","path":"p"},{"type":"remote","tag":"custom-list","url":"https://lists.example.net/list.srs","update_interval":"12h"}]}}`;
+    ConfigDocumentState.getState().load(initial);
+    function ReactiveFormWithProxy() {
+      const current = useConfigCurrent() ?? initial;
+      const currentSet = readRuleSets(current)[INDEX];
+      const record = typeof currentSet === 'object' && currentSet !== null ? { ...currentSet } : {};
+      return (
+        <RuleSetEditForm
+          index={INDEX}
+          node={record}
+          takenTags={['own', 'custom-list']}
+          outbounds={['direct', 'proxy']}
+          onDone={vi.fn<() => void>()}
+        />
+      );
+    }
+    render(<ReactiveFormWithProxy />);
+
+    expect(screen.getByRole('button', { name: 'Ещё настройки' })).toHaveAttribute('aria-expanded', 'true');
+    const urlInput = screen.getByRole('textbox', { name: 'Адрес скачивания' });
+    await user.clear(urlInput);
+    await user.type(urlInput, 'ftp://invalid.example.net/list.srs');
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('адрес начинается с http:// или https://');
+    });
+
+    await user.clear(urlInput);
+    await user.type(urlInput, 'https://lists.example.net/list.srs');
+    const client = screen.getByLabelText('HTTP-клиент');
+    await user.clear(client);
+    await user.type(client, 'proxy');
+    await user.tab();
+
+    await waitFor(() => {
+      expect(findValue(draft(), ['route', 'rule_set', INDEX])).toEqual({
+        type: 'remote',
+        tag: 'custom-list',
+        url: 'https://lists.example.net/list.srs',
+        update_interval: '12h',
+        http_client: { detour: 'proxy' },
+      });
+    });
+  });
 });

@@ -44,7 +44,7 @@ There is no configuration or storage migration. To roll back the visual change, 
 
 ## Validation
 
-- Run `pnpm --filter web test:e2e keyboard.e2e.test.ts --grep "desktop add actions"`. At 1280 CSS pixels the test clicks the add action with a node or rule editor open and checks that merely opening the new form leaves the draft clean.
+- Run `pnpm --filter web exec vitest run --project browser SectionPage.browser EditorPage.browser -t "desktop add action"`. At 1280 CSS pixels [SectionPage.browser.test.tsx](../../apps/web/src/pages/Section/__tests__/SectionPage.browser.test.tsx) and [EditorPage.browser.test.tsx](../../apps/web/src/pages/Editor/__tests__/EditorPage.browser.test.tsx) click the add action with a node or inline rule editor open and check that merely opening the new form leaves the draft clean.
 - Governed files: `apps/web/src/shared/ui/SidePanelLayout.tsx`, `apps/web/src/shared/ui/SidePanelLayoutPanel.tsx`, `apps/web/src/pages/Section/ui/SectionNodes.tsx` and `apps/web/src/pages/Editor/ui/EditorPage.tsx`.
 - Run `make trace-check` to check the decision links.
 
