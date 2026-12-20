@@ -372,6 +372,37 @@ describe('rule edit form picked with the mouse', () => {
       });
     });
   });
+
+  it('adds a source device to a rule by picking it from the suggestions, hides networks around existing address, and removes picked option', async () => {
+    worker.use(...createDeviceHandlers());
+    const rule = loadRule({ source_ip_cidr: ['192.168.1.100/32'], outbound: 'direct' });
+
+    renderWithQuery(<RuleEditForm rule={rule} outbounds={['direct', 'proxy']} ruleSets={RULE_SETS} />);
+
+    const source = screen.getByRole('combobox', { name: 'Устройство или адрес источника' });
+    await userEvent.click(source);
+
+    const listbox = await screen.findByRole('listbox', { name: 'Устройство или адрес источника: подсказки' });
+    const devices = within(listbox).getByRole('group', { name: 'Устройства' });
+    expect(within(listbox).queryByRole('group', { name: 'Сети' })).not.toBeInTheDocument();
+
+    const guestOption = await within(devices).findByRole('option', { name: 'iphone-guest 192.168.1.120' });
+    await userEvent.click(guestOption);
+    await waitFor(() => {
+      expect(within(listbox).queryByRole('option', { name: 'iphone-guest 192.168.1.120' })).not.toBeInTheDocument();
+    });
+
+    await userEvent.keyboard('{Escape}');
+    expect(source).toHaveFocus();
+    const chipTexts = within(screen.getByRole('list', { name: 'Устройство или адрес источника: значения' }))
+      .getAllByRole('listitem')
+      .map((item) => item.textContent);
+    expect(chipTexts).toEqual(['192.168.1.100/32', 'iphone-guest 192.168.1.120/32']);
+    expect(draftRule()).toEqual({
+      source_ip_cidr: ['192.168.1.100/32', '192.168.1.120/32'],
+      outbound: 'direct',
+    });
+  });
 });
 
 it('takes a JSON edit of an outbound changed in the form earlier once focus left the form', async () => {

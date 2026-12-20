@@ -637,4 +637,39 @@ describe('section screen', () => {
     expect(panel.getByRole('button', { name: 'Добавить по ссылке' })).toHaveClass('bg-primary');
     expect(panel.getByRole('button', { name: 'Добавить' })).not.toHaveClass('bg-primary');
   });
+
+  it('announces omitted link parameters before adding a REALITY server and enables hybrid key exchange in the opened form', async () => {
+    serveConfig(CONFIG_TEXT);
+    const user = userEvent.setup();
+
+    renderWithRouter(OutboundsSection);
+    await user.click(await screen.findByRole('button', { name: 'Добавить запись' }));
+
+    const addPanel = within(screen.getByRole('complementary', { name: 'Новая запись' }));
+    const linkField = addPanel.getByRole('textbox', { name: 'Вставить ссылку' });
+    const longParam = `unmapped-${'parameter'.repeat(18)}`;
+    const base =
+      'vless://01234567-89ab-4cde-8123-456789abcdef@proxy.example:443?security=reality&sni=example.com&pbk=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+
+    await user.click(linkField);
+    await user.paste(`${base}&${longParam}=hidden&spx=%2Fsecret#reality-check`);
+
+    const warning = screen.getByRole('status');
+    expect(warning).toHaveTextContent(longParam);
+    expect(warning).toHaveTextContent('spx');
+    expect(warning).not.toHaveTextContent('hidden');
+    expect(warning).not.toHaveTextContent('/secret');
+
+    await user.clear(linkField);
+    await user.paste(`${base}&support-x25519mlkem768=true#reality-check`);
+    expect(warning).toBeEmptyDOMElement();
+
+    await user.tab();
+    const submitLink = addPanel.getByRole('button', { name: 'Добавить по ссылке' });
+    expect(submitLink).toHaveFocus();
+    await user.keyboard('{Enter}');
+
+    const openedPanel = within(await screen.findByRole('complementary', { name: 'reality-check' }));
+    expect(openedPanel.getByRole('switch', { name: 'Гибридный обмен ключами' })).toBeChecked();
+  });
 });

@@ -2,12 +2,13 @@ import { worker } from '@test/browserWorker';
 import { renderWithQuery } from '@test/renderWithQuery';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 
-import { ConfigDocumentState } from '@entities/Config';
+import { ConfigDocumentState, findValue, useConfigCurrent } from '@entities/Config';
 import { ConnectionStore } from '@entities/Connection';
 import { makeConnectionsSnapshot } from '@entities/Connection/__tests__/Connection.fixture';
 import { createDeviceHandlers } from '@entities/Device/__tests__/Device.handlers';
+import { toRuleRowsFromNodes } from '@entities/Rule';
 
 import { RuleEditForm } from '../ui/RuleEditForm';
 import { draftRule, loadRule } from './RuleEditForm.fixture';
@@ -136,6 +137,66 @@ describe('domain suggestions in the rule form', () => {
     await userEvent.type(field, 'manual.example.net{Enter}');
     await waitFor(() => {
       expect(draftRule()).toEqual({ domain: [EXISTING, 'manual.example.net'], outbound: 'direct' });
+    });
+  });
+
+  it('suggests up to 50 full hosts across both domain_suffix and domain fields without horizontal overflow at 375 px', async () => {
+    await page.viewport(375, 812);
+    const sixtyHosts = [
+      VIDEO,
+      VIDEO.toUpperCase(),
+      AUDIO,
+      LONG,
+      ...Array.from({ length: 60 }, (_, index) => `host-${String(index)}.example.net`),
+    ];
+    const initialRule = loadRule({ domain_suffix: [EXISTING], outbound: 'direct' });
+    ConnectionStore.getState().apply(snapshot(sixtyHosts));
+    function ReactiveRuleForm() {
+      const text = useConfigCurrent();
+      const current =
+        text === null
+          ? initialRule
+          : (toRuleRowsFromNodes([findValue(text, ['route', 'rules', 0])]).at(0) ?? initialRule);
+      return (
+        <div className='p-3'>
+          <RuleEditForm rule={current} outbounds={['direct']} ruleSets={[]} />
+        </div>
+      );
+    }
+    renderWithQuery(<ReactiveRuleForm />);
+
+    const suffix = screen.getByRole('combobox', { name: 'Домен с поддоменами' });
+    await userEvent.click(suffix);
+    const suffixList = await screen.findByRole('listbox', { name: 'Домен с поддоменами: подсказки' });
+    expect(within(suffixList).getAllByRole('option')).toHaveLength(50);
+    expect(within(suffixList).getAllByRole('option', { name: VIDEO })).toHaveLength(1);
+    expect(within(suffixList).getAllByRole('option', { name: LONG })).toHaveLength(1);
+
+    await userEvent.click(within(suffixList).getByRole('option', { name: VIDEO }));
+    await userEvent.keyboard('{Escape}');
+
+    act(() => {
+      ConnectionStore.getState().apply(snapshot([LIVE, AUDIO]));
+    });
+
+    const addCondition = screen.getByRole('combobox', { name: 'Добавить условие' });
+    await userEvent.click(addCondition);
+    await userEvent.click(await screen.findByRole('option', { name: 'Домен' }));
+
+    const exactList = await screen.findByRole('listbox', { name: 'Домен: подсказки' });
+    expect(await within(exactList).findByRole('option', { name: LIVE })).toBeVisible();
+    expect(within(exactList).queryByRole('option', { name: VIDEO })).not.toBeInTheDocument();
+    await userEvent.click(within(exactList).getByRole('option', { name: LIVE }));
+    await userEvent.keyboard('{Escape}');
+
+    expect(draftRule()).toEqual({
+      domain_suffix: [EXISTING, VIDEO],
+      domain: [LIVE],
+      outbound: 'direct',
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(375);
     });
   });
 });

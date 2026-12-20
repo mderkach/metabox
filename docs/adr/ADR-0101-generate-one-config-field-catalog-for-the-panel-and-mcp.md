@@ -51,7 +51,7 @@ Existing configurations need no migration. The validation schema retains support
 
 - `make schema` and `make test-schemagen` exercise sources and freshness in [the generator](../../tools/schemagen/fieldmetadata.go).
 - MCP contract tests exercise [the consumer](../../apps/metaboxd/internal/mcp/fields.go), including variant agreement, localized fields and the existing notes.
-- The panel resolves contextual metadata in [Config.fieldMetadata.ts](../../apps/web/src/entities/Config/model/Config.fieldMetadata.ts). [The config field browser scenario](../../apps/web/e2e/configFieldMetadata.e2e.test.ts) exercises help and lossless edits.
+- The panel resolves contextual metadata in [Config.fieldMetadata.ts](../../apps/web/src/entities/Config/model/Config.fieldMetadata.ts). [The config field browser scenario](../../apps/web/src/features/Config/ConfigNodeForm/__tests__/ConfigNodeForm.browser.test.tsx) exercises help and lossless edits.
 
 ## Links
 

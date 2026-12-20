@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -111,5 +111,46 @@ describe('RuleRow', () => {
     expect(
       screen.getByText('ядро не считает срабатывания таких правил', { selector: '[data-slot=popover-content]' })
     ).toBeVisible();
+  });
+
+  it('rule summary help exposes the schema key without opening the rule', async () => {
+    vi.useRealTimers();
+    const user = userEvent.setup();
+    const onSelect = vi.fn<(id: string) => void>();
+
+    render(
+      <div role='table'>
+        <RuleRow
+          rule={{
+            ...RULE,
+            isCatchAll: false,
+            matchers: [{ key: 'domain_suffix', values: ['example.test'], negated: false }],
+          }}
+          title={`example.test → ${TARGET}`}
+          rowIndex={1}
+          selected={false}
+          edited={false}
+          hits={undefined}
+          outboundTypes={NO_TYPES}
+          onSelect={onSelect}
+        />
+      </div>
+    );
+
+    expect(screen.getByText('example.test')).toBeInTheDocument();
+    expect(screen.queryByText('domain_suffix')).not.toBeInTheDocument();
+
+    const helpTrigger = screen.getByRole('button', { name: 'Справка о поле «Домен с поддоменами»' });
+    await user.click(helpTrigger);
+
+    const help = await screen.findByRole('dialog', { name: 'Домен с поддоменами' });
+    expect(help).toHaveTextContent('domain_suffix');
+    expect(onSelect).not.toHaveBeenCalled();
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Домен с поддоменами' })).not.toBeInTheDocument();
+      expect(helpTrigger).toHaveFocus();
+    });
   });
 });

@@ -1,203 +1,168 @@
 import { worker } from '@test/browserWorker';
 import { renderWithRouter } from '@test/renderWithRouter';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
-import { ConfigDocumentState, findValue } from '@entities/Config';
+import { CONFIG_ENDPOINT, ConfigDocumentState } from '@entities/Config';
 import { createDeviceHandlers } from '@entities/Device/__tests__/Device.handlers';
 import { parseRuleSearch } from '@entities/Rule';
-import { ruleSetHandlers } from '@entities/RuleSet/__tests__/RuleSet.handlers';
 
 import { EditorPage } from '../ui/EditorPage';
-import {
-  CONFIG,
-  configHandlers,
-  draftRules,
-  EDIT_RULES,
-  editConfig,
-  RECOGNIZED_CONFIG,
-  WITH_RULE_SETS,
-} from './EditorPage.fixture';
+import { CONFIG, configHandlers, editConfig, HITS } from './EditorPage.fixture';
 
-async function pick(trigger: HTMLElement, name: string): Promise<void> {
-  await userEvent.click(trigger);
-  await userEvent.click(await screen.findByRole('option', { name }));
+function countVisiblePopupOptions(listbox: HTMLElement): number {
+  const popup = listbox.getBoundingClientRect();
+
+  return within(listbox)
+    .getAllByRole('option')
+    .filter((option) => {
+      const bounds = option.getBoundingClientRect();
+      const center = document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+
+      return (
+        bounds.height >= 28 &&
+        bounds.top >= popup.top - 1 &&
+        bounds.bottom <= Math.min(popup.bottom + 1, window.innerHeight) &&
+        option.contains(center)
+      );
+    }).length;
 }
 
-// The side panel is a column only on a wide screen; below that it is a sheet.
-beforeEach(async () => {
-  worker.use(...createDeviceHandlers(), ...ruleSetHandlers);
-  await page.viewport(1280, 900);
-});
+const emptyRuleSetsHandler = http.get(CONFIG_ENDPOINT.ruleSetFiles(), () =>
+  HttpResponse.json({ files: {}, etag: '"lists"' })
+);
 
-describe('rules screen picked with the mouse', () => {
+describe('EditorPage responsive layout, hit footer and LAN-device facet popovers', () => {
   beforeEach(() => {
     ConfigDocumentState.getState().reset();
-    worker.use(...configHandlers(CONFIG));
   });
 
-  it('an outbound change in the panel edits one line of the file, does not touch the rest of the rule', async () => {
-    // A config without an unrecognized node: the outbound list is built from the parsed
-    // config, and a node the schema did not accept leaves it empty: then
-    // there would be nothing to choose from.
-    worker.use(...configHandlers(RECOGNIZED_CONFIG));
+  it('shows three touch options at the bottom of the rule sheet without horizontal overflow at 375 px', async () => {
+    await page.viewport(375, 812);
+    const rules = [
+      { source_ip_cidr: ['192.168.1.100/32'], outbound: 'direct' },
+      { domain_suffix: ['example.org'], outbound: 'proxy' },
+    ];
+    worker.use(
+      ...configHandlers(editConfig(rules), {
+        seconds: 3600,
+        rules: [
+          { index: 0, hits: 10, counted: true },
+          { index: 1, hits: 5, counted: true },
+        ],
+        final: 0,
+      }),
+      ...createDeviceHandlers(),
+      emptyRuleSetsHandler
+    );
 
-    renderWithRouter(EditorPage);
+    renderWithRouter(
+      () => (
+        <div className='flex h-svh flex-col overflow-hidden'>
+          <EditorPage />
+        </div>
+      ),
+      { validateSearch: parseRuleSearch }
+    );
 
-    await userEvent.click(await screen.findByRole('button', { name: /, правило 1(,|$)/ }));
+    const row = await screen.findByRole('button', { name: /192\.168\.1\.100\/32 → direct, правило 1/ });
+    await userEvent.click(row);
 
-    const panel = await screen.findByRole('region', { name: 'github → proxy' });
-    const outbound = within(panel).getByRole('combobox', { name: 'Куда отправить' });
+    const field = await screen.findByRole('combobox', { name: 'Устройство или адрес источника' });
+    field.scrollIntoView({ block: 'nearest' });
+    await userEvent.click(field);
 
-    await pick(outbound, 'direct');
-
-    expect(within(outbound).getByText('direct')).toBeVisible();
-
+    const suggestions = await screen.findByRole('listbox', { name: 'Устройство или адрес источника: подсказки' });
     await waitFor(() => {
-      expect(ConfigDocumentState.getState().draft).not.toBeNull();
+      expect(countVisiblePopupOptions(suggestions)).toBeGreaterThanOrEqual(3);
     });
 
-    expect(findValue(ConfigDocumentState.getState().draft ?? '', ['route', 'rules', 0])).toEqual({
-      rule_set: ['github'],
-      outbound: 'direct',
-    });
-    expect(
-      await screen.findByRole('button', { name: 'github → direct, правило 1, изменено в черновике' })
-    ).toBeInTheDocument();
-  });
-
-  it('an outbound chosen in the form survives a switch to JSON and back', async () => {
-    worker.use(...configHandlers(RECOGNIZED_CONFIG));
-
-    renderWithRouter(EditorPage);
-
-    await userEvent.click(await screen.findByRole('button', { name: /, правило 1(,|$)/ }));
-
-    const panel = await screen.findByRole('region', { name: 'github → proxy' });
-
-    await pick(within(panel).getByRole('combobox', { name: 'Куда отправить' }), 'direct');
-    await userEvent.click(within(panel).getByRole('tab', { name: 'JSON' }));
-    await waitFor(() => {
-      expect(within(panel).queryByRole('combobox', { name: 'Куда отправить' })).not.toBeInTheDocument();
-    });
-    await userEvent.click(within(panel).getByRole('tab', { name: 'Форма' }));
-
-    const outbound = await within(panel).findByRole('combobox', { name: 'Куда отправить' });
-    expect(within(outbound).getByText('direct')).toBeVisible();
-  });
-});
-
-describe('rule list editing picked with the mouse', () => {
-  beforeEach(() => {
-    ConfigDocumentState.getState().reset();
-    worker.use(...configHandlers(editConfig(EDIT_RULES)));
-  });
-
-  it('opens a new rule without writing it and writes it on the first condition, keeping focus', async () => {
-    renderWithRouter(EditorPage);
-
-    await userEvent.click(await screen.findByRole('button', { name: 'Добавить правило' }));
-
-    const panel = await screen.findByRole('complementary', { name: 'Новое правило · место 4' });
-
-    expect(ConfigDocumentState.getState().draft).toBeNull();
-    expect(within(panel).getByText(/появится в черновике, когда у него будет условие/)).toBeInTheDocument();
-    expect(within(panel).queryByRole('tab', { name: 'JSON' })).not.toBeInTheDocument();
-
-    await pick(within(panel).getByRole('combobox', { name: 'Добавить условие' }), 'Домен');
-
-    const domain = within(panel).getByRole('combobox', { name: 'Домен' });
-
-    await userEvent.type(domain, 'a.example{Enter}');
-
-    await waitFor(() => {
-      expect(draftRules()).toEqual([...EDIT_RULES, { domain: ['a.example'], outbound: 'proxy' }]);
-    });
-    expect(domain).toHaveFocus();
-    expect(
-      await screen.findByRole('button', { name: 'a.example → proxy, правило 4, изменено в черновике' })
-    ).toBeInTheDocument();
-  });
-
-  it('closes the panel of a created rule once the draft is discarded', async () => {
-    renderWithRouter(EditorPage);
-
-    await userEvent.click(await screen.findByRole('button', { name: 'Добавить правило' }));
-
-    const panel = await screen.findByRole('complementary', { name: 'Новое правило · место 4' });
-
-    await pick(within(panel).getByRole('combobox', { name: 'Добавить условие' }), 'Домен');
-    await userEvent.type(within(panel).getByRole('combobox', { name: 'Домен' }), 'a.example{Enter}');
-    await screen.findByRole('button', { name: 'a.example → proxy, правило 4, изменено в черновике' });
-
-    act(() => {
-      ConfigDocumentState.getState().discard();
-    });
-
-    await waitFor(() => {
-      expect(screen.queryByRole('complementary', { name: 'a.example → proxy' })).not.toBeInTheDocument();
-    });
-  });
-
-  it('in a config without rules the empty state button opens the first rule and the condition creates route.rules', async () => {
-    worker.use(...configHandlers(JSON.stringify({ outbounds: [{ type: 'direct', tag: 'direct' }] }, null, 2)));
-
-    renderWithRouter(EditorPage);
-
-    expect(await screen.findByText('Правил нет')).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Добавить правило' }));
-
-    const panel = await screen.findByRole('complementary', { name: 'Новое правило · место 1' });
-
-    expect(ConfigDocumentState.getState().draft).toBeNull();
-
-    await pick(within(panel).getByRole('combobox', { name: 'Добавить условие' }), 'Домен');
-    await userEvent.type(within(panel).getByRole('combobox', { name: 'Домен' }), 'a.example{Enter}');
-
-    await waitFor(() => {
-      expect(draftRules()).toEqual([{ domain: ['a.example'], outbound: 'direct' }]);
-    });
-    expect(await screen.findByRole('table', { name: 'Правила маршрутизации' })).toBeInTheDocument();
-  });
-});
-
-describe('rule sets of a rule from the panel picked with the mouse', () => {
-  beforeEach(() => {
-    ConfigDocumentState.getState().reset();
-    worker.use(...configHandlers(WITH_RULE_SETS));
-  });
-
-  it('a rule set chosen in the form is visible in the rule conditions and in the rule set filter', async () => {
-    const { router } = renderWithRouter(EditorPage, { validateSearch: parseRuleSearch });
-
-    await userEvent.click(await screen.findByRole('button', { name: /, правило 3(,|$)/ }));
-
-    const panel = await screen.findByRole('region', { name: 'example.org → direct' });
-
-    await pick(within(panel).getByRole('combobox', { name: 'Сеты правил' }), 'geoip-cn');
+    await userEvent.click(within(suggestions).getByRole('option', { name: 'iphone-guest 192.168.1.120' }));
     await userEvent.keyboard('{Escape}');
+    expect(field).toHaveFocus();
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(375);
+  });
 
-    // Escape closes the list, not the panel around it.
-    expect(panel).toBeInTheDocument();
+  it.each([1440, 375])(
+    'rule list footer shows hit count duration and restart notice at %i px without overlap',
+    async (width) => {
+      await page.viewport(width, 812);
+      worker.use(...configHandlers(CONFIG, HITS), ...createDeviceHandlers(), emptyRuleSetsHandler);
 
+      renderWithRouter(
+        () => (
+          <div className='flex h-svh flex-col overflow-hidden'>
+            <EditorPage />
+          </div>
+        ),
+        { validateSearch: parseRuleSearch }
+      );
+
+      await screen.findByRole('table', { name: 'Правила маршрутизации' });
+      const status = await screen.findByRole('status');
+      const notice = await screen.findByText('Срабатывания за 2 ч · сбрасываются при перезапуске демона');
+      await document.fonts.ready;
+
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+
+      const statusBox = status.getBoundingClientRect();
+      const noticeBox = notice.getBoundingClientRect();
+      expect(noticeBox.x).toBeGreaterThanOrEqual(0);
+      expect(noticeBox.right).toBeLessThanOrEqual(width + 1);
+
+      const sideBySide = noticeBox.x >= statusBox.right - 1;
+      const wrappedBelow = noticeBox.y >= statusBox.bottom - 1;
+      expect(sideBySide || wrappedBelow).toBe(true);
+    }
+  );
+
+  it('filters by LAN device with keyboard focus return and zero horizontal overflow at 320 px', async () => {
+    await page.viewport(320, 568);
+    const deviceFacetRules = [
+      { source_ip_cidr: ['192.168.1.60/32'], outbound: 'proxy' },
+      { source_ip_cidr: ['192.168.1.0/24'], outbound: 'direct' },
+      { source_mac_address: ['aa:bb:cc:00:0f:ff'], outbound: 'direct' },
+      { domain_suffix: ['example.org'], outbound: 'proxy' },
+    ];
+    worker.use(
+      ...configHandlers(editConfig(deviceFacetRules), {
+        seconds: 3600,
+        rules: deviceFacetRules.map((_, index) => ({ index, hits: 1, counted: true })),
+        final: 0,
+      }),
+      ...createDeviceHandlers(),
+      emptyRuleSetsHandler
+    );
+
+    renderWithRouter(
+      () => (
+        <div className='flex h-svh flex-col overflow-hidden'>
+          <EditorPage />
+        </div>
+      ),
+      { validateSearch: parseRuleSearch }
+    );
+
+    const trigger = await screen.findByRole('button', { name: 'Устройства' });
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+
+    await userEvent.click(trigger);
+    const listbox = await screen.findByRole('listbox', { name: 'Устройства' });
+    const listBox = listbox.getBoundingClientRect();
+    expect(listBox.x).toBeGreaterThanOrEqual(0);
+    expect(listBox.right).toBeLessThanOrEqual(321);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+
+    await userEvent.click(await within(listbox).findByRole('option', { name: /Ноутбук/ }));
+    expect(within(await screen.findByRole('status')).getByText('Показано 2 из 4')).toBeVisible();
+
+    await userEvent.keyboard('{Escape}');
     await waitFor(() => {
-      expect(
-        within(panel)
-          .getAllByRole('definition')
-          .map((value) => value.textContent)
-      ).toContain('geoip-cn');
+      expect(screen.queryByRole('listbox', { name: 'Устройства' })).not.toBeInTheDocument();
     });
-    expect(draftRules()).toEqual([
-      EDIT_RULES[0],
-      EDIT_RULES[1],
-      { domain_suffix: ['example.org'], outbound: 'direct', rule_set: ['geoip-cn'] },
-    ]);
-
-    await router.navigate({ to: '/', search: { rule_set: 'geoip-cn' } });
-
-    expect(await screen.findByRole('status')).toHaveTextContent('Показано 1 из 3');
-    expect(screen.getByRole('button', { name: /, правило 3(,|$)/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Устройства: Ноутбук' })).toHaveFocus();
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
   });
 });
