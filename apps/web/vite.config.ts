@@ -271,6 +271,14 @@ export default defineConfig({
             provider: playwright(),
             headless: true,
             instances: [{ browser: 'chromium' }],
+            commands: {
+              async emulateMedia(
+                context,
+                options: { forcedColors?: 'active' | 'none'; reducedMotion?: 'reduce' | 'no-preference' }
+              ) {
+                await context.page.emulateMedia(options);
+              },
+            },
           },
         },
       },

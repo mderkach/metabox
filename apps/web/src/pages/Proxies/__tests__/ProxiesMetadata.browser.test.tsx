@@ -281,4 +281,62 @@ describe('proxy norm inline layout across responsive breakpoints', () => {
     expect(applyCalls).not.toHaveBeenCalled();
     unmount();
   });
+
+  it.each([
+    { width: 320, theme: 'light' },
+    { width: 375, theme: 'dark' },
+  ] as const)(
+    'keeps proxy group controls aligned while editing a label at $width px in $theme',
+    async ({ width, theme }) => {
+      await page.viewport(width, 812);
+      document.documentElement.classList.toggle('dark', theme === 'dark');
+      const { writes } = serveProxyNormMocks();
+
+      const { unmount } = renderWithQuery(<ProxiesPage />);
+      const edit = await screen.findByRole('button', { name: `Имя: ${GROUP}` });
+      await document.fonts.ready;
+
+      const group = screen.getByRole('group', { name: GROUP });
+      const measureControls = () => {
+        expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+        expect(group.scrollWidth - group.clientWidth).toBe(0);
+        const origin = group.getBoundingClientRect();
+        const heading = within(group).getByRole('heading', { name: GROUP });
+        const editBtn = screen.getByRole('button', { name: `Имя: ${GROUP}` });
+        const testBtn = within(group).getByRole('button', { name: /Проверить/ });
+
+        return [heading, editBtn, testBtn].map((control) => {
+          const box = control.getBoundingClientRect();
+          expect(box.left).toBeGreaterThanOrEqual(0);
+          expect(box.right).toBeLessThanOrEqual(width + GEOMETRY_TOLERANCE_PX);
+          return {
+            x: Math.round(box.left - origin.left),
+            y: Math.round(box.top - origin.top),
+            width: Math.round(box.width),
+            height: Math.round(box.height),
+          };
+        });
+      };
+
+      edit.scrollIntoView({ block: 'nearest' });
+      const atRest = measureControls();
+
+      edit.focus();
+      await userEvent.keyboard('{Enter}');
+      const field = screen.getByRole('textbox', { name: 'Своё имя' });
+      expect(field).toHaveFocus();
+      expect(measureControls()).toEqual(atRest);
+      expect(ConfigDocumentStore.getState().draft).toBeNull();
+
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => {
+        expect(screen.queryByRole('textbox', { name: 'Своё имя' })).not.toBeInTheDocument();
+      });
+      expect(screen.getByRole('button', { name: `Имя: ${GROUP}` })).toHaveFocus();
+      expect(measureControls()).toEqual(atRest);
+      expect(writes).toEqual([]);
+
+      unmount();
+    }
+  );
 });

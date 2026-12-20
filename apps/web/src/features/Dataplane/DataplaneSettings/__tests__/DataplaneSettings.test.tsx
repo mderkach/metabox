@@ -90,12 +90,21 @@ describe('DataplaneSettings', () => {
   });
 
   it('keeps readable configured values read-only when firewall observation is unavailable', async () => {
+    let writes = 0;
     serveSettings({ ...DATAPLANE_FIXTURE, applied: false, applied_reason: 'nft_unavailable' });
+    server.use(
+      http.put(DATAPLANE_ENDPOINT.dataplane(), () => {
+        writes++;
+        return HttpResponse.json({});
+      })
+    );
     renderSettings();
     expect(await screen.findByText(/Сохранённые настройки доступны только для чтения/)).toBeInTheDocument();
+    expect(screen.getByText(/br-lan/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Изменить настройки' })).toBeDisabled();
     expect(screen.getByText('Наблюдение недоступно')).toBeInTheDocument();
     expect(screen.queryByText('Правила не установлены')).not.toBeInTheDocument();
+    expect(writes).toBe(0);
   });
 
   it('blocks editing while a config Apply transaction is active', async () => {
@@ -195,15 +204,23 @@ describe('DataplaneSettings', () => {
     });
   });
 
-  it('retains edits and shows the rejection after a pre-write PUT failure', async () => {
-    serveSettings();
-    let writes = 0;
+  it('retains edits and shows the rejection after a pre-write PUT failure or 412 conflict, and cancel restores saved values', async () => {
+    const preservedModel = {
+      ...DATAPLANE_FIXTURE.model,
+      source_ip_exclude: ['192.168.1.42'],
+      source_mac_exclude: ['AA:BB:CC:00:01:99'],
+      wan_direct_cidr: ['198.51.100.0/24'],
+      ipv6: true,
+      lan_interface: ['br-lan', 'br-retired'],
+    };
+    serveSettings({ ...DATAPLANE_FIXTURE, model: preservedModel });
+    const writes: unknown[] = [];
     server.use(
-      http.put(DATAPLANE_ENDPOINT.dataplane(), () => {
-        writes++;
+      http.put(DATAPLANE_ENDPOINT.dataplane(), async ({ request }) => {
+        writes.push(DataplaneChangeSchema.parse(await request.json()).model);
         return HttpResponse.json(
-          { code: 'dataplane_invalid', message: 'candidate rejected before writing' },
-          { status: 400 }
+          { code: 'dataplane_modified', message: 'Settings changed outside metabox' },
+          { status: 412 }
         );
       })
     );
@@ -220,7 +237,11 @@ describe('DataplaneSettings', () => {
     expect(screen.getByRole('switch', { name: 'Перенаправлять DNS на роутер' })).not.toBeChecked();
     expect(screen.getByRole('button', { name: 'Проверить изменения' })).toBeEnabled();
     expect(onApplied).not.toHaveBeenCalled();
-    expect(writes).toBe(1);
+    expect(writes).toEqual([{ ...preservedModel, dns_hijack: false }]);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Отмена' }));
+    await editSettings();
+    expect(screen.getByRole('switch', { name: 'Перенаправлять DNS на роутер' })).toBeChecked();
   });
 
   it('rechecks the saved core ETag before enabling and does not write a changed core review', async () => {
@@ -254,12 +275,18 @@ describe('DataplaneSettings', () => {
     expect(coreReads).toBe(2);
   });
 
-  it('allows DNS-only review after inventory failure without replacing saved missing networks', async () => {
+  it('allows DNS-only review and apply after inventory failure without replacing saved missing networks', async () => {
+    const savedModel = {
+      ...DATAPLANE_FIXTURE.model,
+      source_ip_exclude: ['192.168.1.42'],
+      lan_interface: ['custom-missing', 'br-lan'],
+    };
     serveSettings({
       ...DATAPLANE_FIXTURE,
-      model: { ...DATAPLANE_FIXTURE.model, lan_interface: ['custom-missing', 'br-lan'] },
+      model: savedModel,
     });
     const previews: unknown[] = [];
+    const writes: unknown[] = [];
     server.use(
       http.get(DATAPLANE_ENDPOINT.networks(), () =>
         HttpResponse.json({ code: 'inventory_failed', message: 'inventory offline' }, { status: 500 })
@@ -267,20 +294,39 @@ describe('DataplaneSettings', () => {
       http.post(DATAPLANE_ENDPOINT.preview(), async ({ request }) => {
         previews.push(DataplaneChangeSchema.parse(await request.json()).model);
         return HttpResponse.json({ interception_impact: { status: 'not_applicable' } });
+      }),
+      http.put(DATAPLANE_ENDPOINT.dataplane(), async ({ request }) => {
+        writes.push(DataplaneChangeSchema.parse(await request.json()).model);
+        return HttpResponse.json(
+          {
+            id: 'dataplane-inv-1',
+            phase: 'awaiting_confirm',
+            window: 60_000_000_000,
+            interception_impact: { status: 'not_applicable' },
+          },
+          { status: 202 }
+        );
       })
     );
-    renderSettings();
+    const { onApplied } = renderSettings();
     await editSettings();
     expect(await screen.findByText(/Не удалось получить сети. Сохранённые имена/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Повторить' })).toBeEnabled();
     expect(screen.getByRole('checkbox', { name: 'custom-missing' })).toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(screen.getByRole('switch', { name: 'Перенаправлять DNS на роутер' }));
     const dialog = await reviewSettings();
+    const apply = within(dialog).getByRole('button', { name: 'Применить временно' });
     await waitFor(() => {
-      expect(within(dialog).getByRole('button', { name: 'Применить временно' })).toBeEnabled();
+      expect(apply).toBeEnabled();
     });
-    expect(previews).toEqual([
-      { ...DATAPLANE_FIXTURE.model, dns_hijack: false, lan_interface: ['custom-missing', 'br-lan'] },
-    ]);
+    const expectedCandidate = { ...savedModel, dns_hijack: false, lan_interface: ['custom-missing', 'br-lan'] };
+    expect(previews).toEqual([expectedCandidate]);
+
+    await userEvent.click(apply);
+    await waitFor(() => {
+      expect(onApplied).toHaveBeenCalledOnce();
+    });
+    expect(writes).toEqual([expectedCandidate]);
   });
 
   it('warns that impact is unknown when an older daemon has no preview endpoint', async () => {

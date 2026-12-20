@@ -1,25 +1,6 @@
-import type { Page } from '@playwright/test';
-
-export interface FocusStop {
-  /** The element's tab stop, stable across re-renders of its neighbours; radios of one group share it. */
-  key: string;
-  name: string;
-  /** The focused element looks different from the same element without focus. */
-  drawn: boolean;
-  /** A CSS outline survives forced colors when box shadows are suppressed. */
-  outlined: boolean;
-  /** Contrast of the ring against the background around the element; null when there is no ring to measure. */
-  ringContrast: number | null;
-}
-
-export interface IconContrast {
-  name: string;
-  contrast: number;
-}
-
 /**
- * The measures that run in the page, for `page.addInitScript({ content })`; the functions below call them. The
- * scenarios are typed without the DOM library, so the code that runs in the page is a string.
+ * The measures that run in the page, for `page.addInitScript({ content })`. The scenarios are typed without the DOM
+ * library, so the code that runs in the page is a string.
  */
 export const FOCUS_METER = String.raw`
 (() => {
@@ -216,25 +197,3 @@ export const FOCUS_METER = String.raw`
   };
 })();
 `;
-
-export async function describeFocus(page: Page) {
-  return page.evaluate<FocusStop | null>('window.focusMeter.describeFocus()');
-}
-
-/** Remembers the tab stops on the screen and returns their number. */
-export async function snapshotTabStops(page: Page) {
-  return page.evaluate<number>('window.focusMeter.snapshotTabStops()');
-}
-
-/** Names the remembered tab stops a walk did not visit. */
-export async function missedTabStops(page: Page, visited: string[]) {
-  return page.evaluate<string[]>(`window.focusMeter.missedTabStops(${JSON.stringify(visited)})`);
-}
-
-export async function untabbableControls(page: Page) {
-  return page.evaluate<string[]>('window.focusMeter.untabbableControls()');
-}
-
-export async function iconContrasts(page: Page) {
-  return page.evaluate<IconContrast[]>('window.focusMeter.iconContrasts()');
-}

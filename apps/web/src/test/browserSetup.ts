@@ -17,3 +17,34 @@ afterEach(cleanup);
 afterEach(() => {
   localStorage.clear();
 });
+
+// Chromium's subframe compositor crashes the test iframe when React runs View Transitions across
+// hidden Activity trees; run the DOM update callback directly inside iframe test harnesses.
+if (window.self !== window.top && typeof Document.prototype.startViewTransition === 'function') {
+  Document.prototype.startViewTransition = function startSubframeViewTransition(
+    callbackOptions?: ViewTransitionUpdateCallback | StartViewTransitionOptions
+  ): ViewTransition {
+    const callback = typeof callbackOptions === 'function' ? callbackOptions : callbackOptions?.update;
+    const types = new Set<string>(typeof callbackOptions === 'object' ? (callbackOptions.types ?? []) : []);
+    const updateCallbackDone = Promise.resolve().then(async () => {
+      await callback?.();
+    });
+
+    return {
+      finished: updateCallbackDone,
+      ready: updateCallbackDone,
+      updateCallbackDone,
+      skipTransition() {},
+      types,
+    };
+  };
+}
+
+declare module 'vitest/browser' {
+  interface BrowserCommands {
+    emulateMedia: (options: {
+      forcedColors?: 'active' | 'none';
+      reducedMotion?: 'reduce' | 'no-preference';
+    }) => Promise<void>;
+  }
+}
