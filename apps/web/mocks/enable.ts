@@ -17,7 +17,7 @@ if (load !== undefined) {
 }
 
 await worker.start({
-  onUnhandledRequest: 'warn',
+  onUnhandledFrame: 'warn',
   serviceWorker: { url: '/mockServiceWorker.js' },
   quiet: true,
 });

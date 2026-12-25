@@ -57,8 +57,8 @@ afterEach(async () => {
   document.documentElement.classList.remove('dark');
 });
 
-afterAll(() => {
-  worker.stop();
+afterAll(async () => {
+  await worker.stop();
 });
 
 describe('keyboard Tab traversal and focus contrast across main screens', () => {

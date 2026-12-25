@@ -11,7 +11,7 @@ import { createMissingHandlers } from '../src/test/handlers';
 export { http, HttpResponse } from 'msw';
 export { silenceRuntimeStream } from '../src/test/runtimeStream';
 
-// Throwing from onUnhandledRequest does not stop the browser worker from forwarding the request.
+// Catch unmocked `/api/*` calls as network errors while leaving `onUnhandledFrame: 'warn'` for non-API requests.
 const unmockedApi = http.all('/api/*', ({ request }) => {
   console.error(`[mocks] no mock for ${request.method} ${new URL(request.url).pathname}`);
 

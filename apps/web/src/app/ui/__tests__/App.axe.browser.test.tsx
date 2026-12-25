@@ -4,6 +4,7 @@ import { createMissingHandlers } from '@test/handlers';
 import { render, screen, within } from '@testing-library/react';
 import axe from 'axe-core';
 import { setupWorker } from 'msw/browser';
+import { HttpNetworkFrame } from 'msw/experimental';
 import { ThemeProvider } from 'next-themes';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -50,7 +51,12 @@ beforeAll(async () => {
   await worker.start({
     serviceWorker: { url: '/mockServiceWorker.js' },
     quiet: true,
-    onUnhandledRequest(request) {
+    onUnhandledFrame({ frame }) {
+      if (!(frame instanceof HttpNetworkFrame)) {
+        return;
+      }
+
+      const { request } = frame.data;
       const { pathname } = new URL(request.url);
 
       if (pathname.startsWith('/api/')) {
@@ -68,8 +74,8 @@ beforeEach(() => {
   worker.resetHandlers(...screenHandlers());
 });
 
-afterAll(() => {
-  worker.stop();
+afterAll(async () => {
+  await worker.stop();
 });
 
 async function checkAccessibility(root: HTMLElement, checkHeadingOrder: boolean, known: Record<string, number>) {
