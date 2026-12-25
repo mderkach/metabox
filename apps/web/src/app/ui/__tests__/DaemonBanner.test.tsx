@@ -4,7 +4,7 @@ import { server } from '@test/server';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DAEMON_ENDPOINT } from '@entities/Daemon';
 import { DAEMON_STATUS_FIXTURE } from '@entities/Daemon/__tests__/Daemon.fixture';
@@ -15,6 +15,7 @@ import { DaemonBanner } from '../DaemonBanner';
 const UNREACHABLE = 'metabox не отвечает. Панель показывает последние загруженные данные, применять изменения нельзя.';
 const RESTARTING = 'metabox перезапускается. Панель переподключится сама через несколько секунд.';
 const SCHEMA = 'metabox новее панели: часть данных может не отображаться. Обновите страницу.';
+const waitReal = globalThis.setTimeout;
 
 /** Its own client instead of `renderWithQuery`: the recovery test needs a repeated status poll. */
 function renderBanner() {
@@ -36,6 +37,10 @@ function serveSilence() {
 }
 
 describe('DaemonBanner', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('asks the daemon again by the retry button', async () => {
     const asked = vi.fn<() => void>();
     const user = userEvent.setup();
@@ -104,6 +109,7 @@ describe('DaemonBanner', () => {
 
   // Silence after a restart from this tab is expected: the panel already waits for the daemon.
   it('announces a restart from this tab instead of silence, without a retry', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     // The daemon answers before the restart and goes silent after it.
     server.use(
       http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.json(DAEMON_STATUS_FIXTURE)),
@@ -129,7 +135,7 @@ describe('DaemonBanner', () => {
       );
     }
 
-    const user = userEvent.setup();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
     renderWithQuery(
       <>
@@ -138,9 +144,15 @@ describe('DaemonBanner', () => {
       </>
     );
     await user.click(screen.getByRole('button', { name: 'перезапуск' }));
+    await new Promise<void>((resolve) => {
+      waitReal(resolve, 0);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(DAEMON_RESTART.Poll);
+    });
 
     // The panel asks for the daemon a second after the launch.
-    expect(await screen.findByText(RESTARTING, undefined, { timeout: 3 * DAEMON_RESTART.Poll })).toBeInTheDocument();
+    expect(await screen.findByText(RESTARTING)).toBeInTheDocument();
     expect(screen.queryByText(UNREACHABLE)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Повторить' })).not.toBeInTheDocument();
   });

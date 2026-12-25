@@ -30,7 +30,7 @@ const PRESERVED_MODEL: DataplaneWire['model'] = {
   lan_interface: ['br-lan', 'br-retired'],
 };
 
-const POLL_STEP_MS = 250;
+const POLL_STEP_MS = 5000;
 const CONFIRM_WINDOW_MS = 60_000;
 const waitReal = globalThis.setTimeout;
 
@@ -38,7 +38,7 @@ async function advanceClock(ms: number) {
   for (let elapsed = 0; elapsed < ms; elapsed += POLL_STEP_MS) {
     await vi.advanceTimersByTimeAsync(POLL_STEP_MS);
     await new Promise<void>((resolve) => {
-      waitReal(resolve, 1);
+      waitReal(resolve, 0);
     });
   }
 }

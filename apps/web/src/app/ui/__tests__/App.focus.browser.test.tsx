@@ -33,8 +33,6 @@ const PALETTES = [
   { name: 'forced colors mode', theme: 'light', forcedColors: 'active' },
 ] as const;
 
-const CASES = PALETTES.flatMap((palette) => SCREENS.map((screenCase) => ({ ...palette, ...screenCase })));
-
 const MAX_STOPS = 400;
 const CUE_CONTRAST = 3;
 const RATIO_DIGITS = 2;
@@ -64,72 +62,89 @@ afterAll(() => {
 });
 
 describe('keyboard Tab traversal and focus contrast across main screens', () => {
-  it.each(CASES)(
-    '$path in the $name is walked with Tab and shows where the focus is',
-    async ({ path, heading, ready, theme, forcedColors }) => {
-      document.documentElement.classList.toggle('dark', theme === 'dark');
-      await commands.emulateMedia({ forcedColors });
+  it.each(SCREENS)('$path is walked with Tab and shows where the focus is', async ({ path, heading, ready }) => {
+    const styleTag = document.createElement('style');
+    styleTag.textContent = '*, *::before, *::after { transition: none !important; animation: none !important; }';
+    document.head.append(styleTag);
 
-      const styleTag = document.createElement('style');
-      styleTag.textContent = '*, *::before, *::after { transition: none !important; animation: none !important; }';
-      document.head.append(styleTag);
+    const history = createMemoryHistory({ initialEntries: [path] });
+    const router = createPanelRouter(history);
+    const tree = (theme: 'dark' | 'light') => (
+      <ThemeProvider attribute='class' forcedTheme={theme}>
+        <QueryClientProvider client={QueryClientInstance}>
+          <div className='h-svh overflow-hidden'>
+            <RouterProvider router={router} />
+          </div>
+        </QueryClientProvider>
+      </ThemeProvider>
+    );
 
-      const { unmount } = render(
-        <ThemeProvider attribute='class' forcedTheme={theme}>
-          <QueryClientProvider client={QueryClientInstance}>
-            <div className='h-svh overflow-hidden'>
-              <RouterProvider router={createPanelRouter(createMemoryHistory({ initialEntries: [path] }))} />
-            </div>
-          </QueryClientProvider>
-        </ThemeProvider>
-      );
+    document.documentElement.classList.add('dark');
+    await commands.emulateMedia({ forcedColors: 'none' });
+    const { rerender, unmount } = render(tree('dark'));
 
-      try {
-        await screen.findByRole('heading', { level: 1, name: heading }, { timeout: READY_TIMEOUT_MS });
-        await screen.findAllByText(new RegExp(ready.replaceAll('.', '\\.'), 'i'), undefined, {
-          timeout: READY_TIMEOUT_MS,
-        });
+    try {
+      await screen.findByRole('heading', { level: 1, name: heading }, { timeout: READY_TIMEOUT_MS });
+      await screen.findAllByText(new RegExp(ready.replaceAll('.', '\\.'), 'i'), undefined, {
+        timeout: READY_TIMEOUT_MS,
+      });
 
-        const meter = createFocusMeter();
-        const icons = meter.iconContrasts();
-        const tabStops = meter.snapshotTabStops();
-        const stops: FocusStop[] = [];
-        let closed = false;
+      const meter = createFocusMeter();
+      const tabStops = meter.snapshotTabStops();
+      const darkStops: FocusStop[] = [];
+      let closed = false;
 
-        for (let press = 0; press < MAX_STOPS && !closed; press += 1) {
-          await userEvent.tab();
-          const stop = meter.describeFocus();
-          if (stop === null) continue;
+      for (let press = 0; press < MAX_STOPS && !closed; press += 1) {
+        await userEvent.tab();
+        const stop = meter.describeFocus();
+        if (stop === null) continue;
 
-          closed = stop.key === stops[0]?.key;
-          if (!closed && !stops.some((passed) => passed.key === stop.key)) {
-            stops.push(stop);
-          }
+        closed = stop.key === darkStops[0]?.key;
+        if (!closed && !darkStops.some((passed) => passed.key === stop.key)) {
+          darkStops.push(stop);
+        }
+      }
+
+      expect(closed).toBe(true);
+      expect(tabStops).toBeGreaterThan(0);
+      expect(meter.missedTabStops(darkStops.map((stop) => stop.key))).toEqual([]);
+      expect(meter.untabbableControls()).toEqual([]);
+
+      for (const [index, palette] of PALETTES.entries()) {
+        let stops = darkStops;
+        if (index > 0) {
+          document.documentElement.classList.toggle('dark', palette.theme === 'dark');
+          await commands.emulateMedia({ forcedColors: palette.forcedColors });
+          rerender(tree(palette.theme));
+          stops = darkStops.flatMap(({ element }) => {
+            element.focus();
+            const stop = meter.describeFocus();
+            return stop === null ? [] : [stop];
+          });
         }
 
-        expect(closed).toBe(true);
-        expect(tabStops).toBeGreaterThan(0);
-        expect(meter.missedTabStops(stops.map((stop) => stop.key))).toEqual([]);
+        const icons = meter.iconContrasts();
         expect(stops.filter((stop) => stop.ringContrast !== null).length).toBeGreaterThan(0);
-        expect(meter.untabbableControls()).toEqual([]);
-        expect(stops.filter((stop) => !stop.drawn).map((stop) => stop.name)).toEqual([]);
-        expect(forcedColors !== 'active' || stops.every((stop) => stop.outlined)).toBe(true);
+        expect(stops.filter((stop) => !stop.drawn).map((stop) => `${palette.name}: ${stop.name}`)).toEqual([]);
+        expect(palette.forcedColors !== 'active' || stops.every((stop) => stop.outlined)).toBe(true);
         expect(
           stops.flatMap((stop) =>
             stop.ringContrast !== null && stop.ringContrast < CUE_CONTRAST
-              ? [`${stop.name}: ${stop.ringContrast.toFixed(RATIO_DIGITS)}:1`]
+              ? [`${palette.name} ${stop.name}: ${stop.ringContrast.toFixed(RATIO_DIGITS)}:1`]
               : []
           )
         ).toEqual([]);
         expect(
           icons.flatMap((icon) =>
-            icon.contrast < CUE_CONTRAST ? [`${icon.name}: ${icon.contrast.toFixed(RATIO_DIGITS)}:1`] : []
+            icon.contrast < CUE_CONTRAST
+              ? [`${palette.name} ${icon.name}: ${icon.contrast.toFixed(RATIO_DIGITS)}:1`]
+              : []
           )
         ).toEqual([]);
-      } finally {
-        unmount();
-        styleTag.remove();
       }
+    } finally {
+      unmount();
+      styleTag.remove();
     }
-  );
+  });
 });

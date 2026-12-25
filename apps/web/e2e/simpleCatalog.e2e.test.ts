@@ -20,6 +20,7 @@ const SERVER_LINK = `vless://01234567-89ab-4cde-8123-456789abcdef@server.example
 const INVALID_LEVEL = 'invalid-level';
 const CHECK_OUTPUT = `FATAL invalid log level: ${INVALID_LEVEL}`;
 const CONFIRM_WINDOW_MS = 60_000;
+const TOAST_SETTLE_MS = 4500;
 const NS_PER_MS = 1_000_000;
 const PROVIDER = 'synthetic-provider';
 const GROUP = 'subscription-group';
@@ -222,6 +223,7 @@ test(
       await routes.jsonView.click();
       await routes.revealRawSecrets();
       await expect(routes.configText).toHaveValue(invalid);
+      await page.clock.fastForward(TOAST_SETTLE_MS);
     });
 
     await test.step('repair the draft and explicitly keep the first server', async () => {
@@ -234,6 +236,7 @@ test(
       await applyBar.keep();
 
       await expect(applyBar.confirmed).toBeVisible();
+      await page.clock.fastForward(TOAST_SETTLE_MS);
       await expect(tile).toBeVisible();
       await expect(tile).not.toContainText(translate(SIMPLE_ROUTES_NS, 'outbounds.staged'));
       await expect(applyBar.dirty).toBeHidden();

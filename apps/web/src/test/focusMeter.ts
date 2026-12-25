@@ -1,4 +1,5 @@
 export interface FocusStop {
+  element: HTMLElement;
   key: string;
   name: string;
   drawn: boolean;
@@ -24,6 +25,7 @@ type RgbaTuple = [number, number, number, number];
 type RgbTuple = [number, number, number];
 
 let sharedCanvas: HTMLCanvasElement | null = null;
+const colorCache = new Map<string, RgbaTuple>();
 
 function getCanvas(): HTMLCanvasElement {
   if (sharedCanvas === null) {
@@ -35,6 +37,9 @@ function getCanvas(): HTMLCanvasElement {
 }
 
 function rgba(color: string): RgbaTuple {
+  const cached = colorCache.get(color);
+  if (cached !== undefined) return cached;
+
   const context = getCanvas().getContext('2d', { willReadFrequently: true });
   if (context === null) return [0, 0, 0, 0];
 
@@ -43,8 +48,10 @@ function rgba(color: string): RgbaTuple {
   context.fillStyle = color;
   context.fillRect(0, 0, 1, 1);
   const { data } = context.getImageData(0, 0, 1, 1);
+  const resolved: RgbaTuple = [data[0], data[1], data[2], data[3] / SRGB.Max];
+  colorCache.set(color, resolved);
 
-  return [data[0], data[1], data[2], data[3] / SRGB.Max];
+  return resolved;
 }
 
 function over(top: RgbaTuple, bottom: RgbTuple): RgbTuple {
@@ -169,7 +176,7 @@ export function createFocusMeter() {
       const drawn = LOOK.some((prop, position) => plain[prop] !== look[position]);
       element.focus();
 
-      return { key: keyOf(element), name: elementName(element), drawn, outlined, ringContrast };
+      return { element, key: keyOf(element), name: elementName(element), drawn, outlined, ringContrast };
     },
 
     untabbableControls(): string[] {

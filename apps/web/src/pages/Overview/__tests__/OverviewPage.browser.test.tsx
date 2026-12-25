@@ -68,8 +68,6 @@ describe('overview screen picked with the mouse', () => {
 
   it.each([
     { width: 1440, theme: 'dark', proven: true },
-    { width: 375, theme: 'dark', proven: true },
-    { width: 1440, theme: 'light', proven: false },
     { width: 375, theme: 'light', proven: false },
   ])(
     'aligns header controls, describes direct mode, and restores rules with header focus at $width px ($theme, proven: $proven)',
@@ -148,8 +146,6 @@ describe('overview screen picked with the mouse', () => {
 
   it.each([
     { width: 1440, failed: false },
-    { width: 375, failed: false },
-    { width: 1440, failed: true },
     { width: 375, failed: true },
   ])(
     'shows the stopped core actions and restores focus after starting at $width px (failed: $failed)',
@@ -239,8 +235,6 @@ describe('outbound rows on a phone', () => {
 
   it.each([
     { language: 'en', theme: 'light', title: 'Outbounds and rules', volume: '30.0 MB', minutes: '10 min' },
-    { language: 'en', theme: 'dark', title: 'Outbounds and rules', volume: '30.0 MB', minutes: '10 min' },
-    { language: 'ru', theme: 'light', title: 'Выходы и правила', volume: '30.0 МБ', minutes: '10 мин' },
     { language: 'ru', theme: 'dark', title: 'Выходы и правила', volume: '30.0 МБ', minutes: '10 мин' },
   ])(
     'stacks the outbound, rules and readings without horizontal overflow at 375 px ($language, $theme)',

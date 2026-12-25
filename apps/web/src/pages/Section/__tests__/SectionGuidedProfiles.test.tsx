@@ -124,9 +124,10 @@ async function openAddPanelElement(user: ReturnType<typeof userEvent.setup>): Pr
 }
 
 async function replaceInput(user: ReturnType<typeof userEvent.setup>, element: HTMLElement, value: string) {
+  await user.click(element);
   await user.clear(element);
   if (value !== '') {
-    await user.type(element, value);
+    await user.paste(value);
   }
 }
 

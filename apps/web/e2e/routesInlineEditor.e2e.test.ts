@@ -97,7 +97,7 @@ test(
     });
 
     await test.step('Escape closes the inline editor and returns focus to the row trigger', async () => {
-      await configPage.goto();
+      await page.getByRole('tab', { name: 'Editor', exact: true }).click();
 
       const opener = configPage.editedRuleRow('Office printer', RULE.index);
 
