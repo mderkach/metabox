@@ -20,9 +20,9 @@ RUN NODE_VERSION="$(jq -r .engines.node /tmp/pin/package.json)" \
  && tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 --no-same-owner \
  && rm /tmp/node.tar.xz
 
-ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-RUN corepack enable \
- && corepack prepare "$(node -p "require('/tmp/pin/package.json').packageManager")" --activate \
+# Node.js 25+ omits corepack, so pnpm is installed via npm instead.
+RUN npm install -g --no-fund --no-audit "$(jq -r .packageManager /tmp/pin/package.json)" \
+ && npm cache clean --force \
  && rm -rf /tmp/pin
 
 # OpenWrt uses musl: a glibc binary does not start there ("not found" although
