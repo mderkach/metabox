@@ -28,6 +28,7 @@ import (
 	"metabox/internal/device"
 	"metabox/internal/devices"
 	"metabox/internal/diag"
+	"metabox/internal/egress"
 	"metabox/internal/events"
 	"metabox/internal/history"
 	"metabox/internal/httpapi"
@@ -40,6 +41,7 @@ import (
 	"metabox/internal/ruleset"
 	"metabox/internal/singbox"
 	"metabox/internal/uci"
+	"metabox/internal/update"
 	"metabox/internal/version"
 	"metabox/internal/webui"
 )
@@ -117,6 +119,9 @@ type settings struct {
 	configName         string
 	serviceDir         string
 	binary             string
+	apk                string
+	apkKeys            string
+	apkFeed            string
 	ubus               string
 	logread            string
 	dhcpLeases         string
@@ -152,6 +157,10 @@ func main() {
 	flag.StringVar(&s.serviceDir, "state-dir", "/etc/metabox",
 		"daemon state directory outside the configuration directory, used for saved copies and apply progress")
 	flag.StringVar(&s.binary, "singbox", "/usr/bin/sing-box", "path to the routing core executable")
+	flag.StringVar(&s.apk, "apk", "/usr/bin/apk", "path to apk, used to verify package indexes and packages")
+	flag.StringVar(&s.apkKeys, "apk-keys", "/etc/apk/keys", "directory of trusted apk public keys")
+	flag.StringVar(&s.apkFeed, "apk-feed", "/etc/apk/repositories.d/metabox.list",
+		"path to the subscribed metabox apk repository list")
 	flag.StringVar(&s.ubus, "ubus", "/bin/ubus", "path to ubus, used to read the service state from procd")
 	flag.StringVar(&s.logread, "logread", "/sbin/logread",
 		"path to logread, used to read system logs and diagnose core startup failures. Leave empty to disable log reading")
@@ -350,7 +359,53 @@ func run(log *slog.Logger, s settings) error {
 	hits.Start()
 	defer hits.Close()
 
-	github := ruleset.NewGitHub(ruleset.GitHubAPI, "metaboxd/"+version.Version, ruleSetRequestTimeout)
+	cacheSnapshots := cachefile.NewSnapshotter()
+	var egressRouter *egress.Router
+
+	embeddedPin, err := update.EmbeddedPin()
+	if err != nil {
+		return fmt.Errorf("embedded core pin: %w", err)
+	}
+
+	updatesChecker, err := update.New(ctx, store, log, update.Options{
+		Version:        version.Version,
+		InstalledCore:  singboxVersion,
+		SchemaVersion:  version.Schema,
+		EmbeddedPin:    embeddedPin,
+		UserAgent:      "metaboxd/" + version.Version,
+		Lang:           s.lang,
+		APK:            s.apk,
+		APKKeysDir:     s.apkKeys,
+		FeedFile:       s.apkFeed,
+		Interval:       update.DefaultCheckInterval,
+		Retry:          update.DefaultRetryInterval,
+		RequestTimeout: update.DefaultRequestTimeout,
+		Open: func(reqCtx context.Context) (http.RoundTripper, func() error, error) {
+			return egressRouter.OpenRoundTripper(reqCtx)
+		},
+	})
+	if err != nil {
+		return fmt.Errorf("release checker: %w", err)
+	}
+
+	egressRouter, err = egress.New(egress.Options{
+		Binary:    s.binary,
+		ConfigDir: s.configDir,
+		CachePath: manager.CachePath,
+		Cache:     cacheSnapshots,
+		Plane:     plane,
+		Config:    store,
+		Route:     updatesChecker.Route,
+	})
+	if err != nil {
+		return fmt.Errorf("outbound request transport: %w", err)
+	}
+
+	updatesChecker.Start()
+	defer updatesChecker.Close()
+
+	github := ruleset.NewGitHub(ruleset.GitHubAPI, "metaboxd/"+version.Version, ruleSetRequestTimeout).
+		WithTransport(egressRouter.OpenRoundTripper)
 
 	ruleSets, err := ruleset.NewUpdater(ctx, github, store, log, s.ruleSetPeriod, ruleSetRetryInterval)
 	if err != nil {
@@ -569,6 +624,7 @@ func run(log *slog.Logger, s settings) error {
 		HTTPS:          s.https,
 		CA:             panelTLS.CA,
 		Access:         accessReader,
+		Updates:        updatesChecker,
 		RequestedAddrs: requestedAddrs,
 		BoundAddrs:     boundAddrs,
 		FailedAddrs:    failedAddrs,

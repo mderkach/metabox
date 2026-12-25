@@ -240,6 +240,8 @@ const (
 	ErrDeviceInvalid ErrorCode = "device_invalid"
 	// ErrOutboundInvalid means an outbound label, manual norm or edit was not accepted.
 	ErrOutboundInvalid ErrorCode = "outbound_invalid"
+	// ErrUpdateSettingsInvalid means the update check switch or shared request route body was not accepted.
+	ErrUpdateSettingsInvalid ErrorCode = "update_settings_invalid"
 	// ErrDataplaneUnavailable means the platform has no UCI executable for dataplane settings.
 	ErrDataplaneUnavailable ErrorCode = "dataplane_unavailable"
 	// ErrDataplaneInvalid means the dataplane model was not accepted: in UCI or in

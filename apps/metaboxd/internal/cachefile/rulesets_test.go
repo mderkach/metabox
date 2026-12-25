@@ -133,3 +133,33 @@ func TestRuleSetSnapshotLimitsCacheSize(t *testing.T) {
 		t.Errorf("oversize cache: %v, want unreadable", err)
 	}
 }
+
+func TestSnapshotterCopyOpensReadWriteWhileLiveCacheIsLocked(t *testing.T) {
+	data, err := os.ReadFile("testdata/cache.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	livePath := filepath.Join(t.TempDir(), "cache.db")
+	if err := os.WriteFile(livePath, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	holder, err := bolt.Open(livePath, 0o600, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = holder.Close() }()
+
+	stagedPath := filepath.Join(t.TempDir(), "staged-cache.db")
+	if err := NewSnapshotter().Copy(t.Context(), livePath, stagedPath); err != nil {
+		t.Fatalf("Snapshotter.Copy: %v", err)
+	}
+
+	// `sing-box tools connect` opens experimental.cache_file in read-write mode during PreStart.
+	rw, err := bolt.Open(stagedPath, 0o600, &bolt.Options{Timeout: 500 * time.Millisecond})
+	if err != nil {
+		t.Fatalf("open staged cache read-write while live cache is locked: %v", err)
+	}
+	_ = rw.Close()
+}

@@ -49,6 +49,8 @@ var roots = []rootType{
 	{pkg: "internal/contract", name: "MCP"},
 	{pkg: "internal/contract", name: "MCPToken"},
 	{pkg: "internal/contract", name: "PanelAccess"},
+	{pkg: "internal/contract", name: "Updates"},
+	{pkg: "internal/contract", name: "UpdatesSettings"},
 	{pkg: "internal/contract", name: "DiagnosticBundle"},
 	{pkg: "internal/contract", name: "DiagnosticTraceStatus"},
 	{pkg: "internal/contract", name: "DiagnosticTraceStart"},

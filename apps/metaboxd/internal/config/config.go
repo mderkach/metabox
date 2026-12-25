@@ -48,6 +48,7 @@ const (
 	stateName    = "apply.json"
 	planeName    = "dataplane.json"
 	ruleSetsName = "rule-sets.json"
+	updatesName  = "updates.json"
 	devicesName  = "devices.json"
 	authName     = "auth.json"
 	sessionsName = "sessions.json"
@@ -804,6 +805,52 @@ func (s *Store) WriteRuleSets(ctx context.Context, data []byte) error {
 	defer func() { _ = root.Close() }()
 
 	return writeAtomic(root, ruleSetsName, data, securePerm)
+}
+
+// ReadUpdates returns the saved update settings and last release check state.
+// A missing file or service directory satisfies errors.Is(err, fs.ErrNotExist).
+func (s *Store) ReadUpdates(ctx context.Context) ([]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	root, err := openRoot(s.serviceDir)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = root.Close() }()
+
+	data, err := root.ReadFile(updatesName)
+	if err != nil {
+		return nil, fmt.Errorf("read updates state in %s: %w", s.serviceDir, err)
+	}
+
+	return data, nil
+}
+
+// WriteUpdates saves the update settings and release check state atomically with 0600 permissions.
+func (s *Store) WriteUpdates(ctx context.Context, data []byte) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if err := ensureDir(s.serviceDir); err != nil {
+		return fmt.Errorf("service directory: %w", err)
+	}
+
+	root, err := openRoot(s.serviceDir)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = root.Close() }()
+
+	return writeAtomic(root, updatesName, data, securePerm)
 }
 
 // ReadDevices returns the saved device names. A missing file or

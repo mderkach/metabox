@@ -215,6 +215,8 @@ type Options struct {
 	CA func() []byte
 	// Access reads saved metabox.main UCI settings for GET /api/access. nil marks UCI unavailable.
 	Access AccessReader
+	// Updates manages release checks and the shared daemon internet-request route. nil disables /api/updates*.
+	Updates UpdatesManager
 	// RequestedAddrs, BoundAddrs, and FailedAddrs are the startup listener snapshots for GET /api/access.
 	RequestedAddrs []string
 	BoundAddrs     []string
@@ -324,6 +326,7 @@ type Server struct {
 	https          bool
 	ca             func() []byte
 	access         AccessReader
+	updates        UpdatesManager
 	requestedAddrs []string
 	boundAddrs     []string
 	failedAddrs    []string
@@ -381,6 +384,7 @@ func NewServer(applier Applier, reader ConfigReader, log *slog.Logger, opts Opti
 		https:          opts.HTTPS,
 		ca:             opts.CA,
 		access:         opts.Access,
+		updates:        opts.Updates,
 		requestedAddrs: opts.RequestedAddrs,
 		boundAddrs:     opts.BoundAddrs,
 		failedAddrs:    opts.FailedAddrs,
@@ -412,6 +416,11 @@ func (s *Server) routes() http.Handler {
 
 	mux.HandleFunc("GET /api/status", s.handleStatus)
 	mux.HandleFunc("GET /api/access", noStore(s.handleAccess))
+	if s.updates != nil {
+		mux.HandleFunc("GET /api/updates", noStore(s.handleUpdates))
+		mux.HandleFunc("PUT /api/updates/settings", noStore(s.handleUpdatesSettings))
+		mux.HandleFunc("POST /api/updates/check", noStore(s.handleUpdatesCheck))
+	}
 	if s.notices != nil {
 		mux.HandleFunc("DELETE /api/status/recovery", s.handleDismissRecovery)
 	}

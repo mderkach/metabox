@@ -22,6 +22,10 @@ type Lister interface {
 	List(ctx context.Context, tree Tree, etag string) (Listing, error)
 }
 
+type batchLister interface {
+	Batch(ctx context.Context, fn func(Lister) error) error
+}
+
 // Store keeps the checked listing between restarts. The service directory is
 // owned by config.Store, so the write goes through it. A missing file is an
 // error for which errors.Is(err, fs.ErrNotExist).
@@ -250,34 +254,43 @@ func (u *Updater) untilStale(now time.Time) time.Duration {
 // refresh checks each list with the provider and saves the result. A list
 // that did not check stays as it was; errors of all lists are collected together.
 func (u *Updater) refresh(ctx context.Context) error {
-	var errs []error
+	run := func(lister Lister) error {
+		var errs []error
 
-	for _, p := range providers() {
-		for _, l := range p.lists {
-			name := key(p.id, l.kind)
+		for _, p := range providers() {
+			for _, l := range p.lists {
+				name := key(p.id, l.kind)
 
-			u.mu.Lock()
-			etag := u.lists[name].ETag
-			u.mu.Unlock()
+				u.mu.Lock()
+				etag := u.lists[name].ETag
+				u.mu.Unlock()
 
-			listing, err := u.lister.List(ctx, l.tree, etag)
-			if err != nil {
-				errs = append(errs, fmt.Errorf("%s: %w", name, err))
+				listing, err := lister.List(ctx, l.tree, etag)
+				if err != nil {
+					errs = append(errs, fmt.Errorf("%s: %w", name, err))
 
-				continue
-			}
+					continue
+				}
 
-			if err := u.apply(name, l.prefix, listing, time.Now()); err != nil {
-				errs = append(errs, fmt.Errorf("%s: %w", name, err))
+				if err := u.apply(name, l.prefix, listing, time.Now()); err != nil {
+					errs = append(errs, fmt.Errorf("%s: %w", name, err))
+				}
 			}
 		}
+
+		return errors.Join(errs...)
 	}
 
-	if err := u.save(ctx); err != nil {
-		errs = append(errs, err)
+	var listErr error
+	if batcher, ok := u.lister.(batchLister); ok {
+		listErr = batcher.Batch(ctx, run)
+	} else {
+		listErr = run(u.lister)
 	}
 
-	return errors.Join(errs...)
+	saveErr := u.save(ctx)
+
+	return errors.Join(listErr, saveErr)
 }
 
 func (u *Updater) apply(name, prefix string, listing Listing, now time.Time) error {

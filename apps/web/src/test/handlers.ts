@@ -17,6 +17,7 @@ import {
 import { connectionHandlers } from '@entities/Connection/__tests__/Connection.handlers';
 import { DAEMON_ENDPOINT } from '@entities/Daemon';
 import {
+  DAEMON_STATUS_FIXTURE,
   MEMORY_SAMPLES,
   OUTBOUND_SYSTEM_FIXTURE,
   SERVICE_RUNNING_FIXTURE,
@@ -45,7 +46,8 @@ import {
 } from '@entities/Route/__tests__/Route.handlers';
 import { ruleSetHandlers } from '@entities/RuleSet/__tests__/RuleSet.handlers';
 import { RUNTIME_TOPIC } from '@shared/api';
-import type { CachedRuleSetWire } from '@shared/api/daemon.generated';
+import { UpdatesSettingsSchema, type CachedRuleSetWire, type UpdatesWire } from '@shared/api/daemon.generated';
+import { SCHEMA_FORK_VERSION } from '@shared/api/generated';
 import { MS_IN_SECOND } from '@shared/lib/time';
 
 import { runtimeStreamHandler } from './runtimeStream';
@@ -53,6 +55,93 @@ import { runtimeStreamHandler } from './runtimeStream';
 /** Stream step on the device — measured 2026-09-10: one sample per second. */
 const STREAM_INTERVAL = MS_IN_SECOND;
 const CACHED_RULE_SETS_PATH = '/api/rule-sets/cached';
+const UPDATES_PATH = '/api/updates';
+const UPDATES_SETTINGS_PATH = '/api/updates/settings';
+const UPDATES_CHECK_PATH = '/api/updates/check';
+const MOCK_LATEST_METABOX = '0.2.0-rc.1';
+const MOCK_CORE_SHA256 = '493c942e9429431df8aae2ed7df589bf3ab285f32f49d49453ee133dbd842f38';
+
+function createMockUpdatesHandlers() {
+  const installedCore = DAEMON_STATUS_FIXTURE.core.version ?? SCHEMA_FORK_VERSION;
+  let state: UpdatesWire = {
+    enabled: false,
+    route: { mode: 'direct' },
+    channel: 'testing',
+    feed_configured: true,
+    package_manager_available: true,
+    installed_metabox: DAEMON_STATUS_FIXTURE.version,
+    installed_core: installedCore,
+    pinned_core: SCHEMA_FORK_VERSION,
+  };
+
+  const applyCheck = (): UpdatesWire => {
+    const now = Math.floor(Date.now() / MS_IN_SECOND);
+    state = {
+      ...state,
+      checked_at: now,
+      metabox: {
+        latest: MOCK_LATEST_METABOX,
+        source: 'feed',
+        notes: '### Release notes\n- Release check and shared outbound request routing.',
+      },
+      core: {
+        latest: SCHEMA_FORK_VERSION,
+        sha256: { 'aarch64_cortex-a53': MOCK_CORE_SHA256 },
+      },
+      last_error_at: undefined,
+      last_error_code: undefined,
+      last_error: undefined,
+    };
+
+    return state;
+  };
+
+  return [
+    http.get(UPDATES_PATH, () => HttpResponse.json(state)),
+    http.put(UPDATES_SETTINGS_PATH, async ({ request }) => {
+      let raw: unknown;
+      try {
+        raw = await request.json();
+      } catch {
+        return HttpResponse.json(
+          { code: 'update_settings_invalid', message: 'update settings body not parsed' },
+          { status: 400 }
+        );
+      }
+
+      const parsed = UpdatesSettingsSchema.strict().safeParse(raw);
+      if (!parsed.success) {
+        return HttpResponse.json(
+          { code: 'update_settings_invalid', message: 'update settings rejected' },
+          { status: 400 }
+        );
+      }
+
+      const { enabled, route } = parsed.data;
+      const tag = route.outbound?.trim() ?? '';
+      const validDirect = route.mode === 'direct' && tag === '';
+      const validOutbound = route.mode === 'outbound' && tag.length > 0;
+      if (!validDirect && !validOutbound) {
+        return HttpResponse.json(
+          { code: 'update_settings_invalid', message: 'update settings rejected' },
+          { status: 400 }
+        );
+      }
+
+      state = {
+        ...state,
+        enabled,
+        route: route.mode === 'direct' ? { mode: 'direct' } : { mode: 'outbound', outbound: tag },
+      };
+      if (enabled && state.checked_at === undefined) {
+        return HttpResponse.json(applyCheck());
+      }
+
+      return HttpResponse.json(state);
+    }),
+    http.post(UPDATES_CHECK_PATH, () => HttpResponse.json(applyCheck())),
+  ];
+}
 
 let memorySample = 0;
 let connectionsFrame = 0;
@@ -137,6 +226,7 @@ export function createMissingHandlers(connections = 0) {
 
   return [
     ...createAccessHandlers(),
+    ...createMockUpdatesHandlers(),
     ...createAuthHandlers({ others: OTHER_SESSIONS_FIXTURE }),
     ...createMcpHandlers(),
     standConfigHandler,

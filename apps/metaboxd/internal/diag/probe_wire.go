@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"metabox/internal/clashapi"
+	"metabox/internal/egress"
 )
 
 const (
@@ -164,7 +165,7 @@ func (t defaultRouteTransport) directControl(ctx context.Context) (func(string, 
 		return nil, probeError{reason: ProbeReasonModelUnavailable, err: err}
 	}
 
-	control, ok := markControl(model.SelfMark)
+	control, ok := egress.MarkControl(model.SelfMark)
 	if !ok {
 		return nil, probeError{reason: ProbeReasonUnsupported}
 	}

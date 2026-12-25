@@ -19,6 +19,7 @@ import (
 	"metabox/internal/logs"
 	"metabox/internal/route"
 	"metabox/internal/singbox"
+	"metabox/internal/update"
 )
 
 // Failures produced by the HTTP layer itself. Domain errors come from the
@@ -35,8 +36,9 @@ var (
 	// errBadApplyEnvelope: a body with the apply envelope type was not parsed.
 	errBadApplyEnvelope = locale.New("apply request body not parsed")
 	// errBadDeviceBody: the device name edit body was not parsed.
-	errBadDeviceBody   = locale.New("device rename body not parsed")
-	errBadOutboundBody = locale.New("outbound metadata body not parsed")
+	errBadDeviceBody         = locale.New("device rename body not parsed")
+	errBadOutboundBody       = locale.New("outbound metadata body not parsed")
+	errBadUpdateSettingsBody = locale.New("update settings body not parsed")
 	// errBadDataplaneBody: the dataplane model change body was not parsed as JSON.
 	errBadDataplaneBody = locale.New("dataplane model change body not parsed")
 	// errDataplaneBaseMissing: a model change without If-Match: without it a UCI edit
@@ -225,6 +227,8 @@ func statusFor(err error) (status int, code contract.ErrorCode) {
 		return http.StatusBadRequest, contract.ErrDeviceInvalid
 	case errors.Is(err, config.ErrOutboundMetadata), errors.Is(err, errBadOutboundBody):
 		return http.StatusBadRequest, contract.ErrOutboundInvalid
+	case errors.Is(err, update.ErrSettingsInvalid), errors.Is(err, errBadUpdateSettingsBody):
+		return http.StatusBadRequest, contract.ErrUpdateSettingsInvalid
 	case errors.Is(err, dataplane.ErrUnavailable):
 		return http.StatusNotImplemented, contract.ErrDataplaneUnavailable
 	case errors.Is(err, errBadDataplaneBody):
