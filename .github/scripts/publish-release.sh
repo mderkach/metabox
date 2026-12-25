@@ -12,7 +12,7 @@ fail() {
 
 commit=$(git rev-parse HEAD)
 [ "$(git rev-parse "$TAG^{commit}")" = "$commit" ] || fail "$TAG does not point to checked-out commit $commit"
-files=("dist/$PACKAGE" "dist/$PACKAGE.sha256" "$PUBLIC_KEY" install.sh)
+files=("dist/$PACKAGE" "dist/$PACKAGE.sha256" "$PUBLIC_KEY" install.sh sing-box-extended.sha256)
 for file in "${files[@]}"; do
   [ -s "$file" ] || fail "release asset $file is missing or empty"
 done

@@ -81,10 +81,20 @@ jobs:
             fi
             if [ "$want_testing" = 1 ]; then
               gh release download "$tag" --pattern '*.apk' --dir site/apk/testing < /dev/null
+              if [ "$testing" -eq 0 ]; then
+                gh release download "$tag" --pattern sing-box-extended.sha256 --dir site/apk/testing < /dev/null 2> /dev/null || true
+                body=$(gh release view "$tag" --json body --jq '.body // ""' < /dev/null)
+                [ -z "$body" ] || printf '%s\n' "$body" > site/apk/testing/release-notes.md
+              fi
               testing=$((testing + 1))
             fi
             if [ "$want_stable" = 1 ]; then
               gh release download "$tag" --pattern '*.apk' --dir site/apk/stable < /dev/null
+              if [ "$stable" -eq 0 ]; then
+                gh release download "$tag" --pattern sing-box-extended.sha256 --dir site/apk/stable < /dev/null 2> /dev/null || true
+                body=$(gh release view "$tag" --json body --jq '.body // ""' < /dev/null)
+                [ -z "$body" ] || printf '%s\n' "$body" > site/apk/stable/release-notes.md
+              fi
               stable=$((stable + 1))
             fi
             # The list is newest first, so the site root gets the install.sh of the newest

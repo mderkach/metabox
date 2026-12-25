@@ -123,6 +123,9 @@ class PublishReleaseTest(unittest.TestCase):
         (self.repo / "dist" / (PACKAGE + ".sha256")).write_text(f"{digest}  {PACKAGE}\n")
         (self.repo / "keys/metabox-release.pem").write_text("public key fixture")
         (self.repo / "install.sh").write_text("installer fixture")
+        (self.repo / "sing-box-extended.sha256").write_text(
+            "0" * 64 + "  sing-box-extended_1.14.3-extended-2.7.3_openwrt_aarch64_cortex-a53.apk\n"
+        )
 
     def git(self, *args):
         return subprocess.run(["git", *args], cwd=self.repo, check=True,
@@ -162,13 +165,14 @@ class PublishReleaseTest(unittest.TestCase):
         state = self.state()
         self.assertFalse(state["release"]["draft"])
         self.assertEqual(state["release"]["target_commitish"], self.commit)
-        self.assertEqual(len(state["release"]["assets"]), 4)
+        self.assertEqual(len(state["release"]["assets"]), 5)
+        self.assertIn("sing-box-extended.sha256", {a["name"] for a in state["release"]["assets"]})
         calls = self.calls()
         create = next(call for call in calls if call[:2] == ["release", "create"])
         self.assertIn("--draft", create)
         self.assertIn("--prerelease", create)
         self.assertEqual(calls[-1][:3], ["release", "edit", TAG])
-        self.assertEqual(sum(call[:2] == ["release", "download"] for call in calls), 4)
+        self.assertEqual(sum(call[:2] == ["release", "download"] for call in calls), 5)
 
     def no_sleep(self):
         sleep = self.root / "bin" / "sleep"
@@ -180,7 +184,7 @@ class PublishReleaseTest(unittest.TestCase):
         result = self.run_publish(FAKE_LIST_LAG="2")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.state()["published"], 1)
-        self.assertEqual(len(self.state()["release"]["assets"]), 4)
+        self.assertEqual(len(self.state()["release"]["assets"]), 5)
 
     def test_new_draft_that_never_appears_is_not_treated_as_published(self):
         self.no_sleep()
@@ -260,7 +264,7 @@ class PublishReleaseTest(unittest.TestCase):
         results = [attempt.communicate(timeout=15) for attempt in attempts]
         self.assertEqual(sorted(attempt.returncode for attempt in attempts), [0, 1], results)
         self.assertEqual(self.state()["published"], 1)
-        self.assertEqual(len(self.state()["release"]["assets"]), 4)
+        self.assertEqual(len(self.state()["release"]["assets"]), 5)
 
     def test_tag_must_resolve_to_checked_out_commit(self):
         self.git("-c", "user.name=test", "-c", "user.email=test@example.invalid",
@@ -272,6 +276,13 @@ class PublishReleaseTest(unittest.TestCase):
 
     def test_missing_local_asset_prevents_remote_mutation(self):
         (self.repo / "install.sh").unlink()
+        result = self.run_publish()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("missing", result.stderr)
+        self.assertEqual(self.calls(), [])
+
+    def test_missing_singbox_pin_prevents_remote_mutation(self):
+        (self.repo / "sing-box-extended.sha256").unlink()
         result = self.run_publish()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("missing", result.stderr)
@@ -356,8 +367,27 @@ class PublishReleaseTest(unittest.TestCase):
     def test_bundle_excludes_private_key_and_unrelated_files(self):
         (self.repo / "private.pem").write_text("private key fixture")
         self.archive_bundle()
-        self.assertEqual(set(p.name for p in (self.fake / "bundle").iterdir()),
-                         {PACKAGE, PACKAGE + ".sha256", "metabox-release.pem", "install.sh", "bundle.json"})
+        self.assertEqual(
+            set(p.name for p in (self.fake / "bundle").iterdir()),
+            {
+                PACKAGE,
+                PACKAGE + ".sha256",
+                "metabox-release.pem",
+                "install.sh",
+                "sing-box-extended.sha256",
+                "bundle.json",
+            },
+        )
+
+    def test_bundle_rejects_mismatched_singbox_pin(self):
+        self.archive_bundle()
+        (self.repo / "sing-box-extended.sha256").write_text(
+            "1" * 64 + "  sing-box-extended_1.14.3-extended-2.7.3_openwrt_aarch64_cortex-a53.apk\n"
+        )
+        result = self.run_bundle("restore")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("differs from the tagged source", result.stderr)
+        self.assertFalse((self.repo / "dist/metaboxd.apk").exists())
 
     def test_bundle_api_failure_does_not_allow_rebuild(self):
         result = self.run_bundle("restore", FAKE_API_FAILURE="1")
@@ -376,6 +406,13 @@ class PublishReleaseTest(unittest.TestCase):
         self.assertIn("retention-days: 90", workflow)
         self.assertIn("actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9", workflow)
         self.assertEqual(workflow.count("if: steps.bundle.outputs.restored != 'true'"), 7)
+
+    def test_apk_repo_workflow_publishes_channel_pin_and_release_notes(self):
+        workflow = (ROOT / ".github/workflows/apk-repo.yml").read_text()
+        self.assertIn("--pattern sing-box-extended.sha256 --dir site/apk/testing", workflow)
+        self.assertIn("--pattern sing-box-extended.sha256 --dir site/apk/stable", workflow)
+        self.assertIn("site/apk/testing/release-notes.md", workflow)
+        self.assertIn("site/apk/stable/release-notes.md", workflow)
 
 
 if __name__ == "__main__":

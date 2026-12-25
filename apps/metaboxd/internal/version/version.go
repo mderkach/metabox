@@ -1,4 +1,4 @@
-// Package version holds build metadata injected at link time.
+// Package version holds build metadata injected at link time and embedded at build time.
 package version
 
 // Version is overridden via -ldflags during release builds.

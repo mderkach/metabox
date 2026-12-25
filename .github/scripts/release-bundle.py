@@ -32,7 +32,7 @@ def validate(directory, identity, public_key):
     package = manifest.get("package", "")
     if not re.fullmatch(r"metaboxd-[A-Za-z0-9._+-]+\.apk", package):
         fail("publication bundle has an invalid package name")
-    names = {package, package + ".sha256", public_key.name, "install.sh"}
+    names = {package, package + ".sha256", public_key.name, "install.sh", "sing-box-extended.sha256"}
     if set(manifest.get("files", {})) != names or set(p.name for p in directory.iterdir()) != names | {"bundle.json"}:
         fail("publication bundle has an unexpected file set")
     for name, expected in manifest["files"].items():
@@ -42,7 +42,7 @@ def validate(directory, identity, public_key):
     checksum = (directory / (package + ".sha256")).read_text()
     if checksum != f"{digest(directory / package)}  {package}\n":
         fail("publication bundle package checksum does not match its package")
-    for source in (public_key, Path("install.sh")):
+    for source in (public_key, Path("install.sh"), Path("sing-box-extended.sha256")):
         if source.read_bytes() != (directory / source.name).read_bytes():
             fail(f"publication bundle {source.name} differs from the tagged source")
     return package
@@ -61,7 +61,13 @@ def main():
     mode = sys.argv[1]
     if mode == "create":
         package = os.environ["PACKAGE"]
-        sources = [Path("dist") / package, Path("dist") / (package + ".sha256"), public_key, Path("install.sh")]
+        sources = [
+            Path("dist") / package,
+            Path("dist") / (package + ".sha256"),
+            public_key,
+            Path("install.sh"),
+            Path("sing-box-extended.sha256"),
+        ]
         directory.mkdir()
         for source in sources:
             shutil.copyfile(source, directory / source.name)

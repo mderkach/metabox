@@ -1,0 +1,2 @@
+Without a single file go:embed finds nothing, and the Go part stops building
+until `make embed-pin` copies sing-box-extended.sha256 into this directory.
