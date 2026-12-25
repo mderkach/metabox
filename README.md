@@ -173,7 +173,7 @@ When DNS queries for a domain leave through a different network path than the ro
 
 - OpenWrt 25.12 or SNAPSHOT. These versions use the apk package manager. OpenWrt 24.10 and older use opkg and are not supported.
 - An aarch64 router. Packages are built for `aarch64_cortex-a53`, the architecture of mediatek/filogic firmware. Check yours with `cat /etc/apk/arch`.
-- The `sing-box-extended` package. `metaboxd` depends on it, and the install script installs it. Tested version: `1.14.3-extended-2.7.3`.
+- The `sing-box-extended` package. `metaboxd` depends on it, and the install script installs it. Tested version: `1.14.10-extended-2.7.6`.
 
 ## Install
 
