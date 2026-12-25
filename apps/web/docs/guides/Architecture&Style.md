@@ -181,7 +181,9 @@ There is an alias per layer: `@app`, `@pages`, `@widgets`, `@features`, `@entiti
 
 ```ts
 import { useQuery } from '@tanstack/react-query'; // external
+
 import { Button } from '@shared/ui'; // another layer: alias
+
 import { RULE_QUERY } from '../model'; // own slice: relative path
 ```
 

@@ -57,6 +57,7 @@ The accessible name `'Правило 1'` (Rule 1) below is Russian because the p
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+
 import { RuleRow } from '../ui/RuleRow';
 
 describe('RuleRow', () => {
