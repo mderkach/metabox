@@ -213,6 +213,27 @@ describe('diagnostics screen', () => {
     expect(screen.queryByText('Наблюдения ядра')).not.toBeInTheDocument();
   });
 
+  it('stale target shows recovery link to Simple Routes without active probe buttons', async () => {
+    server.use(
+      ...proxyHandlers,
+      ...createDiagHandlers(),
+      http.get(DIAG_ENDPOINT.service(), () =>
+        HttpResponse.json({ status: 'stale', reason: 'revision_changed', current_etag: '"newer"' })
+      )
+    );
+
+    renderWithRouter(
+      () => <DiagnosticsPage target={{ service: 'google-ip', etag: '"outdated"' }} routesTo='/config/simple' />,
+      {
+        path: '/diagnostics',
+      }
+    );
+
+    expect(await screen.findByText('Применённая конфигурация изменилась')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Вернуться к маршрутам' })).toHaveAttribute('href', '/config/simple');
+    expect(screen.queryByRole('button', { name: 'Проверить маршрут' })).not.toBeInTheDocument();
+  });
+
   it('shows the check result by color and icon, the reason by code, chains and latency', async () => {
     const user = userEvent.setup();
 

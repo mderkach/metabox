@@ -75,7 +75,7 @@ describe('section node', () => {
     expect(jsonInput).toHaveValue(JSON.stringify({ ...VLESS, server: 'b.example' }, null, 2));
 
     await user.clear(jsonInput);
-    await user.type(jsonInput, JSON.stringify({ ...VLESS, server: 'c.example' }).replaceAll('{', '{{'));
+    await user.paste(JSON.stringify({ ...VLESS, server: 'c.example' }));
 
     await waitFor(() => {
       expect(findValue(ConfigDocumentState.getState().draft ?? '', ['outbounds', 0])).toEqual({
@@ -101,7 +101,7 @@ describe('section node', () => {
     const jsonInput = screen.getByRole('textbox', { name: 'Запись hk-01 текстом' });
 
     await user.clear(jsonInput);
-    await user.type(jsonInput, JSON.stringify(withoutServer).replaceAll('{', '{{'));
+    await user.paste(JSON.stringify(withoutServer));
 
     await waitFor(() => {
       expect(findValue(ConfigDocumentState.getState().draft ?? '', ['outbounds', 0])).toEqual(withoutServer);
@@ -140,7 +140,7 @@ describe('section node', () => {
     const jsonInput = screen.getByRole('textbox', { name: 'Запись hk-01 текстом' });
 
     await user.clear(jsonInput);
-    await user.type(jsonInput, JSON.stringify(withoutTls).replaceAll('{', '{{'));
+    await user.paste(JSON.stringify(withoutTls));
 
     await waitFor(() => {
       expect(findValue(ConfigDocumentState.getState().draft ?? '', ['outbounds', 0])).toEqual(withoutTls);

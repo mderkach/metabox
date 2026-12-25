@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { server } from '@test/server';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

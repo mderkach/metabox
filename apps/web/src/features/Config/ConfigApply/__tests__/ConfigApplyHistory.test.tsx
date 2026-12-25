@@ -1,12 +1,15 @@
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderWithQuery } from '@test/renderWithQuery';
 import { server } from '@test/server';
-import { screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { toast } from 'sonner';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CONFIG_ENDPOINT } from '@entities/Config';
 import { DAEMON_ENDPOINT } from '@entities/Daemon';
+import { showQueryError } from '@shared/api';
 
 import { ConfigApplyHistory } from '../ui/ConfigApplyHistory';
 
@@ -20,6 +23,10 @@ function serveVersions(versions: unknown[] = VERSIONS, currentSum?: string) {
 }
 
 describe('ConfigApplyHistory', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('names the dialog the same as the button', async () => {
     serveVersions();
     renderWithQuery(<ConfigApplyHistory />);
@@ -198,5 +205,48 @@ describe('ConfigApplyHistory', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
+  });
+
+  it('version restore rejection shows localized cache_tag_conflict details without opening a transaction', async () => {
+    const toastError = vi.spyOn(toast, 'error').mockImplementation(() => '');
+
+    serveVersions();
+    server.use(
+      http.post(CONFIG_ENDPOINT.versionRestore(2), () =>
+        HttpResponse.json(
+          {
+            code: 'cache_tag_conflict',
+            message: 'fallback',
+            details: { tag: 'edge', first: 'warp_endpoint', second: 'masque_outbound' },
+          },
+          { status: 422 }
+        )
+      )
+    );
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } },
+      mutationCache: new MutationCache({
+        onError: (error, _vars, _ctx, mutation) => {
+          showQueryError(mutation.meta, error);
+        },
+      }),
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ConfigApplyHistory />
+      </QueryClientProvider>
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: /История версий/ }));
+    const [newest] = await screen.findAllByRole('button', { name: 'Вернуть' });
+    await userEvent.click(newest);
+
+    await waitFor(() => {
+      expect(toastError).toHaveBeenCalledWith(
+        expect.stringContaining('тег общего кэша «edge» используется дважды: конечная точка WARP и выход MASQUE')
+      );
+    });
+    expect(screen.getByRole('dialog', { name: 'История версий' })).toBeInTheDocument();
   });
 });

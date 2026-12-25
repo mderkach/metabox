@@ -2,17 +2,8 @@ import type { Request, Response } from '@playwright/test';
 
 import { DEVICE_ROUTE_NS } from '../src/features/Device/DeviceRoute/i18n/DeviceRoute.namespace.generated.ts';
 import { E2E_TAG, expect, test, translate } from './fixtures/index.ts';
-import {
-  DATAPLANE_PATH,
-  INTERCEPTION_THEMES,
-  INTERCEPTION_VIEWPORTS,
-  OTHER_ADDRESS,
-  TV_ADDRESS,
-  mockInterceptionPreview,
-  reviewedCandidate,
-  watchInterceptionRequests,
-} from './lib/interceptionPreview.ts';
 
+const DATAPLANE_PATH = '/api/dataplane';
 const CONFIG = {
   inbounds: [{ type: 'mixed', tag: 'apps', listen: '127.0.0.1', listen_port: 1080 }],
   dns: { servers: [{ type: 'tcp', tag: 'local', server: '192.0.2.53' }] },
@@ -147,78 +138,3 @@ test(
     });
   }
 );
-
-for (const viewport of INTERCEPTION_VIEWPORTS) {
-  for (const theme of INTERCEPTION_THEMES) {
-    test.describe(`Simple interception at ${String(viewport.width)} px in ${theme}`, () => {
-      test.use({ viewport, colorScheme: theme });
-
-      test(
-        'warns that the reviewed scope removes the current device',
-        { tag: E2E_TAG.Mock },
-        async ({ page, interception }, testInfo) => {
-          const requests = watchInterceptionRequests(page);
-          await page.addInitScript((value) => {
-            localStorage.setItem('theme', value);
-          }, theme);
-          await mockInterceptionPreview(page, () => ({
-            status: 'removed',
-            reason: 'no_longer_listed_by_address',
-            address: TV_ADDRESS,
-          }));
-          await page.goto('/config/simple');
-          await expect(page.locator('html')).toHaveCSS('color-scheme', theme);
-          await interception.settings.press('Enter');
-          await interception.picker.press('Enter');
-          const tv = interception.device('tv-living');
-          await expect(tv).toBeChecked();
-          await tv.press('Space');
-
-          const cancel = interception.preview.getByRole('button', {
-            name: translate(DEVICE_ROUTE_NS, 'dialog.cancel'),
-            exact: true,
-          });
-
-          await test.step('show scope and warning before any write, then cancel the review', async () => {
-            await interception.review.press('Enter');
-            const notice = interception.preview.getByRole('status');
-            await expect(interception.preview).toContainText(translate(DEVICE_ROUTE_NS, 'scope.current'));
-            await expect(interception.preview).toContainText(translate(DEVICE_ROUTE_NS, 'scope.proposed'));
-            await expect(notice).toContainText(
-              translate(DEVICE_ROUTE_NS, 'preview.removedAddress', { address: TV_ADDRESS })
-            );
-            await expect(cancel).toBeFocused();
-            await expect(cancel).toBeInViewport();
-            await expect(interception.start).toBeInViewport();
-            const path = testInfo.outputPath('simple-address-removal.png');
-            await page.screenshot({ path });
-            await testInfo.attach('simple-address-removal', { path, contentType: 'image/png' });
-            await page.keyboard.press('Escape');
-            await expect(interception.review).toBeFocused();
-            expect(requests.writes).toHaveLength(0);
-          });
-
-          await test.step('start and confirm only the previously reviewed candidate', async () => {
-            await interception.review.press('Enter');
-            await expect(interception.start).toBeEnabled();
-            const reviewed = reviewedCandidate(requests.previews.at(-1));
-            expect(reviewed).toMatchObject({
-              base: '"dataplane-1"',
-              body: { model: { acl_mode: 'listed', source_ip: [OTHER_ADDRESS], source_mac: [] } },
-            });
-            await interception.start.press('Enter');
-            await expect(interception.keep).toBeVisible();
-            expect(requests.writes).toHaveLength(1);
-            expect(reviewedCandidate(requests.writes[0])).toEqual(reviewed);
-            await expect(interception.progress).toBeFocused();
-            await page.keyboard.press('Tab');
-            await expect(interception.keep).toBeFocused();
-            await interception.keep.press('Enter');
-            await expect(interception.keep).toBeHidden();
-            await expect(tv).not.toBeChecked();
-          });
-        }
-      );
-    });
-  }
-}

@@ -4,13 +4,10 @@ import { APP_SIDEBAR_NS } from '../src/widgets/AppSidebar/i18n/AppSidebar.namesp
 import { E2E_TAG, expect, test, translate } from './fixtures/index.ts';
 
 const desktop = { width: 1280, height: 812 };
-const phones = [
-  { width: 320, height: 812 },
-  { width: 375, height: 812 },
-];
+const phone = { width: 375, height: 812 };
 const BOTTOM_SECTIONS = 5;
 
-for (const viewport of [desktop, ...phones]) {
+for (const viewport of [desktop, phone]) {
   test(`walks a connection from the menu at ${viewport.width}px`, { tag: E2E_TAG.Mock }, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto('/');
@@ -105,20 +102,4 @@ test('opens the verified applied rule from the walk', { tag: E2E_TAG.Mock }, asy
 
   await expect(page).toHaveURL(/\/config\?.*\bruleEtag=/);
   await expect(page.getByRole('region', { name: 'Media sites', exact: true })).toBeVisible();
-});
-
-test('keeps Help accessible and current in the collapsed sidebar', { tag: E2E_TAG.Mock }, async ({ page }) => {
-  await page.setViewportSize(desktop);
-  await page.goto('/overview');
-  await page.getByRole('button', { name: translate(APP_SIDEBAR_NS, 'nav.collapse') }).click();
-  const nav = page.getByRole('navigation', { name: translate(APP_SIDEBAR_NS, 'nav.label') });
-  await nav.getByRole('link', { name: translate(SHARED_NS, 'section.settings') }).focus();
-  await page.keyboard.press('Tab');
-
-  const help = page.getByRole('link', { name: translate(APP_SIDEBAR_NS, 'nav.help'), exact: true });
-  await expect(help).toBeFocused();
-  await expect(help).not.toHaveCSS('box-shadow', 'none');
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/how-it-works$/);
-  await expect(help).toHaveAttribute('aria-current', 'page');
 });

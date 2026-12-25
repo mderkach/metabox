@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { commands, userEvent } from 'vitest/browser';
 
 import { JsonTextarea } from '../JsonTextarea';
 
@@ -214,5 +214,22 @@ describe('JsonTextarea keys in a real browser', () => {
     await userEvent.keyboard('{Tab}');
 
     expect(screen.getByRole('button', { name: 'after' })).toHaveFocus();
+  });
+
+  it('shows a solid 2px outline in forced colors mode and releases Tab after Escape', async () => {
+    await commands.emulateMedia({ forcedColors: 'active' });
+    try {
+      render(<Editor initial={TEXT} />);
+      const input = field();
+      input.focus();
+      expect(input).toHaveFocus();
+      expect(getComputedStyle(input).outlineStyle).toBe('solid');
+      expect(getComputedStyle(input).outlineWidth).toBe('2px');
+
+      await userEvent.keyboard('{Escape}{Tab}');
+      expect(input).not.toHaveFocus();
+    } finally {
+      await commands.emulateMedia({ forcedColors: 'none' });
+    }
   });
 });

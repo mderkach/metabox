@@ -7,11 +7,24 @@ Shared by every project in the repository. How a project applies them with its o
 
 ## What a test checks
 
-- Behaviour and contract, not implementation: the API answer, the file on disk, what the user sees. The internal state of a unit is not a subject of a test.
-- A failure is checked together with what it must leave untouched: the target file after a rejected write, the draft after a failed apply.
-- One behaviour has one test, at the lowest level that can show it broken. A check that moved to a lower level is removed from the upper one.
-- Test names and failure messages are in English and read as a specification: `check failure leaves the file unchanged`.
-- A test that confirms a requirement of the PRD or of `openspec/specs/` is linked from a row in [`Verification.md`](./Verification.md), not by an ID in the test. Renaming such a test means editing its row; `make trace-check` names the row that broke.
+We follow the **Testing Trophy**: put most effort into integration tests that verify real units working together across their public contracts, backed by strict static analysis at the base, focused unit tests for pure logic, and a small E2E layer for flows only a full stack can catch.
+
+- **Lowest level that catches the risk.** Pick the fastest level that will fail if the defect happens: static checks (`tsc`, `oxlint`, `golangci-lint`) → unit tests → integration tests (Vitest jsdom with MSW, Vitest Browser Mode, Go `httptest` with real `config.Store`) → E2E (Playwright or bench integration).
+- **Runner and environment do not define the test level.** A Vitest test rendering a page with real store, router, and MSW is an integration test; a Playwright test that only checks a single form's validation on mocks is doing unit/integration work at E2E cost.
+- **Behaviour and contract, not implementation:** the API answer, the file on disk, what the user sees. The internal state of a unit is not a subject of a test.
+- **A failure is checked together with what it must leave untouched:** the target file after a rejected write, the draft after a failed apply.
+- **One behaviour has one test, at the lowest level that can show it broken.** Multiple tests for the same observable outcome are justified only when each catches a failure on its own boundary. No target ratios or test counts are mandated; coverage follows risk.
+- **Test names and failure messages are in English** and read as a specification: `check failure leaves the file unchanged`.
+- **A test that confirms a requirement of the PRD or of `openspec/specs/`** is linked from a row in [`Verification.md`](./Verification.md), not by an ID in the test. Renaming or moving such a test means editing its row; `make trace-check` names the row that broke.
+
+## Moving and removing tests
+
+When pushing a check down to a faster level or removing a duplicate:
+
+- Write down the risk and observable outcome of the existing test. Confirm the replacement verifies the same outcome, including key roles, flags, errors, and state that must stay untouched.
+- Run the replacement before deleting the upper-level test. When coverage loss cannot be ruled out by reading, reproduce the defect or temporarily break the behaviour locally, confirm the replacement fails for the right reason, revert the temporary break, and re-run green.
+- Update any row in [`Verification.md`](./Verification.md) that pointed to the removed or renamed test and verify with `make trace-check`.
+- Count tests by executed cases and report skipped tests separately. When comparing run times, keep revision, environment, worker count, and cache state identical. Do not weaken assertions to make a failing test pass, and never use `--passWithNoTests` (an empty selection is an error).
 
 ## Boundaries
 

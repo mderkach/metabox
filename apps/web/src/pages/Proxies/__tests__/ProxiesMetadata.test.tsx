@@ -330,6 +330,19 @@ it('deletes unused metadata and can restore it from the toast', async () => {
   ]);
 });
 
+function findRowByNormField(tag: string): HTMLElement {
+  const field = screen.getByRole('textbox', { name: `Норма задержки: ${tag}` });
+  const row = screen.getAllByRole('listitem').findLast((item) => item.contains(field));
+  if (row === undefined) throw new Error(`Missing row for ${tag}`);
+
+  return row;
+}
+
+function queryRowSlot(row: HTMLElement, slot: string): HTMLElement | null {
+  // oxlint-disable-next-line testing-library/no-node-access -- decorative meter slots have no accessible role.
+  return row.querySelector(`[data-slot="${slot}"]`);
+}
+
 it('shows tags without editing buttons when metadata endpoints are unavailable', async () => {
   serveMetadata();
   server.use(http.get(PROXY_ENDPOINT.outbounds(), () => new HttpResponse(null, { status: 404 })));
@@ -338,4 +351,211 @@ it('shows tags without editing buttons when metadata endpoints are unavailable',
   expect(await screen.findByRole('heading', { name: 'proxy' })).toBeVisible();
   expect(screen.queryByRole('button', { name: /^Имя:/ })).not.toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: 'Имена без выхода' })).not.toBeInTheDocument();
+});
+
+it('clears the norm immediately when a raw sample has no hourly median', async () => {
+  const writes = serveMetadata({
+    [SERVER]: { label: 'Новый сервер', norm_ms: 470 },
+    [TARGET]: { label: 'Резерв', norm_ms: 360 },
+  });
+  const apply = vi.fn<() => void>();
+  let releaseRefetch = () => {};
+  const refetchGate = new Promise<void>((resolve) => {
+    releaseRefetch = resolve;
+  });
+  const refetchStarted = vi.fn<() => void>();
+  let holdRefetch = false;
+  const rawSample = { at: CLASH_DELAY_FIXTURE.time, delay_ms: 240 };
+
+  server.use(
+    http.post('/api/apply', () => {
+      apply();
+      return new HttpResponse(null, { status: 500 });
+    }),
+    http.get(PROXY_ENDPOINT.proxies(), () =>
+      HttpResponse.json({
+        proxies: {
+          proxy: { name: 'proxy', type: 'Selector', udp: true, history: [], all: [SERVER, TARGET], now: SERVER },
+          [SERVER]: { name: SERVER, type: 'VLESS', udp: true, history: [{ time: rawSample.at, delay: 240 }] },
+          [TARGET]: { name: TARGET, type: 'VLESS', udp: true, history: [{ time: rawSample.at, delay: 120 }] },
+        },
+      })
+    ),
+    http.get(PROXY_ENDPOINT.latency(), async () => {
+      if (holdRefetch) {
+        refetchStarted();
+        await refetchGate;
+      }
+
+      const hasManual = writes.length === 0;
+      return HttpResponse.json({
+        servers: [
+          {
+            tag: SERVER,
+            usual_ms: hasManual ? 470 : undefined,
+            origin: hasManual ? 'manual' : 'computed',
+            current: rawSample,
+            recent: [rawSample],
+            hourly: [],
+            level: 'within_norm',
+          },
+          {
+            tag: TARGET,
+            usual_ms: 360,
+            origin: 'manual',
+            current: { at: rawSample.at, delay_ms: 120 },
+            recent: [{ at: rawSample.at, delay_ms: 120 }],
+            hourly: [],
+            level: 'within_norm',
+          },
+        ],
+      });
+    })
+  );
+
+  const user = userEvent.setup();
+  renderWithQuery(<ProxiesPage />);
+
+  try {
+    const reset = await screen.findByRole('button', { name: `Вернуть авто: ${SERVER}` });
+    const row = findRowByNormField(SERVER);
+    const input = screen.getByRole('textbox', { name: `Норма задержки: ${SERVER}` });
+
+    await waitFor(() => {
+      expect(queryRowSlot(row, 'proxy-node-norm-marker')).toHaveAttribute('data-value', '470');
+    });
+    expect(within(row).getByText('240 мс', { selector: 'data' })).toBeVisible();
+
+    holdRefetch = true;
+    await user.click(reset);
+
+    await waitFor(() => {
+      expect(refetchStarted).toHaveBeenCalled();
+    });
+    expect(writes).toEqual([{ tag: SERVER, entry: { label: 'Новый сервер' } }]);
+    expect(input).toHaveValue('');
+    expect(input).toHaveAttribute('placeholder', 'Нет данных');
+    expect(queryRowSlot(row, 'proxy-node-norm-marker')).toBeNull();
+    expect(queryRowSlot(row, 'proxy-node-meter')).toHaveAttribute('data-state', 'unknown');
+    expect(within(row).getByText('240 мс', { selector: 'data' })).toBeVisible();
+    expect(within(row).getByText('Новый сервер')).toBeVisible();
+    expect(screen.getByRole('textbox', { name: `Норма задержки: ${TARGET}` })).toHaveValue('360');
+
+    releaseRefetch();
+    await waitFor(() => {
+      expect(queryRowSlot(row, 'proxy-node-meter')).toHaveAttribute('data-state', 'unknown');
+    });
+    expect(input).toHaveValue('');
+    expect(apply).not.toHaveBeenCalled();
+  } finally {
+    releaseRefetch();
+  }
+});
+
+it('updates the chart from current automatic data while refetch waits and preserves no-answer status', async () => {
+  const writes = serveMetadata({
+    [SERVER]: { label: 'Гавань', norm_ms: 10_000 },
+    [TARGET]: { label: 'Резерв', norm_ms: 360 },
+  });
+  let releaseRefetch = () => {};
+  const refetchGate = new Promise<void>((resolve) => {
+    releaseRefetch = resolve;
+  });
+  const refetchStarted = vi.fn<() => void>();
+  let holdRefetch = false;
+  const sample = { at: CLASH_DELAY_FIXTURE.time, delay_ms: 240 };
+
+  server.use(
+    http.get(PROXY_ENDPOINT.proxies(), () =>
+      HttpResponse.json({
+        proxies: {
+          proxy: { name: 'proxy', type: 'Selector', udp: true, history: [], all: [SERVER, TARGET], now: SERVER },
+          [SERVER]: { name: SERVER, type: 'VLESS', udp: true, history: [{ time: sample.at, delay: 240 }] },
+          [TARGET]: { name: TARGET, type: 'VLESS', udp: true, history: [{ time: sample.at, delay: 65_535 }] },
+        },
+      })
+    ),
+    http.get(PROXY_ENDPOINT.latency(), async () => {
+      if (holdRefetch) {
+        refetchStarted();
+        await refetchGate;
+      }
+
+      const serverReset = writes.some((write) => write.tag === SERVER && write.entry.norm_ms === undefined);
+      const targetReset = writes.some((write) => write.tag === TARGET && write.entry.norm_ms === undefined);
+      const primaryNorm = serverReset ? 180 : 10_000;
+
+      return HttpResponse.json({
+        servers: [
+          {
+            tag: SERVER,
+            computed_usual_ms: 180,
+            usual_ms: primaryNorm,
+            origin: serverReset ? 'computed' : 'manual',
+            current: sample,
+            recent: [sample, sample, sample],
+            hourly: [{ hour: sample.at, delay_ms: 180 }],
+            level: sample.delay_ms > primaryNorm ? 'above_norm' : 'within_norm',
+          },
+          {
+            tag: TARGET,
+            usual_ms: targetReset ? undefined : 360,
+            origin: 'manual',
+            current: { at: sample.at },
+            recent: [{ at: sample.at }],
+            hourly: [],
+            level: 'no_answer',
+          },
+        ],
+      });
+    })
+  );
+
+  const user = userEvent.setup();
+  renderWithQuery(<ProxiesPage />);
+
+  try {
+    const primaryReset = await screen.findByRole('button', { name: `Вернуть авто: ${SERVER}` });
+    const primaryRow = findRowByNormField(SERVER);
+    const peerRow = findRowByNormField(TARGET);
+
+    await waitFor(() => {
+      expect(queryRowSlot(primaryRow, 'proxy-node-meter')).toHaveAttribute('data-state', 'fast');
+    });
+    expect(queryRowSlot(primaryRow, 'proxy-node-norm-marker')).toHaveAttribute('data-value', '10000');
+    expect(within(primaryRow).queryByText('Выше нормы')).not.toBeInTheDocument();
+    expect(queryRowSlot(peerRow, 'proxy-node-meter')).toHaveAttribute('data-state', 'failed');
+    expect(queryRowSlot(peerRow, 'proxy-node-meter-fill')).toBeNull();
+    expect(within(peerRow).getByText('не ответил')).toBeVisible();
+
+    holdRefetch = true;
+    await user.click(primaryReset);
+
+    await waitFor(() => {
+      expect(refetchStarted).toHaveBeenCalled();
+    });
+    expect(screen.getByRole('textbox', { name: `Норма задержки: ${SERVER}` })).toHaveValue('180');
+    expect(queryRowSlot(primaryRow, 'proxy-node-norm-marker')).toHaveAttribute('data-value', '180');
+    expect(queryRowSlot(primaryRow, 'proxy-node-meter')).toHaveAttribute('data-state', 'unknown');
+    expect(within(primaryRow).queryByText('Выше нормы')).not.toBeInTheDocument();
+    expect(queryRowSlot(peerRow, 'proxy-node-meter')).toHaveAttribute('data-state', 'failed');
+    expect(within(peerRow).getByText('не ответил')).toBeVisible();
+
+    holdRefetch = false;
+    releaseRefetch();
+
+    expect(await within(primaryRow).findByText('Выше нормы')).toBeVisible();
+    expect(queryRowSlot(primaryRow, 'proxy-node-meter')).toHaveAttribute('data-state', 'slow');
+
+    await user.click(screen.getByRole('button', { name: `Вернуть авто: ${TARGET}` }));
+    await waitFor(() => {
+      expect(screen.getByRole('textbox', { name: `Норма задержки: ${TARGET}` })).toHaveValue('');
+    });
+    expect(writes.at(-1)).toEqual({ tag: TARGET, entry: { label: 'Резерв' } });
+    expect(queryRowSlot(peerRow, 'proxy-node-meter')).toHaveAttribute('data-state', 'failed');
+    expect(queryRowSlot(peerRow, 'proxy-node-meter-fill')).toBeNull();
+    expect(within(peerRow).getByText('не ответил')).toBeVisible();
+  } finally {
+    releaseRefetch();
+  }
 });

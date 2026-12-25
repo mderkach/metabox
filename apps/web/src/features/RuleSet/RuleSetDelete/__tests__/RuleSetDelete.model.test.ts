@@ -1,8 +1,12 @@
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it } from 'vitest';
 
 import { ConfigDocumentStore, readRuleSets, selectConfigCurrent, selectListChanges } from '@entities/Config';
 
 import { removeRuleSet } from '../model/RuleSetDelete.model';
+
+beforeEach(() => {
+  ConfigDocumentStore.getState().reset();
+});
 
 afterEach(() => {
   ConfigDocumentStore.getState().reset();

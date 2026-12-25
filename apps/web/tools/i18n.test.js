@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { expectedI18nArtifacts, isGeneratedNamespace, writeI18nArtifacts } from './i18n.ts';
 
+const NEWLINE_BYTE = 10;
+const BATCH_SIZE_COLUMN = 2;
 const projectRoot = path.resolve(import.meta.dirname, '..');
 const repoRoot = path.resolve(projectRoot, '../..');
 const roots = [];
@@ -122,14 +124,31 @@ describe('i18n generator', () => {
   // Vitest regenerates the artifacts at startup. Only the committed tree can expose stale files.
   it('commits the complete generated set for the dictionaries on disk', () => {
     const expected = expectedI18nArtifacts(projectRoot);
-    const git = { cwd: repoRoot, encoding: 'utf8' };
-    const files = execFileSync('git', ['ls-tree', '-r', '-z', '--name-only', 'HEAD', '--', 'apps/web/src'], git);
+    const files = execFileSync('git', ['ls-tree', '-r', '-z', '--name-only', 'HEAD', '--', 'apps/web/src'], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+    });
     const committed = new Map();
-
-    for (const file of files.split('\0')) {
+    const wantedFiles = files.split('\0').filter((file) => {
+      if (file === '') return false;
       const relative = file.slice('apps/web/'.length);
-      if (expected.has(relative) || /\/i18n\/[^/]+\.namespace\.generated\.ts$/u.test(relative)) {
-        committed.set(relative, execFileSync('git', ['show', `HEAD:${file}`], git));
+      return expected.has(relative) || /\/i18n\/[^/]+\.namespace\.generated\.ts$/u.test(relative);
+    });
+
+    if (wantedFiles.length > 0) {
+      const batch = execFileSync('git', ['cat-file', '--batch'], {
+        cwd: repoRoot,
+        input: `${wantedFiles.map((file) => `HEAD:${file}`).join('\n')}\n`,
+      });
+      let offset = 0;
+
+      for (const file of wantedFiles) {
+        const headerEnd = batch.indexOf(NEWLINE_BYTE, offset);
+        const size = Number(batch.subarray(offset, headerEnd).toString('utf8').split(' ')[BATCH_SIZE_COLUMN]);
+        const bodyStart = headerEnd + 1;
+        const bodyEnd = bodyStart + size;
+        committed.set(file.slice('apps/web/'.length), batch.subarray(bodyStart, bodyEnd).toString('utf8'));
+        offset = bodyEnd + 1;
       }
     }
 

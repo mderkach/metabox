@@ -21,8 +21,8 @@ function addLocale(root, namespace) {
   return file;
 }
 
-async function localeMap(server) {
-  const result = await server.transformRequest('virtual:metabox-locales');
+async function localeMap(server, id = 'virtual:metabox-locales') {
+  const result = await server.transformRequest(id);
 
   return result?.code ?? '';
 }
@@ -54,6 +54,7 @@ describe('metaboxI18n', () => {
 
     server.watcher.emit('add', added);
     expect(await localeMap(server)).toContain('ru:pages/New');
+    expect(await localeMap(server, 'virtual:metabox-test-locales')).toContain('pages/New');
     const identifier = path.join(path.dirname(added), 'New.namespace.generated.ts');
     expect(readFileSync(identifier, 'utf8')).toContain("export const NEW_NS = 'pages/New' as const;");
 
@@ -61,5 +62,6 @@ describe('metaboxI18n', () => {
     server.watcher.emit('unlink', added);
     expect(existsSync(identifier)).toBe(false);
     expect(await localeMap(server)).not.toContain('ru:pages/New');
+    expect(await localeMap(server, 'virtual:metabox-test-locales')).not.toContain('pages/New');
   });
 });

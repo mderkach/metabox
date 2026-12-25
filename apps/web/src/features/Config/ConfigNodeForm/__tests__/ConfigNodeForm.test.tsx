@@ -110,7 +110,7 @@ describe('node form by schema', () => {
     const server = screen.getByRole('textbox', { name: 'Адрес сервера' });
 
     await user.clear(server);
-    await user.type(server, 'b.example');
+    await user.paste('b.example');
 
     await waitFor(() => {
       expect(changedLines(TEXT, draft())).toEqual(['      "server": "b.example",']);
@@ -217,7 +217,9 @@ describe('node form by schema', () => {
     renderVmess();
     await showEmptyFields();
 
-    await user.type(screen.getByRole('textbox', { name: 'Тайм-аут подключения' }), '10 секунд');
+    const timeoutInput = screen.getByRole('textbox', { name: 'Тайм-аут подключения' });
+    await user.click(timeoutInput);
+    await user.paste('10 секунд');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Длительность в формате 10s, 1m30s, 500ms');
 
@@ -229,7 +231,9 @@ describe('node form by schema', () => {
 
     renderVmess();
     await showEmptyFields();
-    await user.type(screen.getByRole('textbox', { name: 'Тайм-аут подключения' }), '10 секунд');
+    const timeoutInput = screen.getByRole('textbox', { name: 'Тайм-аут подключения' });
+    await user.click(timeoutInput);
+    await user.paste('10 секунд');
     await user.click(screen.getByRole('button', { name: /^Ещё параметры/ }));
 
     expect(screen.getByRole('button', { name: /^Ещё параметры/ })).toHaveAttribute('aria-expanded', 'true');
@@ -322,7 +326,7 @@ describe('node form by schema', () => {
     const server = screen.getByRole('textbox', { name: 'Адрес сервера' });
 
     await user.clear(server);
-    await user.type(server, 'b.example');
+    await user.paste('b.example');
 
     await waitFor(() => {
       expect(findValue(draft(), [...VMESS, 'server'])).toBe('b.example');
@@ -338,7 +342,7 @@ describe('node form by schema', () => {
     const server = screen.getByRole('textbox', { name: 'Адрес сервера' });
 
     await user.clear(server);
-    await user.type(server, 'form.example');
+    await user.paste('form.example');
     await user.click(document.body);
 
     act(() => {
@@ -371,7 +375,7 @@ describe('node form by schema', () => {
     const server = screen.getByRole('textbox', { name: 'Адрес сервера' });
 
     await user.clear(server);
-    await user.type(server, 'b.example');
+    await user.paste('b.example');
 
     await waitFor(() => {
       expect(findValue(draft(), [...VMESS, 'server'])).toBe('b.example');
@@ -389,7 +393,7 @@ describe('node form by schema', () => {
     const server = screen.getByRole('textbox', { name: 'Адрес сервера' });
 
     await user.clear(server);
-    await user.type(server, 'typed.example');
+    await user.paste('typed.example');
 
     ConfigDocumentState.getState().edit([...VMESS, 'uuid'], 'REDACTED');
 
@@ -587,7 +591,8 @@ describe('node form on the config corpus', () => {
 
     const tag = screen.getByRole('textbox', { name: 'Имя' });
 
-    await user.type(tag, '-edited');
+    await user.click(tag);
+    await user.paste('-edited');
 
     await waitFor(() => {
       expect(changedLines(text, draft())).toHaveLength(1);
@@ -617,7 +622,7 @@ describe('subscription tag collision in the editor form', () => {
     expect(ConfigDocumentState.getState().draft).toBeNull();
 
     await user.clear(tag);
-    await user.type(tag, 'backup');
+    await user.paste('backup');
     await waitFor(() => {
       expect(findValue(draft(), ['providers', 0])).toEqual({
         type: 'remote',
@@ -646,7 +651,7 @@ describe('subscription tag collision in the editor form', () => {
     expect(ConfigDocumentState.getState().draft).toBeNull();
 
     await user.clear(tag);
-    await user.type(tag, 'cf-alt');
+    await user.paste('cf-alt');
     await waitFor(() => {
       expect(findValue(draft(), ['outbounds', 0, 'tag'])).toBe('cf-alt');
     });

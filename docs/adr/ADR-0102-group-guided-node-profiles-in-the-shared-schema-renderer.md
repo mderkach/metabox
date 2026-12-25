@@ -55,7 +55,7 @@ Existing configurations keep their authored shape and need no migration. The cha
 
 - [The profile model](../../apps/web/src/features/Config/ConfigNodeForm/model/ConfigNodeForm.vlessXhttp.ts) selects and validates the profile and supplies its creation defaults. [The guided add panel](../../apps/web/src/pages/Section/ui/SectionPanelGuidedAdd.tsx) stages a complete node through the existing insert path.
 - [The field catalog generator](../../tools/schemagen/fieldmetadata.go) and [field lookup](../../apps/web/src/features/Config/ConfigNodeForm/ui/ConfigNodeForm.labels.ts) scope transport descriptions. `make test-schemagen` checks that XHTTP Host and path descriptions stay separate from the shared transport metadata.
-- [The node JSON editor](../../apps/web/src/entities/Config/model/Config.rawEntry.ts) applies leaf-level changes to the draft. `pnpm --filter web test:e2e --project=chromium --workers=1 manualVlessXhttp.e2e.test.ts` exercises staging, dependent errors, and preservation of advanced settings and comments across Form and JSON.
+- [The node JSON editor](../../apps/web/src/entities/Config/model/Config.rawEntry.ts) applies leaf-level changes to the draft. [SectionGuidedProfiles.test.tsx](../../apps/web/src/pages/Section/__tests__/SectionGuidedProfiles.test.tsx), [SectionGuidedProfiles.browser.test.tsx](../../apps/web/src/pages/Section/__tests__/SectionGuidedProfiles.browser.test.tsx), and `pnpm --filter web test:e2e --project=chromium --workers=1 manualVlessXhttp.e2e.test.ts` exercise staging, dependent errors, and preservation of advanced settings and comments across Form and JSON.
 - The [verification document](../Verification.md) records the minimum-config `sing-box check` on a disposable bench and the browser acceptance scenarios.
 
 ## Links
