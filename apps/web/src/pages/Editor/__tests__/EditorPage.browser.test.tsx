@@ -256,7 +256,9 @@ describe('EditorPage responsive layout, hit footer and LAN-device facet popovers
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(375);
 
     await userEvent.click(within(editor).getByRole('tab', { name: 'JSON' }));
-    expect((await within(editor).findByRole<HTMLTextAreaElement>('textbox')).value).toContain('proxy');
+    expect(
+      (await within(editor).findByRole<HTMLTextAreaElement>('textbox', { name: /Правило \d+ текстом/ })).value
+    ).toContain('proxy');
 
     await userEvent.click(within(editor).getByRole('tab', { name: 'Форма' }));
     await userEvent.fill(await within(editor).findByRole('textbox', { name: 'Имя' }), 'Filtered rule');
