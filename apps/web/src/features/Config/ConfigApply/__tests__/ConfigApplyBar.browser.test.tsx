@@ -57,7 +57,7 @@ describe('ConfigApplyBar narrow phone secondary actions and countdown geometry',
       await page.viewport(width, 812);
       document.documentElement.classList.toggle('dark', theme === 'dark');
 
-      let transaction: unknown;
+      let transaction: Record<string, string | number> | undefined;
       let confirmed = false;
       worker.use(
         http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(APPLIED, { headers: { ETag: APPLIED_ETAG } })),

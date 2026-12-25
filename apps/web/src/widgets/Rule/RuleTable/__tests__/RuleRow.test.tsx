@@ -124,7 +124,7 @@ describe('RuleRow', () => {
           rule={{
             ...RULE,
             isCatchAll: false,
-            matchers: [{ key: 'domain_suffix', values: ['example.test'], negated: false }],
+            matchers: [{ key: 'domain_suffix', values: ['example.test'] }],
           }}
           title={`example.test → ${TARGET}`}
           rowIndex={1}
