@@ -12,7 +12,7 @@ import { ConfigBuildNotice } from '../ui/ConfigBuildNotice';
 
 const CONFIG = {
   outbounds: [{ type: 'direct', tag: 'direct' }],
-  services: [{ type: 'ccm' }],
+  services: [{ type: 'usbip-client' }],
 } satisfies ConfigDocument;
 
 describe('ConfigBuildNotice', () => {
@@ -21,7 +21,7 @@ describe('ConfigBuildNotice', () => {
     renderWithQuery(<ConfigBuildNotice config={CONFIG} />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Ядро на роутере не поддерживает 1 элемент');
-    expect(screen.getByText('services[0] — ccm, нужна сборка с with_ccm')).toBeInTheDocument();
+    expect(screen.getByText('services[0] — usbip-client, нужна сборка с with_usbip')).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('Применение заблокировано');
   });
 

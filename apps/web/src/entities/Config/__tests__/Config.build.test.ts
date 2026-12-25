@@ -8,7 +8,7 @@ const CONFIG = {
     { type: 'direct', tag: 'direct' },
     { type: 'hysteria2', tag: 'hy2-node', server: 'example.org', server_port: 443 },
   ],
-  services: [{ type: 'ccm' }],
+  services: [{ type: 'usbip-client' }],
   dns: { servers: [{ type: 'quic', tag: 'dns-quic', server: '1.1.1.1' }] },
 } satisfies ConfigDocument;
 
@@ -19,14 +19,14 @@ describe('findUnbuiltNodes', () => {
         section: 'services',
         index: 0,
         tag: null,
-        type: 'ccm',
-        buildTag: 'with_ccm',
+        type: 'usbip-client',
+        buildTag: 'with_usbip',
       },
     ]);
   });
 
   it('also checks the nested DNS section', () => {
-    const found = findUnbuiltNodes(CONFIG, ['with_ccm']);
+    const found = findUnbuiltNodes(CONFIG, ['with_usbip']);
 
     expect(found.map((node) => `${node.section}[${String(node.index)}] ${node.type}`)).toEqual([
       'outbounds[1] hysteria2',
