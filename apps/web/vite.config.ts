@@ -227,6 +227,7 @@ export default defineConfig({
         test: {
           name: 'tooling',
           environment: 'node',
+          isolate: false,
           include: ['tools/**/*.test.{js,ts}'],
           sequence: { groupOrder: 0 },
         },
@@ -235,6 +236,7 @@ export default defineConfig({
         test: {
           name: 'node',
           environment: 'node',
+          isolate: false,
           setupFiles: './src/test/nodeSetup.ts',
           testTimeout: 15_000,
           include: ['src/**/*.test.ts'],

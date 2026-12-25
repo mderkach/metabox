@@ -10,6 +10,19 @@ const LOCALE_GLOB = `src/**/${LOCALE_SEGMENT}/*.json`;
 
 /** The URL map of dictionaries arrives in the bundle as a module: there is no extra request for it. */
 const LOCALE_MODULE = 'virtual:metabox-locales';
+/** Single preassembled dictionary bundle for synchronous Vitest setup without per-file glob imports. */
+const TEST_LOCALE_MODULE = 'virtual:metabox-test-locales';
+
+function buildTestResources(rootDir: string): Record<string, Record<string, unknown>> {
+  const resources: Record<string, Record<string, unknown>> = {};
+
+  for (const locale of collectLocales(path.join(rootDir, 'src'))) {
+    const parsed: unknown = JSON.parse(readFileSync(locale.file, 'utf8'));
+    resources[locale.language] = { ...resources[locale.language], [locale.namespace]: parsed };
+  }
+
+  return resources;
+}
 
 export function metaboxI18n(root: string): Plugin {
   let isBuild = false;
@@ -40,14 +53,18 @@ export function metaboxI18n(root: string): Plugin {
       isBuild = config.command === 'build';
     },
     resolveId(id) {
-      return id === LOCALE_MODULE ? `\0${LOCALE_MODULE}` : undefined;
+      return id === LOCALE_MODULE || id === TEST_LOCALE_MODULE ? `\0${id}` : undefined;
     },
     load(id) {
-      if (id !== `\0${LOCALE_MODULE}`) {
-        return undefined;
+      if (id === `\0${LOCALE_MODULE}`) {
+        return `export const LOCALE_URLS = ${JSON.stringify(Object.fromEntries(urls))};`;
       }
 
-      return `export const LOCALE_URLS = ${JSON.stringify(Object.fromEntries(urls))};`;
+      if (id === `\0${TEST_LOCALE_MODULE}`) {
+        return `export const TEST_RESOURCES = ${JSON.stringify(buildTestResources(root))};`;
+      }
+
+      return undefined;
     },
     buildStart() {
       writeI18nArtifacts(root);
@@ -94,9 +111,10 @@ export function metaboxI18n(root: string): Plugin {
         refreshUrls();
 
         const graph = server.environments.client.moduleGraph;
-        const module = graph.getModuleById(`\0${LOCALE_MODULE}`);
-
-        if (module !== undefined) graph.invalidateModule(module);
+        for (const virtualId of [`\0${LOCALE_MODULE}`, `\0${TEST_LOCALE_MODULE}`]) {
+          const module = graph.getModuleById(virtualId);
+          if (module !== undefined) graph.invalidateModule(module);
+        }
 
         server.ws.send({ type: 'full-reload' });
       }

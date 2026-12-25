@@ -1,21 +1,17 @@
 import i18next from 'i18next';
+import { toast } from 'sonner';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { API_FAILURE, ApiError } from '../ApiError';
 import { failureText } from '../failureText';
 import { showQueryError } from '../queryMeta';
 
-vi.mock('sonner', () => ({
-  toast: { error: vi.fn<(text: string) => void>(), success: vi.fn<(text: string) => void>() },
-}));
-
-const { toast } = await import('sonner');
-
 function failure(code: string, message: string): ApiError {
   return new ApiError(API_FAILURE.Response, message, { status: 502, code });
 }
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   await i18next.changeLanguage('ru');
 });
 
@@ -66,17 +62,19 @@ describe('failureText', () => {
 
 describe('showQueryError', () => {
   it('shows what failed and why', () => {
+    const errorSpy = vi.spyOn(toast, 'error').mockImplementation(() => '');
     showQueryError(
       { showError: true, errorMessageKey: 'toast.proxy.delay.failed' },
       failure('runtime_unavailable', 'sing-box runtime unavailable')
     );
 
-    expect(toast.error).toHaveBeenCalledWith('Проверить задержку не удалось: ядро не отвечает');
+    expect(errorSpy).toHaveBeenCalledWith('Проверить задержку не удалось: ядро не отвечает');
   });
 
   it('an unknown code leaves the daemon message as fallback text', () => {
+    const errorSpy = vi.spyOn(toast, 'error').mockImplementation(() => '');
     showQueryError({ showError: true }, failure('quantum_flux', 'something new'));
 
-    expect(toast.error).toHaveBeenCalledWith('something new');
+    expect(errorSpy).toHaveBeenCalledWith('something new');
   });
 });
