@@ -48,7 +48,9 @@ it('keeps the inventory readable on a core variant without verified DNS support'
 async function fillServerForm() {
   const user = userEvent.setup();
   const add = screen.getByRole('button', { name: 'Добавить сервер' });
-  await waitFor(() => expect(add).toBeEnabled());
+  await waitFor(() => {
+    expect(add).toBeEnabled();
+  });
   await user.click(add);
   await user.type(screen.getByLabelText('Имя сервера'), 'backup');
   await user.type(screen.getByLabelText('Адрес DNS-сервера'), '192.0.2.53');

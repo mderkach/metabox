@@ -163,7 +163,9 @@ describe('AppLayout', () => {
     );
     skip.focus();
     await user.click(keep);
-    await waitFor(() => expect(keep).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(keep).not.toBeInTheDocument();
+    });
     expect(skip).toHaveFocus();
     expect(screen.getByRole('main')).toHaveTextContent('Экран содержимого');
   });

@@ -207,7 +207,9 @@ describe('REALITY recovery attempt', () => {
     });
     finish();
 
-    await waitFor(() => expect(screen.getByRole('status', { name: 'Recovery phase' })).toHaveTextContent('ready'));
+    await waitFor(() => {
+      expect(screen.getByRole('status', { name: 'Recovery phase' })).toHaveTextContent('ready');
+    });
     expect(screen.queryByRole('button', { name: 'Restore' })).not.toBeInTheDocument();
   });
 
@@ -244,7 +246,9 @@ describe('REALITY recovery attempt', () => {
       await queryClient.invalidateQueries({ queryKey: ['daemon'] });
     });
 
-    await waitFor(() => expect(screen.getByRole('status', { name: 'Recovery phase' })).toHaveTextContent('none'));
+    await waitFor(() => {
+      expect(screen.getByRole('status', { name: 'Recovery phase' })).toHaveTextContent('none');
+    });
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Restore' })).not.toBeInTheDocument();
   });

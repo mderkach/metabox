@@ -165,7 +165,9 @@ it('clears a label and retains the manual norm for an encoded server tag', async
   await user.clear(group.getByRole('textbox', { name: 'Своё имя' }));
   await user.click(group.getByRole('button', { name: 'Сохранить' }));
 
-  await waitFor(() => expect(group.queryByText('Основной сервер')).not.toBeInTheDocument());
+  await waitFor(() => {
+    expect(group.queryByText('Основной сервер')).not.toBeInTheDocument();
+  });
   expect(group.getByRole('textbox', { name: `Норма задержки: ${SERVER}` })).toHaveValue('500');
   expect(writes).toEqual([{ tag: SERVER, entry: { norm_ms: 500 } }]);
 });
@@ -282,7 +284,9 @@ it('moves unused metadata to a subscription server before clearing its old tag',
   await user.selectOptions(await screen.findByRole('combobox', { name: `Куда перенести ${MISSING}` }), TARGET);
   await user.click(screen.getByRole('button', { name: `Перенести настройки для ${MISSING}` }));
 
-  await waitFor(() => expect(screen.queryByRole('heading', { name: 'Имена без выхода' })).not.toBeInTheDocument());
+  await waitFor(() => {
+    expect(screen.queryByRole('heading', { name: 'Имена без выхода' })).not.toBeInTheDocument();
+  });
   expect(writes).toEqual([
     { tag: TARGET, entry: { label: 'Лаборатория', norm_ms: 180 } },
     { tag: MISSING, entry: {} },
@@ -318,7 +322,9 @@ it('deletes unused metadata and can restore it from the toast', async () => {
 
   await user.click(await screen.findByRole('tab', { name: /Источники и подписки/ }));
   await user.click(await screen.findByRole('button', { name: `Удалить настройки для ${MISSING}` }));
-  await waitFor(() => expect(screen.queryByRole('heading', { name: 'Имена без выхода' })).not.toBeInTheDocument());
+  await waitFor(() => {
+    expect(screen.queryByRole('heading', { name: 'Имена без выхода' })).not.toBeInTheDocument();
+  });
   const undo = await screen.findByRole('button', { name: 'Отменить' });
   undo.focus();
   await user.keyboard('{Enter}');

@@ -98,13 +98,17 @@ describe('DaemonBanner', () => {
     server.use(http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.json(DAEMON_STATUS_FIXTURE)));
     await refetch();
 
-    await waitFor(() => expect(status).toHaveTextContent(/^$/));
+    await waitFor(() => {
+      expect(status).toHaveTextContent(/^$/);
+    });
     expect(screen.getByRole('status')).toBe(status);
 
     serveSilence();
     await refetch();
 
-    await waitFor(() => expect(status).toHaveTextContent(UNREACHABLE));
+    await waitFor(() => {
+      expect(status).toHaveTextContent(UNREACHABLE);
+    });
   });
 
   // Silence after a restart from this tab is expected: the panel already waits for the daemon.
