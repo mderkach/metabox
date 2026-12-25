@@ -41,6 +41,10 @@ type Listing struct {
 	NotModified bool
 }
 
+// TransportOpener opens a keep-alive HTTP transport for one request or refresh batch
+// and returns its teardown callback.
+type TransportOpener func(ctx context.Context) (http.RoundTripper, func() error, error)
+
 // GitHub reads branch trees through the REST API.
 //
 // Without a token the limit is 60 requests per hour per address, and a conditional ETag request
@@ -48,6 +52,8 @@ type Listing struct {
 // no token is created.
 type GitHub struct {
 	client    *http.Client
+	open      TransportOpener
+	timeout   time.Duration
 	baseURL   string
 	userAgent string
 }
@@ -56,9 +62,43 @@ type GitHub struct {
 func NewGitHub(baseURL, userAgent string, timeout time.Duration) *GitHub {
 	return &GitHub{
 		client:    &http.Client{Timeout: timeout},
+		timeout:   timeout,
 		baseURL:   strings.TrimSuffix(baseURL, "/"),
 		userAgent: userAgent,
 	}
+}
+
+// WithTransport routes requests through open, re-evaluating the active daemon route
+// on every refresh batch.
+func (g *GitHub) WithTransport(open TransportOpener) *GitHub {
+	out := *g
+	out.open = open
+
+	return &out
+}
+
+// Batch opens one keep-alive transport across fn and cleans it up when fn finishes.
+func (g *GitHub) Batch(ctx context.Context, fn func(Lister) error) (err error) {
+	if g.open == nil {
+		return fn(g)
+	}
+
+	rt, closeFn, err := g.open(ctx)
+	if err != nil {
+		return err
+	}
+	if closeFn != nil {
+		defer func() { err = errors.Join(err, closeFn()) }()
+	}
+
+	scoped := *g
+	scoped.open = nil
+	scoped.client = &http.Client{
+		Timeout:   g.timeout,
+		Transport: rt,
+	}
+
+	return fn(&scoped)
 }
 
 type treeResponse struct {
@@ -71,6 +111,18 @@ type treeResponse struct {
 
 // List reads the tree file names. A non-empty etag makes the request conditional.
 func (g *GitHub) List(ctx context.Context, tree Tree, etag string) (Listing, error) {
+	if g.open != nil {
+		var out Listing
+		err := g.Batch(ctx, func(scoped Lister) error {
+			var listErr error
+			out, listErr = scoped.List(ctx, tree, etag)
+
+			return listErr
+		})
+
+		return out, err
+	}
+
 	target := tree.Ref
 	if tree.Dir != "" {
 		target += ":" + tree.Dir

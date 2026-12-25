@@ -1449,16 +1449,32 @@ The mock browser run covers Chromium and simulated API responses. Live intercept
 
 ### Release check and installation
 
-| ID    | Kind    | File                                         | Check                                                            |
-| ----- | ------- | -------------------------------------------- | ---------------------------------------------------------------- |
-| AC-81 | go-test | `apps/metaboxd/internal/version/pin_test.go` | `TestParseCorePin`                                               |
-| AC-81 | go-test | `apps/metaboxd/internal/version/pin_test.go` | `TestReadCorePinFromFS`                                          |
-| AC-81 | go-test | `apps/metaboxd/internal/version/pin_test.go` | `TestRootCorePinFileAndFreshness`                                |
-| AC-81 | make    | `Makefile`                                   | `embed-pin`                                                      |
-| AC-81 | script  | `.github/tests/test_release_publish.py`      | `test_apk_repo_workflow_publishes_channel_pin_and_release_notes` |
-| AC-82 | script  | `.github/tests/test_release_publish.py`      | `test_first_run_uploads_complete_draft_before_publication`       |
-| AC-82 | script  | `.github/tests/test_release_publish.py`      | `test_missing_singbox_pin_prevents_remote_mutation`              |
-| AC-82 | script  | `.github/tests/test_release_publish.py`      | `test_bundle_rejects_mismatched_singbox_pin`                     |
+| ID    | Kind    | File                                                | Check                                                                            |
+| ----- | ------- | --------------------------------------------------- | -------------------------------------------------------------------------------- |
+| AC-81 | go-test | `apps/metaboxd/internal/version/pin_test.go`        | `TestParseCorePin`                                                               |
+| AC-81 | go-test | `apps/metaboxd/internal/version/pin_test.go`        | `TestReadCorePinFromFS`                                                          |
+| AC-81 | go-test | `apps/metaboxd/internal/version/pin_test.go`        | `TestRootCorePinFileAndFreshness`                                                |
+| AC-81 | make    | `Makefile`                                          | `embed-pin`                                                                      |
+| AC-81 | script  | `.github/tests/test_release_publish.py`             | `test_apk_repo_workflow_publishes_channel_pin_and_release_notes`                 |
+| AC-82 | script  | `.github/tests/test_release_publish.py`             | `test_first_run_uploads_complete_draft_before_publication`                       |
+| AC-82 | script  | `.github/tests/test_release_publish.py`             | `test_missing_singbox_pin_prevents_remote_mutation`                              |
+| AC-82 | script  | `.github/tests/test_release_publish.py`             | `test_bundle_rejects_mismatched_singbox_pin`                                     |
+| AC-81 | go-test | `apps/metaboxd/internal/clashapi/egress_test.go`    | `TestReadEgress`                                                                 |
+| AC-81 | go-test | `apps/metaboxd/internal/clashapi/egress_test.go`    | `TestStageEgressRewritesStagedCopyWithoutMutatingOriginal`                       |
+| AC-81 | go-test | `apps/metaboxd/internal/cachefile/rulesets_test.go` | `TestSnapshotterCopyOpensReadWriteWhileLiveCacheIsLocked`                        |
+| AC-81 | go-test | `apps/metaboxd/internal/egress/egress_test.go`      | `TestDirectModeSocketMarkAndInterceptionRefusal`                                 |
+| AC-81 | go-test | `apps/metaboxd/internal/egress/egress_test.go`      | `TestOutboundModeRejectsMissingConfigAndUnknownTagBeforeSpawningBinary`          |
+| AC-81 | go-test | `apps/metaboxd/internal/egress/egress_test.go`      | `TestOutboundModeStagesLockedCacheReusesKeepAliveAndNeverFallsBack`              |
+| AC-81 | go-test | `apps/metaboxd/internal/ruleset/egress_test.go`     | `TestGitHubAndUpdaterFollowSharedEgressRouteInOneBatch`                          |
+| AC-81 | go-test | `apps/metaboxd/internal/update/update_test.go`      | `TestParsePinAndSemverOrdering`                                                  |
+| AC-81 | go-test | `apps/metaboxd/internal/update/update_test.go`      | `TestCheckerDefaultOffSendsNoNetworkRequests`                                    |
+| AC-81 | go-test | `apps/metaboxd/internal/update/update_test.go`      | `TestCheckerReadsSubscribedAPKFeedVerifiesSignatureAndReadsPinAndNotes`          |
+| AC-81 | go-test | `apps/metaboxd/internal/update/update_test.go`      | `TestCheckerFallsBackToGitHubReleasesRejectsUntrustedFeedAndIgnoresUnpinnedFork` |
+| AC-81 | go-test | `apps/metaboxd/internal/update/update_test.go`      | `TestCheckerPreChangeReleaseWithoutPinAssetFallsBackToEmbeddedPin`               |
+| AC-81 | go-test | `apps/metaboxd/internal/update/update_test.go`      | `TestCheckerPersistsStateAcrossRestartAndRetainsStaleResultOnFailure`            |
+| AC-81 | go-test | `apps/metaboxd/internal/update/update_test.go`      | `TestCheckerDailyScheduleAndRetryLoop`                                           |
+| AC-81 | go-test | `apps/metaboxd/internal/httpapi/updates_test.go`    | `TestUpdatesEndpointsSettingsValidationCheckAndSharedRoute`                      |
+| AC-81 | go-test | `apps/metaboxd/internal/httpapi/updates_test.go`    | `TestUpdatesRequireSessionAndLocalizeRussianOperatorErrors`                      |
 
 ### Success metrics
 

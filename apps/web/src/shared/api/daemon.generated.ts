@@ -63,6 +63,7 @@ export const ERROR_CODE = [
   'workdir_mismatch',
   'device_invalid',
   'outbound_invalid',
+  'update_settings_invalid',
   'dataplane_unavailable',
   'dataplane_invalid',
   'dataplane_modified',
@@ -197,6 +198,28 @@ export const PANEL_DRIFT_FIELD = [
   'tls_certificate',
   'listen_port',
   'listen_address',
+] as const
+
+export const UPDATE_ROUTE_MODE = [
+  'direct',
+  'outbound',
+] as const
+
+export const UPDATE_CHANNEL = [
+  'stable',
+  'testing',
+] as const
+
+export const UPDATE_SOURCE = [
+  'feed',
+  'github',
+] as const
+
+export const UPDATE_ERROR_CODE = [
+  'config_missing',
+  'outbound_missing',
+  'route_failed',
+  'sources_unavailable',
 ] as const
 
 export const DIAGNOSTIC_SECTION_STATUS = [
@@ -912,6 +935,71 @@ export const PanelAccessSchema = z.object({
   drift: z.array(z.string()),
 })
 
+/** UpdateRoute configures the shared path for release checks, package downloads and rule set catalog refreshes. */
+export const UpdateRouteSchema = z.object({
+  mode: z.string(),
+  /** Outbound is the configured outbound or group tag when Mode is "outbound". */
+  outbound: z.string().optional(),
+})
+
+/** MetaboxRelease is the latest panel package found in the active channel. */
+export const MetaboxReleaseSchema = z.object({
+  /** Latest is the newest metaboxd version in SemVer notation. */
+  latest: z.string(),
+  /** Source is where Latest was read from. */
+  source: z.string(),
+  /** Notes is the Markdown release changelog when available. */
+  notes: z.string().optional(),
+})
+
+/** CoreRelease is the core version pinned by the latest metabox release. */
+export const CoreReleaseSchema = z.object({
+  /** Latest is the pinned core version. */
+  latest: z.string(),
+  /** SHA256 maps each OpenWrt apk architecture to its lowercase hex package digest. */
+  sha256: z.record(z.string(), z.string()).optional(),
+})
+
+/** Updates is the response of `GET /api/updates`, `PUT /api/updates/settings` and `POST /api/updates/check`. */
+export const UpdatesSchema = z.object({
+  /** Enabled means the daemon checks for new releases once a day in the background. */
+  enabled: z.boolean(),
+  /** Route is the shared path for update checks, package downloads and rule set catalog refreshes. */
+  route: UpdateRouteSchema,
+  /** Channel is the release channel discovered from metabox.list or the running version. */
+  channel: z.string(),
+  /** FeedConfigured means /etc/apk/repositories.d/metabox.list defines a subscribed feed URL. */
+  feed_configured: z.boolean(),
+  /** PackageManagerAvailable means the apk executable is present on the host for package verification and installation. */
+  package_manager_available: z.boolean(),
+  /** InstalledMetabox is the running metaboxd version. */
+  installed_metabox: z.string(),
+  /** InstalledCore is the core binary version on disk; empty when unreadable. */
+  installed_core: z.string().optional(),
+  /** PinnedCore is the core version pinned by the running metaboxd build; empty when not embedded. */
+  pinned_core: z.string().optional(),
+  /** CheckedAt is the Unix timestamp in seconds of the last successful release check. */
+  checked_at: z.int().optional(),
+  /** Metabox is the latest panel release from the last successful check. */
+  metabox: MetaboxReleaseSchema.optional(),
+  /** Core is the latest pinned core release from the last successful check. */
+  core: CoreReleaseSchema.optional(),
+  /** LastErrorAt is the Unix timestamp in seconds of the failed check when LastErrorCode is set. */
+  last_error_at: z.int().optional(),
+  /** LastErrorCode classifies the failure of the most recent check attempt; cleared on the next successful check. */
+  last_error_code: z.string().optional(),
+  /** LastError is the fallback failure detail in the operator's language; cleared on the next successful check. */
+  last_error: z.string().optional(),
+})
+
+/** UpdatesSettings is the body of `PUT /api/updates/settings`. */
+export const UpdatesSettingsSchema = z.object({
+  /** Enabled turns on the daily background release check. */
+  enabled: z.boolean(),
+  /** Route chooses how daemon internet requests reach upstream servers. */
+  route: UpdateRouteSchema,
+})
+
 /** DiagnosticPrivacy lists what the bundle masks or omits alongside retained identifiers. */
 export const DiagnosticPrivacySchema = z.object({
   masked_or_omitted: z.array(z.string()),
@@ -1481,6 +1569,7 @@ export type CheckWire = z.infer<typeof CheckSchema>
 export type ConnectionWire = z.infer<typeof ConnectionSchema>
 export type ConnectionsSnapshotWire = z.infer<typeof ConnectionsSnapshotSchema>
 export type CoreBuildWire = z.infer<typeof CoreBuildSchema>
+export type CoreReleaseWire = z.infer<typeof CoreReleaseSchema>
 export type CoreWire = z.infer<typeof CoreSchema>
 export type DaemonWire = z.infer<typeof DaemonSchema>
 export type DataplaneChangeWire = z.infer<typeof DataplaneChangeSchema>
@@ -1538,6 +1627,7 @@ export type MCPTokenWire = z.infer<typeof MCPTokenSchema>
 export type MCPWire = z.infer<typeof MCPSchema>
 export type MatchWire = z.infer<typeof MatchSchema>
 export type MemoryWire = z.infer<typeof MemorySchema>
+export type MetaboxReleaseWire = z.infer<typeof MetaboxReleaseSchema>
 export type MirrorWire = z.infer<typeof MirrorSchema>
 export type ModelWire = z.infer<typeof ModelSchema>
 export type NetworkWire = z.infer<typeof NetworkSchema>
@@ -1578,6 +1668,9 @@ export type StatWire = z.infer<typeof StatSchema>
 export type StatusWire = z.infer<typeof StatusSchema>
 export type TrafficValueWire = z.infer<typeof TrafficValueSchema>
 export type TransactionWire = z.infer<typeof TransactionSchema>
+export type UpdateRouteWire = z.infer<typeof UpdateRouteSchema>
+export type UpdatesSettingsWire = z.infer<typeof UpdatesSettingsSchema>
+export type UpdatesWire = z.infer<typeof UpdatesSchema>
 export type VersionWire = z.infer<typeof VersionSchema>
 export type VersionsWire = z.infer<typeof VersionsSchema>
 export type WorkdirDetailsWire = z.infer<typeof WorkdirDetailsSchema>

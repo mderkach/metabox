@@ -31,6 +31,55 @@ type RuleSetRecord struct {
 	Unreadable bool
 }
 
+// Snapshotter bounds concurrent lock-free cache copies to one at a time.
+type Snapshotter struct {
+	slot chan struct{}
+}
+
+// NewSnapshotter creates a single-slot cache snapshotter.
+func NewSnapshotter() *Snapshotter {
+	return &Snapshotter{slot: make(chan struct{}, 1)}
+}
+
+// Copy writes a meta-page-verified snapshot of src to dst without taking the bbolt lock on src.
+func (s *Snapshotter) Copy(ctx context.Context, src, dst string) error {
+	select {
+	case s.slot <- struct{}{}:
+		defer func() { <-s.slot }()
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+
+	return copySnapshot(ctx, src, dst)
+}
+
+func copySnapshot(ctx context.Context, src, dst string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+
+	var err error
+	for range snapshotRetries {
+		err = writeCacheSnapshot(ctx, src, dst)
+		if !errors.Is(err, errSnapshotChanged) {
+			break
+		}
+	}
+	if err != nil {
+		_ = os.Remove(dst)
+
+		return err
+	}
+
+	if err := checkLength(dst); err != nil {
+		_ = os.Remove(dst)
+
+		return err
+	}
+
+	return nil
+}
+
 // ReadRuleSets reads metadata for the requested tags without locking the live cache.
 // Missing records are omitted. An unrecognized record is returned as unreadable.
 func ReadRuleSets(ctx context.Context, path, cacheID string, tags []string) (_ map[string]RuleSetRecord, err error) {
@@ -45,13 +94,7 @@ func ReadRuleSets(ctx context.Context, path, cacheID string, tags []string) (_ m
 	defer func() { err = errors.Join(err, os.RemoveAll(dir)) }()
 
 	snapshot := filepath.Join(dir, "cache.db")
-	for range snapshotRetries {
-		err = writeCacheSnapshot(ctx, path, snapshot)
-		if !errors.Is(err, errSnapshotChanged) {
-			break
-		}
-	}
-	if err != nil {
+	if err := copySnapshot(ctx, path, snapshot); err != nil {
 		return nil, err
 	}
 

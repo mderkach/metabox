@@ -236,6 +236,7 @@
     "session_not_found": "the session has already ended",
     "session_current": "this is the current session, sign out to end it",
     "check_failed": "the core rejected the config",
+    "update_settings_invalid": "the update settings are invalid",
     "internal": "an internal daemon error",
     "dataplane_unavailable": "Traffic interception is unavailable on this platform"
   },

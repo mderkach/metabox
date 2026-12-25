@@ -61,6 +61,7 @@ const FAILURE_KEY: Readonly<Record<ApiFailureCode, ParseKeys<typeof SHARED_NS>>>
   session_not_found: 'failure.session_not_found',
   session_current: 'failure.session_current',
   check_failed: 'failure.check_failed',
+  update_settings_invalid: 'failure.update_settings_invalid',
   internal: 'failure.internal',
 };
 

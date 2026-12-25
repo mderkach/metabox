@@ -25,6 +25,7 @@ import (
 	"metabox/internal/clashapi"
 	"metabox/internal/config"
 	"metabox/internal/dataplane"
+	"metabox/internal/egress"
 	"metabox/internal/locale"
 	"metabox/internal/singbox"
 )
@@ -586,7 +587,7 @@ func (c *Checker) direct(ctx context.Context, model dataplane.Model, modelErr er
 		return Check{Name: NameDirect, Status: StatusSkipped, Reason: ReasonModelUnavailable, Detail: locale.Message(c.opts.Lang, modelErr)}
 	}
 
-	control, ok := markControl(model.SelfMark)
+	control, ok := egress.MarkControl(model.SelfMark)
 	if !ok {
 		return Check{Name: NameDirect, Status: StatusSkipped, Reason: ReasonUnsupported}
 	}
