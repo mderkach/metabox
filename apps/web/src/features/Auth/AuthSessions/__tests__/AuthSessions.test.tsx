@@ -75,7 +75,9 @@ describe('AuthSessionsSection', () => {
     const list = await findList();
     await user.click(screen.getByRole('button', { name: 'Завершить сессию с 192.168.1.23' }));
 
-    await waitFor(() => expect(screen.queryByText('192.168.1.23')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByText('192.168.1.23')).not.toBeInTheDocument();
+    });
     expect(within(list).getAllByRole('listitem')).toHaveLength(2);
     expect(list).toHaveFocus();
   });
@@ -154,7 +156,9 @@ describe('AuthSessionsSection', () => {
 
     const { container } = renderSessions(<AuthSessionsSection />);
 
-    await waitFor(() => expect(container).toBeEmptyDOMElement());
+    await waitFor(() => {
+      expect(container).toBeEmptyDOMElement();
+    });
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 });

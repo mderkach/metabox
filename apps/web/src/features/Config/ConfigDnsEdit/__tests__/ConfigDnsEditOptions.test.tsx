@@ -63,7 +63,9 @@ it('validates, cancels and stages a record from its inline form with focus resto
   await user.clear(form.getByLabelText('Домен'));
   await user.type(form.getByLabelText('Домен'), 'router.test');
   await user.click(form.getByRole('button', { name: 'Сохранить в черновик' }));
-  await waitFor(() => expect(add).toHaveFocus());
+  await waitFor(() => {
+    expect(add).toHaveFocus();
+  });
   expect(screen.getByRole('button', { name: 'Изменить router.test' })).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Удалить router.test' }));
   expect(add).toHaveFocus();

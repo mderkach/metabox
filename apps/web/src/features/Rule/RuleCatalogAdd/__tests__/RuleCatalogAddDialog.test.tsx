@@ -95,7 +95,9 @@ describe('RuleCatalogAddDialog', () => {
     const user = userEvent.setup();
     const add = await screen.findByRole('button', { name: 'Добавить в черновик' });
 
-    await waitFor(() => expect(add).toBeEnabled());
+    await waitFor(() => {
+      expect(add).toBeEnabled();
+    });
     ConfigDocumentStore.getState().edit(['log', 'level'], 'warn');
     const concurrent = ConfigDocumentStore.getState().draft;
     await user.click(add);

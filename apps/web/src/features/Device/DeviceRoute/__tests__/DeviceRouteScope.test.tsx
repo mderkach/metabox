@@ -41,7 +41,9 @@ function serveScope(model = DATAPLANE_FIXTURE.model, applied = true) {
 
 async function readyScopeApply(dialog: HTMLElement) {
   const apply = within(dialog).getByRole('button', { name: 'Применить перехват' });
-  await waitFor(() => expect(apply).toBeEnabled());
+  await waitFor(() => {
+    expect(apply).toBeEnabled();
+  });
   return apply;
 }
 
@@ -64,7 +66,9 @@ describe('interception scope', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Ваш выбор сохранён');
     expect(await screen.findByRole('checkbox', { name: new RegExp(offline) })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: /Ноутбук/ })).toBeChecked();
-    await waitFor(() => expect(review).toBeEnabled());
+    await waitFor(() => {
+      expect(review).toBeEnabled();
+    });
     await user.click(review);
     const fresh = screen.getByRole('dialog');
     expect(within(fresh).getByText(/Все устройства на настроенных/)).toBeVisible();
@@ -73,7 +77,9 @@ describe('interception scope', () => {
     expect(within(fresh).queryByText(/iphone-guest/)).not.toBeInTheDocument();
     await user.click(await readyScopeApply(fresh));
     expect(await screen.findByText(/Уже применяется изменение/)).toBeVisible();
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Текущий охват' })).toHaveFocus());
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Текущий охват' })).toHaveFocus();
+    });
     const response = await fetch(new URL(DATAPLANE_ENDPOINT.dataplane(), window.location.href));
     expect(await response.json()).toMatchObject({
       model: {
@@ -99,7 +105,9 @@ describe('interception scope', () => {
     expect(within(screen.getByRole('dialog')).getByText('Ни одного устройства')).toBeVisible();
     expect(within(screen.getByRole('dialog')).getByText(/Все устройства на настроенных/)).toBeVisible();
     await user.keyboard('{Escape}');
-    await waitFor(() => expect(review).toHaveFocus());
+    await waitFor(() => {
+      expect(review).toHaveFocus();
+    });
     await user.click(screen.getByRole('button', { name: 'Сбросить выбор' }));
     expect(screen.getByRole('radio', { name: 'Выбранных устройств' })).toBeChecked();
     expect(review).toBeDisabled();
@@ -204,11 +212,15 @@ describe('interception scope', () => {
       await user.click(await readyScopeApply(screen.getByRole('dialog')));
       progressBar = await screen.findByRole('region', { name: 'Смена перехвата' });
       expect(progressBar).toBeVisible();
-      await waitFor(() => expect(screen.getByRole('heading', { name: 'Текущий охват' })).toHaveFocus());
+      await waitFor(() => {
+        expect(screen.getByRole('heading', { name: 'Текущий охват' })).toHaveFocus();
+      });
     } finally {
       releaseSettle();
     }
-    await waitFor(() => expect(progressBar).toHaveFocus());
+    await waitFor(() => {
+      expect(progressBar).toHaveFocus();
+    });
     // Simulate late dialog `finalFocus` returning to the heading after `progress` already updated.
     act(() => {
       screen.getByRole('heading', { name: 'Текущий охват' }).focus();
@@ -233,8 +245,12 @@ describe('interception scope', () => {
     await user.click(await readyScopeApply(screen.getByRole('dialog')));
     expect(await screen.findByText(/Уже применяется изменение/)).toBeVisible();
     const currentScope = await screen.findByRole('heading', { name: 'Текущий охват' });
-    await waitFor(() => expect(currentScope).toHaveFocus());
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Сбросить выбор' })).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(currentScope).toHaveFocus();
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Сбросить выбор' })).not.toBeInTheDocument();
+    });
     const otherAction = screen.getByRole('button', { name: 'Другое действие' });
     if (movesOn) await user.tab();
     expect(movesOn ? otherAction : currentScope).toHaveFocus();
@@ -292,10 +308,14 @@ describe('interception scope', () => {
       expect(within(dialog).getByText('Текущий охват')).toBeVisible();
       expect(within(dialog).getByText('Предлагаемый охват')).toBeVisible();
       expect(await within(dialog).findByText(/В новом списке больше нет адреса 192\.168\.1\.36/)).toBeVisible();
-      await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Отмена' })).toHaveFocus());
+      await waitFor(() => {
+        expect(within(dialog).getByRole('button', { name: 'Отмена' })).toHaveFocus();
+      });
 
       await user.keyboard('{Escape}');
-      await waitFor(() => expect(review).toHaveFocus());
+      await waitFor(() => {
+        expect(review).toHaveFocus();
+      });
       expect(writes).toHaveLength(0);
 
       await user.click(review);
@@ -311,9 +331,9 @@ describe('interception scope', () => {
         body: { model: { acl_mode: 'listed', source_ip: [], source_mac: ['AA:BB:CC:00:01:04'] } },
       });
       await user.click(keep);
-      await waitFor(() =>
-        expect(screen.queryByRole('button', { name: 'Связь есть, оставить' })).not.toBeInTheDocument()
-      );
+      await waitFor(() => {
+        expect(screen.queryByRole('button', { name: 'Связь есть, оставить' })).not.toBeInTheDocument();
+      });
       expect(tv).not.toBeChecked();
     } finally {
       server.events.removeListener('request:start', onRequest);

@@ -87,7 +87,9 @@ function renderScreen(focusedAddress?: string, openDetails = false) {
 
 async function readyApply(dialog: HTMLElement) {
   const button = within(dialog).getByRole('button', { name: /^Применить$/ });
-  await waitFor(() => expect(button).toBeEnabled());
+  await waitFor(() => {
+    expect(button).toBeEnabled();
+  });
   return button;
 }
 
@@ -591,7 +593,9 @@ describe('devices screen', () => {
 
       await user.keyboard('{Escape}');
       const details = screen.getByRole('button', { name: 'Детали маршрутизации для tv-living' });
-      await waitFor(() => expect(details).toHaveFocus());
+      await waitFor(() => {
+        expect(details).toHaveFocus();
+      });
     });
 
     it('confirmation sends POST and closes the window', async () => {
@@ -981,10 +985,16 @@ describe('devices screen', () => {
         await user.click(tv);
         let dialog = await screen.findByRole('alertdialog', { name: 'Выключить перехват трафика для «tv-living»?' });
         expect(await within(dialog).findByText(/В новом списке больше нет адреса 192\.168\.1\.36/)).toBeVisible();
-        await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Отмена' })).toHaveFocus());
+        await waitFor(() => {
+          expect(within(dialog).getByRole('button', { name: 'Отмена' })).toHaveFocus();
+        });
         await user.keyboard('{Escape}');
-        await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
-        await waitFor(() => expect(tv).toHaveFocus());
+        await waitFor(() => {
+          expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+        });
+        await waitFor(() => {
+          expect(tv).toHaveFocus();
+        });
         expect(writes).toHaveLength(0);
 
         impact = { status: 'retained' };
@@ -1049,9 +1059,9 @@ describe('devices screen', () => {
         expect(writes).toHaveLength(1);
         expect(writes[0]).toMatchObject({ base: '"dataplane-1"' });
         await user.click(keepBtn);
-        await waitFor(() =>
-          expect(screen.queryByRole('button', { name: 'Связь есть, оставить' })).not.toBeInTheDocument()
-        );
+        await waitFor(() => {
+          expect(screen.queryByRole('button', { name: 'Связь есть, оставить' })).not.toBeInTheDocument();
+        });
       } finally {
         server.events.removeListener('request:start', onRequest);
       }
@@ -1099,9 +1109,13 @@ describe('devices screen', () => {
       dialog = await screen.findByRole('alertdialog');
       expect(within(dialog).getByText('Проверяем, как изменится перехват…')).toBeVisible();
       expect(within(dialog).getByRole('button', { name: /^Применить$/ })).toBeDisabled();
-      await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Отмена' })).toHaveFocus());
+      await waitFor(() => {
+        expect(within(dialog).getByRole('button', { name: 'Отмена' })).toHaveFocus();
+      });
       await user.keyboard('{Escape}');
-      await waitFor(() => expect(tv).toHaveFocus());
+      await waitFor(() => {
+        expect(tv).toHaveFocus();
+      });
 
       responder = () =>
         HttpResponse.json({

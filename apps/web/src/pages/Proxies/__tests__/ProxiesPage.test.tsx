@@ -253,7 +253,9 @@ describe('proxies screen', () => {
       const button = screen.getByRole('button', { name: `Проверить участников группы ${group}` });
 
       await user.click(button);
-      await waitFor(() => expect(button).toBeEnabled());
+      await waitFor(() => {
+        expect(button).toBeEnabled();
+      });
     }
 
     async function openProxies(
@@ -330,7 +332,9 @@ describe('proxies screen', () => {
 
       serveProbes();
       await checkGroup();
-      await waitFor(() => expect(screen.queryByRole('button', { name: hint })).not.toBeInTheDocument());
+      await waitFor(() => {
+        expect(screen.queryByRole('button', { name: hint })).not.toBeInTheDocument();
+      });
 
       serveProbes([tag]);
       await checkGroup();
@@ -339,7 +343,9 @@ describe('proxies screen', () => {
       act(() => {
         queryClient.setQueryData(CONFIG_QUERY.current(), { text, etag: '"new-config"' });
       });
-      await waitFor(() => expect(screen.queryByRole('button', { name: hint })).not.toBeInTheDocument());
+      await waitFor(() => {
+        expect(screen.queryByRole('button', { name: hint })).not.toBeInTheDocument();
+      });
     });
 
     it('does not offer REALITY recovery when the runtime tag belongs to a group', async () => {
@@ -357,7 +363,9 @@ describe('proxies screen', () => {
       serveProbes([tag]);
 
       await checkGroup();
-      await waitFor(() => expect(screen.queryByRole('button', { name: hint })).not.toBeInTheDocument());
+      await waitFor(() => {
+        expect(screen.queryByRole('button', { name: hint })).not.toBeInTheDocument();
+      });
 
       act(() => {
         queryClient.setQueryData(CONFIG_QUERY.current(), { text: JSON.stringify({ outbounds: [outbound] }), etag });
@@ -372,7 +380,9 @@ describe('proxies screen', () => {
       );
 
       await checkGroup();
-      await waitFor(() => expect(screen.queryByRole('button', { name: hint })).not.toBeInTheDocument());
+      await waitFor(() => {
+        expect(screen.queryByRole('button', { name: hint })).not.toBeInTheDocument();
+      });
     });
   });
 
