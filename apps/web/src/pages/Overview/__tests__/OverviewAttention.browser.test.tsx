@@ -224,7 +224,10 @@ describe('overview attention actions, geometry and recovery retry', () => {
         expect([...checked].sort()).toEqual(['/api/clash/proxies/ridge/delay', '/api/clash/proxies/upland/delay']);
       });
 
-      const probe = within(unmeasured).getByRole('button');
+      const probe = within(findAttentionRow(regionElement, /inlet/)).getByRole('button');
+      await waitFor(() => {
+        expect(probe).toBeEnabled();
+      });
       probe.focus();
       await userEvent.keyboard('{Enter}');
       await waitFor(() => {

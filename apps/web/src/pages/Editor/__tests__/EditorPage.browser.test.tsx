@@ -259,7 +259,7 @@ describe('EditorPage responsive layout, hit footer and LAN-device facet popovers
     expect((await within(editor).findByRole<HTMLTextAreaElement>('textbox')).value).toContain('proxy');
 
     await userEvent.click(within(editor).getByRole('tab', { name: 'Форма' }));
-    await userEvent.fill(within(editor).getByRole('textbox', { name: 'Имя' }), 'Filtered rule');
+    await userEvent.fill(await within(editor).findByRole('textbox', { name: 'Имя' }), 'Filtered rule');
     await waitFor(() => {
       expect(ConfigDocumentState.getState().draft).toContain('Filtered rule');
     });
@@ -384,7 +384,7 @@ describe('EditorPage responsive layout, hit footer and LAN-device facet popovers
     expect(jsonInput).toHaveAttribute('aria-invalid', 'true');
 
     await userEvent.click(screen.getByRole('tab', { name: 'Форма' }));
-    await userEvent.click(screen.getByRole('combobox', { name: 'Куда отправить' }));
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Куда отправить' }));
     await userEvent.click(await screen.findByRole('option', { name: 'proxy' }));
     await waitFor(() => {
       expect(findValue(ConfigDocumentState.getState().draft ?? '', ['route', 'rules', 0, 'outbound'])).toBe('proxy');

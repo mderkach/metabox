@@ -139,7 +139,9 @@ describe('SimpleRoutesPage popovers, starter triggers and Check route links', ()
     const interception = screen.getByRole('region', { name: 'Interception' });
     const rules = screen.getByRole('region', { name: 'Rules' });
 
-    expect(within(interception).getByText('Interception is configured for listed devices and subnets.')).toBeVisible();
+    expect(
+      await within(interception).findByText('Interception is configured for listed devices and subnets.')
+    ).toBeVisible();
     await userEvent.click(within(interception).getByText('Interception settings'));
     expect(within(interception).getByText(/No inbounds in the config/)).toBeVisible();
     await userEvent.click(within(dns).getByText('DNS settings'));
