@@ -221,6 +221,7 @@ jobs:
           CGO_ENABLED: '0'
         run: |
           mkdir -p dist
+          make embed-pin
           ldflags="$(make -s ldflags VERSION=ci)"
           cd apps/metaboxd && go build -ldflags "$ldflags" -o "../../$DAEMON_BINARY" .
 
@@ -336,6 +337,7 @@ jobs:
           CGO_ENABLED: '0'
         run: |
           mkdir -p dist
+          make embed-pin
           ldflags="$(make -s ldflags VERSION=ci)"
           cd apps/metaboxd && go build -ldflags "$ldflags" -o "../../$DAEMON_BINARY" .
 

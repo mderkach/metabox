@@ -1447,6 +1447,19 @@ The mock browser run covers Chromium and simulated API responses. Live intercept
 | AC-148 | vitest | `apps/web/src/features/Config/ConfigApply/__tests__/ConfigApplyDiff.test.tsx`            | `blocks Apply when a newly pasted mask placeholder is present in the draft`                                                             |
 | AC-148 | e2e    | `apps/web/e2e/maskRawJsonSecrets.e2e.test.ts`                                            | `broken JSONC reloads masked fail-closed, pasted placeholder blocks Apply, and Apply diff toggles secrets while submitting exact bytes` |
 
+### Release check and installation
+
+| ID    | Kind    | File                                         | Check                                                            |
+| ----- | ------- | -------------------------------------------- | ---------------------------------------------------------------- |
+| AC-81 | go-test | `apps/metaboxd/internal/version/pin_test.go` | `TestParseCorePin`                                               |
+| AC-81 | go-test | `apps/metaboxd/internal/version/pin_test.go` | `TestReadCorePinFromFS`                                          |
+| AC-81 | go-test | `apps/metaboxd/internal/version/pin_test.go` | `TestRootCorePinFileAndFreshness`                                |
+| AC-81 | make    | `Makefile`                                   | `embed-pin`                                                      |
+| AC-81 | script  | `.github/tests/test_release_publish.py`      | `test_apk_repo_workflow_publishes_channel_pin_and_release_notes` |
+| AC-82 | script  | `.github/tests/test_release_publish.py`      | `test_first_run_uploads_complete_draft_before_publication`       |
+| AC-82 | script  | `.github/tests/test_release_publish.py`      | `test_missing_singbox_pin_prevents_remote_mutation`              |
+| AC-82 | script  | `.github/tests/test_release_publish.py`      | `test_bundle_rejects_mismatched_singbox_pin`                     |
+
 ### Success metrics
 
 | ID   | Kind   | File                                                           | Check                                               |

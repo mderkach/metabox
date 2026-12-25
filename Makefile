@@ -9,7 +9,7 @@ LDFLAGS    := -s -w -X metabox/internal/version.Version=$(VERSION) -X metabox/in
 # Pins the version down: the `go` directive in go.mod raises it but does not lower it.
 export GOTOOLCHAIN := go$(shell cat .go-version)
 
-.PHONY: all help schema schema-daemon rule-set-snapshot web embed daemon daemon-device daemon-target ldflags dev dev-mock test test-schemagen cache-fixture singbox-pin-check trace-check docs-check docs-build harness harness-check vet lint hooks clean up up-dev down sh target-sh apply-check reach-check dataplane-check package stand-base stand-reset prepare
+.PHONY: all help schema schema-daemon rule-set-snapshot web embed embed-pin daemon daemon-device daemon-target ldflags dev dev-mock test test-schemagen cache-fixture singbox-pin-check trace-check docs-check docs-build harness harness-check vet lint hooks clean up up-dev down sh target-sh apply-check reach-check dataplane-check package stand-base stand-reset prepare
 
 all: daemon ## Build the panel and daemon for this machine (default)
 
@@ -49,20 +49,24 @@ rule-set-snapshot: ## Refresh the embedded rule set catalog from GitHub
 web: ## Build the frontend for production
 	pnpm --filter web build
 
-# go:embed does not see directories above its package, so the SPA is moved here.
-EMBED_DIR := apps/metaboxd/internal/webui/static
+# go:embed does not see directories above its package, so the SPA and core pin are copied here.
+EMBED_DIR     := apps/metaboxd/internal/webui/static
+PIN_EMBED_DIR := apps/metaboxd/internal/version/pin
 
 # Depends on web: in a parallel build embed would copy a half-written directory.
 embed: web ## Build the frontend and copy it into the daemon source tree
 	find $(EMBED_DIR) -mindepth 1 ! -name .gitkeep -delete
 	cp -R apps/web/dist/. $(EMBED_DIR)/
 
-daemon: embed ## Build the daemon with the embedded panel for this machine
+embed-pin: ## Copy sing-box-extended.sha256 into the daemon source tree
+	cp sing-box-extended.sha256 $(PIN_EMBED_DIR)/sing-box-extended.sha256
+
+daemon: embed embed-pin ## Build the daemon with the embedded panel for this machine
 	cd apps/metaboxd && go build -ldflags "$(LDFLAGS)" -o ../../$(BIN) .
 
 # Without CGO_ENABLED=0 the binary links to the libc of the build machine and will not
 # start on the router.
-daemon-device: embed ## Build the daemon with the embedded panel for an arm64 router
+daemon-device: embed embed-pin ## Build the daemon with the embedded panel for an arm64 router
 	cd apps/metaboxd && GOOS=linux GOARCH=arm64 CGO_ENABLED=0 \
 		go build -ldflags "$(LDFLAGS)" -o ../../$(DEVICE_BIN) .
 
@@ -164,7 +168,7 @@ DC := docker compose -f .devcontainer/docker-compose.yml
 # GOTOOLCHAIN goes into the container explicitly: the golang image keeps it at `local`, and
 # the version from .go-version is not picked up there: the build fails as soon as
 # go.mod requires a newer patch than the one frozen into the image.
-daemon-target: ## Build the daemon in the development container
+daemon-target: embed-pin ## Build the daemon in the development container
 	$(DC) up -d dev
 	$(DC) exec -T -e GOTOOLCHAIN=$(GOTOOLCHAIN) dev sh -c 'cd apps/metaboxd && go build -ldflags "$(LDFLAGS)" -o ../../$(BIN) .'
 
@@ -253,6 +257,7 @@ dataplane-check: ## Check traffic interception on the privileged test bench
 clean: ## Remove build outputs and embedded frontend files
 	rm -rf dist apps/web/dist apps/docs/.vitepress/dist
 	find $(EMBED_DIR) -mindepth 1 ! -name .gitkeep -delete
+	find $(PIN_EMBED_DIR) -mindepth 1 ! -name .gitkeep -delete
 
 # Called by pnpm's prepare script; skipped in CI so `pnpm install` does not
 # touch git hooks or overwrite generated MCP configs before `harness-check`.

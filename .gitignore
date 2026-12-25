@@ -22,6 +22,11 @@ apps/docs/.vitepress/dist
 apps/metaboxd/internal/webui/static/*
 !apps/metaboxd/internal/webui/static/.gitkeep
 
+# Directory go:embed takes sing-box-extended.sha256 from: `make embed-pin` copies it.
+!apps/metaboxd/internal/version/pin/
+apps/metaboxd/internal/version/pin/*
+!apps/metaboxd/internal/version/pin/.gitkeep
+
 # caches and build artifacts, including those from the devcontainer
 .pnpm-store/
 *.tsbuildinfo
