@@ -64,7 +64,7 @@ Element.prototype.getAnimations = function getAnimations(): Animation[] {
 };
 
 beforeAll(() => {
-  server.listen({ onUnhandledRequest: 'error' });
+  server.listen({ onUnhandledFrame: 'error' });
 });
 
 afterEach(() => {

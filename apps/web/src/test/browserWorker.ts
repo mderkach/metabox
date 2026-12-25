@@ -11,7 +11,7 @@ beforeAll(async () => {
   await worker.start({
     serviceWorker: { url: '/mockServiceWorker.js' },
     quiet: true,
-    onUnhandledRequest: 'error',
+    onUnhandledFrame: 'error',
   });
 });
 
@@ -19,6 +19,6 @@ afterEach(() => {
   worker.resetHandlers();
 });
 
-afterAll(() => {
-  worker.stop();
+afterAll(async () => {
+  await worker.stop();
 });

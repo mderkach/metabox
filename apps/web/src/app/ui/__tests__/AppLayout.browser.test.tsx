@@ -45,8 +45,8 @@ beforeEach(() => {
   worker.resetHandlers(...createMissingHandlers());
 });
 
-afterAll(() => {
-  worker.stop();
+afterAll(async () => {
+  await worker.stop();
 });
 
 function renderRoute(path: string) {
