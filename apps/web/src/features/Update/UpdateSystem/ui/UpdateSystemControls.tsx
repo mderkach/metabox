@@ -1,5 +1,5 @@
 import { CircleAlert, RefreshCw, TriangleAlert } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
 import { isUpdateStale, type UpdateRoute, type UpdatesState } from '@entities/Update';
 import { cn } from '@shared/lib/utils';
@@ -27,10 +27,12 @@ export function UpdateSystemControls({
   updates,
   outboundTags,
   providerPrefixes,
+  configLoaded,
 }: {
   updates: UpdatesState;
   outboundTags: readonly string[];
   providerPrefixes: readonly string[];
+  configLoaded: boolean;
 }) {
   const { t, i18n } = useTranslation(UPDATE_SYSTEM_NS);
   const saveSettings = useSaveUpdateSettings();
@@ -41,10 +43,7 @@ export function UpdateSystemControls({
   const slashIndex = currentOutbound.indexOf('/');
   const matchesProviderPrefix = slashIndex > 0 && providerPrefixes.includes(currentOutbound.slice(0, slashIndex));
   const outboundMissing =
-    currentOutbound !== '' &&
-    (outboundTags.length > 0 || providerPrefixes.length > 0) &&
-    !outboundTags.includes(currentOutbound) &&
-    !matchesProviderPrefix;
+    currentOutbound !== '' && configLoaded && !outboundTags.includes(currentOutbound) && !matchesProviderPrefix;
   let selectedRouteLabel = currentOutbound;
   if (selectedValue === DIRECT_VALUE) {
     selectedRouteLabel = t('controls.routeDirect');
@@ -95,7 +94,9 @@ export function UpdateSystemControls({
         </Label>
         <Select value={selectedValue} disabled={saveSettings.isPending} onValueChange={handleRouteChange}>
           <SelectTrigger id='updates-route-select' className='w-full'>
-            <SelectValue>{selectedRouteLabel}</SelectValue>
+            <SelectValue className={cn(selectedValue !== DIRECT_VALUE && 'font-mono text-xs')}>
+              {selectedRouteLabel}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={DIRECT_VALUE}>{t('controls.routeDirect')}</SelectItem>
@@ -122,7 +123,7 @@ export function UpdateSystemControls({
         )}
       </div>
 
-      <div className='grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2'>
+      <div className='grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2'>
         <div className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground'>
           <span>{t('status.channel', { channel: channelLabel })}</span>
           {updates.metabox !== undefined && (
@@ -137,8 +138,11 @@ export function UpdateSystemControls({
           )}
           {checkedTime !== null ? (
             <span>
-              {t('status.checkedAt', { time: '' })}
-              <time dateTime={checkedTime.iso}>{checkedTime.label}</time>
+              <Trans
+                t={t}
+                i18nKey='status.checkedAt'
+                components={{ time: <time dateTime={checkedTime.iso}>{checkedTime.label}</time> }}
+              />
             </span>
           ) : (
             <span>{t('status.neverChecked')}</span>

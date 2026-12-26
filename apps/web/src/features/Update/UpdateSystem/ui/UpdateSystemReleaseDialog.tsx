@@ -209,6 +209,13 @@ export function UpdateSystemReleaseDialog({
             </Alert>
           )}
 
+          {blocker === 'core_updating' && (
+            <Alert role='note' className='bg-muted/40'>
+              <Info aria-hidden='true' />
+              <AlertDescription>{t('blocked.coreUpdating')}</AlertDescription>
+            </Alert>
+          )}
+
           {blocker === 'unsupported' && (
             <Alert role='note' className='bg-muted/40'>
               <Info aria-hidden='true' />

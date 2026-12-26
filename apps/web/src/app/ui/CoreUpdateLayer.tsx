@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { APPLY_PHASE } from '@entities/Daemon';
-import { UpdateSystemCoreBar, useCoreUpdateFlow } from '@features/Update/UpdateSystem';
+import { UPDATE_SYSTEM_NS, UpdateSystemCoreBar, useCoreUpdateFlow } from '@features/Update/UpdateSystem';
 
 /**
  * Core package update confirmation bar across every screen, above the apply
@@ -9,6 +10,7 @@ import { UpdateSystemCoreBar, useCoreUpdateFlow } from '@features/Update/UpdateS
  * confirmation window.
  */
 export function CoreUpdateLayer({ bottom, onSpaceChange }: { bottom: number; onSpaceChange: (space: number) => void }) {
+  const { t } = useTranslation(UPDATE_SYSTEM_NS);
   const core = useCoreUpdateFlow();
   const ref = useRef<HTMLDivElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
@@ -68,6 +70,8 @@ export function CoreUpdateLayer({ bottom, onSpaceChange }: { bottom: number; onS
     <div
       ref={ref}
       tabIndex={-1}
+      role='region'
+      aria-label={t('coreBar.label')}
       onFocusCapture={(event) => {
         const from = event.relatedTarget;
         if (from instanceof HTMLElement && event.currentTarget.contains(from)) return;
