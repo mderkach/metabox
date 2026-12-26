@@ -19,7 +19,7 @@ class ClassifyPathsTests(unittest.TestCase):
             "README.md",
             "README.ru.md",
             "docs/Maintaining.md",
-            "docs/adr/ADR-0108-example.md",
+            "docs/adr/decision-example.md",
             "openspec/specs/apply/spec.md",
             "openspec/changes/my-change/.openspec.yaml",
             "openspec/changes/archive/2026-12-26-old/.openspec.yaml",
