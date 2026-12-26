@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { SCHEMA_DRIFT, SERVICE_STATUS, schemaDrift, useDaemonReachable, useServiceState } from '@entities/Daemon';
+import { hasAnyUpdate, useUpdates } from '@entities/Update';
 import { SHARED_NS } from '@shared/i18n';
 import { cn } from '@shared/lib/utils';
 import { Button, SHEET_BOTTOM, Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@shared/ui';
@@ -38,24 +39,28 @@ export function AppSidebarMore({
   const [open, setOpen] = useState(false);
   const reachable = useDaemonReachable();
   const serviceState = useServiceState();
+  const updatesQuery = useUpdates({ enabled: reachable, showError: false });
   const service = useShellServiceStatus();
   // Only a known stop or failure is marked: an unread state is not news, and a silent daemon has its banner.
   const down = service === null || service === SERVICE_STATUS.Running ? null : service;
   const olderDrift = reachable && schemaDrift(serviceState.data?.binary) === SCHEMA_DRIFT.Older;
+  const updateAvailable = reachable && updatesQuery.data !== undefined && hasAnyUpdate(updatesQuery.data);
 
   let badgeTone: string | null = null;
-  let statusText: string | null = null;
-
-  if (down !== null && olderDrift) {
+  if (down !== null) {
     badgeTone = SERVICE_TONE[down];
-    statusText = t('more.combinedStatus', { first: t(SERVICE_LABEL[down]), second: t('drift.older') });
-  } else if (down !== null) {
-    badgeTone = SERVICE_TONE[down];
-    statusText = t(SERVICE_LABEL[down]);
   } else if (olderDrift) {
     badgeTone = 'bg-signal-warn';
-    statusText = t('drift.older');
+  } else if (updateAvailable) {
+    badgeTone = 'bg-primary';
   }
+
+  const statusParts: string[] = [];
+  if (down !== null) statusParts.push(t(SERVICE_LABEL[down]));
+  if (olderDrift) statusParts.push(t('drift.older'));
+  if (updateAvailable) statusParts.push(t('more.updateAvailable'));
+
+  const statusText = statusParts.length > 0 ? statusParts.join(', ') : null;
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -78,7 +83,7 @@ export function AppSidebarMore({
       <SheetContent
         side='bottom'
         showCloseButton={false}
-        className={cn(SHEET_BOTTOM, 'gap-0 pb-[env(safe-area-inset-bottom)]')}
+        className={cn(SHEET_BOTTOM, 'max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto pb-[env(safe-area-inset-bottom)]')}
       >
         <header className='flex items-center justify-between gap-2 border-b border-border py-1.5 pr-1.5 pl-4'>
           <SheetTitle>{t('more.title')}</SheetTitle>

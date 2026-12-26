@@ -27,7 +27,7 @@
   },
   "controls": {
     "dailyLabel": "Check for updates daily",
-    "dailyHelp": "Checks once a day in the background. Off by default.",
+    "dailyHelp": "Checks once a day in the background. Off by\u00a0default.",
     "routeLabel": "Daemon internet requests",
     "routeHelp": "Applies to both update checks/downloads and the rule set catalog.",
     "routeDirect": "Direct",
@@ -53,12 +53,14 @@
     "rollbackUnavailable": "Could not stage the current package for automatic rollback. You can attach the current .apk or explicitly continue without automatic rollback."
   },
   "sidebar": {
-    "updateTo": "Update to {{version}}",
+    "updateTo": "Update to <ver>{{version}}</ver>",
     "updateCore": "Update core",
     "badgeLabel": "Update available: {{version}}"
   },
   "modal": {
     "title": "Install update",
+    "titleVersion": "Update to <ver>{{version}}</ver>",
+    "titleCore": "Update core to <ver>{{version}}</ver>",
     "panelDelta": "Panel: {{from}} → {{to}}",
     "coreDelta": "Core: {{from}} → {{to}}",
     "notesHeading": "Release notes",
@@ -74,9 +76,15 @@
   "upload": {
     "title": "Upload panel .apk",
     "description": "Install a signed metaboxd .apk package from your device. The daemon verifies its signature against the project feed key before installing.",
+    "installedInfo": "Installed: <ver>{{version}}</ver>",
+    "installedWithArch": "Installed: <ver>{{version}}</ver> · <arch>{{arch}}</arch>",
     "packageLabel": "Package file (.apk)",
+    "chooseFile": "Choose .apk",
+    "noFile": "No file selected",
+    "clearFile": "Clear",
+    "previousToggle": "Attach current .apk for rollback",
     "previousLabel": "Current version .apk for rollback (optional)",
-    "previousHelp": "Attach the currently installed version's signed .apk so the helper can roll back if the new package does not answer.",
+    "previousHelp": "Attach the currently installed version's signed .apk so automatic rollback can restore it if the new package does not respond.",
     "allowWithoutRollback": "Continue without automatic rollback",
     "cancel": "Cancel",
     "submit": "Install .apk",

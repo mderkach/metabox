@@ -3,10 +3,11 @@ import { Download, FileUp, Info, TriangleAlert } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { readConfiguredOutbounds, useConfig } from '@entities/Config';
+import { CONFIG_SECTION, readConfiguredOutbounds, readSectionNodes, useConfig } from '@entities/Config';
 import { useConfigPath, useDaemonStatus } from '@entities/Daemon';
 import { hasAnyUpdate, useUpdates } from '@entities/Update';
 import type { StaticPagePath } from '@shared/lib/navigation';
+import { cn } from '@shared/lib/utils';
 import { Alert, AlertDescription, Button, CARD_TITLE, Card, CardContent, CardHeader, QueryFailure } from '@shared/ui';
 
 import { usePanelUpdating } from '../api/UpdateSystem.api';
@@ -38,19 +39,39 @@ export function UpdateSystemCard({ configTo, className }: { configTo: StaticPage
     if (raw === undefined || raw === '') return [];
     const seen = new Set<string>();
     const tags: string[] = [];
+    const addTag = (tag: string, type: string) => {
+      if (tag === '' || NON_PROXY_OUTBOUNDS.has(type) || seen.has(tag)) return;
+      seen.add(tag);
+      tags.push(tag);
+    };
+
     for (const entry of readConfiguredOutbounds(raw).entries) {
-      if (NON_PROXY_OUTBOUNDS.has(entry.type) || seen.has(entry.tag)) continue;
-      seen.add(entry.tag);
-      tags.push(entry.tag);
+      addTag(entry.tag, entry.type);
     }
+
+    for (const provider of readSectionNodes(raw, CONFIG_SECTION.Providers)) {
+      if (typeof provider !== 'object' || provider === null || Reflect.get(provider, 'type') !== 'inline') continue;
+      const inlineOutbounds: unknown = Reflect.get(provider, 'outbounds');
+      if (!Array.isArray(inlineOutbounds)) continue;
+      for (const node of inlineOutbounds) {
+        if (typeof node !== 'object' || node === null) continue;
+        const tag: unknown = Reflect.get(node, 'tag');
+        const type: unknown = Reflect.get(node, 'type');
+        if (typeof tag === 'string') {
+          addTag(tag, typeof type === 'string' ? type : '');
+        }
+      }
+    }
+
     return tags;
   }, [configQuery.data?.text]);
 
   const updatable = updates !== undefined && hasAnyUpdate(updates);
   const installDisabled = blocker !== null || panelUpdating;
+  const architectures = updates?.core?.sha256 !== undefined ? Object.keys(updates.core.sha256) : [];
 
   return (
-    <Card className={className}>
+    <Card id='updates' className={cn('scroll-mt-4', className)}>
       <CardHeader className='flex flex-row flex-wrap items-center justify-between gap-2'>
         <h3 className={CARD_TITLE}>{t('title')}</h3>
         {updates !== undefined && updates.packageManagerAvailable && (
@@ -84,11 +105,14 @@ export function UpdateSystemCard({ configTo, className }: { configTo: StaticPage
         {updates?.selfUpdate !== undefined && <UpdateSystemSelfNotice outcome={updates.selfUpdate} />}
 
         {blocker === 'dirty' && (
-          <Alert role='note'>
+          <Alert role='note' className='bg-muted/40'>
             <TriangleAlert aria-hidden='true' className='text-signal-warn' />
             <AlertDescription className='flex flex-wrap items-center justify-between gap-2 text-xs'>
               <span>{t('blocked.dirty')}</span>
-              <Link to={configTo} className='font-medium text-primary underline-offset-4 hover:underline'>
+              <Link
+                to={configTo}
+                className='inline-flex items-center font-medium text-primary underline underline-offset-4 hover:text-primary-hover pointer-coarse:min-h-11'
+              >
                 {t('blocked.dirtyLink')}
               </Link>
             </AlertDescription>
@@ -96,14 +120,14 @@ export function UpdateSystemCard({ configTo, className }: { configTo: StaticPage
         )}
 
         {blocker === 'apply_active' && (
-          <Alert role='note'>
+          <Alert role='note' className='bg-muted/40'>
             <TriangleAlert aria-hidden='true' className='text-signal-warn' />
             <AlertDescription className='text-xs'>{t('blocked.applyActive')}</AlertDescription>
           </Alert>
         )}
 
         {updates !== undefined && !updates.packageManagerAvailable && (
-          <Alert role='note'>
+          <Alert role='note' className='bg-muted/40'>
             <Info aria-hidden='true' />
             <AlertDescription className='text-xs'>{t('blocked.unsupported')}</AlertDescription>
           </Alert>
@@ -133,7 +157,13 @@ export function UpdateSystemCard({ configTo, className }: { configTo: StaticPage
             updates={updates}
             configTo={configTo}
           />
-          <UpdateSystemUploadDialog open={uploadOpen} onOpenChange={setUploadOpen} disabled={installDisabled} />
+          <UpdateSystemUploadDialog
+            open={uploadOpen}
+            onOpenChange={setUploadOpen}
+            disabled={installDisabled}
+            installedVersion={updates.installedMetabox}
+            architectures={architectures}
+          />
         </>
       )}
     </Card>

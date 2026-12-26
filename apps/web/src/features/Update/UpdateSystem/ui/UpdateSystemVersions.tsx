@@ -1,4 +1,4 @@
-import { ArrowUpCircle, CheckCircle2, Info, TriangleAlert } from 'lucide-react';
+import { Info, TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { SCHEMA_DRIFT, SCHEMA_VERSION, schemaDrift } from '@entities/Daemon';
@@ -7,46 +7,8 @@ import { cn } from '@shared/lib/utils';
 import { PENDING_REVEAL, Skeleton, TABLE_HEADER } from '@shared/ui';
 
 import { UPDATE_SYSTEM_NS } from '../i18n/UpdateSystem.namespace.generated';
-
-function VersionCell({
-  value,
-  pending,
-  updatable,
-  checked,
-}: {
-  value: string | undefined;
-  pending: boolean;
-  updatable: boolean;
-  checked: boolean;
-}) {
-  const { t } = useTranslation(UPDATE_SYSTEM_NS);
-
-  if (pending) {
-    return <Skeleton aria-hidden='true' className={cn('h-4 w-24', PENDING_REVEAL)} />;
-  }
-
-  if (value === undefined || value === '') {
-    return <span className='font-mono text-xs text-muted-foreground'>—</span>;
-  }
-
-  return (
-    <span className='inline-flex flex-wrap items-center gap-1.5 font-mono text-xs wrap-anywhere'>
-      <span className={cn(updatable && 'font-medium text-primary')}>{value}</span>
-      {updatable && (
-        <span className='inline-flex items-center gap-1 font-sans text-xs text-primary'>
-          <ArrowUpCircle aria-hidden='true' className='size-3.5 shrink-0' />
-          <span className='sr-only'>{t('status.updateAvailable')}</span>
-        </span>
-      )}
-      {!updatable && checked && (
-        <span className='inline-flex items-center gap-1 font-sans text-xs text-signal-ok'>
-          <CheckCircle2 aria-hidden='true' className='size-3.5 shrink-0' />
-          <span className='sr-only'>{t('status.upToDate')}</span>
-        </span>
-      )}
-    </span>
-  );
-}
+import { normalizeVersion } from '../lib/UpdateSystem.format';
+import { UpdateSystemVersionCell } from './UpdateSystemVersionCell';
 
 export function UpdateSystemVersions({
   updates,
@@ -70,10 +32,20 @@ export function UpdateSystemVersions({
   const panelUpdatable = updates !== undefined && hasPanelUpdate(updates);
   const coreUpdatable = updates !== undefined && hasCoreUpdate(updates);
   const drift = schemaDrift(installedCore);
+  const installedPanelLabel =
+    installedPanel !== undefined && installedPanel !== '' ? normalizeVersion(installedPanel) : '—';
+  const installedCoreLabel =
+    installedCore !== undefined && installedCore !== '' ? normalizeVersion(installedCore) : '—';
 
   return (
     <div className='flex flex-col gap-3'>
-      <div className='overflow-x-auto'>
+      <div
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable region must be keyboard-focusable
+        tabIndex={0}
+        role='region'
+        aria-label={t('title')}
+        className='overflow-x-auto focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none'
+      >
         <table className='w-full border-collapse text-sm'>
           <thead>
             <tr className='border-b border-border text-left'>
@@ -97,11 +69,16 @@ export function UpdateSystemVersions({
                 {pending ? (
                   <Skeleton aria-hidden='true' className={cn('h-4 w-20', PENDING_REVEAL)} />
                 ) : (
-                  (installedPanel ?? '—')
+                  installedPanelLabel
                 )}
               </td>
               <td className='py-2 pl-3'>
-                <VersionCell value={latestPanel} pending={pending} updatable={panelUpdatable} checked={checked} />
+                <UpdateSystemVersionCell
+                  value={latestPanel}
+                  pending={pending}
+                  updatable={panelUpdatable}
+                  checked={checked}
+                />
               </td>
             </tr>
             <tr className='border-b border-border'>
@@ -112,11 +89,16 @@ export function UpdateSystemVersions({
                 {pending ? (
                   <Skeleton aria-hidden='true' className={cn('h-4 w-28', PENDING_REVEAL)} />
                 ) : (
-                  (installedCore ?? '—')
+                  installedCoreLabel
                 )}
               </td>
               <td className='py-2 pl-3'>
-                <VersionCell value={latestCore} pending={pending} updatable={coreUpdatable} checked={checked} />
+                <UpdateSystemVersionCell
+                  value={latestCore}
+                  pending={pending}
+                  updatable={coreUpdatable}
+                  checked={checked}
+                />
               </td>
             </tr>
           </tbody>
@@ -135,7 +117,7 @@ export function UpdateSystemVersions({
                 ) : (
                   <TriangleAlert aria-hidden='true' className='mt-0.5 size-3.5 shrink-0 text-signal-warn' />
                 )}
-                <span>{t(`drift.${drift}`, { schema: SCHEMA_VERSION, binary: installedCore })}</span>
+                <span>{t(`drift.${drift}`, { schema: SCHEMA_VERSION, binary: normalizeVersion(installedCore) })}</span>
               </span>
             )}
           </dd>

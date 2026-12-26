@@ -71,7 +71,7 @@ export function UpdateSystemControls({
           <Label htmlFor='updates-daily-switch' className='text-sm font-medium'>
             {t('controls.dailyLabel')}
           </Label>
-          <p className='text-xs text-muted-foreground'>{t('controls.dailyHelp')}</p>
+          <p className='text-xs text-pretty text-muted-foreground'>{t('controls.dailyHelp')}</p>
         </div>
         <Switch
           id='updates-daily-switch'
@@ -103,9 +103,9 @@ export function UpdateSystemControls({
             ))}
           </SelectContent>
         </Select>
-        <p className='text-xs text-muted-foreground'>{t('controls.routeHelp')}</p>
+        <p className='text-xs text-pretty text-muted-foreground'>{t('controls.routeHelp')}</p>
         {outboundMissing && (
-          <Alert>
+          <Alert role='note' className='bg-muted/40'>
             <TriangleAlert aria-hidden='true' className='text-signal-warn' />
             <AlertDescription className='text-xs'>
               {t('controls.routeMissingWarning', { tag: currentOutbound })}
@@ -114,7 +114,7 @@ export function UpdateSystemControls({
         )}
       </div>
 
-      <div className='flex flex-wrap items-center justify-between gap-2'>
+      <div className='grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2'>
         <div className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground'>
           <span>{t('status.channel', { channel: channelLabel })}</span>
           {updates.metabox !== undefined && (
@@ -139,6 +139,7 @@ export function UpdateSystemControls({
         <Button
           variant='outline'
           size='sm'
+          className='shrink-0'
           disabled={checkUpdates.isPending}
           onClick={() => {
             checkUpdates.mutate();
@@ -148,18 +149,28 @@ export function UpdateSystemControls({
             aria-hidden='true'
             className={cn('size-3.5', checkUpdates.isPending && 'animate-spin motion-reduce:animate-none')}
           />
-          {t(checkUpdates.isPending ? 'status.checking' : 'controls.checkNow')}
+          <span className='grid'>
+            <span className={cn('col-start-1 row-start-1', checkUpdates.isPending && 'invisible')}>
+              {t('controls.checkNow')}
+            </span>
+            <span
+              aria-hidden={!checkUpdates.isPending}
+              className={cn('col-start-1 row-start-1', !checkUpdates.isPending && 'invisible')}
+            >
+              {t('status.checking')}
+            </span>
+          </span>
         </Button>
       </div>
 
       {updates.lastErrorCode !== undefined && (
-        <Alert variant={stale ? 'default' : 'destructive'}>
+        <Alert role='status' variant={stale ? 'default' : 'destructive'} className='bg-muted/40'>
           {stale ? (
             <TriangleAlert aria-hidden='true' className='text-signal-warn' />
           ) : (
             <CircleAlert aria-hidden='true' />
           )}
-          <AlertDescription className='flex flex-col gap-1 text-xs wrap-anywhere'>
+          <AlertDescription className='flex flex-col gap-1 text-xs wrap-anywhere [&_p:not(:last-child)]:mb-0'>
             <p>{t(`errors.${updates.lastErrorCode}`)}</p>
             {stale && checkedTime !== null && <p>{t('errors.staleDetail', { time: checkedTime.label })}</p>}
             {updates.lastError !== undefined && updates.lastError !== '' && (

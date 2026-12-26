@@ -1,9 +1,6 @@
 import type { ReactNode } from 'react';
 
-type NoteBlock =
-  | { kind: 'heading'; text: string }
-  | { kind: 'list'; items: string[] }
-  | { kind: 'paragraph'; text: string };
+import { parseReleaseNotes } from '../lib/UpdateSystem.notes';
 
 const INLINE_CODE = /`([^`]+)`/g;
 
@@ -29,47 +26,6 @@ function renderInline(text: string): ReactNode[] {
   }
 
   return nodes;
-}
-
-function parseReleaseNotes(markdown: string): NoteBlock[] {
-  const blocks: NoteBlock[] = [];
-  const lines = markdown.replace(/\r\n/g, '\n').split('\n');
-  let listItems: string[] = [];
-
-  const flushList = () => {
-    if (listItems.length > 0) {
-      blocks.push({ kind: 'list', items: listItems });
-      listItems = [];
-    }
-  };
-
-  for (const rawLine of lines) {
-    const line = rawLine.trim();
-    if (line === '') {
-      flushList();
-      continue;
-    }
-
-    const headingMatch = /^#{1,6}\s+(.+)$/.exec(line);
-    if (headingMatch !== null) {
-      flushList();
-      blocks.push({ kind: 'heading', text: headingMatch[1] });
-      continue;
-    }
-
-    const listMatch = /^[-*]\s+(.+)$/.exec(line);
-    if (listMatch !== null) {
-      listItems.push(listMatch[1]);
-      continue;
-    }
-
-    flushList();
-    blocks.push({ kind: 'paragraph', text: line });
-  }
-
-  flushList();
-
-  return blocks;
 }
 
 export function UpdateSystemNotes({ markdown }: { markdown: string }) {

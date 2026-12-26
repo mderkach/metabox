@@ -12,6 +12,7 @@ import {
   SERVICE_DRIFT_FIXTURE,
   SERVICE_RUNNING_FIXTURE,
 } from '@entities/Daemon/__tests__/Daemon.fixture';
+import { UPDATE_ENDPOINT } from '@entities/Update';
 import { SCHEMA_FORK_VERSION } from '@shared/api/generated';
 
 import { AppSidebarBottomNav } from '../ui/AppSidebarBottomNav';
@@ -152,5 +153,30 @@ describe('AppSidebarBottomNav', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog', { name: 'Состояние и настройки' })).not.toBeInTheDocument();
     });
+  });
+
+  it('marks the "More" button with a primary dot when a panel update is available', async () => {
+    server.use(
+      http.get(UPDATE_ENDPOINT.updates(), () =>
+        HttpResponse.json({
+          enabled: false,
+          route: { mode: 'direct' },
+          channel: 'testing',
+          feed_configured: true,
+          package_manager_available: true,
+          installed_metabox: '0.1.0',
+          installed_core: '1.14.0-alpha.14-extended-2.10.2',
+          checked_at: 1_760_000_000,
+          metabox: { latest: '0.2.0-rc.1', source: 'feed' },
+        })
+      )
+    );
+
+    renderWithRouter(() => <AppSidebarBottomNav navigation={navigation} />);
+
+    const nav = await screen.findByRole('navigation', { name: 'Разделы панели' });
+    const more = await within(nav).findByRole('button', { name: 'Ещё, доступно обновление' });
+    // oxlint-disable-next-line testing-library/no-node-access -- the update dot is decorative and has no role
+    expect(more.querySelector('.bg-primary')).not.toBeNull();
   });
 });
