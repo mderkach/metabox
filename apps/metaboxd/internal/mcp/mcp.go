@@ -95,6 +95,7 @@ type Options struct {
 	Version        string
 	SingboxVersion string
 	SingboxTags    []string
+	LiveCoreBuild  func() (string, []string)
 	// SchemaVersion is the fork version the panel schemas are built from; empty means
 	// the build did not inject it.
 	SchemaVersion string

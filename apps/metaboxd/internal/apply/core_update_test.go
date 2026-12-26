@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -185,9 +186,9 @@ func TestCoreInstallConfirmKeepsForkInitDisabledAndBlocksConcurrentApply(t *test
 
 		switch name {
 		case apkBin:
-			cmdCalls = append(cmdCalls, "apk "+args[0]+" "+args[1])
-			if !slices.Equal(args[:2], []string{"add", "--allow-untrusted"}) {
-				return "", "missing --allow-untrusted", 1, nil
+			cmdCalls = append(cmdCalls, "apk "+strings.Join(args[:3], " "))
+			if !slices.Equal(args[:3], []string{"add", "--allow-untrusted", "--no-network"}) {
+				return "", "missing --allow-untrusted --no-network", 1, nil
 			}
 			if writeErr := os.WriteFile(singboxBin, []byte("new-singbox-v2"), 0o755); writeErr != nil {
 				return "", writeErr.Error(), 1, nil
@@ -268,8 +269,8 @@ func TestCoreInstallConfirmKeepsForkInitDisabledAndBlocksConcurrentApply(t *test
 	if stillEnabled {
 		t.Fatal("fork /etc/init.d/sing-box stayed enabled after apk add")
 	}
-	if !slices.Contains(callsSnap, "apk add --allow-untrusted") || !slices.Contains(callsSnap, "fork-init disable") {
-		t.Fatalf("expected apk add --allow-untrusted and fork-init disable, got %v", callsSnap)
+	if !slices.Contains(callsSnap, "apk add --allow-untrusted --no-network") || !slices.Contains(callsSnap, "fork-init disable") {
+		t.Fatalf("expected apk add --allow-untrusted --no-network and fork-init disable, got %v", callsSnap)
 	}
 
 	confirmed, err := coreTx.Confirm(t.Context(), tx.ID)
@@ -372,6 +373,121 @@ func TestCoreRollbackOnHealthcheckFailureAndWindowExpiryVerifiesRestoredCore(t *
 		restoredBytes, err := os.ReadFile(singboxBin)
 		if err != nil || string(restoredBytes) != "good-singbox-v1" {
 			t.Fatalf("binary after rollback = %q, err=%v; want good-singbox-v1", restoredBytes, err)
+		}
+	})
+
+	t.Run("rollback reinstalls backup/previous.apk with --no-network so apk db matches binary", func(t *testing.T) {
+		cfgDir := t.TempDir()
+		stateDir := t.TempDir()
+		tmpRoot := t.TempDir()
+		binDir := t.TempDir()
+
+		store, err := config.NewStore(cfgDir, "config.json", stateDir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := store.Write(t.Context(), []byte(`{"experimental":{"clash_api":{"external_controller":"127.0.0.1:9090"}}}`)); err != nil {
+			t.Fatal(err)
+		}
+
+		singboxBin := filepath.Join(binDir, "sing-box")
+		if err := os.WriteFile(singboxBin, []byte("good-singbox-v1"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		apkBin := filepath.Join(binDir, "apk")
+		if err := os.WriteFile(apkBin, []byte("#!/bin/sh\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+
+		cand := makeCandidateStage(t, tmpRoot, "broken-core-apk")
+		prevAPK := filepath.Join(cand.StageDir, "backup", "previous.apk")
+		if err := os.MkdirAll(filepath.Dir(prevAPK), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(prevAPK, []byte("good-core-v1-apk"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		cand.BackupAPKPath = prevAPK
+
+		var mu sync.Mutex
+		var apkInstalls [][]string
+		apkDBVersion := "1.14.3"
+
+		runner := func(_ context.Context, name string, args ...string) (string, string, int, error) {
+			if name != apkBin {
+				return "", "unexpected binary", 1, nil
+			}
+			mu.Lock()
+			apkInstalls = append(apkInstalls, slices.Clone(args))
+			mu.Unlock()
+
+			if len(args) != 4 || !slices.Equal(args[:3], []string{"add", "--allow-untrusted", "--no-network"}) {
+				return "", "expected add --allow-untrusted --no-network <pkg>", 1, nil
+			}
+			pkgBytes, readErr := os.ReadFile(args[3])
+			if readErr != nil {
+				return "", readErr.Error(), 1, nil
+			}
+			if string(pkgBytes) == "broken-core-apk" {
+				apkDBVersion = "1.14.10-broken"
+				_ = os.WriteFile(singboxBin, []byte("broken-singbox-v2"), 0o755)
+			} else if string(pkgBytes) == "good-core-v1-apk" {
+				apkDBVersion = "1.14.3"
+				_ = os.WriteFile(singboxBin, []byte("good-singbox-v1"), 0o755)
+			}
+
+			return "OK", "", 0, nil
+		}
+
+		health := coreFakeHealth{
+			fn: func(context.Context, clashapi.Settings) error {
+				cur, _ := os.ReadFile(singboxBin)
+				if string(cur) == "broken-singbox-v2" {
+					return errors.New("broken core controller unreachable")
+				}
+
+				return nil
+			},
+		}
+
+		log := slog.New(slog.NewTextHandler(io.Discard, nil))
+		clock := newCoreClock()
+		mgr := apply.New(store, &fakeService{rec: &recorder{}, pid: 1}, health, clock, log, apply.Options{
+			Window:          time.Minute,
+			CycleTimeout:    5 * time.Second,
+			ConfigDir:       cfgDir,
+			ConfigName:      "config.json",
+			ProcessInterval: 5 * time.Millisecond,
+		})
+		defer mgr.Close()
+
+		coreTx := apply.NewCore(mgr, store, &coreFakeService{pid: 10}, health, clock, log, apply.CoreOptions{
+			Window:        time.Minute,
+			CycleTimeout:  5 * time.Second,
+			APK:           apkBin,
+			SingboxBinary: singboxBin,
+			Command:       runner,
+		})
+		defer coreTx.Close()
+
+		if _, err := coreTx.Start(t.Context(), func(context.Context) (apply.CoreCandidate, error) {
+			return cand, nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		rolledBack := waitCorePhase(t, coreTx, apply.PhaseRolledBack)
+		if rolledBack.ReasonCode != apply.ReasonHealthcheckFailed {
+			t.Errorf("ReasonCode = %q, want healthcheck_failed", rolledBack.ReasonCode)
+		}
+		if apkDBVersion != "1.14.3" {
+			t.Fatalf("apk DB version = %q, want 1.14.3 restored via previous.apk", apkDBVersion)
+		}
+		mu.Lock()
+		callCount := len(apkInstalls)
+		mu.Unlock()
+		if callCount != 2 {
+			t.Fatalf("expected 2 apk add calls (install + rollback), got %d", callCount)
 		}
 	})
 

@@ -2,6 +2,7 @@ package update
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -54,11 +55,57 @@ type PanelUpdate struct {
 
 // PanelInstallRequest describes a panel self-update request from feed/GitHub or browser upload.
 type PanelInstallRequest struct {
+	TargetVersion        string
 	Upload               io.Reader
 	UploadSize           int64
+	StagedUploadPath     string
 	PreviousUpload       io.Reader
 	PreviousUploadSize   int64
+	StagedPreviousPath   string
 	AllowWithoutRollback bool
+}
+
+// PanelUpload stages multipart upload parts directly into /tmp/metabox-self-update
+// under a shared preflight budget so InstallPanel adopts them via os.Rename without copying.
+type PanelUpload struct {
+	probe       SpaceProbe
+	baseline    spaceBaseline
+	stageDir    string
+	targetDir   string
+	stagedPaths []string
+	stagedBytes int64
+}
+
+// StagePart streams one multipart file part into /tmp/metabox-self-update with incremental
+// preflight checks against the shared upload budget.
+func (u *PanelUpload) StagePart(r io.Reader, prefix string) (string, int64, error) {
+	dstName := prefix + "-" + rand.Text() + ".apk"
+	written, _, dstPath, err := streamVerifiedPackageWithBaseline(r, streamSpec{
+		probe:                 u.probe,
+		stageDir:              u.stageDir,
+		dstName:               dstName,
+		targetDir:             u.targetDir,
+		alreadyStagedSiblings: u.stagedBytes,
+		maxBytes:              MaxPanelAPKBytes,
+	}, &u.baseline)
+	if err != nil {
+		return "", 0, wrapTransferError(err)
+	}
+
+	u.stagedPaths = append(u.stagedPaths, dstPath)
+	u.stagedBytes = saturatingAdd(u.stagedBytes, written)
+
+	return dstPath, written, nil
+}
+
+// Cleanup removes any staged multipart part that was not promoted to candidate.apk or previous.apk.
+func (u *PanelUpload) Cleanup() {
+	if u == nil {
+		return
+	}
+	for _, p := range u.stagedPaths {
+		_ = os.Remove(p)
+	}
 }
 
 type procdServiceSet struct {
@@ -131,22 +178,36 @@ func (c *Checker) readSelfUpdate(ctx context.Context) *PanelUpdate {
 	return &out
 }
 
-// PreflightPanelUpload checks RAM, /tmp and target storage before buffering a multipart
-// browser upload and returns the validated /tmp directory for temporary spooling.
-func (c *Checker) PreflightPanelUpload(totalBytes int64) (string, error) {
+// BeginPanelUpload checks initial RAM, /tmp and target storage headroom and prepares
+// a single-copy /tmp staging session for multipart browser uploads.
+func (c *Checker) BeginPanelUpload(totalBytes int64) (*PanelUpload, error) {
 	stageDir, err := ValidateStagingDir(filepath.Join(c.tempRoot(), panelStageSubdir))
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	targetDir := filepath.Dir(c.metaboxBinaryPath())
-	if err := CheckPreflight(c.opts.Space, stageDir, targetDir, max(0, totalBytes), 0); err != nil {
-		return "", err
+	baseline, err := captureSpaceBaseline(c.opts.Space, stageDir, targetDir)
+	if err != nil {
+		return nil, err
+	}
+	// When Content-Length is known, check the combined /tmp and RAM budget upfront while
+	// sizing target storage against a single unpacked package ceiling.
+	knownTmp := max(0, totalBytes)
+	knownPkg := min(knownTmp, MaxPanelAPKBytes)
+	extraTmp := max(0, knownTmp-knownPkg)
+	if err := baseline.check(knownPkg, extraTmp, 0, 0, false); err != nil {
+		return nil, err
 	}
 	if err := os.MkdirAll(stageDir, 0o700); err != nil {
-		return "", fmt.Errorf("create staging directory: %w", err)
+		return nil, fmt.Errorf("create staging directory: %w", err)
 	}
 
-	return stageDir, nil
+	return &PanelUpload{
+		probe:     c.opts.Space,
+		baseline:  baseline,
+		stageDir:  stageDir,
+		targetDir: targetDir,
+	}, nil
 }
 
 // DismissSelfUpdate clears a finished self-update outcome from <state-dir>/update.json.
@@ -200,12 +261,25 @@ func (c *Checker) procdUpdateRunning(ctx context.Context) bool {
 // and rollback staging in /tmp before registering the detached one-shot procd service
 // metabox-update running /lib/metabox/self-update.
 func (c *Checker) InstallPanel(ctx context.Context, req PanelInstallRequest) (PanelUpdate, error) {
+	cleanupStagedInputs := func() {
+		if req.StagedUploadPath != "" {
+			_ = os.Remove(req.StagedUploadPath)
+		}
+		if req.StagedPreviousPath != "" {
+			_ = os.Remove(req.StagedPreviousPath)
+		}
+	}
+
 	select {
 	case c.panelSlot <- struct{}{}:
 		defer func() { <-c.panelSlot }()
 	default:
+		cleanupStagedInputs()
+
 		return PanelUpdate{}, ErrPanelUpdateBusy
 	}
+
+	defer cleanupStagedInputs()
 
 	if !fileExecutable(c.opts.APK) || !fileExecutable(c.opts.UBus) || !fileExecutable(c.selfUpdateScriptPath()) || c.panelStore == nil {
 		return PanelUpdate{}, ErrUnsupported
@@ -217,15 +291,21 @@ func (c *Checker) InstallPanel(ctx context.Context, req PanelInstallRequest) (Pa
 		return PanelUpdate{}, ErrPanelUpdateBusy
 	}
 
+	wantVersion, err := c.resolveTargetPanelVersion(req)
+	if err != nil {
+		return PanelUpdate{}, err
+	}
+
 	stageDir, err := ValidateStagingDir(filepath.Join(c.tempRoot(), panelStageSubdir))
 	if err != nil {
 		return PanelUpdate{}, err
 	}
 	targetDir := filepath.Dir(c.metaboxBinaryPath())
 
+	hasExplicitPrev := req.PreviousUpload != nil || req.StagedPreviousPath != ""
 	prevPath := filepath.Join(stageDir, "previous.apk")
-	hasCachedPrev := req.PreviousUpload == nil && c.verifyMatchingMetaboxAPK(ctx, prevPath, c.opts.Version) == nil
-	if !hasCachedPrev && req.PreviousUpload == nil {
+	hasCachedPrev := !hasExplicitPrev && c.verifyMatchingMetaboxAPK(ctx, prevPath, c.opts.Version) == nil
+	if !hasCachedPrev && !hasExplicitPrev {
 		_ = os.Remove(prevPath)
 	}
 
@@ -262,7 +342,13 @@ func (c *Checker) InstallPanel(ctx context.Context, req PanelInstallRequest) (Pa
 
 	var cachedFeedPkgs []adbMetaboxPackage
 
-	if req.Upload != nil {
+	switch {
+	case req.StagedUploadPath != "":
+		if err := adoptStagedPanelFile(req.StagedUploadPath, stageDir, candidatePath); err != nil {
+			return PanelUpdate{}, err
+		}
+		req.StagedUploadPath = ""
+	case req.Upload != nil:
 		_, _, candidatePath, err = streamVerifiedPackage(req.Upload, streamSpec{
 			probe:         c.opts.Space,
 			stageDir:      stageDir,
@@ -275,7 +361,7 @@ func (c *Checker) InstallPanel(ctx context.Context, req PanelInstallRequest) (Pa
 		if err != nil {
 			return PanelUpdate{}, wrapTransferError(err)
 		}
-	} else {
+	default:
 		if err := CheckPreflight(c.opts.Space, stageDir, targetDir, 0, extraTmpBytes); err != nil {
 			return PanelUpdate{}, err
 		}
@@ -283,7 +369,7 @@ func (c *Checker) InstallPanel(ctx context.Context, req PanelInstallRequest) (Pa
 		if clientErr != nil {
 			return PanelUpdate{}, clientErr
 		}
-		candidatePath, cachedFeedPkgs, err = c.downloadLatestPanelAPK(ctx, client, sub, stageDir, targetDir, extraTmpBytes)
+		candidatePath, cachedFeedPkgs, err = c.downloadPanelAPK(ctx, client, sub, wantVersion, stageDir, targetDir, extraTmpBytes)
 		if err != nil {
 			return PanelUpdate{}, wrapTransferError(err)
 		}
@@ -299,6 +385,9 @@ func (c *Checker) InstallPanel(ctx context.Context, req PanelInstallRequest) (Pa
 	candInfo, err := c.verifyAndInspectMetaboxAPK(ctx, candidatePath)
 	if err != nil {
 		return PanelUpdate{}, err
+	}
+	if wantVersion != "" && candInfo.SemVer != wantVersion {
+		return PanelUpdate{}, fmt.Errorf("%w: package version %s does not match target %s", ErrVerificationFailed, candInfo.SemVer, wantVersion)
 	}
 
 	if candInfo.RequiredCore != "" {
@@ -380,6 +469,9 @@ func (c *Checker) InstallPanel(ctx context.Context, req PanelInstallRequest) (Pa
 	}
 
 	keepCandidate = true
+	c.mu.Lock()
+	c.pinnedPanelTarget = ""
+	c.mu.Unlock()
 	c.log.Info("panel self-update launched under procd",
 		"service", procdUpdateServiceName,
 		"target_version", candInfo.SemVer,
@@ -389,8 +481,78 @@ func (c *Checker) InstallPanel(ctx context.Context, req PanelInstallRequest) (Pa
 	return outcome, nil
 }
 
+func (c *Checker) resolveTargetPanelVersion(req PanelInstallRequest) (string, error) {
+	isUpload := req.Upload != nil || strings.TrimSpace(req.StagedUploadPath) != ""
+	rawTarget := strings.TrimSpace(req.TargetVersion)
+	var explicitTarget string
+	if rawTarget != "" {
+		sem, err := normalizeSemver(rawTarget)
+		if err != nil {
+			return "", fmt.Errorf("%w: invalid target version %q", ErrSettingsInvalid, req.TargetVersion)
+		}
+		explicitTarget = sem
+	}
+
+	if isUpload {
+		return explicitTarget, nil
+	}
+
+	c.mu.Lock()
+	pinned := c.pinnedPanelTarget
+	var cached string
+	if c.state.Metabox != nil {
+		cached = c.state.Metabox.Latest
+	}
+	c.mu.Unlock()
+
+	expected := pinned
+	if expected == "" {
+		expected = cached
+	}
+
+	if explicitTarget != "" {
+		if expected != "" && explicitTarget != expected {
+			return "", fmt.Errorf("%w: target version %s does not match expected %s", ErrVerificationFailed, explicitTarget, expected)
+		}
+
+		return explicitTarget, nil
+	}
+
+	if pinned != "" && cached != "" && cached != pinned {
+		return "", fmt.Errorf("%w: cached panel release changed from %s to %s after core update", ErrVerificationFailed, pinned, cached)
+	}
+
+	return expected, nil
+}
+
+func adoptStagedPanelFile(stagedPath, stageDir, dstPath string) error {
+	cleanSrc := filepath.Clean(stagedPath)
+	cleanDir := filepath.Clean(stageDir)
+	if filepath.Dir(cleanSrc) != cleanDir {
+		return fmt.Errorf("%w: staged upload lies outside staging directory", ErrVerificationFailed)
+	}
+	info, err := os.Stat(cleanSrc)
+	if err != nil {
+		return fmt.Errorf("stat staged upload: %w", err)
+	}
+	if !info.Mode().IsRegular() || info.Size() == 0 {
+		return fmt.Errorf("%w: package is empty", ErrVerificationFailed)
+	}
+	if info.Size() > MaxPanelAPKBytes {
+		return &payloadTooLargeError{limit: MaxPanelAPKBytes}
+	}
+	if err := os.Chmod(cleanSrc, 0o600); err != nil {
+		return fmt.Errorf("chmod staged upload: %w", err)
+	}
+	if err := os.Rename(cleanSrc, dstPath); err != nil {
+		return fmt.Errorf("promote staged upload: %w", err)
+	}
+
+	return nil
+}
+
 func (c *Checker) estimatePreviousTmpBytes(req PanelInstallRequest, hasCachedPrev bool) int64 {
-	if hasCachedPrev {
+	if hasCachedPrev || req.StagedPreviousPath != "" {
 		return 0
 	}
 	if req.PreviousUpload != nil {
@@ -450,6 +612,21 @@ func (c *Checker) ensurePreviousPanelAPK(
 	cachedFeedPkgs []adbMetaboxPackage,
 	ensureClient func() (*http.Client, error),
 ) (string, error) {
+	if req.StagedPreviousPath != "" {
+		if err := c.verifyMatchingMetaboxAPK(ctx, req.StagedPreviousPath, c.opts.Version); err != nil {
+			_ = os.Remove(req.StagedPreviousPath)
+
+			return "", err
+		}
+		if err := adoptStagedPanelFile(req.StagedPreviousPath, stageDir, prevPath); err != nil {
+			_ = os.Remove(req.StagedPreviousPath)
+
+			return "", err
+		}
+
+		return prevPath, nil
+	}
+
 	if req.PreviousUpload != nil {
 		_, _, uploadedPath, err := streamVerifiedPackage(req.PreviousUpload, streamSpec{
 			probe:     c.opts.Space,
@@ -556,51 +733,52 @@ func (c *Checker) loadFeedMetaboxIndex(ctx context.Context, client *http.Client,
 	return pkgs, nil
 }
 
-func (c *Checker) downloadLatestPanelAPK(
+func (c *Checker) downloadPanelAPK(
 	ctx context.Context,
 	client *http.Client,
 	sub feedSubscription,
-	stageDir, targetDir string,
+	wantSemVer, stageDir, targetDir string,
 	extraTmpBytes int64,
 ) (string, []adbMetaboxPackage, error) {
 	var feedErr error
 	var feedPkgs []adbMetaboxPackage
+	var feedHadOtherRelease bool
 
 	if sub.configured {
 		pkgs, idxErr := c.loadFeedMetaboxIndex(ctx, client, sub)
 		if idxErr == nil {
 			feedPkgs = pkgs
-			best := pkgs[0]
-			for _, p := range pkgs[1:] {
-				if CompareSemver(p.SemVer, best.SemVer) > 0 {
-					best = p
-				}
-			}
-			pkgURL := sub.baseURL + "/metaboxd-" + best.APKVersion + ".apk"
-			prevNeed := extraTmpBytes
-			if prevNeed == 0 && best.Size > 0 {
-				if _, err := normalizeSemver(c.opts.Version); err == nil {
-					if _, statErr := os.Stat(filepath.Join(stageDir, "previous.apk")); statErr != nil {
-						prevNeed = best.Size
+			chosen, ok := pickFeedMetaboxPackage(pkgs, wantSemVer)
+			if ok {
+				pkgURL := sub.baseURL + "/metaboxd-" + chosen.APKVersion + ".apk"
+				prevNeed := extraTmpBytes
+				if prevNeed == 0 && chosen.Size > 0 {
+					if _, err := normalizeSemver(c.opts.Version); err == nil {
+						if _, statErr := os.Stat(filepath.Join(stageDir, "previous.apk")); statErr != nil {
+							prevNeed = chosen.Size
+						}
 					}
 				}
+				_, _, path, dlErr := c.downloadVerifiedPackage(ctx, client, pkgURL, streamSpec{
+					probe:         c.opts.Space,
+					stageDir:      stageDir,
+					dstName:       "candidate.apk",
+					targetDir:     targetDir,
+					knownSize:     chosen.Size,
+					extraTmpBytes: prevNeed,
+					maxBytes:      MaxPanelAPKBytes,
+				})
+				if dlErr == nil {
+					return path, feedPkgs, nil
+				}
+				if isFatalPreflightError(dlErr) || IsTooLarge(dlErr) {
+					return "", nil, dlErr
+				}
+				feedErr = dlErr
+			} else {
+				feedHadOtherRelease = len(pkgs) > 0 && wantSemVer != ""
+				feedErr = fmt.Errorf("%w: target panel version %s is not in subscribed feed", ErrVerificationFailed, wantSemVer)
 			}
-			_, _, path, dlErr := c.downloadVerifiedPackage(ctx, client, pkgURL, streamSpec{
-				probe:         c.opts.Space,
-				stageDir:      stageDir,
-				dstName:       "candidate.apk",
-				targetDir:     targetDir,
-				knownSize:     best.Size,
-				extraTmpBytes: prevNeed,
-				maxBytes:      MaxPanelAPKBytes,
-			})
-			if dlErr == nil {
-				return path, feedPkgs, nil
-			}
-			if isFatalPreflightError(dlErr) || IsTooLarge(dlErr) {
-				return "", nil, dlErr
-			}
-			feedErr = dlErr
 		} else {
 			if ctx.Err() != nil {
 				return "", nil, ctx.Err()
@@ -612,8 +790,11 @@ func (c *Checker) downloadLatestPanelAPK(
 			"channel", sub.channel, "err", feedErr)
 	}
 
-	asset, _, ghErr := c.findGitHubPanelAsset(ctx, client, sub.channel, "")
+	asset, _, ghErr := c.findGitHubPanelAsset(ctx, client, sub.channel, wantSemVer)
 	if ghErr != nil {
+		if wantSemVer != "" && (errors.Is(ghErr, errNoChannelRelease) || feedHadOtherRelease) {
+			return "", nil, fmt.Errorf("%w: target panel version %s is unavailable in release sources", ErrVerificationFailed, wantSemVer)
+		}
 		if feedErr != nil {
 			return "", nil, errors.Join(feedErr, ghErr)
 		}
@@ -644,6 +825,30 @@ func (c *Checker) downloadLatestPanelAPK(
 	}
 
 	return path, feedPkgs, nil
+}
+
+func pickFeedMetaboxPackage(pkgs []adbMetaboxPackage, wantSemVer string) (adbMetaboxPackage, bool) {
+	if len(pkgs) == 0 {
+		return adbMetaboxPackage{}, false
+	}
+	if wantSemVer != "" {
+		for _, p := range pkgs {
+			if p.SemVer == wantSemVer {
+				return p, true
+			}
+		}
+
+		return adbMetaboxPackage{}, false
+	}
+
+	best := pkgs[0]
+	for _, p := range pkgs[1:] {
+		if CompareSemver(p.SemVer, best.SemVer) > 0 {
+			best = p
+		}
+	}
+
+	return best, true
 }
 
 func (c *Checker) downloadSpecificPanelAPK(
@@ -784,7 +989,7 @@ func (c *Checker) findGitHubPanelAsset(
 		if rel.Draft {
 			continue
 		}
-		if exactSemVer == "" && channel == ChannelStable && rel.Prerelease {
+		if channel == ChannelStable && rel.Prerelease {
 			continue
 		}
 
@@ -792,14 +997,14 @@ func (c *Checker) findGitHubPanelAsset(
 		if !ok {
 			continue
 		}
+		if channel == ChannelStable && hasPrerelease(sem) {
+			continue
+		}
 		if exactSemVer != "" {
 			if sem == exactSemVer {
 				return asset, sem, nil
 			}
 
-			continue
-		}
-		if channel == ChannelStable && hasPrerelease(sem) {
 			continue
 		}
 

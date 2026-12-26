@@ -88,6 +88,7 @@ type BundleSettings struct {
 type BundlerOptions struct {
 	DaemonVersion  string
 	Core           contract.Core
+	LiveCoreBuild  func() (string, []string)
 	Runtime        contract.Runtime
 	StartedAt      time.Time
 	Now            func() time.Time
@@ -212,10 +213,33 @@ func (b *Bundler) readModel(ctx context.Context) (dataplane.Model, error) {
 	return b.opts.Plane.Model(cctx)
 }
 
+func (b *Bundler) currentCore() contract.Core {
+	if b.opts.LiveCoreBuild == nil {
+		return b.opts.Core
+	}
+
+	ver, tags := b.opts.LiveCoreBuild()
+	coreType := b.opts.Core.Type
+	if coreType == "" {
+		coreType = singbox.CoreType
+	}
+	core := contract.Core{
+		Type:    coreType,
+		Variant: singbox.Variant(ver),
+		Version: ver,
+	}
+	if tags != nil {
+		core.Build = &contract.CoreBuild{Tags: tags}
+	}
+
+	return core
+}
+
 func (b *Bundler) collectSystem(ctx context.Context, rawConfig []byte, cfgErr error, cfgSum string) contract.DiagnosticSystemSection {
+	core := b.currentCore()
 	data := &contract.DiagnosticSystemData{
 		DaemonVersion: b.opts.DaemonVersion,
-		Core:          b.opts.Core,
+		Core:          core,
 		Runtime:       b.opts.Runtime,
 	}
 
@@ -226,7 +250,7 @@ func (b *Bundler) collectSystem(ctx context.Context, rawConfig []byte, cfgErr er
 
 		if err == nil {
 			alive := b.opts.Alive != nil && b.opts.Alive(ctx)
-			svc := mapServiceState(st, b.opts.Core.Version, alive)
+			svc := mapServiceState(st, core.Version, alive)
 			data.Service = &svc
 		}
 

@@ -188,12 +188,13 @@ type Checker struct {
 	checkSlot chan struct{}
 	panelSlot chan struct{}
 
-	mu    sync.Mutex
-	state persistedFile
-	saved [sha256.Size]byte
-	wake  chan struct{}
-	stop  context.CancelFunc
-	done  chan struct{}
+	mu                sync.Mutex
+	state             persistedFile
+	pinnedPanelTarget string
+	saved             [sha256.Size]byte
+	wake              chan struct{}
+	stop              context.CancelFunc
+	done              chan struct{}
 }
 
 // New loads persisted update settings and cached release metadata without touching the network.
@@ -374,7 +375,14 @@ func (c *Checker) Check(ctx context.Context) (Snapshot, error) {
 		return Snapshot{}, ctx.Err()
 	}
 
-	return c.runCheck(ctx)
+	snap, err := c.runCheck(ctx)
+	if err == nil {
+		c.mu.Lock()
+		c.pinnedPanelTarget = ""
+		c.mu.Unlock()
+	}
+
+	return snap, err
 }
 
 // Start launches the background daily check loop. While Enabled is false the loop

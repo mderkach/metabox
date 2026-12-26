@@ -22,6 +22,8 @@ const (
 	// MaxPanelAPKBytes bounds a metaboxd .apk download or browser upload (~5.5 MB compressed).
 	MaxPanelAPKBytes int64 = 64 << 20
 
+	incrementalPreflightStep int64 = 256 << 10
+
 	coreStageSubdir  = "metabox-core-update"
 	panelStageSubdir = "metabox-self-update"
 
@@ -38,17 +40,19 @@ type StagedCore struct {
 	SHA256        string
 	StageDir      string
 	CandidatePath string
+	BackupAPKPath string
 }
 
 type streamSpec struct {
-	probe          SpaceProbe
-	stageDir       string
-	dstName        string
-	targetDir      string
-	knownSize      int64
-	extraTmpBytes  int64
-	maxBytes       int64
-	expectedSHA256 string
+	probe                 SpaceProbe
+	stageDir              string
+	dstName               string
+	targetDir             string
+	knownSize             int64
+	extraTmpBytes         int64
+	alreadyStagedSiblings int64
+	maxBytes              int64
+	expectedSHA256        string
 }
 
 type payloadTooLargeError struct {
@@ -67,6 +71,10 @@ func IsTooLarge(err error) bool {
 }
 
 func streamVerifiedPackage(r io.Reader, spec streamSpec) (written int64, digest string, dstPath string, err error) {
+	return streamVerifiedPackageWithBaseline(r, spec, nil)
+}
+
+func streamVerifiedPackageWithBaseline(r io.Reader, spec streamSpec, baseline *spaceBaseline) (written int64, digest string, dstPath string, err error) {
 	cleanStage, err := ValidateStagingDir(spec.stageDir)
 	if err != nil {
 		return 0, "", "", err
@@ -76,8 +84,16 @@ func streamVerifiedPackage(r io.Reader, spec streamSpec) (written int64, digest 
 		return 0, "", "", &payloadTooLargeError{limit: spec.maxBytes}
 	}
 
+	if baseline == nil {
+		captured, capErr := captureSpaceBaseline(spec.probe, cleanStage, spec.targetDir)
+		if capErr != nil {
+			return 0, "", "", capErr
+		}
+		baseline = &captured
+	}
+
 	preSize := max(0, spec.knownSize)
-	if err := CheckPreflight(spec.probe, cleanStage, spec.targetDir, preSize, spec.extraTmpBytes); err != nil {
+	if err := baseline.check(preSize, spec.extraTmpBytes, spec.alreadyStagedSiblings, 0, false); err != nil {
 		return 0, "", "", err
 	}
 
@@ -101,31 +117,52 @@ func streamVerifiedPackage(r io.Reader, spec streamSpec) (written int64, digest 
 	}()
 
 	hasher := sha256.New()
-	writer := io.MultiWriter(tmp, hasher)
+	var buf [32 << 10]byte
+	var lastProbed int64
 
-	n, copyErr := io.Copy(writer, io.LimitReader(r, spec.maxBytes+1))
-	if copyErr != nil {
-		_ = tmp.Close()
+	for {
+		nr, readErr := r.Read(buf[:])
+		if nr > 0 {
+			nextWritten := written + int64(nr)
+			if nextWritten > spec.maxBytes {
+				_ = tmp.Close()
 
-		return 0, "", "", copyErr
+				return 0, "", "", &payloadTooLargeError{limit: spec.maxBytes}
+			}
+			if spec.knownSize <= 0 || nextWritten > spec.knownSize {
+				reprobe := nextWritten-lastProbed >= incrementalPreflightStep
+				if err := baseline.check(nextWritten, spec.extraTmpBytes, spec.alreadyStagedSiblings, written, reprobe); err != nil {
+					_ = tmp.Close()
+
+					return 0, "", "", err
+				}
+				if reprobe {
+					lastProbed = nextWritten
+				}
+			}
+			chunk := buf[:nr]
+			if _, wErr := tmp.Write(chunk); wErr != nil {
+				_ = tmp.Close()
+
+				return 0, "", "", wErr
+			}
+			_, _ = hasher.Write(chunk)
+			written = nextWritten
+		}
+		if errors.Is(readErr, io.EOF) {
+			break
+		}
+		if readErr != nil {
+			_ = tmp.Close()
+
+			return 0, "", "", readErr
+		}
 	}
-	if n == 0 {
+
+	if written == 0 {
 		_ = tmp.Close()
 
 		return 0, "", "", fmt.Errorf("%w: package is empty", ErrVerificationFailed)
-	}
-	if n > spec.maxBytes {
-		_ = tmp.Close()
-
-		return 0, "", "", &payloadTooLargeError{limit: spec.maxBytes}
-	}
-
-	if spec.knownSize <= 0 {
-		if err := CheckPreflight(spec.probe, cleanStage, spec.targetDir, n, spec.extraTmpBytes); err != nil {
-			_ = tmp.Close()
-
-			return 0, "", "", err
-		}
 	}
 
 	gotSum := hex.EncodeToString(hasher.Sum(nil))
@@ -160,27 +197,45 @@ func streamVerifiedPackage(r io.Reader, spec streamSpec) (written int64, digest 
 	}
 	keepTmp = true
 
-	return n, gotSum, finalPath, nil
+	return written, gotSum, finalPath, nil
 }
 
 func (c *Checker) downloadVerifiedPackage(ctx context.Context, client *http.Client, targetURL string, spec streamSpec) (int64, string, string, error) {
+	return c.downloadVerifiedPackageWithBaseline(ctx, client, targetURL, spec, nil)
+}
+
+func (c *Checker) downloadVerifiedPackageWithBaseline(
+	ctx context.Context,
+	client *http.Client,
+	targetURL string,
+	spec streamSpec,
+	baseline *spaceBaseline,
+) (int64, string, string, error) {
 	if _, err := ValidateStagingDir(spec.stageDir); err != nil {
 		return 0, "", "", err
 	}
 
+	if baseline == nil {
+		captured, err := captureSpaceBaseline(spec.probe, spec.stageDir, spec.targetDir)
+		if err != nil {
+			return 0, "", "", err
+		}
+		baseline = &captured
+	}
+
 	if spec.knownSize > 0 {
-		if err := CheckPreflight(spec.probe, spec.stageDir, spec.targetDir, spec.knownSize, spec.extraTmpBytes); err != nil {
+		if err := baseline.check(spec.knownSize, spec.extraTmpBytes, spec.alreadyStagedSiblings, 0, false); err != nil {
 			return 0, "", "", err
 		}
 	} else {
-		if err := CheckPreflight(spec.probe, spec.stageDir, spec.targetDir, 0, spec.extraTmpBytes); err != nil {
+		if err := baseline.check(0, spec.extraTmpBytes, spec.alreadyStagedSiblings, 0, false); err != nil {
 			return 0, "", "", err
 		}
 		if headSize, ok, headErr := c.probeContentLength(ctx, client, targetURL); headErr != nil {
 			return 0, "", "", headErr
 		} else if ok {
 			spec.knownSize = headSize
-			if err := CheckPreflight(spec.probe, spec.stageDir, spec.targetDir, spec.knownSize, spec.extraTmpBytes); err != nil {
+			if err := baseline.check(spec.knownSize, spec.extraTmpBytes, spec.alreadyStagedSiblings, 0, false); err != nil {
 				return 0, "", "", err
 			}
 		}
@@ -205,7 +260,7 @@ func (c *Checker) downloadVerifiedPackage(ctx context.Context, client *http.Clie
 		spec.knownSize = resp.ContentLength
 	}
 
-	return streamVerifiedPackage(resp.Body, spec)
+	return streamVerifiedPackageWithBaseline(resp.Body, spec, baseline)
 }
 
 func (c *Checker) probeContentLength(ctx context.Context, client *http.Client, targetURL string) (int64, bool, error) {
@@ -295,7 +350,8 @@ func (c *Checker) resolveCoreArch(hashes map[string]string) (arch, sum string, e
 
 // StageCoreCandidate checks space and memory, downloads the pinned sing-box-extended .apk
 // into /tmp/metabox-core-update/candidate.apk over the shared request-route transport,
-// and verifies its SHA-256 against sing-box-extended.sha256 before apk runs.
+// verifies its SHA-256 against sing-box-extended.sha256 before apk runs, and stages
+// backup/previous.apk when budget permits.
 func (c *Checker) StageCoreCandidate(ctx context.Context) (StagedCore, error) {
 	if !fileExecutable(c.opts.APK) {
 		return StagedCore{}, ErrUnsupported
@@ -305,6 +361,13 @@ func (c *Checker) StageCoreCandidate(ctx context.Context) (StagedCore, error) {
 	if err != nil {
 		return StagedCore{}, err
 	}
+
+	c.mu.Lock()
+	var targetPanelVersion string
+	if c.state.Metabox != nil {
+		targetPanelVersion = c.state.Metabox.Latest
+	}
+	c.mu.Unlock()
 
 	arch, expectedSum, err := c.resolveCoreArch(coreRel.SHA256)
 	if err != nil {
@@ -322,7 +385,11 @@ func (c *Checker) StageCoreCandidate(ctx context.Context) (StagedCore, error) {
 	}
 
 	targetDir := filepath.Dir(c.singboxBinaryPath())
-	if err := CheckPreflight(c.opts.Space, stageDir, targetDir, 0, backupBytes); err != nil {
+	baseline, err := captureSpaceBaseline(c.opts.Space, stageDir, targetDir)
+	if err != nil {
+		return StagedCore{}, err
+	}
+	if err := baseline.check(0, backupBytes, 0, 0, false); err != nil {
 		return StagedCore{}, err
 	}
 
@@ -343,11 +410,15 @@ func (c *Checker) StageCoreCandidate(ctx context.Context) (StagedCore, error) {
 	pkgName := fmt.Sprintf("sing-box-extended_%s_openwrt_%s.apk", coreRel.Latest, arch)
 	pkgURL := fmt.Sprintf("%s/v%s/%s", baseURL, coreRel.Latest, pkgName)
 
-	if err := os.RemoveAll(stageDir); err != nil {
+	installedVer := strings.TrimPrefix(strings.TrimSpace(c.installedCoreVersion()), "v")
+	prevExpectedSum := c.resolveInstalledCorePinSum(ctx, client, baseURL, installedVer, arch)
+
+	prevAPKPath, err := resetCoreStagingPreserveBackup(stageDir, prevExpectedSum)
+	if err != nil {
 		return StagedCore{}, fmt.Errorf("reset core staging directory: %w", err)
 	}
 
-	_, gotSum, candidatePath, err := c.downloadVerifiedPackage(ctx, client, pkgURL, streamSpec{
+	candWritten, gotSum, candidatePath, err := c.downloadVerifiedPackageWithBaseline(ctx, client, pkgURL, streamSpec{
 		probe:          c.opts.Space,
 		stageDir:       stageDir,
 		dstName:        "candidate.apk",
@@ -355,12 +426,39 @@ func (c *Checker) StageCoreCandidate(ctx context.Context) (StagedCore, error) {
 		extraTmpBytes:  backupBytes,
 		maxBytes:       MaxCoreAPKBytes,
 		expectedSHA256: expectedSum,
-	})
+	}, &baseline)
 	if err != nil {
-		_ = os.RemoveAll(stageDir)
+		_ = os.Remove(filepath.Join(stageDir, "candidate.apk"))
+		if prevAPKPath == "" {
+			_ = os.RemoveAll(stageDir)
+		}
 
 		return StagedCore{}, wrapTransferError(err)
 	}
+
+	if prevAPKPath == "" && installedVer != "" && isLowerHex(prevExpectedSum, sha256HexLen) {
+		prevURL := fmt.Sprintf("%s/v%s/sing-box-extended_%s_openwrt_%s.apk", baseURL, installedVer, installedVer, arch)
+		_, _, stagedPrev, prevErr := c.downloadVerifiedPackageWithBaseline(ctx, client, prevURL, streamSpec{
+			probe:                 c.opts.Space,
+			stageDir:              filepath.Join(stageDir, "backup"),
+			dstName:               "previous.apk",
+			targetDir:             targetDir,
+			extraTmpBytes:         backupBytes,
+			alreadyStagedSiblings: candWritten,
+			maxBytes:              MaxCoreAPKBytes,
+			expectedSHA256:        prevExpectedSum,
+		}, &baseline)
+		if prevErr == nil {
+			prevAPKPath = stagedPrev
+		} else {
+			c.log.Warn("previous core package not staged, binary backup remains active",
+				"version", installedVer, "err", prevErr)
+		}
+	}
+
+	c.mu.Lock()
+	c.pinnedPanelTarget = targetPanelVersion
+	c.mu.Unlock()
 
 	return StagedCore{
 		Version:       coreRel.Latest,
@@ -368,7 +466,132 @@ func (c *Checker) StageCoreCandidate(ctx context.Context) (StagedCore, error) {
 		SHA256:        gotSum,
 		StageDir:      stageDir,
 		CandidatePath: candidatePath,
+		BackupAPKPath: prevAPKPath,
 	}, nil
+}
+
+func resetCoreStagingPreserveBackup(stageDir, expectedPrevSum string) (string, error) {
+	prevPath := filepath.Join(stageDir, "backup", "previous.apk")
+	keepPrev := false
+	if info, err := os.Stat(prevPath); err == nil && info.Mode().IsRegular() && info.Size() > 0 {
+		if expectedPrevSum == "" {
+			keepPrev = true
+		} else if gotSum, sumErr := fileSHA256Hex(prevPath); sumErr == nil && gotSum == expectedPrevSum {
+			keepPrev = true
+		}
+	}
+
+	if !keepPrev {
+		if err := os.RemoveAll(stageDir); err != nil {
+			return "", err
+		}
+
+		return "", nil
+	}
+
+	entries, err := os.ReadDir(stageDir)
+	if err != nil {
+		return "", err
+	}
+	for _, entry := range entries {
+		if entry.Name() == "backup" {
+			continue
+		}
+		if err := os.RemoveAll(filepath.Join(stageDir, entry.Name())); err != nil {
+			return "", err
+		}
+	}
+
+	backupDir := filepath.Join(stageDir, "backup")
+	backupEntries, err := os.ReadDir(backupDir)
+	if err != nil {
+		return "", err
+	}
+	for _, entry := range backupEntries {
+		if entry.Name() == "previous.apk" {
+			continue
+		}
+		if err := os.RemoveAll(filepath.Join(backupDir, entry.Name())); err != nil {
+			return "", err
+		}
+	}
+
+	return prevPath, nil
+}
+
+func (c *Checker) resolveInstalledCorePinSum(ctx context.Context, client *http.Client, baseURL, installedVer, arch string) string {
+	if installedVer == "" || arch == "" {
+		return ""
+	}
+
+	if strings.TrimSpace(c.opts.CoreReleaseBaseURL) != "" && client != nil {
+		pinURL := fmt.Sprintf("%s/v%s/%s", baseURL, installedVer, pinAssetName)
+		if sum := c.fetchCorePinSum(ctx, client, pinURL, installedVer, arch); sum != "" {
+			return sum
+		}
+	}
+
+	if c.embeddedPin != nil && c.embeddedPin.Version == installedVer {
+		if sum := strings.ToLower(c.embeddedPin.SHA256[arch]); isLowerHex(sum, sha256HexLen) {
+			return sum
+		}
+	}
+
+	c.mu.Lock()
+	cached := cloneCore(c.state.Core)
+	c.mu.Unlock()
+	if cached != nil && cached.Latest == installedVer {
+		if sum := strings.ToLower(cached.SHA256[arch]); isLowerHex(sum, sha256HexLen) {
+			return sum
+		}
+	}
+
+	return ""
+}
+
+func (c *Checker) fetchCorePinSum(ctx context.Context, client *http.Client, pinURL, wantVer, arch string) string {
+	req, err := c.newRequest(ctx, pinURL, "")
+	if err != nil {
+		return ""
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return ""
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode != http.StatusOK {
+		return ""
+	}
+	body, err := readBounded(resp.Body, maxPinBytes)
+	if err != nil {
+		return ""
+	}
+	pin, err := ParsePin(string(body))
+	if err != nil || pin.Version != wantVer {
+		return ""
+	}
+	sum := strings.ToLower(pin.SHA256[arch])
+	if !isLowerHex(sum, sha256HexLen) {
+		return ""
+	}
+
+	return sum
+}
+
+func fileSHA256Hex(path string) (string, error) {
+	f, err := os.Open(path) //nolint:gosec // G304: validated private /tmp staging file
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = f.Close() }()
+
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", err
+	}
+
+	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
 func (c *Checker) resolveTargetCore(ctx context.Context) (*CoreRelease, error) {
@@ -404,6 +627,9 @@ func wrapTransferError(err error) error {
 		return nil
 	}
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return err
+	}
+	if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 		return err
 	}
 	if _, ok := errors.AsType[*InsufficientSpaceError](err); ok {

@@ -1041,6 +1041,8 @@ export const UpdatesSettingsSchema = z.object({
 
 /** PanelUpdateRequest is the optional JSON body of `POST /api/updates/panel` for online installation. */
 export const PanelUpdateRequestSchema = z.object({
+  /** TargetVersion pins the expected metaboxd SemVer to install; when omitted, the daemon uses the cached checked release. */
+  target_version: z.string().optional(),
   /** AllowWithoutRollback explicitly permits installing when previous.apk cannot be staged in /tmp. */
   allow_without_rollback: z.boolean().optional(),
 })

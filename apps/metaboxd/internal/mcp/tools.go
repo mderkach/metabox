@@ -159,20 +159,25 @@ type routing struct {
 }
 
 func (t tools) status(ctx context.Context, _ struct{}) (statusOut, error) {
+	ver, tags := t.opts.SingboxVersion, t.opts.SingboxTags
+	if t.opts.LiveCoreBuild != nil {
+		ver, tags = t.opts.LiveCoreBuild()
+	}
+
 	core := contract.Core{
 		Type:    singbox.CoreType,
-		Variant: singbox.Variant(t.opts.SingboxVersion),
-		Version: t.opts.SingboxVersion,
+		Variant: singbox.Variant(ver),
+		Version: ver,
 	}
-	if t.opts.SingboxTags != nil {
-		core.Build = &contract.CoreBuild{Tags: t.opts.SingboxTags}
+	if tags != nil {
+		core.Build = &contract.CoreBuild{Tags: tags}
 	}
 
 	out := statusOut{
 		DaemonVersion:  t.opts.Version,
 		Core:           core,
-		SingboxVersion: t.opts.SingboxVersion,
-		SingboxTags:    t.opts.SingboxTags,
+		SingboxVersion: ver,
+		SingboxTags:    tags,
 		SchemaVersion:  t.opts.SchemaVersion,
 		Runtime:        contract.Runtime{Sources: []contract.RuntimeSource{}},
 		Permissions:    t.permissions,

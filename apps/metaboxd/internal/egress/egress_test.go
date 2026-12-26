@@ -141,6 +141,11 @@ func runFakeToolsConnect(args []string) int {
 
 		return 1
 	}
+	if strings.HasSuffix(outbound, "/missing-member") {
+		fmt.Fprintf(os.Stderr, "FATAL outbound not found: %s\n", outbound)
+
+		return 1
+	}
 
 	conn, err := net.DialTimeout("tcp", target, 5*time.Second)
 	if err != nil {
@@ -359,9 +364,16 @@ func TestOutboundModeRejectsMissingConfigAndUnknownTagBeforeSpawningBinary(t *te
 		}
 	})
 
-	t.Run("unknown or block outbound tag", func(t *testing.T) {
-		cfg := []byte(`{"outbounds":[{"type":"vless","tag":"proxy"},{"type":"block","tag":"ads"}]}`)
-		for _, tag := range []string{"missing", "ads"} {
+	t.Run("unknown, block, or invalid provider outbound tag", func(t *testing.T) {
+		cfg := []byte(`{
+			"outbounds":[{"type":"vless","tag":"proxy"},{"type":"block","tag":"ads"}],
+			"providers":[
+				{"type":"inline","tag":"inline-p","outbounds":[{"type":"trojan","tag":"ok"},{"type":"block","tag":"blocked"}]},
+				{"type":"remote","tag":"remote-p"},
+				{"type":"local","tag":"local-p","path":"sub.txt"}
+			]
+		}`)
+		for _, tag := range []string{"missing", "ads", "ok", "inline-p/blocked", "inline-p/absent", "remote-p", "local-p", "unknown-p/node"} {
 			router, err := New(Options{
 				Binary:    exe,
 				ConfigDir: cfgDir,
@@ -438,6 +450,11 @@ func TestOutboundModeStagesLockedCacheReusesKeepAliveAndNeverFallsBack(t *testin
 		"outbounds": [
 			{"type": "selector", "tag": "proxy"},
 			{"type": "vless", "tag": "fail-dial"}
+		],
+		"providers": [
+			{"type": "remote", "tag": "remote-p"},
+			{"type": "local", "tag": "local-p", "path": "sub.txt"},
+			{"type": "inline", "tag": "inline-p", "outbounds": [{"type": "trojan", "tag": "node-1"}]}
 		]
 	}`)
 	cfgPath := filepath.Join(cfgDir, "config.json")
@@ -550,5 +567,45 @@ func TestOutboundModeStagesLockedCacheReusesKeepAliveAndNeverFallsBack(t *testin
 	}
 	if serverHits.Load() != beforeHits {
 		t.Fatal("failed outbound silently fell back to direct")
+	}
+
+	for _, providerTag := range []string{"remote-p/hk-1", "local-p/de-1", "inline-p/node-1"} {
+		activeTag = providerTag
+		provBatch, err := router.Open(t.Context())
+		if err != nil {
+			t.Fatalf("Open provider outbound %q: %v", providerTag, err)
+		}
+		provBatch.transport.TLSClientConfig = &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12}
+		provReq, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+"/provider", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		provResp, err := provBatch.Client(5 * time.Second).Do(provReq)
+		if err != nil {
+			_ = provBatch.Close()
+			t.Fatalf("GET via %q: %v", providerTag, err)
+		}
+		_ = provResp.Body.Close()
+		_ = provBatch.Close()
+	}
+
+	activeTag = "remote-p/missing-member"
+	missingMemberBatch, err := router.Open(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = missingMemberBatch.Close() }()
+	missingMemberBatch.transport.TLSClientConfig = &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12}
+	missingReq, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+"/never", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	missingResp, err := missingMemberBatch.Client(5 * time.Second).Do(missingReq)
+	if missingResp != nil {
+		_ = missingResp.Body.Close()
+	}
+	missingErr, ok := errors.AsType[*RouteError](err)
+	if !ok || missingErr.Reason != ReasonOutboundMissing || missingErr.Outbound != "remote-p/missing-member" {
+		t.Fatalf("expected outbound_missing RouteError for remote-p/missing-member, got %v", err)
 	}
 }

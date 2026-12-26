@@ -205,6 +205,10 @@ func (c *pipeConn) processFailure() error {
 	}
 
 	detail := firstLine(strings.TrimSpace(c.stderr.String()))
+	reason := ReasonConnectFailed
+	if strings.Contains(detail, "outbound not found:") {
+		reason = ReasonOutboundMissing
+	}
 	if exitErr, ok := errors.AsType[*exec.ExitError](waitErr); ok {
 		msg := fmt.Errorf("tools connect exited with code %d", exitErr.ExitCode())
 		if detail != "" {
@@ -214,7 +218,7 @@ func (c *pipeConn) processFailure() error {
 		return &RouteError{
 			Mode:     ModeOutbound,
 			Outbound: c.outbound,
-			Reason:   ReasonConnectFailed,
+			Reason:   reason,
 			Err:      msg,
 		}
 	}
@@ -222,7 +226,7 @@ func (c *pipeConn) processFailure() error {
 	return &RouteError{
 		Mode:     ModeOutbound,
 		Outbound: c.outbound,
-		Reason:   ReasonConnectFailed,
+		Reason:   reason,
 		Err:      waitErr,
 	}
 }

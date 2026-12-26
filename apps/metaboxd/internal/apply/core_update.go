@@ -53,6 +53,7 @@ type CoreCandidate struct {
 	SHA256        string
 	StageDir      string
 	CandidatePath string
+	BackupAPKPath string
 }
 
 // CoreStore owns the applied config read during healthcheck and <state-dir>/core-apply.json.
@@ -281,7 +282,10 @@ func (c *Core) prepare(ctx context.Context, tx Transaction, cand CoreCandidate) 
 		return stepFailed(ReasonBackupFailed, locale.Errorf("save a copy of the routing core binary: %w", err))
 	}
 
-	candidatePrevAPK := filepath.Join(backupDir, "previous.apk")
+	candidatePrevAPK := strings.TrimSpace(cand.BackupAPKPath)
+	if candidatePrevAPK == "" {
+		candidatePrevAPK = filepath.Join(backupDir, "previous.apk")
+	}
 	if info, err := os.Stat(candidatePrevAPK); err == nil && info.Mode().IsRegular() && info.Size() > 0 {
 		backupAPKPath = candidatePrevAPK
 	}
@@ -311,7 +315,7 @@ func (c *Core) apply(ctx context.Context, log *slog.Logger, cand CoreCandidate) 
 		return stepFailed(ReasonWriteFailed, locale.New("package installation is unavailable on this platform"))
 	}
 
-	_, stderr, code, err := c.run(ctx, c.opts.APK, "add", "--allow-untrusted", cand.CandidatePath)
+	stderr, code, err := c.apkAddUntrusted(ctx, cand.CandidatePath)
 	if err != nil {
 		return stepFailed(ReasonWriteFailed, locale.Errorf("install the routing core package: %w", err))
 	}
@@ -442,7 +446,7 @@ func (c *Core) rollback(ctx context.Context, log *slog.Logger) {
 
 	var restoreErr error
 	if hasAPKBackup && c.opts.APK != "" {
-		_, stderr, code, err := c.run(ctx, c.opts.APK, "add", "--allow-untrusted", rec.BackupAPKPath)
+		stderr, code, err := c.apkAddUntrusted(ctx, rec.BackupAPKPath)
 		if err != nil {
 			restoreErr = err
 		} else if code != 0 {
@@ -668,6 +672,24 @@ func (c *Core) notifyInstalled(ctx context.Context) {
 	if c.opts.OnInstalled != nil {
 		c.opts.OnInstalled(ctx)
 	}
+}
+
+func (c *Core) apkAddUntrusted(ctx context.Context, pkgPath string) (string, int, error) {
+	stdout, stderr, code, err := c.run(ctx, c.opts.APK, "add", "--allow-untrusted", "--no-network", pkgPath)
+	if err == nil && code != 0 && isUnknownAPKFlag(stdout+"\n"+stderr) {
+		_, stderr, code, err = c.run(ctx, c.opts.APK, "add", "--allow-untrusted", pkgPath)
+	}
+
+	return stderr, code, err
+}
+
+func isUnknownAPKFlag(output string) bool {
+	lower := strings.ToLower(output)
+
+	return strings.Contains(lower, "unrecognized") ||
+		strings.Contains(lower, "unknown option") ||
+		strings.Contains(lower, "illegal option") ||
+		strings.Contains(lower, "invalid option")
 }
 
 func (c *Core) cleanupStageDir(dir string) {

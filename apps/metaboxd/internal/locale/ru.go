@@ -24,6 +24,7 @@ var ru = map[string]string{
 	"path to apk, used to verify package indexes and packages":                                                                                     "путь к apk для проверки подписей индексов и пакетов",
 	"directory of trusted apk public keys":                                                                                                         "каталог доверенных открытых ключей apk",
 	"path to the subscribed metabox apk repository list":                                                                                           "путь к списку репозитория apk metabox",
+	"base URL for core package downloads; empty uses the default fork release feed":                                                                "базовый URL скачивания пакетов ядра; пустое значение использует стандартный адрес релизов форка",
 	"path to ubus, used to read the service state from procd":                                                                                      "путь к ubus: через него читается состояние службы у procd",
 	"path to logread, used to read system logs and diagnose core startup failures. Leave empty to disable log reading":                             "путь к logread для чтения системного лога и поиска причин сбоя при запуске ядра. Пустое значение отключает чтение",
 	"dnsmasq lease file, the source of LAN devices":                                                                                                "файл аренд dnsmasq: из него берутся устройства LAN",

@@ -7,6 +7,7 @@ import (
 	"math"
 	"slices"
 	"strconv"
+	"strings"
 )
 
 // Egress projects the fields needed before launching a short-lived core helper
@@ -17,12 +18,30 @@ type Egress struct {
 	// directory, or "cache.db" when unset.
 	CachePath   string
 	DefaultMark uint32
-	// Outbounds holds the dialable configured outbound and endpoint tags.
+	// Outbounds holds statically known dialable outbound, endpoint and inline-provider member tags.
 	Outbounds map[string]struct{}
+	// ProviderPrefixes holds effective provider tags whose `<provider>/<member>` outbounds
+	// are populated dynamically at PreStart (`remote`, `local`, and `inline` with `remove_emojis`).
+	ProviderPrefixes map[string]struct{}
 }
 
-// ReadEgress projects dialable outbound tags, cache file settings and route.default_mark
-// without altering the original bytes.
+// HasOutbound reports whether tag is a statically known dialable outbound or addresses
+// a configured dynamic provider (`<provider>/<member>`) verified by `tools connect`.
+func (e Egress) HasOutbound(tag string) bool {
+	if _, ok := e.Outbounds[tag]; ok {
+		return true
+	}
+	prefix, member, ok := strings.Cut(tag, "/")
+	if !ok || prefix == "" || member == "" {
+		return false
+	}
+	_, ok = e.ProviderPrefixes[prefix]
+
+	return ok
+}
+
+// ReadEgress projects dialable outbound tags, provider prefixes, cache file settings
+// and route.default_mark without altering the original bytes.
 func ReadEgress(data []byte) (Egress, error) {
 	parsed := mask(data)
 	if _, err := objectStart(parsed); err != nil {
@@ -46,8 +65,10 @@ func ReadEgress(data []byte) (Egress, error) {
 		Outbounds []tagged `json:"outbounds"`
 		Endpoints []tagged `json:"endpoints"`
 		Providers []struct {
-			Type      string   `json:"type"`
-			Outbounds []tagged `json:"outbounds"`
+			Type         string   `json:"type"`
+			Tag          string   `json:"tag"`
+			RemoveEmojis bool     `json:"remove_emojis"`
+			Outbounds    []tagged `json:"outbounds"`
 		} `json:"providers"`
 	}
 
@@ -66,6 +87,7 @@ func ReadEgress(data []byte) (Egress, error) {
 	}
 
 	outbounds := make(map[string]struct{}, len(cfg.Outbounds)+len(cfg.Endpoints))
+	providerPrefixes := make(map[string]struct{})
 	add := func(items []tagged, skipBlock bool) {
 		for _, item := range items {
 			if item.Tag == "" {
@@ -79,17 +101,48 @@ func ReadEgress(data []byte) (Egress, error) {
 	}
 	add(cfg.Outbounds, true)
 	add(cfg.Endpoints, false)
-	for _, provider := range cfg.Providers {
-		if provider.Type == "inline" {
-			add(provider.Outbounds, true)
+	for idx, provider := range cfg.Providers {
+		providerTag := provider.Tag
+		if providerTag == "" {
+			providerTag = strconv.Itoa(idx)
+		}
+
+		switch provider.Type {
+		case "remote", "local":
+			providerPrefixes[providerTag] = struct{}{}
+		case "inline":
+			if provider.RemoveEmojis {
+				if slices.ContainsFunc(provider.Outbounds, func(item tagged) bool { return item.Type != "block" }) {
+					providerPrefixes[providerTag] = struct{}{}
+				}
+
+				continue
+			}
+			counts := make(map[string]int, len(provider.Outbounds))
+			for memberIdx, item := range provider.Outbounds {
+				counts[item.Tag]++
+				memberTag := item.Tag
+				if counts[item.Tag] > 1 {
+					memberTag = fmt.Sprintf("%s #%d", item.Tag, counts[item.Tag])
+				}
+				if item.Type == "block" {
+					continue
+				}
+				if memberTag != "" {
+					outbounds[providerTag+"/"+memberTag] = struct{}{}
+				} else {
+					outbounds[fmt.Sprintf("%s/%d", providerTag, memberIdx)] = struct{}{}
+				}
+			}
 		}
 	}
 
 	return Egress{
-		CacheEnabled: cfg.Experimental.CacheFile.Enabled,
-		CachePath:    cachePath,
-		DefaultMark:  defaultMark,
-		Outbounds:    outbounds,
+		CacheEnabled:     cfg.Experimental.CacheFile.Enabled,
+		CachePath:        cachePath,
+		DefaultMark:      defaultMark,
+		Outbounds:        outbounds,
+		ProviderPrefixes: providerPrefixes,
 	}, nil
 }
 

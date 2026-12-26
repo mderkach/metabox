@@ -1562,3 +1562,34 @@ func TestRemovingTheTokenFileTurnsMCPOff(t *testing.T) {
 		t.Errorf("/mcp answered %d %q, an unknown path %d %q", resp.status, resp.body, unknown.status, unknown.body)
 	}
 }
+
+func TestStatusReflectsLiveCoreBuild(t *testing.T) {
+	liveVersion := "1.14.3-extended-2.7.3"
+	liveTags := []string{"with_quic"}
+
+	b := newBareBench(t, &memoryStore{}, mcp.Options{
+		Version:        "0.2.0",
+		SingboxVersion: "1.14.3-extended-2.7.3",
+		SingboxTags:    []string{"with_quic"},
+		LiveCoreBuild: func() (string, []string) {
+			return liveVersion, liveTags
+		},
+	}, httpapi.Options{})
+	session := b.session(b.enable())
+
+	liveVersion = "1.14.10-extended-2.7.6"
+	liveTags = []string{"with_quic", "with_utls"}
+
+	out := call[struct {
+		Core           contract.Core `json:"core"`
+		SingboxVersion string        `json:"singbox_version"`
+		SingboxTags    []string      `json:"singbox_tags"`
+	}](t, session, "metabox_status", nil)
+
+	if out.Core.Version != "1.14.10-extended-2.7.6" || out.Core.Variant != "extended" || out.SingboxVersion != "1.14.10-extended-2.7.6" {
+		t.Fatalf("metabox_status core = %+v, singbox_version = %q", out.Core, out.SingboxVersion)
+	}
+	if out.Core.Build == nil || len(out.Core.Build.Tags) != 2 || len(out.SingboxTags) != 2 {
+		t.Fatalf("metabox_status build tags = %+v / %v", out.Core.Build, out.SingboxTags)
+	}
+}

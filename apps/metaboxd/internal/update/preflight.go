@@ -163,61 +163,137 @@ func saturatingAdd(a, b int64) int64 {
 	return a + b
 }
 
-// CheckPreflight verifies MemAvailable, /tmp free space, and target storage headroom
-// before transferring or writing a package of packageBytes alongside extraTmpBytes of
-// rollback staging in /tmp.
-func CheckPreflight(probe SpaceProbe, tmpDir, targetDir string, packageBytes, extraTmpBytes int64) error {
+type spaceBaseline struct {
+	probe        SpaceProbe
+	cleanTmp     string
+	cleanTarget  string
+	memAvail     int64
+	memSupported bool
+	tmpAvail     int64
+	storageAvail int64
+}
+
+func captureSpaceBaseline(probe SpaceProbe, tmpDir, targetDir string) (spaceBaseline, error) {
 	cleanTmp, err := ValidateStagingDir(tmpDir)
 	if err != nil {
-		return err
+		return spaceBaseline{}, err
 	}
 	if strings.TrimSpace(targetDir) == "" {
 		targetDir = "/usr/bin"
 	}
-
-	pkg := max(0, packageBytes)
-	extra := max(0, extraTmpBytes)
-	tmpFootprint := saturatingAdd(pkg, extra)
-
-	neededMem := saturatingAdd(tmpFootprint, MemorySafetyMargin)
-	neededTmp := saturatingAdd(tmpFootprint, TmpSafetyMargin)
-	neededStorage := saturatingAdd(saturatingAdd(pkg, pkg), StorageSafetyMargin)
+	cleanTarget := filepath.Clean(targetDir)
 
 	availMem, memSupported, err := probe.memAvailable()
 	if err != nil {
-		return fmt.Errorf("check available memory: %w", err)
+		return spaceBaseline{}, fmt.Errorf("check available memory: %w", err)
 	}
-	if memSupported && availMem < neededMem {
+	availTmp, err := probe.statfsAvailable(cleanTmp)
+	if err != nil {
+		return spaceBaseline{}, fmt.Errorf("check temporary storage: %w", err)
+	}
+	availStorage, err := probe.statfsAvailable(cleanTarget)
+	if err != nil {
+		return spaceBaseline{}, fmt.Errorf("check target storage: %w", err)
+	}
+
+	return spaceBaseline{
+		probe:        probe,
+		cleanTmp:     cleanTmp,
+		cleanTarget:  cleanTarget,
+		memAvail:     availMem,
+		memSupported: memSupported,
+		tmpAvail:     availTmp,
+		storageAvail: availStorage,
+	}, nil
+}
+
+func (b spaceBaseline) check(packageBytes, extraTmpBytes, alreadyStagedSiblings, writtenCurrent int64, reprobe bool) error {
+	pkg := max(0, packageBytes)
+	extra := max(0, extraTmpBytes)
+	siblings := max(0, alreadyStagedSiblings)
+	written := max(0, writtenCurrent)
+
+	totalTmpFootprint := saturatingAdd(saturatingAdd(pkg, extra), siblings)
+	neededMem := saturatingAdd(totalTmpFootprint, MemorySafetyMargin)
+	neededTmp := saturatingAdd(totalTmpFootprint, TmpSafetyMargin)
+	neededStorage := saturatingAdd(saturatingAdd(pkg, pkg), StorageSafetyMargin)
+
+	if b.memSupported && b.memAvail < neededMem {
 		return &InsufficientSpaceError{
 			Resource:       ResourceMemory,
 			NeededBytes:    neededMem,
-			AvailableBytes: max(0, availMem),
+			AvailableBytes: max(0, b.memAvail),
 		}
 	}
-
-	availTmp, err := probe.statfsAvailable(cleanTmp)
-	if err != nil {
-		return fmt.Errorf("check temporary storage: %w", err)
-	}
-	if availTmp < neededTmp {
+	if b.tmpAvail < neededTmp {
 		return &InsufficientSpaceError{
 			Resource:       ResourceTmp,
 			NeededBytes:    neededTmp,
-			AvailableBytes: max(0, availTmp),
+			AvailableBytes: max(0, b.tmpAvail),
 		}
 	}
-
-	availStorage, err := probe.statfsAvailable(filepath.Clean(targetDir))
-	if err != nil {
-		return fmt.Errorf("check target storage: %w", err)
-	}
-	if availStorage < neededStorage {
+	if b.storageAvail < neededStorage {
 		return &InsufficientSpaceError{
 			Resource:       ResourceStorage,
 			NeededBytes:    neededStorage,
-			AvailableBytes: max(0, availStorage),
+			AvailableBytes: max(0, b.storageAvail),
+		}
+	}
+
+	if !reprobe {
+		return nil
+	}
+
+	alreadyOnDisk := saturatingAdd(siblings, written)
+	unwrittenTmp := saturatingAdd(max(0, pkg-written), extra)
+
+	curMem, curMemSupported, err := b.probe.memAvailable()
+	if err != nil {
+		return fmt.Errorf("check available memory: %w", err)
+	}
+	if curMemSupported && curMem < saturatingAdd(unwrittenTmp, MemorySafetyMargin) {
+		return &InsufficientSpaceError{
+			Resource:       ResourceMemory,
+			NeededBytes:    neededMem,
+			AvailableBytes: saturatingAdd(max(0, curMem), alreadyOnDisk),
+		}
+	}
+
+	curTmp, err := b.probe.statfsAvailable(b.cleanTmp)
+	if err != nil {
+		return fmt.Errorf("check temporary storage: %w", err)
+	}
+	if curTmp < saturatingAdd(unwrittenTmp, TmpSafetyMargin) {
+		return &InsufficientSpaceError{
+			Resource:       ResourceTmp,
+			NeededBytes:    neededTmp,
+			AvailableBytes: saturatingAdd(max(0, curTmp), alreadyOnDisk),
+		}
+	}
+
+	curStorage, err := b.probe.statfsAvailable(b.cleanTarget)
+	if err != nil {
+		return fmt.Errorf("check target storage: %w", err)
+	}
+	if curStorage < neededStorage {
+		return &InsufficientSpaceError{
+			Resource:       ResourceStorage,
+			NeededBytes:    neededStorage,
+			AvailableBytes: max(0, curStorage),
 		}
 	}
 
 	return nil
+}
+
+// CheckPreflight verifies MemAvailable, /tmp free space, and target storage headroom
+// before transferring or writing a package of packageBytes alongside extraTmpBytes of
+// rollback staging in /tmp.
+func CheckPreflight(probe SpaceProbe, tmpDir, targetDir string, packageBytes, extraTmpBytes int64) error {
+	baseline, err := captureSpaceBaseline(probe, tmpDir, targetDir)
+	if err != nil {
+		return err
+	}
+
+	return baseline.check(packageBytes, extraTmpBytes, 0, 0, false)
 }
