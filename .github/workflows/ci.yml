@@ -302,6 +302,10 @@ jobs:
           METABOX_API_TARGET: http://127.0.0.1:8080
         run: pnpm --filter web test:e2e --grep @live
 
+      - name: Update rollback check
+        timeout-minutes: 5
+        run: make update-rollback-check
+
       - name: E2E report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
