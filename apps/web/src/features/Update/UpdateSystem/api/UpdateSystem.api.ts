@@ -1,4 +1,5 @@
-import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import i18next from 'i18next';
 
 import { DAEMON_QUERY, DAEMON_RESTART_MUTATION, getDaemonStatusOptions, waitForNewInstance } from '@entities/Daemon';
 import {
@@ -13,6 +14,7 @@ import {
   startPanelUpdateUpload,
   useSaveCoreUpdateTransaction,
 } from '@entities/Update';
+import { SHARED_NS } from '@shared/i18n';
 
 import { reloadPanelForNewBuild } from '../lib/UpdateSystem.reload';
 
@@ -71,18 +73,48 @@ export function useConfirmCoreUpdate() {
   });
 }
 
+async function runPanelUpdate<T>(queryClient: QueryClient, start: () => Promise<T>): Promise<T> {
+  const previous = (await queryClient.query(getDaemonStatusOptions())).instance;
+  const outcome = await start();
+  const early: { error: Error | null } = { error: null };
+
+  const restarted = await waitForNewInstance(queryClient, previous, async () => {
+    const updates = await queryClient.query({
+      ...getUpdatesOptions(),
+      staleTime: 0,
+      retry: false,
+      meta: { showError: false },
+    });
+    const selfUpdate = updates.self_update;
+    if (selfUpdate === undefined || selfUpdate.phase === 'applying') {
+      return false;
+    }
+    if (selfUpdate.phase !== 'confirmed') {
+      early.error = new Error(
+        selfUpdate.reason !== undefined && selfUpdate.reason !== ''
+          ? selfUpdate.reason
+          : i18next.t('toast.updates.panel.failed', { ns: SHARED_NS })
+      );
+    }
+    return true;
+  });
+
+  if (early.error !== null) {
+    throw early.error;
+  }
+  if (restarted) {
+    reloadPanelForNewBuild();
+  }
+  return outcome;
+}
+
 export function useStartPanelUpdateOnline({ showError = false }: { showError?: boolean } = {}) {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationKey: [...PANEL_UPDATE_MUTATION, 'online'],
-    mutationFn: async (options?: { allowWithoutRollback?: boolean }) => {
-      const previous = (await queryClient.query(getDaemonStatusOptions())).instance;
-      const outcome = await startPanelUpdateOnline(options);
-      await waitForNewInstance(queryClient, previous);
-      reloadPanelForNewBuild();
-      return outcome;
-    },
+    mutationFn: async (options?: { allowWithoutRollback?: boolean }) =>
+      runPanelUpdate(queryClient, async () => startPanelUpdateOnline(options)),
     meta: showError ? { showError: true, errorMessageKey: 'toast.updates.panel.failed' } : { showError: false },
   });
 }
@@ -92,13 +124,8 @@ export function useStartPanelUpdateUpload() {
 
   return useMutation({
     mutationKey: [...PANEL_UPDATE_MUTATION, 'upload'],
-    mutationFn: async (params: { file: File; previousFile?: File; allowWithoutRollback?: boolean }) => {
-      const previous = (await queryClient.query(getDaemonStatusOptions())).instance;
-      const outcome = await startPanelUpdateUpload(params);
-      await waitForNewInstance(queryClient, previous);
-      reloadPanelForNewBuild();
-      return outcome;
-    },
+    mutationFn: async (params: { file: File; previousFile?: File; allowWithoutRollback?: boolean }) =>
+      runPanelUpdate(queryClient, async () => startPanelUpdateUpload(params)),
     meta: { showError: false },
   });
 }

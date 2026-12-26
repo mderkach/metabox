@@ -1,4 +1,4 @@
-import type { TFunction } from 'i18next';
+import i18next, { type TFunction } from 'i18next';
 
 import { parseInsufficientSpaceDetail, type SpaceResource } from '@entities/Update';
 import { ApiError, failureText } from '@shared/api';
@@ -28,9 +28,9 @@ export function formatUpdateInstallError(error: unknown, t: TFunction<typeof UPD
       return t('errors.insufficientSpace', {
         resource: t(SPACE_RESOURCE_KEY[detail.resource], { ns: SHARED_NS }),
         needed: formatBytes(detail.neededBytes),
-        neededBytes: detail.neededBytes.toLocaleString(),
+        neededBytes: detail.neededBytes.toLocaleString(i18next.language),
         available: formatBytes(detail.availableBytes),
-        availableBytes: detail.availableBytes.toLocaleString(),
+        availableBytes: detail.availableBytes.toLocaleString(i18next.language),
       });
     }
   }
