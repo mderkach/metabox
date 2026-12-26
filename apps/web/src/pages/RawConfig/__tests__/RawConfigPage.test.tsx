@@ -20,6 +20,7 @@ const UNPARSED_CONFIG = JSON.stringify({ route: { rules: 'всё направо'
 function serveConfig(text: string) {
   server.use(
     http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(text)),
+    http.get(CONFIG_ENDPOINT.ruleSetFiles(), () => HttpResponse.json({ files: {}, etag: '"lists"' })),
     // The apply bar lives in the shell and polls the daemon on every screen.
     http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.json(DAEMON_STATUS_FIXTURE))
   );

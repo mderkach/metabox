@@ -27,6 +27,7 @@ const CONFIG_TEXT = `{
 function serveConfig(text: string) {
   server.use(
     http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(text)),
+    http.get(CONFIG_ENDPOINT.ruleSetFiles(), () => HttpResponse.json({ files: {}, etag: '"lists"' })),
     http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.json(DAEMON_STATUS_FIXTURE))
   );
 }

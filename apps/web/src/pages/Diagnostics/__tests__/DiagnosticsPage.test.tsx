@@ -3,10 +3,11 @@ import { server } from '@test/server';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DIAG_ENDPOINT } from '@entities/Diag';
 import { createDiagHandlers } from '@entities/Diag/__tests__/Diag.handlers';
+import { DIAGNOSTIC_TRACE_IDLE_FIXTURE } from '@entities/Diag/__tests__/DiagBundle.fixture';
 import { proxyHandlers } from '@entities/Proxy/__tests__/Proxy.handlers';
 import { isRecord } from '@shared/lib/isRecord';
 
@@ -27,6 +28,10 @@ function rowOf(name: string): HTMLElement {
 }
 
 describe('diagnostics screen', () => {
+  beforeEach(() => {
+    server.use(http.get(DIAG_ENDPOINT.trace(), () => HttpResponse.json(DIAGNOSTIC_TRACE_IDLE_FIXTURE)));
+  });
+
   it('without pressing "Проверить" does not go to the daemon', async () => {
     const report = vi.fn<() => void>();
 

@@ -13,6 +13,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { createAuthHandlers } from '@entities/Auth/__tests__/Auth.handlers';
 import { CONFIG_ENDPOINT, ConfigDocumentState } from '@entities/Config';
 import { DAEMON_ENDPOINT } from '@entities/Daemon';
 import {
@@ -21,6 +22,7 @@ import {
   SERVICE_RUNNING_FIXTURE,
 } from '@entities/Daemon/__tests__/Daemon.fixture';
 import { DATAPLANE_ENDPOINT } from '@entities/Dataplane';
+import { createUpdateHandlers } from '@entities/Update/__tests__/Update.handlers';
 import { NARROW_SCREEN } from '@shared/lib/media';
 
 import { AppLayout } from '../AppLayout';
@@ -51,10 +53,13 @@ function renderAppLayout() {
 
 function serveDaemon() {
   server.use(
+    ...createAuthHandlers(),
+    ...createUpdateHandlers(),
     http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.json(DAEMON_STATUS_FIXTURE)),
     http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json(SERVICE_RUNNING_FIXTURE)),
     http.get(DAEMON_ENDPOINT.clashConfigs(), () => HttpResponse.json(CLASH_CONFIGS_FIXTURE)),
-    http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text('{}'))
+    http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text('{}')),
+    http.get(CONFIG_ENDPOINT.ruleSetFiles(), () => HttpResponse.json({ files: {}, etag: '"lists"' }))
   );
 }
 

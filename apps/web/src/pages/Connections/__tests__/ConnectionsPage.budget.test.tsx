@@ -9,6 +9,7 @@ import { CONFIG_ENDPOINT } from '@entities/Config';
 import { CONFIG_FIXTURE } from '@entities/Config/__tests__/Config.fixture';
 import { CLOSED_LIMIT, ConnectionStore, parseConnectionSearch } from '@entities/Connection';
 import { advanceConnectionsSnapshot, makeConnectionsSnapshot } from '@entities/Connection/__tests__/Connection.fixture';
+import { createDeviceHandlers } from '@entities/Device/__tests__/Device.handlers';
 import { MS_IN_SECOND } from '@shared/lib/time';
 
 import { ConnectionsPage } from '../ui/ConnectionsPage';
@@ -60,7 +61,10 @@ describe('connections screen budget', () => {
     localStorage.clear();
     ConnectionStore.getState().reset();
     mockVirtualSizes();
-    server.use(http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(JSON.stringify(CONFIG_FIXTURE))));
+    server.use(
+      ...createDeviceHandlers(),
+      http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(JSON.stringify(CONFIG_FIXTURE)))
+    );
   });
 
   afterEach(() => {

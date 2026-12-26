@@ -8,6 +8,7 @@ import i18next from 'i18next';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { createAuthHandlers } from '@entities/Auth/__tests__/Auth.handlers';
 import { CONFIG_ENDPOINT, CONFIG_SECTION, ConfigDocumentState } from '@entities/Config';
 import { DAEMON_ENDPOINT, RuntimeStore } from '@entities/Daemon';
 import {
@@ -21,7 +22,12 @@ import {
 import { DATAPLANE_ENDPOINT } from '@entities/Dataplane';
 import { DATAPLANE_FIXTURE } from '@entities/Dataplane/__tests__/Dataplane.fixture';
 import { DEVICE_ENDPOINT } from '@entities/Device';
+import { createDeviceHandlers } from '@entities/Device/__tests__/Device.handlers';
 import { PROXY_ENDPOINT } from '@entities/Proxy';
+import { proxyHandlers } from '@entities/Proxy/__tests__/Proxy.handlers';
+import { ROUTE_ENDPOINT } from '@entities/Route';
+import { ruleSetHandlers } from '@entities/RuleSet/__tests__/RuleSet.handlers';
+import { createUpdateHandlers } from '@entities/Update/__tests__/Update.handlers';
 import { SIMPLE_ROUTES_NS } from '@pages/SimpleRoutes';
 import { NARROW_SCREEN } from '@shared/lib/media';
 
@@ -29,11 +35,19 @@ import { createPanelRouter } from '../Router';
 
 function serveDaemon() {
   server.use(
+    ...createAuthHandlers(),
+    ...createUpdateHandlers(),
+    ...createDeviceHandlers(),
+    ...ruleSetHandlers,
+    ...proxyHandlers,
     http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.json(DAEMON_STATUS_FIXTURE)),
     http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json(SERVICE_RUNNING_FIXTURE)),
+    http.get(DAEMON_ENDPOINT.clashConfigs(), () => HttpResponse.json(CLASH_CONFIGS_FIXTURE)),
     http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(MINIMAL_CONFIG)),
+    http.get(CONFIG_ENDPOINT.ruleSetFiles(), () => HttpResponse.json({ files: {}, etag: '"lists"' })),
     http.get(CONFIG_ENDPOINT.versions(), () => HttpResponse.json({ versions: [] })),
-    http.get(DATAPLANE_ENDPOINT.dataplane(), () => HttpResponse.json(DATAPLANE_FIXTURE))
+    http.get(DATAPLANE_ENDPOINT.dataplane(), () => HttpResponse.json(DATAPLANE_FIXTURE)),
+    http.get(ROUTE_ENDPOINT.hits(), () => HttpResponse.json({ seconds: 0, rules: [], final: 0 }))
   );
 }
 

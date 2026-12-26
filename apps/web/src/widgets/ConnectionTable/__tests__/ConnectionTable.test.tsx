@@ -1,4 +1,5 @@
 import { renderWithQuery } from '@test/renderWithQuery';
+import { server } from '@test/server';
 import { mockVirtualSizes } from '@test/virtualSizes';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -6,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ConnectionStore, type ConnectionRow } from '@entities/Connection';
 import { makeConnectionsSnapshot } from '@entities/Connection/__tests__/Connection.fixture';
+import { createDeviceHandlers } from '@entities/Device/__tests__/Device.handlers';
 
 import { useConnectionView } from '../lib';
 import { ConnectionTable, type ConnectionTableEmpty } from '../ui';
@@ -72,6 +74,10 @@ function headerLabels() {
     return sort === undefined ? [] : [sort.textContent];
   });
 }
+
+beforeEach(() => {
+  server.use(...createDeviceHandlers());
+});
 
 describe('table header', () => {
   beforeEach(() => {

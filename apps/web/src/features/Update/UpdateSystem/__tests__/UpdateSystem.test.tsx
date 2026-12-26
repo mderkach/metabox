@@ -389,16 +389,18 @@ describe('UpdateSystem', () => {
   });
 
   it('disables sidebar badge during coreTransaction without showing a false apply_active alert', async () => {
+    const activeTransaction: TransactionWire = {
+      id: 'core-tx-active',
+      phase: 'awaiting_confirm',
+      window: 60_000_000_000,
+    };
     mountBaseHandlers({
       checked_at: 1_760_000_000,
       metabox: { latest: 'v0.2.0-rc.1', source: 'feed', notes: '### Release notes\n- Item.' },
       core: { latest: '1.14.0-alpha.14-extended-2.10.3' },
-      core_transaction: {
-        id: 'core-tx-active',
-        phase: 'awaiting_confirm',
-        window: 60_000_000_000,
-      },
+      core_transaction: activeTransaction,
     });
+    server.use(http.get(UPDATE_ENDPOINT.coreState(activeTransaction.id), () => HttpResponse.json(activeTransaction)));
 
     renderWithRouter(UpdatesHarness);
 

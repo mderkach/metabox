@@ -5,7 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 
 import { DAEMON_ENDPOINT } from '@entities/Daemon';
-import { TRAFFIC_HISTORY_FIXTURE } from '@entities/Daemon/__tests__/Daemon.fixture';
+import { DAEMON_STATUS_FIXTURE, TRAFFIC_HISTORY_FIXTURE } from '@entities/Daemon/__tests__/Daemon.fixture';
 
 import { toTemperatureTone } from '../lib/Overview.temperature';
 import { OverviewReadingsHistory } from '../ui/OverviewReadingsHistory';
@@ -30,6 +30,7 @@ describe('OverviewReadingsHistory', () => {
     [85, 'text-signal-bad'],
   ])('colors the temperature sparkline by current temperature (%s °C -> %s)', async (currentCelsius, expectedTone) => {
     server.use(
+      http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.json(DAEMON_STATUS_FIXTURE)),
       http.get(DAEMON_ENDPOINT.history(), () =>
         HttpResponse.json({
           ...TRAFFIC_HISTORY_FIXTURE,
