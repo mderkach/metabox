@@ -14,6 +14,7 @@ import (
 	"metabox/internal/dataplane"
 	"metabox/internal/devices"
 	"metabox/internal/diag"
+	"metabox/internal/egress"
 	"metabox/internal/events"
 	"metabox/internal/locale"
 	"metabox/internal/logs"
@@ -39,6 +40,7 @@ var (
 	errBadDeviceBody         = locale.New("device rename body not parsed")
 	errBadOutboundBody       = locale.New("outbound metadata body not parsed")
 	errBadUpdateSettingsBody = locale.New("update settings body not parsed")
+	errBadPanelUpdateBody    = locale.New("panel update request body not parsed")
 	// errBadDataplaneBody: the dataplane model change body was not parsed as JSON.
 	errBadDataplaneBody = locale.New("dataplane model change body not parsed")
 	// errDataplaneBaseMissing: a model change without If-Match: without it a UCI edit
@@ -147,6 +149,43 @@ func fail(log *slog.Logger, w http.ResponseWriter, r *http.Request, err error) {
 		return
 	}
 
+	if shortage, ok := errors.AsType[*update.InsufficientSpaceError](err); ok {
+		writeJSON(log, w, http.StatusInsufficientStorage, contract.Error{
+			Code:    contract.ErrInsufficientSpace,
+			Message: insufficientSpaceMessage(lang, shortage),
+			Details: contract.InsufficientSpaceDetails{
+				Resource:       contract.SpaceResource(shortage.Resource),
+				NeededBytes:    shortage.NeededBytes,
+				AvailableBytes: shortage.AvailableBytes,
+			},
+		})
+
+		return
+	}
+
+	if depErr, ok := errors.AsType[*update.CoreDependencyError](err); ok {
+		writeJSON(log, w, http.StatusConflict, contract.Error{
+			Code:    contract.ErrCoreDependencyUnsatisfied,
+			Message: coreDependencyMessage(lang, depErr),
+			Details: contract.CoreDependencyDetails{
+				RequiredVersion:  depErr.Required,
+				InstalledVersion: depErr.Installed,
+			},
+		})
+
+		return
+	}
+
+	if routeErr, ok := errors.AsType[*egress.RouteError](err); ok {
+		log.Warn("update package route did not complete", "err", routeErr, "method", r.Method, "path", r.URL.Path)
+		writeJSON(log, w, http.StatusBadGateway, contract.Error{
+			Code:    contract.ErrUpdateSourceUnavailable,
+			Message: updateRouteErrorMessage(lang, routeErr),
+		})
+
+		return
+	}
+
 	if locked, ok := errors.AsType[*auth.LockedError](err); ok {
 		w.Header().Set("Retry-After", retryAfter(locked))
 	}
@@ -175,6 +214,15 @@ func fail(log *slog.Logger, w http.ResponseWriter, r *http.Request, err error) {
 	case code == contract.ErrRuntimeUnavailable:
 		log.Warn(runtimeUnavailable, "err", err, "method", r.Method, "path", r.URL.Path)
 		message = locale.Message(lang, route.ErrRuntimeUnavailable)
+	case code == contract.ErrPackageVerificationFailed:
+		log.Warn("package verification rejected candidate", "err", err, "method", r.Method, "path", r.URL.Path)
+		message = locale.Message(lang, update.ErrVerificationFailed)
+	case code == contract.ErrUpdateUnsupported:
+		log.Warn("package installation unavailable", "err", err, "method", r.Method, "path", r.URL.Path)
+		message = locale.Message(lang, update.ErrUnsupported)
+	case code == contract.ErrUpdateSourceUnavailable:
+		log.Warn("update package download failed", "err", err, "method", r.Method, "path", r.URL.Path)
+		message = locale.Message(lang, update.ErrSourceUnavailable)
 	}
 
 	writeJSON(log, w, status, contract.Error{Code: code, Message: message})
@@ -204,7 +252,7 @@ func statusFor(err error) (status int, code contract.ErrorCode) {
 		return http.StatusBadGateway, contract.ErrRuntimeUnavailable
 	case errors.Is(err, apply.ErrUnknownTransaction):
 		return http.StatusNotFound, contract.ErrUnknownTransaction
-	case errors.Is(err, apply.ErrBusy):
+	case errors.Is(err, apply.ErrBusy), errors.Is(err, update.ErrPanelUpdateBusy):
 		return http.StatusConflict, contract.ErrApplyInProgress
 	case errors.Is(err, apply.ErrNothingToConfirm):
 		return http.StatusConflict, contract.ErrNothingToConfirm
@@ -227,8 +275,18 @@ func statusFor(err error) (status int, code contract.ErrorCode) {
 		return http.StatusBadRequest, contract.ErrDeviceInvalid
 	case errors.Is(err, config.ErrOutboundMetadata), errors.Is(err, errBadOutboundBody):
 		return http.StatusBadRequest, contract.ErrOutboundInvalid
-	case errors.Is(err, update.ErrSettingsInvalid), errors.Is(err, errBadUpdateSettingsBody):
+	case errors.Is(err, update.ErrSettingsInvalid), errors.Is(err, errBadUpdateSettingsBody), errors.Is(err, errBadPanelUpdateBody):
 		return http.StatusBadRequest, contract.ErrUpdateSettingsInvalid
+	case errors.Is(err, update.ErrVerificationFailed):
+		return http.StatusUnprocessableEntity, contract.ErrPackageVerificationFailed
+	case errors.Is(err, update.ErrRollbackUnavailable):
+		return http.StatusConflict, contract.ErrRollbackPackageUnavailable
+	case errors.Is(err, update.ErrUnsupported), errors.Is(err, update.ErrOverlayStagingForbidden):
+		return http.StatusNotImplemented, contract.ErrUpdateUnsupported
+	case errors.Is(err, update.ErrSourceUnavailable):
+		return http.StatusBadGateway, contract.ErrUpdateSourceUnavailable
+	case update.IsTooLarge(err):
+		return http.StatusRequestEntityTooLarge, contract.ErrConfigTooLarge
 	case errors.Is(err, dataplane.ErrUnavailable):
 		return http.StatusNotImplemented, contract.ErrDataplaneUnavailable
 	case errors.Is(err, errBadDataplaneBody):
@@ -324,5 +382,41 @@ func cacheWriterLabel(lang locale.Lang, kind clashapi.CacheWriterKind) string {
 		return locale.T(lang, "MASQUE outbound")
 	default:
 		return string(kind)
+	}
+}
+
+func insufficientSpaceMessage(lang locale.Lang, err *update.InsufficientSpaceError) string {
+	switch err.Resource {
+	case update.ResourceMemory:
+		return locale.Sprintf(lang, "not enough available memory: need %d bytes, %d bytes available", err.NeededBytes, err.AvailableBytes)
+	case update.ResourceTmp:
+		return locale.Sprintf(lang, "not enough space in /tmp: need %d bytes, %d bytes available", err.NeededBytes, err.AvailableBytes)
+	default:
+		return locale.Sprintf(lang, "not enough storage space: need %d bytes, %d bytes available", err.NeededBytes, err.AvailableBytes)
+	}
+}
+
+func coreDependencyMessage(lang locale.Lang, err *update.CoreDependencyError) string {
+	if err.Installed == "" {
+		return locale.Sprintf(lang, "update the routing core to at least %s first", err.Required)
+	}
+
+	return locale.Sprintf(lang, "installed routing core %s is older than required %s; update the core first", err.Installed, err.Required)
+}
+
+func updateRouteErrorMessage(lang locale.Lang, err *egress.RouteError) string {
+	switch err.Reason {
+	case egress.ReasonConfigMissing:
+		return locale.T(lang, "no config file")
+	case egress.ReasonOutboundMissing:
+		return locale.Sprintf(lang, "outbound %q is not in the applied configuration", err.Outbound)
+	case egress.ReasonMarkFailed:
+		return locale.T(lang, "direct bypass mark could not be set")
+	default:
+		if err.Mode == egress.ModeOutbound {
+			return locale.Sprintf(lang, "request through outbound %q did not complete", err.Outbound)
+		}
+
+		return locale.Message(lang, update.ErrSourceUnavailable)
 	}
 }

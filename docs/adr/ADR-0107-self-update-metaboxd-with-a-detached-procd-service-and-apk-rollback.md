@@ -94,7 +94,7 @@ In scope: `metaboxd` self-update verification, rollback staging, `procd` helper 
 
 ### Scope and boundaries
 
-`apps/metaboxd/package/lib/metabox/self-update`, [`.devcontainer/target/Dockerfile`](../../.devcontainer/target/Dockerfile), [`apps/metaboxd/package-scripts/post-upgrade`](../../apps/metaboxd/package-scripts/post-upgrade), `apps/metaboxd/internal/` (updates package, `internal/config`, `internal/contract`, `internal/httpapi`), and `apps/web/src/` (`pages/Settings`, `entities/Daemon`, update feature slice).
+[`apps/metaboxd/package/lib/metabox/self-update`](../../apps/metaboxd/package/lib/metabox/self-update), [`.devcontainer/target/Dockerfile`](../../.devcontainer/target/Dockerfile), [`apps/metaboxd/package-scripts/post-upgrade`](../../apps/metaboxd/package-scripts/post-upgrade), `apps/metaboxd/internal/` (updates package, `internal/config`, `internal/contract`, `internal/httpapi`), and `apps/web/src/` (`pages/Settings`, `entities/Daemon`, update feature slice).
 
 ## Consequences
 
@@ -140,7 +140,7 @@ Rolling back this feature is an ordinary `apk` downgrade of `metaboxd` over SSH;
   - broken `metaboxd` package that fails `/healthz`, verifying that `/lib/metabox/self-update` automatically downgrades to `/tmp/metabox-self-update/previous.apk` via `apk`, `/healthz` answers with the previous version, `/lib/apk/db/installed` matches the restored version, and `<state-dir>/update.json` records `rolled_back` with the reason.
 - `pnpm --filter web test` and `pnpm --filter web test:e2e`: draft gate (`selectConfigDirty`), single-button `Update` orchestration (release-notes modal, automatic core Apply → confirm → chained `metaboxd` install when `<fork>` advances, and direct `metaboxd` install otherwise), manual `.apk` upload, restart polling for a new `Status.Instance` followed by `window.location.reload()` preserving session and route, and persistent rollback notice rendering.
 - `make schema-daemon`, `make lint`, `pnpm lint`, and `make trace-check` pass.
-- Governed files: `apps/metaboxd/package/lib/metabox/self-update`, [`.devcontainer/target/Dockerfile`](../../.devcontainer/target/Dockerfile), [`apps/metaboxd/package-scripts/post-upgrade`](../../apps/metaboxd/package-scripts/post-upgrade), [`apps/metaboxd/internal/restart/restart.go`](../../apps/metaboxd/internal/restart/restart.go), [`apps/metaboxd/internal/webui/webui.go`](../../apps/metaboxd/internal/webui/webui.go), [`apps/web/src/features/Daemon/DaemonControl/api/DaemonControl.api.ts`](../../apps/web/src/features/Daemon/DaemonControl/api/DaemonControl.api.ts), and the updates packages/slices in `apps/metaboxd/internal/` and `apps/web/src/`.
+- Governed files: [`apps/metaboxd/package/lib/metabox/self-update`](../../apps/metaboxd/package/lib/metabox/self-update), [`.devcontainer/target/Dockerfile`](../../.devcontainer/target/Dockerfile), [`apps/metaboxd/package-scripts/post-upgrade`](../../apps/metaboxd/package-scripts/post-upgrade), [`apps/metaboxd/internal/restart/restart.go`](../../apps/metaboxd/internal/restart/restart.go), [`apps/metaboxd/internal/webui/webui.go`](../../apps/metaboxd/internal/webui/webui.go), [`apps/web/src/features/Daemon/DaemonControl/api/DaemonControl.api.ts`](../../apps/web/src/features/Daemon/DaemonControl/api/DaemonControl.api.ts), and the updates packages/slices in `apps/metaboxd/internal/` and `apps/web/src/`.
 
 ## Links
 

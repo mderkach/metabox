@@ -93,6 +93,12 @@ type Updates struct {
 	Metabox *MetaboxRelease `json:"metabox,omitempty"`
 	// Core is the latest pinned core release from the last successful check.
 	Core *CoreRelease `json:"core,omitempty"`
+	// SelfUpdate is the active or last metaboxd self-update outcome recorded in update.json.
+	SelfUpdate *PanelUpdate `json:"self_update,omitempty"`
+	// CoreTransaction is the last core package update transaction in this daemon lifetime.
+	CoreTransaction *Transaction `json:"core_transaction,omitempty"`
+	// CoreTransactionHref is the address of CoreTransaction.
+	CoreTransactionHref string `json:"core_transaction_href,omitempty"`
 	// LastErrorAt is the Unix timestamp in seconds of the failed check when LastErrorCode is set.
 	LastErrorAt *int64 `json:"last_error_at,omitempty"`
 	// LastErrorCode classifies the failure of the most recent check attempt; cleared on the next successful check.
@@ -107,4 +113,59 @@ type UpdatesSettings struct {
 	Enabled bool `json:"enabled"`
 	// Route chooses how daemon internet requests reach upstream servers.
 	Route UpdateRoute `json:"route"`
+}
+
+// PanelUpdatePhase is the lifecycle stage of a detached metaboxd self-update.
+type PanelUpdatePhase string
+
+const (
+	// PanelUpdateApplying means the detached procd helper is installing or verifying the new daemon.
+	PanelUpdateApplying PanelUpdatePhase = "applying"
+	// PanelUpdateConfirmed means the new daemon answered /healthz with the target version.
+	PanelUpdateConfirmed PanelUpdatePhase = "confirmed"
+	// PanelUpdateRolledBack means the new daemon failed and previous.apk was restored.
+	PanelUpdateRolledBack PanelUpdatePhase = "rolled_back"
+	// PanelUpdateRollbackFailed means both the new daemon and restoring previous.apk failed.
+	PanelUpdateRollbackFailed PanelUpdatePhase = "rollback_failed"
+)
+
+// PanelUpdate is the persisted outcome of a metaboxd self-update and the response of `POST /api/updates/panel`.
+type PanelUpdate struct {
+	Phase           PanelUpdatePhase `json:"phase"`
+	TargetVersion   string           `json:"target_version"`
+	PreviousVersion string           `json:"previous_version,omitempty"`
+	StartedAt       int64            `json:"started_at"`
+	FinishedAt      *int64           `json:"finished_at,omitempty"`
+	Reason          string           `json:"reason,omitempty"`
+}
+
+// PanelUpdateRequest is the optional JSON body of `POST /api/updates/panel` for online installation.
+type PanelUpdateRequest struct {
+	// AllowWithoutRollback explicitly permits installing when previous.apk cannot be staged in /tmp.
+	AllowWithoutRollback bool `json:"allow_without_rollback,omitempty"`
+}
+
+// SpaceResource names the router memory or filesystem budget that failed preflight.
+type SpaceResource string
+
+const (
+	// SpaceResourceMemory is available system RAM (MemAvailable in /proc/meminfo).
+	SpaceResourceMemory SpaceResource = "memory"
+	// SpaceResourceTmp is free capacity on /tmp (tmpfs).
+	SpaceResourceTmp SpaceResource = "tmp"
+	// SpaceResourceStorage is free capacity on the target binary filesystem (/usr/bin).
+	SpaceResourceStorage SpaceResource = "storage"
+)
+
+// InsufficientSpaceDetails are the typed capacity numbers of an `insufficient_space` failure.
+type InsufficientSpaceDetails struct {
+	Resource       SpaceResource `json:"resource"`
+	NeededBytes    int64         `json:"needed_bytes"`
+	AvailableBytes int64         `json:"available_bytes"`
+}
+
+// CoreDependencyDetails reports the unsatisfied core requirement of a `core_dependency_unsatisfied` failure.
+type CoreDependencyDetails struct {
+	RequiredVersion  string `json:"required_version"`
+	InstalledVersion string `json:"installed_version,omitempty"`
 }

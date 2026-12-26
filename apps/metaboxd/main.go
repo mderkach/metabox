@@ -13,6 +13,8 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"slices"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -101,10 +103,12 @@ const (
 	// Ceiling for reading the help language from UCI: help must not hang on uci.
 	helpLangTimeout = 2 * time.Second
 
-	initScript = "/etc/init.d/" + dataplane.Service
+	initScript     = "/etc/init.d/" + dataplane.Service
+	forkInitScript = "/etc/init.d/sing-box"
 
 	// The daemon's own service, restarted from the panel.
 	daemonInitScript = "/etc/init.d/metaboxd"
+	selfUpdateScript = "/lib/metabox/self-update"
 )
 
 // settings is what the daemon receives by flags. The default values
@@ -224,12 +228,27 @@ func run(log *slog.Logger, s settings) error {
 		Batch: planeExec.CommandInput,
 	})
 
-	manager, planeTx, service, err := build(log, s, store, plane)
+	var liveBuild atomic.Pointer[singbox.Build]
+	refreshCoreBuild := func(readCtx context.Context, svc *singbox.Client) {
+		b, readErr := svc.Build(readCtx)
+		if readErr != nil {
+			log.Warn("sing-box version not read", "err", readErr)
+
+			return
+		}
+		copied := singbox.Build{Version: b.Version, Tags: slices.Clone(b.Tags)}
+		liveBuild.Store(&copied)
+	}
+
+	manager, planeTx, coreTx, service, err := build(log, s, store, plane, func(cbCtx context.Context, svc *singbox.Client) {
+		refreshCoreBuild(cbCtx, svc)
+	})
 	if err != nil {
 		return err
 	}
 	defer manager.Close()
 	defer planeTx.Close()
+	defer coreTx.Close()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -237,7 +256,7 @@ func run(log *slog.Logger, s settings) error {
 	// A power loss within the confirmation window would otherwise leave the device on the
 	// unconfirmed config forever. The replay runs beside the server, holding the apply; on the
 	// way out it is cancelled and waited for before the manager closes.
-	settled := manager.Settle(ctx, planeTx)
+	settled := manager.Settle(ctx, planeTx, coreTx)
 	defer func() {
 		stop()
 		<-settled
@@ -253,10 +272,20 @@ func run(log *slog.Logger, s settings) error {
 
 	// A failure does not stop the daemon: the panel must work with a
 	// missing sing-box too, just without the binary version.
-	build, err := service.Build(ctx)
-	singboxVersion := build.Version
+	coreInfo, err := service.Build(ctx)
+	singboxVersion := coreInfo.Version
 	if err != nil {
 		log.Warn("sing-box version not read", "err", err)
+	} else {
+		copied := singbox.Build{Version: coreInfo.Version, Tags: slices.Clone(coreInfo.Tags)}
+		liveBuild.Store(&copied)
+	}
+	currentCoreBuild := func() (string, []string) {
+		if b := liveBuild.Load(); b != nil {
+			return b.Version, slices.Clone(b.Tags)
+		}
+
+		return singboxVersion, slices.Clone(coreInfo.Tags)
 	}
 
 	// A missing proxy does not stop the daemon: the panel must open
@@ -367,19 +396,31 @@ func run(log *slog.Logger, s settings) error {
 		return fmt.Errorf("embedded core pin: %w", err)
 	}
 
+	requestedAddrs := httpapi.Addrs(s.addr)
+
 	updatesChecker, err := update.New(ctx, store, log, update.Options{
-		Version:        version.Version,
-		InstalledCore:  singboxVersion,
-		SchemaVersion:  version.Schema,
-		EmbeddedPin:    embeddedPin,
-		UserAgent:      "metaboxd/" + version.Version,
-		Lang:           s.lang,
-		APK:            s.apk,
-		APKKeysDir:     s.apkKeys,
-		FeedFile:       s.apkFeed,
-		Interval:       update.DefaultCheckInterval,
-		Retry:          update.DefaultRetryInterval,
-		RequestTimeout: update.DefaultRequestTimeout,
+		Version:       version.Version,
+		InstalledCore: singboxVersion,
+		LiveInstalledCore: func() string {
+			v, _ := currentCoreBuild()
+
+			return v
+		},
+		SchemaVersion:    version.Schema,
+		EmbeddedPin:      embeddedPin,
+		UserAgent:        "metaboxd/" + version.Version,
+		Lang:             s.lang,
+		APK:              s.apk,
+		APKKeysDir:       s.apkKeys,
+		FeedFile:         s.apkFeed,
+		SingboxBinary:    s.binary,
+		UBus:             s.ubus,
+		SelfUpdateScript: selfUpdateScript,
+		DaemonInitScript: daemonInitScript,
+		HealthURL:        localHealthURL(requestedAddrs),
+		Interval:         update.DefaultCheckInterval,
+		Retry:            update.DefaultRetryInterval,
+		RequestTimeout:   update.DefaultRequestTimeout,
 		Open: func(reqCtx context.Context) (http.RoundTripper, func() error, error) {
 			return egressRouter.OpenRoundTripper(reqCtx)
 		},
@@ -443,7 +484,6 @@ func run(log *slog.Logger, s settings) error {
 
 	var panelTLS cert.PanelTLS
 
-	requestedAddrs := httpapi.Addrs(s.addr)
 	if s.https {
 		panelTLS, err = cert.Panel(ctx, store, log, cert.Source{
 			Cert:  s.httpsCert,
@@ -486,7 +526,7 @@ func run(log *slog.Logger, s settings) error {
 		Lang:           s.lang,
 		Version:        version.Version,
 		SingboxVersion: singboxVersion,
-		SingboxTags:    build.Tags,
+		SingboxTags:    coreInfo.Tags,
 		SchemaVersion:  version.Schema,
 		Service:        mcp.ServiceReader(serviceState),
 		Runtime:        source,
@@ -529,8 +569,8 @@ func run(log *slog.Logger, s settings) error {
 	cachedRuleSets := ruleset.NewCachedReader(store, manager.CachePath)
 
 	var coreBuild *contract.CoreBuild
-	if build.Tags != nil {
-		coreBuild = &contract.CoreBuild{Tags: build.Tags}
+	if coreInfo.Tags != nil {
+		coreBuild = &contract.CoreBuild{Tags: coreInfo.Tags}
 	}
 	var runtimeSources []contract.RuntimeSource
 	if clashHandler != nil {
@@ -590,7 +630,8 @@ func run(log *slog.Logger, s settings) error {
 		Version:        version.Version,
 		Auth:           guard,
 		SingboxVersion: singboxVersion,
-		SingboxTags:    build.Tags,
+		SingboxTags:    coreInfo.Tags,
+		LiveCoreBuild:  currentCoreBuild,
 		AllowedOrigin:  s.allowedOrigin,
 		SPA:            spa,
 		Service:        service,
@@ -625,6 +666,7 @@ func run(log *slog.Logger, s settings) error {
 		CA:             panelTLS.CA,
 		Access:         accessReader,
 		Updates:        updatesChecker,
+		CoreUpdates:    coreTx,
 		RequestedAddrs: requestedAddrs,
 		BoundAddrs:     boundAddrs,
 		FailedAddrs:    failedAddrs,
@@ -710,12 +752,13 @@ func build(
 	s settings,
 	store *config.Store,
 	plane *dataplane.Reader,
-) (*apply.Manager, *apply.Plane, *singbox.Client, error) {
+	onCoreInstalled func(context.Context, *singbox.Client),
+) (*apply.Manager, *apply.Plane, *apply.Core, *singbox.Client, error) {
 	exec := singbox.NewExec(binaryTimeout)
 
 	service, err := singbox.New(exec, s.binary, initScript, s.logread, procd.New(exec.Command, s.ubus))
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 
 	health := clashapi.NewChecker(healthRequestTimeout, healthPollInterval)
@@ -745,7 +788,41 @@ func build(
 		Lang:         s.lang,
 	})
 
-	return manager, planeTx, service, nil
+	coreTx := apply.NewCore(manager, store, service, health, nil, log, apply.CoreOptions{
+		Window:         s.confirmWindow,
+		CycleTimeout:   s.cycleTimeout,
+		DNS:            dns,
+		Lang:           s.lang,
+		APK:            s.apk,
+		SingboxBinary:  s.binary,
+		ForkInitScript: forkInitScript,
+		OnInstalled: func(ctx context.Context) {
+			if onCoreInstalled != nil {
+				onCoreInstalled(ctx, service)
+			}
+		},
+	})
+
+	return manager, planeTx, coreTx, service, nil
+}
+
+func localHealthURL(addrs []string) string {
+	for _, addr := range addrs {
+		host, port, err := net.SplitHostPort(addr)
+		if err != nil || port == "" {
+			continue
+		}
+		switch host {
+		case "", "0.0.0.0":
+			host = "127.0.0.1"
+		case "::":
+			host = "::1"
+		}
+
+		return "http://" + net.JoinHostPort(host, port) + "/healthz"
+	}
+
+	return "http://127.0.0.1:8080/healthz"
 }
 
 type diagVerifier struct {

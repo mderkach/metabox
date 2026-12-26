@@ -27,6 +27,7 @@ type githubRelease struct {
 type githubAsset struct {
 	Name               string `json:"name"`
 	BrowserDownloadURL string `json:"browser_download_url"`
+	Size               int64  `json:"size"`
 }
 
 func (c *Checker) checkGitHub(ctx context.Context, client *http.Client, channel Channel) (checkOutcome, error) {
@@ -113,15 +114,23 @@ func (c *Checker) checkGitHub(ctx context.Context, client *http.Client, channel 
 }
 
 func releaseMetaboxVersion(rel githubRelease) (string, bool) {
+	sem, _, ok := releaseMetaboxAsset(rel)
+
+	return sem, ok
+}
+
+func releaseMetaboxAsset(rel githubRelease) (semver string, asset githubAsset, ok bool) {
 	var apkSemver string
+	var foundAsset githubAsset
 	var hasAPK bool
 
-	for _, asset := range rel.Assets {
-		if !strings.HasPrefix(asset.Name, "metaboxd-") || !strings.HasSuffix(asset.Name, ".apk") {
+	for _, candidate := range rel.Assets {
+		if !strings.HasPrefix(candidate.Name, "metaboxd-") || !strings.HasSuffix(candidate.Name, ".apk") {
 			continue
 		}
 		hasAPK = true
-		rawVer := strings.TrimSuffix(strings.TrimPrefix(asset.Name, "metaboxd-"), ".apk")
+		foundAsset = candidate
+		rawVer := strings.TrimSuffix(strings.TrimPrefix(candidate.Name, "metaboxd-"), ".apk")
 		if sem, err := APKVersionToSemver(rawVer); err == nil {
 			apkSemver = sem
 		} else if sem, err := normalizeSemver(rawVer); err == nil {
@@ -131,17 +140,17 @@ func releaseMetaboxVersion(rel githubRelease) (string, bool) {
 		break
 	}
 	if !hasAPK {
-		return "", false
+		return "", githubAsset{}, false
 	}
 
 	if tagSem, err := normalizeSemver(rel.TagName); err == nil {
-		return tagSem, true
+		return tagSem, foundAsset, true
 	}
 	if apkSemver != "" {
-		return apkSemver, true
+		return apkSemver, foundAsset, true
 	}
 
-	return "", false
+	return "", githubAsset{}, false
 }
 
 func (c *Checker) fetchGitHubReleasePin(ctx context.Context, client *http.Client, assets []githubAsset) (*CoreRelease, error) {

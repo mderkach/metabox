@@ -46,7 +46,14 @@ import {
 } from '@entities/Route/__tests__/Route.handlers';
 import { ruleSetHandlers } from '@entities/RuleSet/__tests__/RuleSet.handlers';
 import { RUNTIME_TOPIC } from '@shared/api';
-import { UpdatesSettingsSchema, type CachedRuleSetWire, type UpdatesWire } from '@shared/api/daemon.generated';
+import {
+  UpdatesSettingsSchema,
+  type CachedRuleSetWire,
+  type PanelUpdateWire,
+  type StatusWire,
+  type TransactionWire,
+  type UpdatesWire,
+} from '@shared/api/daemon.generated';
 import { SCHEMA_FORK_VERSION } from '@shared/api/generated';
 import { MS_IN_SECOND } from '@shared/lib/time';
 
@@ -58,11 +65,18 @@ const CACHED_RULE_SETS_PATH = '/api/rule-sets/cached';
 const UPDATES_PATH = '/api/updates';
 const UPDATES_SETTINGS_PATH = '/api/updates/settings';
 const UPDATES_CHECK_PATH = '/api/updates/check';
+const UPDATES_CORE_PATH = '/api/updates/core';
+const UPDATES_CORE_STATE_PATH = '/api/updates/core/:id';
+const UPDATES_CORE_CONFIRM_PATH = '/api/updates/core/:id/confirm';
+const UPDATES_PANEL_PATH = '/api/updates/panel';
 const MOCK_LATEST_METABOX = '0.2.0-rc.1';
 const MOCK_CORE_SHA256 = '493c942e9429431df8aae2ed7df589bf3ab285f32f49d49453ee133dbd842f38';
+const MOCK_CONFIRM_WINDOW_NS = 60_000_000_000;
 
 function createMockUpdatesHandlers() {
   const installedCore = DAEMON_STATUS_FIXTURE.core.version ?? SCHEMA_FORK_VERSION;
+  let coreTransaction: TransactionWire | null = null;
+  let panelInstanceOverride: string | undefined;
   let state: UpdatesWire = {
     enabled: false,
     route: { mode: 'direct' },
@@ -73,6 +87,15 @@ function createMockUpdatesHandlers() {
     installed_core: installedCore,
     pinned_core: SCHEMA_FORK_VERSION,
   };
+
+  const currentSnapshot = (): UpdatesWire =>
+    coreTransaction === null
+      ? state
+      : {
+          ...state,
+          core_transaction: coreTransaction,
+          core_transaction_href: `/api/updates/core/${coreTransaction.id}`,
+        };
 
   const applyCheck = (): UpdatesWire => {
     const now = Math.floor(Date.now() / MS_IN_SECOND);
@@ -93,11 +116,23 @@ function createMockUpdatesHandlers() {
       last_error: undefined,
     };
 
-    return state;
+    return currentSnapshot();
   };
 
-  return [
-    http.get(UPDATES_PATH, () => HttpResponse.json(state)),
+  const status = (): Partial<StatusWire> => ({
+    ...(panelInstanceOverride === undefined
+      ? {}
+      : { instance: panelInstanceOverride, version: state.installed_metabox }),
+    ...(coreTransaction === null
+      ? {}
+      : {
+          core_transaction: coreTransaction,
+          core_transaction_href: `/api/updates/core/${coreTransaction.id}`,
+        }),
+  });
+
+  const handlers = [
+    http.get(UPDATES_PATH, () => HttpResponse.json(currentSnapshot())),
     http.put(UPDATES_SETTINGS_PATH, async ({ request }) => {
       let raw: unknown;
       try {
@@ -137,10 +172,91 @@ function createMockUpdatesHandlers() {
         return HttpResponse.json(applyCheck());
       }
 
-      return HttpResponse.json(state);
+      return HttpResponse.json(currentSnapshot());
     }),
     http.post(UPDATES_CHECK_PATH, () => HttpResponse.json(applyCheck())),
+    http.post(UPDATES_CORE_PATH, () => {
+      if (coreTransaction?.phase === 'applying' || coreTransaction?.phase === 'awaiting_confirm') {
+        return HttpResponse.json({ code: 'apply_in_progress', message: 'apply already in progress' }, { status: 409 });
+      }
+      coreTransaction = {
+        id: `mock-core-${String(Date.now())}`,
+        phase: 'awaiting_confirm',
+        window: MOCK_CONFIRM_WINDOW_NS,
+        sha256: MOCK_CORE_SHA256,
+      };
+
+      return HttpResponse.json(coreTransaction, { status: 202 });
+    }),
+    http.get(UPDATES_CORE_STATE_PATH, ({ params }) => {
+      if (coreTransaction === null || coreTransaction.id !== params.id) {
+        return HttpResponse.json(
+          { code: 'unknown_transaction', message: 'no transaction with this ID' },
+          { status: 404 }
+        );
+      }
+
+      return HttpResponse.json(coreTransaction);
+    }),
+    http.post(UPDATES_CORE_CONFIRM_PATH, ({ params }) => {
+      if (coreTransaction === null || coreTransaction.id !== params.id) {
+        return HttpResponse.json(
+          { code: 'unknown_transaction', message: 'no transaction with this ID' },
+          { status: 404 }
+        );
+      }
+      if (coreTransaction.phase !== 'awaiting_confirm') {
+        return HttpResponse.json({ code: 'nothing_to_confirm', message: 'nothing to confirm' }, { status: 409 });
+      }
+
+      coreTransaction = { ...coreTransaction, phase: 'confirmed', window: 0 };
+      state = {
+        ...state,
+        installed_core: state.core?.latest ?? state.installed_core,
+      };
+
+      return HttpResponse.json(coreTransaction);
+    }),
+    http.post(UPDATES_PANEL_PATH, async ({ request }) => {
+      if (coreTransaction?.phase === 'applying' || coreTransaction?.phase === 'awaiting_confirm') {
+        return HttpResponse.json({ code: 'apply_in_progress', message: 'apply already in progress' }, { status: 409 });
+      }
+
+      await request.arrayBuffer();
+      const now = Math.floor(Date.now() / MS_IN_SECOND);
+      const targetVersion = state.metabox?.latest ?? MOCK_LATEST_METABOX;
+      const previousVersion = state.installed_metabox;
+      const outcome: PanelUpdateWire = {
+        phase: 'applying',
+        target_version: targetVersion,
+        previous_version: previousVersion,
+        started_at: now,
+      };
+
+      state = {
+        ...state,
+        installed_metabox: targetVersion,
+        self_update: {
+          ...outcome,
+          phase: 'confirmed',
+          finished_at: now,
+        },
+      };
+      panelInstanceOverride = `mock-panel-${String(Date.now())}`;
+
+      return HttpResponse.json(outcome, { status: 202 });
+    }),
+    http.delete(UPDATES_PANEL_PATH, () => {
+      state = {
+        ...state,
+        self_update: undefined,
+      };
+
+      return new HttpResponse(null, { status: 204 });
+    }),
   ];
+
+  return { handlers, status };
 }
 
 let memorySample = 0;
@@ -199,6 +315,7 @@ export function createMissingHandlers(connections = 0) {
         };
 
   const dataplane = createDataplaneMock();
+  const updates = createMockUpdatesHandlers();
   const checkedAt = Math.floor(Date.now() / MS_IN_SECOND);
   const cacheByTag: Record<string, Partial<Omit<CachedRuleSetWire, 'tag'>>> = {
     gemini: { state: 'cached', checked_at: checkedAt, size: 1328 },
@@ -226,7 +343,7 @@ export function createMissingHandlers(connections = 0) {
 
   return [
     ...createAccessHandlers(),
-    ...createMockUpdatesHandlers(),
+    ...updates.handlers,
     ...createAuthHandlers({ others: OTHER_SESSIONS_FIXTURE }),
     ...createMcpHandlers(),
     standConfigHandler,
@@ -245,7 +362,7 @@ export function createMissingHandlers(connections = 0) {
         recent: TRAFFIC_HISTORY_FIXTURE.recent.map((_, index, all) => streamSampleAt(index - all.length + 1)),
       })
     ),
-    ...createStatefulDaemonHandlers(dataplane.status),
+    ...createStatefulDaemonHandlers(() => ({ ...dataplane.status(), ...updates.status() })),
     ...dataplane.handlers,
     ...createStatefulProxyHandlers(STAND_PROXIES_FIXTURE, STAND_PROVIDERS_FIXTURE, {
       'old-lab': { label: 'Lab', norm_ms: 180, unused: true },

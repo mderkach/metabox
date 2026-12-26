@@ -44,15 +44,17 @@ var (
 // Names of service files in the daemon directory. They are not configurable: the directory
 // is set by a flag, and the layout inside it is the daemon's own concern.
 const (
-	backupName   = "config.backup"
-	stateName    = "apply.json"
-	planeName    = "dataplane.json"
-	ruleSetsName = "rule-sets.json"
-	updatesName  = "updates.json"
-	devicesName  = "devices.json"
-	authName     = "auth.json"
-	sessionsName = "sessions.json"
-	mcpName      = "mcp.json"
+	backupName      = "config.backup"
+	stateName       = "apply.json"
+	planeName       = "dataplane.json"
+	coreApplyName   = "core-apply.json"
+	panelUpdateName = "update.json"
+	ruleSetsName    = "rule-sets.json"
+	updatesName     = "updates.json"
+	devicesName     = "devices.json"
+	authName        = "auth.json"
+	sessionsName    = "sessions.json"
+	mcpName         = "mcp.json"
 	// tlsDir holds the panel certificates and keys under the service directory.
 	tlsDir = "tls"
 )
@@ -113,6 +115,11 @@ func (s *Store) BackupPath() string {
 // StatePath returns the full path to the transaction state file.
 func (s *Store) StatePath() string {
 	return filepath.Join(s.serviceDir, stateName)
+}
+
+// PanelUpdatePath returns the full path to the detached self-update outcome file.
+func (s *Store) PanelUpdatePath() string {
+	return filepath.Join(s.serviceDir, panelUpdateName)
 }
 
 // Read returns the current config. A missing file or directory is ErrNoConfig.
@@ -653,6 +660,11 @@ func (s *Store) ReadPlaneState(ctx context.Context) ([]byte, error) {
 	return s.readState(ctx, planeName)
 }
 
+// ReadCoreState returns the saved core package Apply transaction state.
+func (s *Store) ReadCoreState(ctx context.Context) ([]byte, error) {
+	return s.readState(ctx, coreApplyName)
+}
+
 func (s *Store) readState(ctx context.Context, name string) ([]byte, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -701,6 +713,11 @@ func (s *Store) WritePlaneState(ctx context.Context, data []byte) error {
 	return s.writeState(ctx, planeName, data)
 }
 
+// WriteCoreState saves the core package Apply transaction state atomically.
+func (s *Store) WriteCoreState(ctx context.Context, data []byte) error {
+	return s.writeState(ctx, coreApplyName, data)
+}
+
 func (s *Store) writeState(ctx context.Context, name string, data []byte) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -737,6 +754,11 @@ func (s *Store) ClearPlaneState(ctx context.Context) error {
 	return s.clearState(ctx, planeName)
 }
 
+// ClearCoreState removes the state of a finished core package Apply transaction.
+func (s *Store) ClearCoreState(ctx context.Context) error {
+	return s.clearState(ctx, coreApplyName)
+}
+
 func (s *Store) clearState(ctx context.Context, name string) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -746,6 +768,9 @@ func (s *Store) clearState(ctx context.Context, name string) error {
 	defer s.mu.Unlock()
 
 	root, err := openRoot(s.serviceDir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
 	if err != nil {
 		return err
 	}
@@ -851,6 +876,57 @@ func (s *Store) WriteUpdates(ctx context.Context, data []byte) error {
 	defer func() { _ = root.Close() }()
 
 	return writeAtomic(root, updatesName, data, securePerm)
+}
+
+// ReadPanelUpdate returns the detached metaboxd self-update outcome from update.json.
+// A missing file or service directory satisfies errors.Is(err, fs.ErrNotExist).
+func (s *Store) ReadPanelUpdate(ctx context.Context) ([]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	root, err := openRoot(s.serviceDir)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = root.Close() }()
+
+	data, err := root.ReadFile(panelUpdateName)
+	if err != nil {
+		return nil, fmt.Errorf("read panel update state in %s: %w", s.serviceDir, err)
+	}
+
+	return data, nil
+}
+
+// WritePanelUpdate saves the detached metaboxd self-update state atomically with 0600 permissions.
+func (s *Store) WritePanelUpdate(ctx context.Context, data []byte) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if err := ensureDir(s.serviceDir); err != nil {
+		return fmt.Errorf("service directory: %w", err)
+	}
+
+	root, err := openRoot(s.serviceDir)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = root.Close() }()
+
+	return writeAtomic(root, panelUpdateName, data, securePerm)
+}
+
+// ClearPanelUpdate removes a dismissed panel self-update outcome file.
+func (s *Store) ClearPanelUpdate(ctx context.Context) error {
+	return s.clearState(ctx, panelUpdateName)
 }
 
 // ReadDevices returns the saved device names. A missing file or

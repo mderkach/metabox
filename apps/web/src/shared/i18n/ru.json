@@ -244,6 +244,19 @@
     "session_current": "это текущая сессия, завершить её можно выходом из панели",
     "check_failed": "ядро отклонило конфиг",
     "update_settings_invalid": "настройки обновлений не приняты",
+    "insufficient_space": "недостаточно свободной памяти или места для пакета",
+    "insufficient_space_detail": "недостаточно {{resource}}: нужно {{needed}}, доступно {{available}}",
+    "space_resource": {
+      "memory": "свободной оперативной памяти",
+      "tmp": "места в /tmp",
+      "storage": "места в хранилище"
+    },
+    "package_verification_failed": "проверка подписи или контрольной суммы пакета не прошла",
+    "core_dependency_unsatisfied": "сначала обновите ядро перед установкой этой версии панели",
+    "core_dependency_unsatisfied_detail": "сначала обновите ядро минимум до {{required}} (установлено: {{installed}})",
+    "rollback_package_unavailable": "подписанный пакет отката для запущенной версии недоступен",
+    "update_unsupported": "установка пакетов недоступна на этой платформе",
+    "update_source_unavailable": "не удалось скачать пакет обновления",
     "internal": "внутренняя ошибка демона",
     "dataplane_unavailable": "Перехват трафика недоступен на этой платформе"
   },

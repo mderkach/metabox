@@ -64,6 +64,12 @@ export const ERROR_CODE = [
   'device_invalid',
   'outbound_invalid',
   'update_settings_invalid',
+  'insufficient_space',
+  'package_verification_failed',
+  'core_dependency_unsatisfied',
+  'rollback_package_unavailable',
+  'update_unsupported',
+  'update_source_unavailable',
   'dataplane_unavailable',
   'dataplane_invalid',
   'dataplane_modified',
@@ -215,11 +221,24 @@ export const UPDATE_SOURCE = [
   'github',
 ] as const
 
+export const PANEL_UPDATE_PHASE = [
+  'applying',
+  'confirmed',
+  'rolled_back',
+  'rollback_failed',
+] as const
+
 export const UPDATE_ERROR_CODE = [
   'config_missing',
   'outbound_missing',
   'route_failed',
   'sources_unavailable',
+] as const
+
+export const SPACE_RESOURCE = [
+  'memory',
+  'tmp',
+  'storage',
 ] as const
 
 export const DIAGNOSTIC_SECTION_STATUS = [
@@ -477,6 +496,10 @@ export const StatusSchema = z.object({
   dataplane_transaction: TransactionSchema.optional(),
   /** DataplaneTransactionHref is the address of the dataplane change, by the same rule as TransactionHref. */
   dataplane_transaction_href: z.string().optional(),
+  /** CoreTransaction is the last core package update in this daemon lifetime. */
+  core_transaction: TransactionSchema.optional(),
+  /** CoreTransactionHref is the address of the core package update transaction, by the same rule as TransactionHref. */
+  core_transaction_href: z.string().optional(),
   /** Recovery is kept across core and daemon restarts until dismissed. */
   recovery: RecoverySchema.optional(),
 })
@@ -960,6 +983,16 @@ export const CoreReleaseSchema = z.object({
   sha256: z.record(z.string(), z.string()).optional(),
 })
 
+/** PanelUpdate is the persisted outcome of a metaboxd self-update and the response of `POST /api/updates/panel`. */
+export const PanelUpdateSchema = z.object({
+  phase: z.string(),
+  target_version: z.string(),
+  previous_version: z.string().optional(),
+  started_at: z.int(),
+  finished_at: z.int().optional(),
+  reason: z.string().optional(),
+})
+
 /** Updates is the response of `GET /api/updates`, `PUT /api/updates/settings` and `POST /api/updates/check`. */
 export const UpdatesSchema = z.object({
   /** Enabled means the daemon checks for new releases once a day in the background. */
@@ -984,6 +1017,12 @@ export const UpdatesSchema = z.object({
   metabox: MetaboxReleaseSchema.optional(),
   /** Core is the latest pinned core release from the last successful check. */
   core: CoreReleaseSchema.optional(),
+  /** SelfUpdate is the active or last metaboxd self-update outcome recorded in update.json. */
+  self_update: PanelUpdateSchema.optional(),
+  /** CoreTransaction is the last core package update transaction in this daemon lifetime. */
+  core_transaction: TransactionSchema.optional(),
+  /** CoreTransactionHref is the address of CoreTransaction. */
+  core_transaction_href: z.string().optional(),
   /** LastErrorAt is the Unix timestamp in seconds of the failed check when LastErrorCode is set. */
   last_error_at: z.int().optional(),
   /** LastErrorCode classifies the failure of the most recent check attempt; cleared on the next successful check. */
@@ -998,6 +1037,25 @@ export const UpdatesSettingsSchema = z.object({
   enabled: z.boolean(),
   /** Route chooses how daemon internet requests reach upstream servers. */
   route: UpdateRouteSchema,
+})
+
+/** PanelUpdateRequest is the optional JSON body of `POST /api/updates/panel` for online installation. */
+export const PanelUpdateRequestSchema = z.object({
+  /** AllowWithoutRollback explicitly permits installing when previous.apk cannot be staged in /tmp. */
+  allow_without_rollback: z.boolean().optional(),
+})
+
+/** InsufficientSpaceDetails are the typed capacity numbers of an `insufficient_space` failure. */
+export const InsufficientSpaceDetailsSchema = z.object({
+  resource: z.string(),
+  needed_bytes: z.int(),
+  available_bytes: z.int(),
+})
+
+/** CoreDependencyDetails reports the unsatisfied core requirement of a `core_dependency_unsatisfied` failure. */
+export const CoreDependencyDetailsSchema = z.object({
+  required_version: z.string(),
+  installed_version: z.string().optional(),
 })
 
 /** DiagnosticPrivacy lists what the bundle masks or omits alongside retained identifiers. */
@@ -1569,6 +1627,7 @@ export type CheckWire = z.infer<typeof CheckSchema>
 export type ConnectionWire = z.infer<typeof ConnectionSchema>
 export type ConnectionsSnapshotWire = z.infer<typeof ConnectionsSnapshotSchema>
 export type CoreBuildWire = z.infer<typeof CoreBuildSchema>
+export type CoreDependencyDetailsWire = z.infer<typeof CoreDependencyDetailsSchema>
 export type CoreReleaseWire = z.infer<typeof CoreReleaseSchema>
 export type CoreWire = z.infer<typeof CoreSchema>
 export type DaemonWire = z.infer<typeof DaemonSchema>
@@ -1611,6 +1670,7 @@ export type FieldErrorWire = z.infer<typeof FieldErrorSchema>
 export type HealthWire = z.infer<typeof HealthSchema>
 export type HistoryWire = z.infer<typeof HistorySchema>
 export type HitsWire = z.infer<typeof HitsSchema>
+export type InsufficientSpaceDetailsWire = z.infer<typeof InsufficientSpaceDetailsSchema>
 export type InterceptionImpactWire = z.infer<typeof InterceptionImpactSchema>
 export type LatencyHistoryWire = z.infer<typeof LatencyHistorySchema>
 export type LatencyMedianWire = z.infer<typeof LatencyMedianSchema>
@@ -1641,6 +1701,8 @@ export type PanelAccessWire = z.infer<typeof PanelAccessSchema>
 export type PanelListenersObservedWire = z.infer<typeof PanelListenersObservedSchema>
 export type PanelRestrictionsObservedWire = z.infer<typeof PanelRestrictionsObservedSchema>
 export type PanelTLSObservedWire = z.infer<typeof PanelTLSObservedSchema>
+export type PanelUpdateRequestWire = z.infer<typeof PanelUpdateRequestSchema>
+export type PanelUpdateWire = z.infer<typeof PanelUpdateSchema>
 export type PasswordChangeWire = z.infer<typeof PasswordChangeSchema>
 export type PointWire = z.infer<typeof PointSchema>
 export type ProcessWire = z.infer<typeof ProcessSchema>

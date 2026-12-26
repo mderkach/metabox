@@ -1,8 +1,16 @@
 import i18next, { type ParseKeys } from 'i18next';
 
 import { SHARED_NS } from '../i18n';
+import { formatBytes } from '../lib/format';
 import { ApiError } from './ApiError';
-import { CACHE_WRITER_KIND, CacheTagConflictDetailsSchema, ERROR_CODE } from './daemon.generated';
+import {
+  CACHE_WRITER_KIND,
+  CacheTagConflictDetailsSchema,
+  CoreDependencyDetailsSchema,
+  ERROR_CODE,
+  InsufficientSpaceDetailsSchema,
+  SPACE_RESOURCE,
+} from './daemon.generated';
 
 /**
  * Daemon failure code. The set is declared in its `internal/contract` and arrives
@@ -13,12 +21,19 @@ import { CACHE_WRITER_KIND, CacheTagConflictDetailsSchema, ERROR_CODE } from './
 export type ApiFailureCode = (typeof ERROR_CODE)[number];
 
 type CacheWriterKind = (typeof CACHE_WRITER_KIND)[number];
+type SpaceResource = (typeof SPACE_RESOURCE)[number];
 
 const CACHE_WRITER_KEY: Readonly<Record<CacheWriterKind, ParseKeys<typeof SHARED_NS>>> = {
   provider: 'failure.cache_writer.provider',
   rule_set: 'failure.cache_writer.rule_set',
   warp_endpoint: 'failure.cache_writer.warp_endpoint',
   masque_outbound: 'failure.cache_writer.masque_outbound',
+};
+
+const SPACE_RESOURCE_KEY: Readonly<Record<SpaceResource, ParseKeys<typeof SHARED_NS>>> = {
+  memory: 'failure.space_resource.memory',
+  tmp: 'failure.space_resource.tmp',
+  storage: 'failure.space_resource.storage',
 };
 
 const FAILURE_KEY: Readonly<Record<ApiFailureCode, ParseKeys<typeof SHARED_NS>>> = {
@@ -62,6 +77,12 @@ const FAILURE_KEY: Readonly<Record<ApiFailureCode, ParseKeys<typeof SHARED_NS>>>
   session_current: 'failure.session_current',
   check_failed: 'failure.check_failed',
   update_settings_invalid: 'failure.update_settings_invalid',
+  insufficient_space: 'failure.insufficient_space',
+  package_verification_failed: 'failure.package_verification_failed',
+  core_dependency_unsatisfied: 'failure.core_dependency_unsatisfied',
+  rollback_package_unavailable: 'failure.rollback_package_unavailable',
+  update_unsupported: 'failure.update_unsupported',
+  update_source_unavailable: 'failure.update_source_unavailable',
   internal: 'failure.internal',
 };
 
@@ -71,6 +92,10 @@ function isKnownCode(code: string | null): code is ApiFailureCode {
 
 function isCacheWriterKind(value: string): value is CacheWriterKind {
   return value in CACHE_WRITER_KEY;
+}
+
+function isSpaceResource(value: string): value is SpaceResource {
+  return value in SPACE_RESOURCE_KEY;
 }
 
 function formatCacheTagConflict(details: unknown): string | null {
@@ -94,6 +119,38 @@ function formatCacheTagConflict(details: unknown): string | null {
   });
 }
 
+function formatInsufficientSpace(details: unknown): string | null {
+  const parsed = InsufficientSpaceDetailsSchema.safeParse(details);
+  if (!parsed.success || !isSpaceResource(parsed.data.resource)) {
+    return null;
+  }
+
+  return i18next.t('failure.insufficient_space_detail', {
+    ns: SHARED_NS,
+    resource: i18next.t(SPACE_RESOURCE_KEY[parsed.data.resource], { ns: SHARED_NS }),
+    needed: formatBytes(parsed.data.needed_bytes),
+    available: formatBytes(parsed.data.available_bytes),
+  });
+}
+
+function formatCoreDependency(details: unknown): string | null {
+  const parsed = CoreDependencyDetailsSchema.safeParse(details);
+  if (
+    !parsed.success ||
+    parsed.data.required_version === '' ||
+    parsed.data.installed_version === undefined ||
+    parsed.data.installed_version === ''
+  ) {
+    return null;
+  }
+
+  return i18next.t('failure.core_dependency_unsatisfied_detail', {
+    ns: SHARED_NS,
+    required: parsed.data.required_version,
+    installed: parsed.data.installed_version,
+  });
+}
+
 /**
  * Failure reason in the user's words or `null` when the code was not known to the
  * daemon. An unfamiliar code is a new kind of failure: the panel has no translation for it,
@@ -106,6 +163,20 @@ export function failureText(error: unknown): string | null {
 
   if (error.code === 'cache_tag_conflict') {
     const detailed = formatCacheTagConflict(error.details);
+    if (detailed !== null) {
+      return detailed;
+    }
+  }
+
+  if (error.code === 'insufficient_space') {
+    const detailed = formatInsufficientSpace(error.details);
+    if (detailed !== null) {
+      return detailed;
+    }
+  }
+
+  if (error.code === 'core_dependency_unsatisfied') {
+    const detailed = formatCoreDependency(error.details);
     if (detailed !== null) {
       return detailed;
     }

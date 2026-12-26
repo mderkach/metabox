@@ -1,0 +1,237 @@
+#!/bin/sh
+# Detached one-shot procd helper that upgrades metaboxd via apk (enforcing the feed
+# public key without --allow-untrusted), polls /healthz for the target version, and
+# rolls back to the staged previous signed .apk if apk add fails or the new daemon
+# does not answer within the health timeout.
+
+set -u
+
+STATE_FILE=""
+CANDIDATE=""
+PREVIOUS=""
+TARGET_VERSION=""
+PREVIOUS_VERSION=""
+HEALTH_URL=""
+APK="/usr/bin/apk"
+INIT_SCRIPT="/etc/init.d/metaboxd"
+UBUS="/bin/ubus"
+STARTED_AT=""
+TIMEOUT=30
+SERVICE_NAME="metabox-update"
+
+while [ $# -gt 0 ]; do
+	case "$1" in
+	--state-file)
+		STATE_FILE="${2:-}"
+		shift 2
+		;;
+	--candidate)
+		CANDIDATE="${2:-}"
+		shift 2
+		;;
+	--previous)
+		PREVIOUS="${2:-}"
+		shift 2
+		;;
+	--target-version)
+		TARGET_VERSION="${2:-}"
+		shift 2
+		;;
+	--previous-version)
+		PREVIOUS_VERSION="${2:-}"
+		shift 2
+		;;
+	--health-url)
+		HEALTH_URL="${2:-}"
+		shift 2
+		;;
+	--apk)
+		APK="${2:-}"
+		shift 2
+		;;
+	--init-script)
+		INIT_SCRIPT="${2:-}"
+		shift 2
+		;;
+	--ubus)
+		UBUS="${2:-}"
+		shift 2
+		;;
+	--started-at)
+		STARTED_AT="${2:-}"
+		shift 2
+		;;
+	--timeout)
+		TIMEOUT="${2:-30}"
+		shift 2
+		;;
+	*)
+		echo "self-update: unknown argument: $1" >&2
+		exit 2
+		;;
+	esac
+done
+
+if [ -z "$STATE_FILE" ] || [ -z "$CANDIDATE" ] || [ -z "$TARGET_VERSION" ] || [ -z "$HEALTH_URL" ]; then
+	echo "self-update: missing required arguments" >&2
+	exit 2
+fi
+
+if [ -z "$STARTED_AT" ]; then
+	STARTED_AT="$(date +%s 2>/dev/null || echo 0)"
+fi
+
+json_escape() {
+	printf '%s' "$1" | tr '\r\n\t' '   ' | sed 's/\\/\\\\/g; s/"/\\"/g'
+}
+
+write_state() {
+	phase="$1"
+	reason="${2:-}"
+	finished_at="$(date +%s 2>/dev/null || echo "$STARTED_AT")"
+	state_dir="$(dirname "$STATE_FILE")"
+	mkdir -p "$state_dir" 2>/dev/null || true
+	chmod 0700 "$state_dir" 2>/dev/null || true
+
+	tmp_file="${STATE_FILE}.tmp.$$"
+	(
+		umask 077
+		esc_phase="$(json_escape "$phase")"
+		esc_target="$(json_escape "$TARGET_VERSION")"
+		esc_prev="$(json_escape "$PREVIOUS_VERSION")"
+		esc_reason="$(json_escape "$reason")"
+		if [ -n "$esc_reason" ]; then
+			printf '{"phase":"%s","target_version":"%s","previous_version":"%s","started_at":%s,"finished_at":%s,"reason":"%s"}\n' \
+				"$esc_phase" "$esc_target" "$esc_prev" "$STARTED_AT" "$finished_at" "$esc_reason" >"$tmp_file"
+		else
+			printf '{"phase":"%s","target_version":"%s","previous_version":"%s","started_at":%s,"finished_at":%s}\n' \
+				"$esc_phase" "$esc_target" "$esc_prev" "$STARTED_AT" "$finished_at" >"$tmp_file"
+		fi
+	) && chmod 0600 "$tmp_file" 2>/dev/null && mv -f "$tmp_file" "$STATE_FILE"
+}
+
+cleanup_service() {
+	if [ -n "$UBUS" ] && [ -x "$UBUS" ]; then
+		"$UBUS" call service delete "{\"name\":\"$SERVICE_NAME\"}" >/dev/null 2>&1 || true
+	fi
+}
+
+fetch_health_version() {
+	body=""
+	if command -v wget >/dev/null 2>&1; then
+		case "$HEALTH_URL" in
+		https://*)
+			body="$(wget -q --no-check-certificate -T 2 -O - "$HEALTH_URL" 2>/dev/null || true)"
+			;;
+		*)
+			body="$(wget -q -T 2 -O - "$HEALTH_URL" 2>/dev/null || true)"
+			;;
+		esac
+	elif command -v curl >/dev/null 2>&1; then
+		body="$(curl -fsSk --max-time 2 "$HEALTH_URL" 2>/dev/null || true)"
+	fi
+
+	[ -n "$body" ] || return 1
+
+	if command -v jsonfilter >/dev/null 2>&1; then
+		ver="$(printf '%s' "$body" | jsonfilter -e '@.version' 2>/dev/null || true)"
+	else
+		ver="$(printf '%s' "$body" | sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
+	fi
+
+	[ -n "$ver" ] || return 1
+	printf '%s' "$ver"
+	return 0
+}
+
+wait_for_version() {
+	want="$1"
+	restarted_once=0
+	elapsed=0
+	while [ "$elapsed" -lt "$TIMEOUT" ]; do
+		reported="$(fetch_health_version || true)"
+		if [ "$reported" = "$want" ]; then
+			return 0
+		fi
+		# post-upgrade restarts a running metaboxd inside apk add; if the previous daemon
+		# is still answering after apk add completed or the service was stopped, trigger
+		# one explicit restart through the init script.
+		if [ "$restarted_once" -eq 0 ] && [ -x "$INIT_SCRIPT" ]; then
+			if [ -n "$reported" ] && [ "$reported" != "$want" ]; then
+				"$INIT_SCRIPT" restart >/dev/null 2>&1 || true
+				restarted_once=1
+			elif ! "$INIT_SCRIPT" running >/dev/null 2>&1; then
+				"$INIT_SCRIPT" restart >/dev/null 2>&1 || true
+				restarted_once=1
+			fi
+		fi
+		sleep 1
+		elapsed=$((elapsed + 1))
+	done
+
+	reported="$(fetch_health_version || true)"
+	[ "$reported" = "$want" ]
+}
+
+apk_install_signed() {
+	pkg="$1"
+	out="$("$APK" add --no-network "$pkg" 2>&1)" && return 0
+	case "$out" in
+	*unrecognized* | *unknown*option* | *illegal*option* | *invalid*option*)
+		out="$("$APK" add "$pkg" 2>&1)" && return 0
+		;;
+	esac
+	printf '%s' "$out"
+	return 1
+}
+
+fail_reason=""
+install_out="$(apk_install_signed "$CANDIDATE")"
+install_rc=$?
+
+if [ "$install_rc" -ne 0 ]; then
+	fail_reason="apk add failed: $install_out"
+else
+	if wait_for_version "$TARGET_VERSION"; then
+		cache_target="$PREVIOUS"
+		if [ -z "$cache_target" ]; then
+			cache_target="$(dirname "$CANDIDATE")/previous.apk"
+		fi
+		mv -f "$CANDIDATE" "$cache_target" 2>/dev/null || rm -f "$CANDIDATE" 2>/dev/null || true
+		chmod 0600 "$cache_target" 2>/dev/null || true
+		write_state "confirmed" ""
+		cleanup_service
+		exit 0
+	fi
+	fail_reason="metaboxd $TARGET_VERSION did not answer /healthz within ${TIMEOUT}s"
+fi
+
+rm -f "$CANDIDATE" 2>/dev/null || true
+
+if [ -z "$PREVIOUS" ] || [ ! -f "$PREVIOUS" ]; then
+	write_state "rollback_failed" "$fail_reason; no staged previous.apk available"
+	cleanup_service
+	exit 1
+fi
+
+rb_out="$(apk_install_signed "$PREVIOUS")"
+rb_rc=$?
+if [ "$rb_rc" -ne 0 ]; then
+	write_state "rollback_failed" "$fail_reason; apk rollback failed: $rb_out"
+	cleanup_service
+	exit 1
+fi
+
+if [ -x "$INIT_SCRIPT" ]; then
+	"$INIT_SCRIPT" restart >/dev/null 2>&1 || true
+fi
+
+if [ -n "$PREVIOUS_VERSION" ] && ! wait_for_version "$PREVIOUS_VERSION"; then
+	write_state "rollback_failed" "$fail_reason; restored metaboxd $PREVIOUS_VERSION did not answer /healthz within ${TIMEOUT}s"
+	cleanup_service
+	exit 1
+fi
+
+write_state "rolled_back" "$fail_reason"
+cleanup_service
+exit 1

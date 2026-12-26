@@ -28,6 +28,8 @@ const (
 	DefaultRetryInterval = time.Hour
 	// DefaultRequestTimeout bounds a single release metadata HTTP request.
 	DefaultRequestTimeout = 30 * time.Second
+	// DefaultInstallTimeout bounds a package download batch.
+	DefaultInstallTimeout = 5 * time.Minute
 )
 
 // Channel is the release stream the router follows.
@@ -99,6 +101,7 @@ type Snapshot struct {
 	CheckedAt               *int64
 	Metabox                 *MetaboxRelease
 	Core                    *CoreRelease
+	SelfUpdate              *PanelUpdate
 	LastErrorAt             *int64
 	LastErrorCode           ErrorCode
 	LastError               string
@@ -110,30 +113,51 @@ type Store interface {
 	WriteUpdates(ctx context.Context, data []byte) error
 }
 
+// PanelStateStore persists <state-dir>/update.json written by the daemon and /lib/metabox/self-update.
+type PanelStateStore interface {
+	ReadPanelUpdate(ctx context.Context) ([]byte, error)
+	WritePanelUpdate(ctx context.Context, data []byte) error
+	ClearPanelUpdate(ctx context.Context) error
+	PanelUpdatePath() string
+}
+
 // TransportOpener opens a keep-alive HTTP transport for one release check batch
 // and returns its teardown callback.
 type TransportOpener func(ctx context.Context) (http.RoundTripper, func() error, error)
 
 // Options configures Checker.
 type Options struct {
-	Version        string
-	InstalledCore  string
-	SchemaVersion  string
-	EmbeddedPin    string
-	UserAgent      string
-	Lang           locale.Lang
-	APK            string
-	APKKeysDir     string
-	FeedFile       string
-	GitHubAPI      string
-	GitHubRepo     string
-	TempDir        string
-	Interval       time.Duration
-	Retry          time.Duration
-	RequestTimeout time.Duration
-	Open           TransportOpener
-	Command        CommandRunner
-	Now            func() time.Time
+	Version            string
+	InstalledCore      string
+	LiveInstalledCore  func() string
+	SchemaVersion      string
+	EmbeddedPin        string
+	UserAgent          string
+	Lang               locale.Lang
+	APK                string
+	APKKeysDir         string
+	APKArchFile        string
+	FeedFile           string
+	GitHubAPI          string
+	GitHubRepo         string
+	CoreReleaseBaseURL string
+	SingboxBinary      string
+	MetaboxBinary      string
+	UBus               string
+	SelfUpdateScript   string
+	DaemonInitScript   string
+	HealthURL          string
+	HelperTimeoutSec   int
+	TempDir            string
+	Space              SpaceProbe
+	PanelStore         PanelStateStore
+	Interval           time.Duration
+	Retry              time.Duration
+	RequestTimeout     time.Duration
+	InstallTimeout     time.Duration
+	Open               TransportOpener
+	Command            CommandRunner
+	Now                func() time.Time
 }
 
 type persistedFile struct {
@@ -149,17 +173,20 @@ type persistedFile struct {
 
 // Checker manages release checks, the shared route setting and persistent check state.
 type Checker struct {
-	store       Store
-	log         *slog.Logger
-	opts        Options
-	embeddedPin *Pin
-	run         CommandRunner
-	now         func() time.Time
-	interval    time.Duration
-	retry       time.Duration
-	reqTimeout  time.Duration
+	store          Store
+	panelStore     PanelStateStore
+	log            *slog.Logger
+	opts           Options
+	embeddedPin    *Pin
+	run            CommandRunner
+	now            func() time.Time
+	interval       time.Duration
+	retry          time.Duration
+	reqTimeout     time.Duration
+	installTimeout time.Duration
 
 	checkSlot chan struct{}
+	panelSlot chan struct{}
 
 	mu    sync.Mutex
 	state persistedFile
@@ -192,6 +219,18 @@ func New(ctx context.Context, store Store, log *slog.Logger, opts Options) (*Che
 		reqTimeout = DefaultRequestTimeout
 	}
 
+	installTimeout := opts.InstallTimeout
+	if installTimeout <= 0 {
+		installTimeout = DefaultInstallTimeout
+	}
+
+	panelStore := opts.PanelStore
+	if panelStore == nil {
+		if ps, ok := store.(PanelStateStore); ok {
+			panelStore = ps
+		}
+	}
+
 	runner := opts.Command
 	if runner == nil {
 		runner = defaultCommandRunner
@@ -212,16 +251,19 @@ func New(ctx context.Context, store Store, log *slog.Logger, opts Options) (*Che
 	}
 
 	c := &Checker{
-		store:       store,
-		log:         log,
-		opts:        opts,
-		embeddedPin: embedded,
-		run:         runner,
-		now:         clock,
-		interval:    interval,
-		retry:       retry,
-		reqTimeout:  reqTimeout,
-		checkSlot:   make(chan struct{}, 1),
+		store:          store,
+		panelStore:     panelStore,
+		log:            log,
+		opts:           opts,
+		embeddedPin:    embedded,
+		run:            runner,
+		now:            clock,
+		interval:       interval,
+		retry:          retry,
+		reqTimeout:     reqTimeout,
+		installTimeout: installTimeout,
+		checkSlot:      make(chan struct{}, 1),
+		panelSlot:      make(chan struct{}, 1),
 		state: persistedFile{
 			Enabled: false,
 			Route:   egress.DefaultRoute(),
@@ -507,8 +549,16 @@ func (c *Checker) runCheck(ctx context.Context) (Snapshot, error) {
 }
 
 func (c *Checker) openClient(ctx context.Context) (*http.Client, func() error, error) {
+	return c.openClientWithTimeout(ctx, c.reqTimeout)
+}
+
+func (c *Checker) openInstallClient(ctx context.Context) (*http.Client, func() error, error) {
+	return c.openClientWithTimeout(ctx, c.installTimeout)
+}
+
+func (c *Checker) openClientWithTimeout(ctx context.Context, timeout time.Duration) (*http.Client, func() error, error) {
 	if c.opts.Open == nil {
-		return &http.Client{Timeout: c.reqTimeout}, nil, nil
+		return &http.Client{Timeout: timeout}, nil, nil
 	}
 
 	rt, closeFn, err := c.opts.Open(ctx)
@@ -518,7 +568,7 @@ func (c *Checker) openClient(ctx context.Context) (*http.Client, func() error, e
 
 	return &http.Client{
 		Transport: rt,
-		Timeout:   c.reqTimeout,
+		Timeout:   timeout,
 	}, closeFn, nil
 }
 
@@ -640,15 +690,26 @@ func (c *Checker) buildSnapshot(state persistedFile) Snapshot {
 		FeedConfigured:          sub.configured,
 		PackageManagerAvailable: fileExecutable(c.opts.APK),
 		InstalledMetabox:        c.opts.Version,
-		InstalledCore:           c.opts.InstalledCore,
+		InstalledCore:           c.installedCoreVersion(),
 		PinnedCore:              c.pinnedCoreVersion(),
 		CheckedAt:               cloneInt64(state.CheckedAt),
 		Metabox:                 cloneMetabox(state.Metabox),
 		Core:                    cloneCore(state.Core),
+		SelfUpdate:              c.readSelfUpdate(context.Background()),
 		LastErrorAt:             cloneInt64(state.LastErrorAt),
 		LastErrorCode:           state.LastErrorCode,
 		LastError:               state.LastError,
 	}
+}
+
+func (c *Checker) installedCoreVersion() string {
+	if c.opts.LiveInstalledCore != nil {
+		if v := c.opts.LiveInstalledCore(); v != "" {
+			return v
+		}
+	}
+
+	return c.opts.InstalledCore
 }
 
 func (c *Checker) pinnedCoreVersion() string {

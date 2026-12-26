@@ -237,6 +237,19 @@
     "session_current": "this is the current session, sign out to end it",
     "check_failed": "the core rejected the config",
     "update_settings_invalid": "the update settings are invalid",
+    "insufficient_space": "not enough free memory or storage for the package",
+    "insufficient_space_detail": "not enough {{resource}}: {{needed}} needed, {{available}} available",
+    "space_resource": {
+      "memory": "available memory",
+      "tmp": "/tmp space",
+      "storage": "storage space"
+    },
+    "package_verification_failed": "package signature or checksum verification did not pass",
+    "core_dependency_unsatisfied": "update the core before installing this panel release",
+    "core_dependency_unsatisfied_detail": "update the core to at least {{required}} first (installed: {{installed}})",
+    "rollback_package_unavailable": "the signed rollback package for the running version is unavailable",
+    "update_unsupported": "package installation is unavailable on this platform",
+    "update_source_unavailable": "could not download the update package",
     "internal": "an internal daemon error",
     "dataplane_unavailable": "Traffic interception is unavailable on this platform"
   },
