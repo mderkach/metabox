@@ -142,6 +142,11 @@ FORK_DEP="$(printf '%s' "$ORIG_CORE_PIN_VER" | sed 's/-extended-/./')"
 
 ORIG_CORE_VER="$(apk_installed_version sing-box-extended)"
 [ -n "$ORIG_CORE_VER" ] || fail "sing-box-extended is not listed in /lib/apk/db/installed"
+ORIG_CORE_DEPS="$(in_target "awk '
+	/^\$/ { if (m) exit; next }
+	\$0 == \"P:sing-box-extended\" { m = 1; next }
+	m && /^D:/ { print substr(\$0, 3); exit }
+' /lib/apk/db/installed")"
 ORIG_CORE_SHA="$(in_target "sha256sum /usr/bin/sing-box | awk '{print \$1}'")"
 
 HEALTH_URL="$(in_target '
@@ -173,6 +178,7 @@ docker run --rm -i \
 	-e "FORK_DEP=$FORK_DEP" \
 	-e "ORIG_CORE_PIN_VER=$ORIG_CORE_PIN_VER" \
 	-e "ORIG_CORE_VER=$ORIG_CORE_VER" \
+	-e "ORIG_CORE_DEPS=$ORIG_CORE_DEPS" \
 	-e "CORE_BROKEN_VER=$CORE_BROKEN_VER" \
 	-e "PANEL_PREV_VER=$PANEL_PREV_VER" \
 	-e "PANEL_BROKEN_VER=$PANEL_BROKEN_VER" \
@@ -204,8 +210,8 @@ fi
 exit 0
 EOF
 chmod 0755 /tmp/core-post-upgrade
-echo "   mkpkg core-broken ($CORE_BROKEN_VER)"
-apk mkpkg \
+echo "   mkpkg core-broken ($CORE_BROKEN_VER) deps=${ORIG_CORE_DEPS:-none}"
+set -- \
 	--info name:sing-box-extended \
 	--info "version:${CORE_BROKEN_VER}" \
 	--info "arch:${ARCH}" \
@@ -213,6 +219,12 @@ apk mkpkg \
 	--script post-upgrade:/tmp/core-post-upgrade \
 	--files /tmp/core-broken \
 	--output /work/core-broken.apk
+if [ -n "$ORIG_CORE_DEPS" ]; then
+	for dep in $ORIG_CORE_DEPS; do
+		set -- "$@" --info "depends:${dep}"
+	done
+fi
+apk mkpkg "$@"
 
 # Download the pinned sing-box-extended package so metaboxd's pin verification accepts it as backup/previous.apk.
 ORIG_CORE_PIN_NAME="sing-box-extended_${ORIG_CORE_PIN_VER}_openwrt_${ARCH}.apk"
