@@ -323,41 +323,53 @@ func (c *Checker) fetchOptionalNotes(ctx context.Context, client *http.Client, n
 }
 
 type adbPackageEntry struct {
-	Name    string `json:"name"`
-	Version string `json:"version"`
-	Info    *struct {
+	Name     string `json:"name"`
+	Version  string `json:"version"`
+	FileSize int64  `json:"file-size"`
+	Size     int64  `json:"size"`
+	Info     *struct {
 		Name    string `json:"name"`
 		Version string `json:"version"`
+		Size    int64  `json:"size"`
 	} `json:"info"`
 }
 
-func parseADBIndexLatestMetabox(raw string) (string, bool, error) {
+type adbMetaboxPackage struct {
+	SemVer     string
+	APKVersion string
+	Size       int64
+}
+
+func parseADBIndexMetaboxPackages(raw string) ([]adbMetaboxPackage, error) {
 	trimmed := strings.TrimSpace(raw)
 	if trimmed == "" {
-		return "", false, errors.New("empty apk adbdump output")
+		return nil, errors.New("empty apk adbdump output")
 	}
 
 	var entries []adbPackageEntry
 	if strings.HasPrefix(trimmed, "[") {
 		if err := json.Unmarshal([]byte(trimmed), &entries); err != nil {
-			return "", false, fmt.Errorf("parse apk adbdump list: %w", err)
+			return nil, fmt.Errorf("parse apk adbdump list: %w", err)
 		}
 	} else {
 		var wrapper struct {
 			Packages []adbPackageEntry `json:"packages"`
 		}
 		if err := json.Unmarshal([]byte(trimmed), &wrapper); err != nil {
-			return "", false, fmt.Errorf("parse apk adbdump object: %w", err)
+			return nil, fmt.Errorf("parse apk adbdump object: %w", err)
 		}
 		entries = wrapper.Packages
 	}
 
-	var best string
-	var found bool
+	var pkgs []adbMetaboxPackage
 	for _, entry := range entries {
 		name, ver := entry.Name, entry.Version
+		size := max(entry.FileSize, entry.Size)
 		if name == "" && entry.Info != nil {
 			name, ver = entry.Info.Name, entry.Info.Version
+			if size == 0 {
+				size = entry.Info.Size
+			}
 		}
 		if name != "metaboxd" {
 			continue
@@ -365,10 +377,28 @@ func parseADBIndexLatestMetabox(raw string) (string, bool, error) {
 
 		sem, err := APKVersionToSemver(ver)
 		if err != nil {
-			return "", false, fmt.Errorf("parse metaboxd index version %q: %w", ver, err)
+			return nil, fmt.Errorf("parse metaboxd index version %q: %w", ver, err)
 		}
-		if !found || CompareSemver(sem, best) > 0 {
-			best = sem
+		pkgs = append(pkgs, adbMetaboxPackage{
+			SemVer:     sem,
+			APKVersion: strings.TrimSpace(ver),
+			Size:       max(0, size),
+		})
+	}
+
+	return pkgs, nil
+}
+
+func parseADBIndexLatestMetabox(raw string) (string, bool, error) {
+	pkgs, err := parseADBIndexMetaboxPackages(raw)
+	if err != nil {
+		return "", false, err
+	}
+	var best string
+	var found bool
+	for _, pkg := range pkgs {
+		if !found || CompareSemver(pkg.SemVer, best) > 0 {
+			best = pkg.SemVer
 			found = true
 		}
 	}

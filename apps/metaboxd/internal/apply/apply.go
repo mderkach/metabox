@@ -664,6 +664,14 @@ func (m *Manager) reserve(ctx context.Context, base, listsBase string) (uint64, 
 	return m.hold(), nil
 }
 
+// Busy reports whether any Apply transaction or cache repair currently holds the exclusive slot.
+func (m *Manager) Busy() bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	return m.busy || m.current.Active()
+}
+
 // reserveExclusive takes the apply without checking the config: this way a dataplane model
 // change does not run concurrently with a config apply: both restart the same
 // service, and a rollback of one would return the service to the middle of the other.

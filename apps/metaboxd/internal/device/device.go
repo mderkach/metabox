@@ -364,6 +364,24 @@ func (r *Reader) load() (Load, error) {
 	return Load{One: values[0], Five: values[1], Fifteen: values[2], Cores: runtime.NumCPU()}, nil
 }
 
+// MemAvailable returns MemAvailable in bytes from <proc>/meminfo (defaulting to /proc).
+func MemAvailable(proc string) (int64, error) {
+	if proc == "" {
+		proc = defaultProc
+	}
+
+	path := filepath.Join(proc, "meminfo")
+	values, found, err := readKeyedKBFound(path, "MemAvailable")
+	if err != nil {
+		return 0, err
+	}
+	if !found["MemAvailable"] {
+		return 0, fmt.Errorf("MemAvailable missing in %s", path)
+	}
+
+	return values["MemAvailable"], nil
+}
+
 func (r *Reader) memory() (Memory, error) {
 	values, err := readKeyedKB(filepath.Join(r.proc, "meminfo"), "MemTotal", "MemAvailable")
 	if err != nil {
@@ -501,9 +519,15 @@ func readTrimmed(path string) (string, error) {
 // bytes. Keys absent from the file stay zeros: the composition of `meminfo` and
 // `status` differs from kernel to kernel.
 func readKeyedKB(path string, keys ...string) (map[string]int64, error) {
-	data, err := os.ReadFile(path)
+	values, _, err := readKeyedKBFound(path, keys...)
+
+	return values, err
+}
+
+func readKeyedKBFound(path string, keys ...string) (map[string]int64, map[string]bool, error) {
+	data, err := os.ReadFile(path) //nolint:gosec // G304: procfs root comes from daemon configuration or test directory
 	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", path, err)
+		return nil, nil, fmt.Errorf("read %s: %w", path, err)
 	}
 
 	wanted := make(map[string]struct{}, len(keys))
@@ -512,6 +536,7 @@ func readKeyedKB(path string, keys ...string) (map[string]int64, error) {
 	}
 
 	values := make(map[string]int64, len(keys))
+	foundKeys := make(map[string]bool, len(keys))
 
 	for line := range strings.Lines(string(data)) {
 		key, rest, found := strings.Cut(line, ":")
@@ -530,11 +555,12 @@ func readKeyedKB(path string, keys ...string) (map[string]int64, error) {
 
 		kb, err := strconv.ParseInt(fields[0], 10, 64)
 		if err != nil {
-			return nil, fmt.Errorf("parse %s in %s: %w", key, path, err)
+			return nil, nil, fmt.Errorf("parse %s in %s: %w", key, path, err)
 		}
 
 		values[key] = kb * bytesInKB
+		foundKeys[key] = true
 	}
 
-	return values, nil
+	return values, foundKeys, nil
 }

@@ -53,6 +53,11 @@ type Status struct {
 	// DataplaneTransactionHref is the address of the dataplane change, by the same rule as
 	// TransactionHref.
 	DataplaneTransactionHref string `json:"dataplane_transaction_href,omitempty"`
+	// CoreTransaction is the last core package update in this daemon lifetime.
+	CoreTransaction *Transaction `json:"core_transaction,omitempty"`
+	// CoreTransactionHref is the address of the core package update transaction, by the
+	// same rule as TransactionHref.
+	CoreTransactionHref string `json:"core_transaction_href,omitempty"`
 	// Recovery is kept across core and daemon restarts until dismissed.
 	Recovery *Recovery `json:"recovery,omitempty"`
 }
@@ -242,6 +247,22 @@ const (
 	ErrOutboundInvalid ErrorCode = "outbound_invalid"
 	// ErrUpdateSettingsInvalid means the update check switch or shared request route body was not accepted.
 	ErrUpdateSettingsInvalid ErrorCode = "update_settings_invalid"
+	// ErrInsufficientSpace means available RAM, /tmp space or target storage fell below the
+	// package size plus safety margin; resource, needed_bytes and available_bytes lie in Details.
+	ErrInsufficientSpace ErrorCode = "insufficient_space"
+	// ErrPackageVerificationFailed means a package failed SHA-256 pin verification or apk
+	// signature/metadata verification before installation.
+	ErrPackageVerificationFailed ErrorCode = "package_verification_failed"
+	// ErrCoreDependencyUnsatisfied means the installed core version is older than the
+	// target metaboxd package's sing-box-extended>=<fork> dependency.
+	ErrCoreDependencyUnsatisfied ErrorCode = "core_dependency_unsatisfied"
+	// ErrRollbackPackageUnavailable means previous.apk for the running metaboxd version
+	// could not be staged in /tmp and the request did not opt in without rollback.
+	ErrRollbackPackageUnavailable ErrorCode = "rollback_package_unavailable"
+	// ErrUpdateUnsupported means package installation is unavailable on this platform or architecture.
+	ErrUpdateUnsupported ErrorCode = "update_unsupported"
+	// ErrUpdateSourceUnavailable means downloading the release package over the configured route failed.
+	ErrUpdateSourceUnavailable ErrorCode = "update_source_unavailable"
 	// ErrDataplaneUnavailable means the platform has no UCI executable for dataplane settings.
 	ErrDataplaneUnavailable ErrorCode = "dataplane_unavailable"
 	// ErrDataplaneInvalid means the dataplane model was not accepted: in UCI or in

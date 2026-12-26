@@ -127,6 +127,8 @@ type Options struct {
 	// SingboxTags are the binary build tags. nil means the build composition was not
 	// read, an empty list means the binary is built without tags.
 	SingboxTags []string
+	// LiveCoreBuild returns a refreshed core version and build tags after a core package update.
+	LiveCoreBuild func() (string, []string)
 	// AllowedOrigin is an allowed Origin beyond the match with Host. An empty
 	// string means no relaxations: the origin check rule applies
 	// in pure form.
@@ -217,6 +219,8 @@ type Options struct {
 	Access AccessReader
 	// Updates manages release checks and the shared daemon internet-request route. nil disables /api/updates*.
 	Updates UpdatesManager
+	// CoreUpdates runs core package Apply transactions. nil disables /api/updates/core*.
+	CoreUpdates CoreApplier
 	// RequestedAddrs, BoundAddrs, and FailedAddrs are the startup listener snapshots for GET /api/access.
 	RequestedAddrs []string
 	BoundAddrs     []string
@@ -291,6 +295,7 @@ type Server struct {
 	version        string
 	singboxVersion string
 	singboxTags    []string
+	liveCoreBuild  func() (string, []string)
 	allowedOrigin  string
 	spa            http.Handler
 	service        Service
@@ -327,6 +332,7 @@ type Server struct {
 	ca             func() []byte
 	access         AccessReader
 	updates        UpdatesManager
+	coreUpdates    CoreApplier
 	requestedAddrs []string
 	boundAddrs     []string
 	failedAddrs    []string
@@ -349,6 +355,7 @@ func NewServer(applier Applier, reader ConfigReader, log *slog.Logger, opts Opti
 		version:        opts.Version,
 		singboxVersion: opts.SingboxVersion,
 		singboxTags:    opts.SingboxTags,
+		liveCoreBuild:  opts.LiveCoreBuild,
 		allowedOrigin:  opts.AllowedOrigin,
 		spa:            opts.SPA,
 		service:        opts.Service,
@@ -385,6 +392,7 @@ func NewServer(applier Applier, reader ConfigReader, log *slog.Logger, opts Opti
 		ca:             opts.CA,
 		access:         opts.Access,
 		updates:        opts.Updates,
+		coreUpdates:    opts.CoreUpdates,
 		requestedAddrs: opts.RequestedAddrs,
 		boundAddrs:     opts.BoundAddrs,
 		failedAddrs:    opts.FailedAddrs,
@@ -420,6 +428,13 @@ func (s *Server) routes() http.Handler {
 		mux.HandleFunc("GET /api/updates", noStore(s.handleUpdates))
 		mux.HandleFunc("PUT /api/updates/settings", noStore(s.handleUpdatesSettings))
 		mux.HandleFunc("POST /api/updates/check", noStore(s.handleUpdatesCheck))
+		mux.HandleFunc("POST /api/updates/panel", noStore(s.handleUpdatesPanel))
+		mux.HandleFunc("DELETE /api/updates/panel", noStore(s.handleDismissPanelUpdate))
+		if s.coreUpdates != nil {
+			mux.HandleFunc("POST /api/updates/core", noStore(s.handleUpdatesCoreStart))
+			mux.HandleFunc("GET /api/updates/core/{id}", noStore(s.handleUpdatesCoreState))
+			mux.HandleFunc("POST /api/updates/core/{id}/confirm", noStore(s.handleUpdatesCoreConfirm))
+		}
 	}
 	if s.notices != nil {
 		mux.HandleFunc("DELETE /api/status/recovery", s.handleDismissRecovery)
@@ -551,10 +566,19 @@ func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(s.log, w, http.StatusOK, contract.Health{Status: "ok", Version: s.version})
 }
 
+func (s *Server) currentCoreBuild() (string, []string) {
+	if s.liveCoreBuild != nil {
+		return s.liveCoreBuild()
+	}
+
+	return s.singboxVersion, s.singboxTags
+}
+
 func (s *Server) core() contract.Core {
-	core := contract.Core{Type: singbox.CoreType, Variant: singbox.Variant(s.singboxVersion), Version: s.singboxVersion}
-	if s.singboxTags != nil {
-		core.Build = &contract.CoreBuild{Tags: s.singboxTags}
+	ver, tags := s.currentCoreBuild()
+	core := contract.Core{Type: singbox.CoreType, Variant: singbox.Variant(ver), Version: ver}
+	if tags != nil {
+		core.Build = &contract.CoreBuild{Tags: tags}
 	}
 
 	return core
@@ -562,11 +586,12 @@ func (s *Server) core() contract.Core {
 
 func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
+	core := s.core()
 	body := contract.Status{
 		Version:        s.version,
 		Instance:       s.instance,
-		Core:           s.core(),
-		SingboxVersion: s.singboxVersion,
+		Core:           core,
+		SingboxVersion: core.Version,
 		ConfigPath:     s.configPath,
 		Runtime:        s.runtimeSources(),
 		// Rounded up: a window shown shorter than it is rushes the owner for nothing.
@@ -598,6 +623,13 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 		if tx := s.plane.Current(); tx.ID != "" {
 			body.DataplaneTransaction = transactionOut(tx)
 			body.DataplaneTransactionHref = "/api/dataplane/apply/" + tx.ID
+		}
+	}
+
+	if s.coreUpdates != nil {
+		if tx := s.coreUpdates.Current(); tx.ID != "" {
+			body.CoreTransaction = transactionOut(tx)
+			body.CoreTransactionHref = "/api/updates/core/" + tx.ID
 		}
 	}
 
@@ -1142,7 +1174,8 @@ func (s *Server) handleServiceState(w http.ResponseWriter, r *http.Request) {
 		s.log.Warn("service state not read", "err", err)
 	}
 
-	writeJSON(s.log, w, http.StatusOK, ServiceState(state, s.singboxVersion, err, s.observeRuntime(r.Context()), s.lang))
+	ver, _ := s.currentCoreBuild()
+	writeJSON(s.log, w, http.StatusOK, ServiceState(state, ver, err, s.observeRuntime(r.Context()), s.lang))
 }
 
 // handleServiceAction performs the action and returns the new state: the panel must not

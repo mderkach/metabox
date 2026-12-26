@@ -58,6 +58,36 @@ describe('failureText', () => {
 
     expect(failureText(err)).toBe('two shared cache entries resolve to the same tag');
   });
+
+  it.each([
+    ['en', 'not enough /tmp space: 72.0\u00a0MB needed, 50.0\u00a0MB available'],
+    ['ru', 'недостаточно места в /tmp: нужно 72.0\u00a0МБ, доступно 50.0\u00a0МБ'],
+  ])('formats insufficient_space details with needed and available byte counts (%s)', async (language, expected) => {
+    await i18next.changeLanguage(language);
+
+    const err = new ApiError(API_FAILURE.Response, 'fallback', {
+      status: 507,
+      code: 'insufficient_space',
+      details: { resource: 'tmp', needed_bytes: 72 * 1024 * 1024, available_bytes: 50 * 1024 * 1024 },
+    });
+
+    expect(failureText(err)).toBe(expected);
+  });
+
+  it.each([
+    ['en', 'update the core to at least 1.14.10.2.7.6 first (installed: 1.14.3-extended-2.7.3)'],
+    ['ru', 'сначала обновите ядро минимум до 1.14.10.2.7.6 (установлено: 1.14.3-extended-2.7.3)'],
+  ])('formats core_dependency_unsatisfied details (%s)', async (language, expected) => {
+    await i18next.changeLanguage(language);
+
+    const err = new ApiError(API_FAILURE.Response, 'fallback', {
+      status: 409,
+      code: 'core_dependency_unsatisfied',
+      details: { required_version: '1.14.10.2.7.6', installed_version: '1.14.3-extended-2.7.3' },
+    });
+
+    expect(failureText(err)).toBe(expected);
+  });
 });
 
 describe('showQueryError', () => {
