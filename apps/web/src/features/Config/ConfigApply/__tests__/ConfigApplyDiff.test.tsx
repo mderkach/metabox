@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { ConfigDocumentState } from '@entities/Config';
 import { DAEMON_ENDPOINT } from '@entities/Daemon';
 import { DAEMON_STATUS_FIXTURE } from '@entities/Daemon/__tests__/Daemon.fixture';
+import { createDeviceHandlers } from '@entities/Device/__tests__/Device.handlers';
 
 import { ConfigApplyDiff } from '../ui/ConfigApplyDiff';
 import { TestChangeLink } from './ConfigApplyLink.fixture';
@@ -58,6 +59,7 @@ const RULES = Array.from({ length: 8 }, (_, index) => ({
 describe('ConfigApplyDiff', () => {
   beforeEach(() => {
     ConfigDocumentState.getState().reset();
+    server.use(...createDeviceHandlers());
     serveConfirmWindow(DAEMON_STATUS_FIXTURE.confirm_window_seconds);
   });
 

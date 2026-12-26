@@ -20,6 +20,7 @@ import { ConfigDocumentState, ConfigDocumentStore } from '@entities/Config';
 import { CONFIG_ENDPOINT } from '@entities/Config';
 import { DAEMON_ENDPOINT } from '@entities/Daemon';
 import { DAEMON_STATUS_FIXTURE } from '@entities/Daemon/__tests__/Daemon.fixture';
+import { createDeviceHandlers } from '@entities/Device/__tests__/Device.handlers';
 import { showQueryError } from '@shared/api';
 import { fingerprint } from '@shared/lib/fingerprint';
 
@@ -96,6 +97,7 @@ describe('ConfigApplyBar', () => {
     ConfigDocumentState.getState().reset();
     serveStatus();
     serveDocument();
+    server.use(...createDeviceHandlers());
   });
 
   afterEach(() => {

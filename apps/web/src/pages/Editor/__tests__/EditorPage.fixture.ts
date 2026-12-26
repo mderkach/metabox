@@ -3,6 +3,7 @@ import { http, HttpResponse } from 'msw';
 import { ConfigDocumentState, CONFIG_ENDPOINT, findValue } from '@entities/Config';
 import { DAEMON_ENDPOINT } from '@entities/Daemon';
 import { DAEMON_STATUS_FIXTURE } from '@entities/Daemon/__tests__/Daemon.fixture';
+import { createDeviceHandlers } from '@entities/Device/__tests__/Device.handlers';
 import { ROUTE_ENDPOINT } from '@entities/Route';
 
 export const CONFIG = JSON.stringify(
@@ -79,9 +80,11 @@ export function configHandlers(text = CONFIG, hits: typeof HITS = HITS) {
   return [
     http.get(ROUTE_ENDPOINT.hits(), () => HttpResponse.json(hits)),
     http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(text)),
+    http.get(CONFIG_ENDPOINT.ruleSetFiles(), () => HttpResponse.json({ files: {}, etag: '"lists"' })),
     // The screen header opens the version history, and the apply bar polls the daemon.
     http.get(CONFIG_ENDPOINT.versions(), () => HttpResponse.json({ versions: [] })),
     http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.json(DAEMON_STATUS_FIXTURE)),
+    ...createDeviceHandlers(),
   ];
 }
 

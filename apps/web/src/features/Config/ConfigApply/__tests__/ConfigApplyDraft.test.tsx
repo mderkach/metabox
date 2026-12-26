@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONFIG_ENDPOINT, ConfigDocumentState, selectConfigStale } from '@entities/Config';
 import { DAEMON_ENDPOINT } from '@entities/Daemon';
 import { DAEMON_STATUS_FIXTURE } from '@entities/Daemon/__tests__/Daemon.fixture';
+import { createDeviceHandlers } from '@entities/Device/__tests__/Device.handlers';
 import { fingerprint } from '@shared/lib/fingerprint';
 
 import { ConfigApplyStore } from '../model/ConfigApply.store';
@@ -57,6 +58,11 @@ describe('ConfigApply draft after the cycle ends', () => {
     ConfigApplyStore.setState({ submitted: null });
     ConfigDocumentState.getState().load(APPLIED, APPLIED_ETAG);
     serveStatus();
+    server.use(
+      ...createDeviceHandlers(),
+      http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(APPLIED, { headers: { ETag: APPLIED_ETAG } })),
+      http.get(CONFIG_ENDPOINT.ruleSetFiles(), () => HttpResponse.json({ files: {}, etag: '"lists"' }))
+    );
   });
 
   it('keeps a new draft when a reload shows an Apply that this tab did not send', async () => {

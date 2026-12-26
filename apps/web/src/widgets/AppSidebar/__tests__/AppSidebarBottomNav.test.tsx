@@ -6,6 +6,7 @@ import i18next from 'i18next';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { createAuthHandlers } from '@entities/Auth/__tests__/Auth.handlers';
 import { DAEMON_ENDPOINT } from '@entities/Daemon';
 import {
   DAEMON_STATUS_FIXTURE,
@@ -13,6 +14,7 @@ import {
   SERVICE_RUNNING_FIXTURE,
 } from '@entities/Daemon/__tests__/Daemon.fixture';
 import { UPDATE_ENDPOINT } from '@entities/Update';
+import { createUpdateHandlers } from '@entities/Update/__tests__/Update.handlers';
 import { SCHEMA_FORK_VERSION } from '@shared/api/generated';
 
 import { AppSidebarBottomNav } from '../ui/AppSidebarBottomNav';
@@ -26,6 +28,8 @@ const MATCHING_SERVICE_FIXTURE = {
 describe('AppSidebarBottomNav', () => {
   beforeEach(() => {
     server.use(
+      ...createAuthHandlers(),
+      ...createUpdateHandlers(),
       http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.json(DAEMON_STATUS_FIXTURE)),
       http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json(MATCHING_SERVICE_FIXTURE))
     );

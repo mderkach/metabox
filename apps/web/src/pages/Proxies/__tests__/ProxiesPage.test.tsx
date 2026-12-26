@@ -14,6 +14,8 @@ import {
   selectConfigCurrent,
 } from '@entities/Config';
 import { configHandlers } from '@entities/Config/__tests__/Config.handlers';
+import { DAEMON_ENDPOINT } from '@entities/Daemon';
+import { DAEMON_STATUS_FIXTURE } from '@entities/Daemon/__tests__/Daemon.fixture';
 import { PROXY_ENDPOINT } from '@entities/Proxy';
 import { CLASH_PROVIDERS_FIXTURE, CLASH_PROXIES_FIXTURE } from '@entities/Proxy/__tests__/Proxy.fixture';
 import { proxyHandlers } from '@entities/Proxy/__tests__/Proxy.handlers';
@@ -23,7 +25,11 @@ import type { ProxiesLinks } from '../model/Proxies.links';
 import { ProxiesPage } from '../ui/ProxiesPage';
 
 function serveProxies() {
-  server.use(...proxyHandlers, ...configHandlers);
+  server.use(
+    ...proxyHandlers,
+    ...configHandlers,
+    http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.json(DAEMON_STATUS_FIXTURE))
+  );
 }
 
 /** Records which nodes were probed; `failing` answer as the fork does when a node is silent. */

@@ -12,7 +12,7 @@ const RANK = new Map(LAYERS.map((layer, index) => [layer, index]));
 const SRC = 'src';
 const PUBLIC_API = 'index.ts';
 const TESTS = '__tests__';
-const GENERATED = new Set(['api/generated', 'api/daemon.generated']);
+const GENERATED = new Set(['api/generated', 'api/daemon.generated', 'api/fieldMetadata.generated']);
 const OWNERS = new Set(['api', 'model']);
 const ENTITIES = 'entities';
 

@@ -4,8 +4,9 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import i18next from 'i18next';
 import { http, HttpResponse } from 'msw';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { createAuthHandlers } from '@entities/Auth/__tests__/Auth.handlers';
 import { DAEMON_ENDPOINT } from '@entities/Daemon';
 import {
   DAEMON_STATUS_FIXTURE,
@@ -13,11 +14,16 @@ import {
   SERVICE_RUNNING_FIXTURE,
   SERVICE_UNREAD_FIXTURE,
 } from '@entities/Daemon/__tests__/Daemon.fixture';
+import { createUpdateHandlers } from '@entities/Update/__tests__/Update.handlers';
 
 import { AppSidebar } from '../ui/AppSidebar';
 import { navigation } from './AppSidebar.fixture';
 
 describe('AppSidebar', () => {
+  beforeEach(() => {
+    server.use(...createAuthHandlers(), ...createUpdateHandlers());
+  });
+
   afterEach(() => {
     window.localStorage.clear();
   });

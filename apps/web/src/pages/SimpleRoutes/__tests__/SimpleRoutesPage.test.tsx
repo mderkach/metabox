@@ -7,6 +7,8 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CONFIG_ENDPOINT, ConfigDocumentStore } from '@entities/Config';
+import { DAEMON_ENDPOINT } from '@entities/Daemon';
+import { DAEMON_STATUS_FIXTURE } from '@entities/Daemon/__tests__/Daemon.fixture';
 import { DATAPLANE_ENDPOINT } from '@entities/Dataplane';
 import { DATAPLANE_FIXTURE } from '@entities/Dataplane/__tests__/Dataplane.fixture';
 import { createDeviceHandlers } from '@entities/Device/__tests__/Device.handlers';
@@ -30,6 +32,8 @@ function renderSimplePage(config: Record<string, unknown>) {
   const text = JSON.stringify(config, null, 2);
   server.use(
     http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(text, { headers: { ETag: '"test-etag"' } })),
+    http.get(CONFIG_ENDPOINT.ruleSetFiles(), () => HttpResponse.json({ files: {}, etag: '"lists"' })),
+    http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.json(DAEMON_STATUS_FIXTURE)),
     http.get(DATAPLANE_ENDPOINT.dataplane(), () => HttpResponse.json(DATAPLANE_FIXTURE))
   );
 

@@ -46,6 +46,7 @@ describe('connections screen', () => {
     ConnectionStore.getState().reset();
     mockVirtualSizes();
     serveConfig();
+    server.use(...createDeviceHandlers());
   });
 
   afterEach(() => {
@@ -626,6 +627,7 @@ describe('connections screen on a phone', () => {
     ConnectionStore.getState().reset();
     mockVirtualSizes();
     serveConfig();
+    server.use(...createDeviceHandlers());
     vi.stubGlobal('matchMedia', function matchNarrowQuery(media: string) {
       return { matches: true, media, addEventListener: vi.fn<() => void>(), removeEventListener: vi.fn<() => void>() };
     });

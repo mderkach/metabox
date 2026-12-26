@@ -74,6 +74,10 @@ tester.run('boundaries', plugin.rules.boundaries, {
     sample('src/entities/Config/model/Config.ts', "import { x } from '@shared/api/../api/generated.ts';"),
     sample('src/entities/Config/api/Config.ts', "import type { Config } from '@shared/api/generated';"),
     sample('src/entities/Config/model/Config.ts', "import('@shared/api/daemon.generated');"),
+    sample(
+      'src/entities/Config/model/Config.ts',
+      "import { FIELD_METADATA } from '@shared/api/fieldMetadata.generated';"
+    ),
     sample(test, "import { value } from '@shared/api/generated';"),
     sample(test, "import { value } from '@entities/Config/__tests__/Config.fixture';"),
     sample('src/entities/Config/__tests__/Config.test.ts', "import { value } from '@entities/Daemon';"),
@@ -132,6 +136,7 @@ tester.run('boundaries', plugin.rules.boundaries, {
     ),
     rejected(page, "import { value } from '../../../entities/Config';", /only via the alias/),
     rejected(page, "import { value } from '@shared/api/generated';", /generated shape/),
+    rejected(page, "import { FIELD_METADATA } from '@shared/api/fieldMetadata.generated';", /generated shape/),
     rejected(
       'src/entities/Config/model/Config.ts',
       "import { value } from '@entities/Daemon/@x/config/private';",

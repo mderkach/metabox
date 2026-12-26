@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { FIELD_METADATA } from '@shared/api';
+import { FIELD_METADATA } from '@shared/api/fieldMetadata.generated';
 import { SHARED_NS } from '@shared/i18n';
 
 function configFieldMetadata(registry: string, type: string | undefined, fieldPath: string) {
