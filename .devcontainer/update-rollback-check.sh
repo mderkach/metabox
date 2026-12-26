@@ -168,6 +168,7 @@ docker run --rm -i \
 	-v "$WORK:/work" \
 	-v "$REPO_ROOT/apps/metaboxd/package:/src/package:ro" \
 	-v "$REPO_ROOT/apps/metaboxd/package-scripts:/src/package-scripts:ro" \
+	-v "$REPO_ROOT/sing-box-extended.sha256:/src/sing-box-extended.sha256:ro" \
 	-e "ARCH=$ARCH" \
 	-e "FORK_DEP=$FORK_DEP" \
 	-e "ORIG_CORE_PIN_VER=$ORIG_CORE_PIN_VER" \
@@ -177,7 +178,7 @@ docker run --rm -i \
 	-e "PANEL_BROKEN_VER=$PANEL_BROKEN_VER" \
 	alpine:3.23 sh -eu <<'MKPKG_SCRIPT'
 trap 'chmod -R a+rwX /work 2>/dev/null || true' EXIT
-apk add --no-cache openssl >/dev/null
+apk add --no-cache openssl curl >/dev/null
 echo "   mkpkg versions: arch=$ARCH orig_core=$ORIG_CORE_VER broken_core=$CORE_BROKEN_VER fork_dep=$FORK_DEP panel_prev=$PANEL_PREV_VER panel_broken=$PANEL_BROKEN_VER"
 
 mkdir -p /work/keys
@@ -213,20 +214,12 @@ apk mkpkg \
 	--files /tmp/core-broken \
 	--output /work/core-broken.apk
 
-# Original sing-box-extended package to return /lib/apk/db/installed to its baseline version.
-mkdir -p /tmp/core-restore/usr/bin /tmp/core-restore/etc/init.d
-install -m 0755 /work/orig-sing-box /tmp/core-restore/usr/bin/sing-box
-if [ -f /work/orig-sing-box-init ]; then
-	install -m 0755 /work/orig-sing-box-init /tmp/core-restore/etc/init.d/sing-box
-fi
-echo "   mkpkg core-restore ($ORIG_CORE_VER)"
-apk mkpkg \
-	--info name:sing-box-extended \
-	--info "version:${ORIG_CORE_VER}" \
-	--info "arch:${ARCH}" \
-	--info description:"restored sing-box core package" \
-	--files /tmp/core-restore \
-	--output /work/core-restore.apk
+# Download the pinned sing-box-extended package so metaboxd's pin verification accepts it as backup/previous.apk.
+ORIG_CORE_PIN_NAME="sing-box-extended_${ORIG_CORE_PIN_VER}_openwrt_${ARCH}.apk"
+echo "   fetch pinned core-restore (${ORIG_CORE_PIN_NAME})"
+curl -fsSL -o /work/core-restore.apk \
+	"https://github.com/shtorm-7/sing-box-extended/releases/download/v${ORIG_CORE_PIN_VER}/${ORIG_CORE_PIN_NAME}"
+(cd /work && grep "  ${ORIG_CORE_PIN_NAME}\$" /src/sing-box-extended.sha256 | sed "s|  ${ORIG_CORE_PIN_NAME}\$|  core-restore.apk|" | sha256sum -c -)
 
 # Signed previous metaboxd package containing the real bench daemon binary.
 mkdir -p /tmp/panel-prev/usr/bin
@@ -356,6 +349,7 @@ in_target "
 					\"-ubus\",\"/bin/ubus\",
 					\"-clash-port\",\"9090\",
 					\"-health-dns-name\",\"$HEALTH_DNS_NAME\",
+					\"-cycle-timeout\",\"30s\",
 					\"-log-level\",\"info\"
 				],
 				\"stdout\":true,
