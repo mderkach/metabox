@@ -116,8 +116,10 @@ jobs:
       - run: pnpm spec:check
       - run: pnpm --filter docs run docs:build
       - run: pnpm --filter web check:design
-      - run: pnpm --filter web test
-      - run: pnpm --filter web build
+
+      # Full build: builds the SPA (`web`), checks that it reaches go:embed in the
+      # binary, and leaves `apps/web/dist` ready for the bundle budget check below.
+      - run: make daemon
       - run: pnpm --filter web check:bundle
 
       # An error-level finding fails the build; warnings do not. Every finding, warnings
@@ -142,13 +144,27 @@ jobs:
           } | tee -a "$GITHUB_STEP_SUMMARY"
           exit "$status"
 
-      # Full build: only here it is checked that the built SPA reaches
-      # go:embed and ends up in the binary.
-      - run: make daemon
+  # Non-browser Vitest suites (`node`, `unit`, `budget`, `tooling`), run in parallel
+  # with static checks and the production build.
+  web-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-  # Tests that need a real browser: Base UI dropdowns, layout, pointer events, and the e2e
-  # scenarios on the mock stand. A separate job, so the Chromium download does not
-  # hold back the main frontend checks; both runners share that one download.
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: package.json
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm --filter web test
+
+  # Component tests that need a real browser: Base UI dropdowns, layout, and pointer events.
   web-browser:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -170,6 +186,28 @@ jobs:
         run: pnpm --filter web exec playwright install --with-deps --only-shell chromium
 
       - run: pnpm --filter web test:browser
+
+  # End-to-end Playwright scenarios on the mock stand, run in parallel with the
+  # Vitest browser suite.
+  e2e-mock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: package.json
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      # The headless shell is enough for headless runs; --with-deps installs its system libraries.
+      - name: Chromium
+        run: pnpm --filter web exec playwright install --with-deps --only-shell chromium
 
       - name: E2E on the mock stand
         run: pnpm --filter web test:e2e --grep @mock
@@ -193,7 +231,9 @@ jobs:
         go,
         schemagen,
         web,
+        web-tests,
         web-browser,
+        e2e-mock,
         integration-apply,
         integration-dataplane,
         integration-live,
