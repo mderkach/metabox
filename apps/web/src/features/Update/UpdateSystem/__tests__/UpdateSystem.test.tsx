@@ -444,10 +444,12 @@ describe('UpdateSystem', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Загрузить .apk…' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('aarch64_cortex-a53')).toBeInTheDocument();
+    expect(within(dialog).getByText('0.1.0')).toBeInTheDocument();
+    expect(within(dialog).queryByText('aarch64_cortex-a53')).not.toBeInTheDocument();
     expect(within(dialog).queryByLabelText('Текущий .apk для отката (необязательно)')).not.toBeInTheDocument();
 
     const fileInput = within(dialog).getByLabelText('Файл пакета (.apk)');
+    expect(fileInput).toHaveAttribute('tabindex', '-1');
     await user.upload(fileInput, new File(['apk-bytes'], 'metaboxd-0.2.0.apk', { type: 'application/octet-stream' }));
     expect(within(dialog).getByText('metaboxd-0.2.0.apk')).toBeInTheDocument();
 
