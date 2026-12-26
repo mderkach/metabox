@@ -31,6 +31,10 @@ describe('Update model', () => {
     expect(compareVersions('1.14.0-alpha.14-extended-2.10.3', '1.14.0-alpha.14-extended-2.10.2')).toBeGreaterThan(0);
     expect(compareVersions('1.14.0-alpha.14-extended-2.10.10', '1.14.0-alpha.14-extended-2.10.2')).toBeGreaterThan(0);
     expect(compareVersions('1.14.0-alpha.14-extended-2.10.2', '1.14.0-alpha.14-extended-2.10.2')).toBe(0);
+    expect(compareVersions('1.14.10-extended-2.7.6', '1.14.10')).toBeGreaterThan(0);
+    expect(compareVersions('1.14.10', '1.14.10-extended-2.7.6')).toBeLessThan(0);
+    expect(compareVersions('1.14.10-extended-2.7.6', '1.14.10.2.7.6')).toBe(0);
+    expect(compareVersions('1.14.10-extended-2.7.6', '1.14.10-rc.1')).toBeGreaterThan(0);
   });
 
   it('detects panel-only, core-only, and chained updates', () => {
@@ -52,6 +56,29 @@ describe('Update model', () => {
     };
     expect(hasCoreUpdate(both)).toBe(true);
     expect(needsCoreBeforePanel(both)).toBe(true);
+
+    const missingInstalledCore: UpdatesState = {
+      ...BASE_STATE,
+      installedCore: undefined,
+      core: { latest: '1.14.10-extended-2.7.6' },
+    };
+    expect(hasCoreUpdate(missingInstalledCore)).toBe(true);
+    expect(needsCoreBeforePanel(missingInstalledCore)).toBe(true);
+    expect(hasAnyUpdate(missingInstalledCore)).toBe(true);
+
+    expect(
+      hasCoreUpdate({
+        ...missingInstalledCore,
+        installedCore: '',
+      })
+    ).toBe(true);
+    expect(
+      hasCoreUpdate({
+        ...BASE_STATE,
+        installedCore: undefined,
+        core: undefined,
+      })
+    ).toBe(false);
   });
 
   it('marks cached check results as stale when a subsequent check fails', () => {

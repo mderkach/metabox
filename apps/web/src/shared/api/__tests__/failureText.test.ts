@@ -60,18 +60,43 @@ describe('failureText', () => {
   });
 
   it.each([
-    ['en', 'not enough /tmp space: 72.0\u00a0MB needed, 50.0\u00a0MB available'],
-    ['ru', 'недостаточно места в /tmp: нужно 72.0\u00a0МБ, доступно 50.0\u00a0МБ'],
-  ])('formats insufficient_space details with needed and available byte counts (%s)', async (language, expected) => {
-    await i18next.changeLanguage(language);
+    [
+      'en',
+      `not enough /tmp space: 72.0\u00a0MB (${(72 * 1024 * 1024).toLocaleString('en')} bytes) needed, 50.0\u00a0MB (${(50 * 1024 * 1024).toLocaleString('en')} bytes) available`,
+    ],
+    [
+      'ru',
+      `недостаточно места в /tmp: нужно 72.0\u00a0МБ (${(72 * 1024 * 1024).toLocaleString('ru')} Б), доступно 50.0\u00a0МБ (${(50 * 1024 * 1024).toLocaleString('ru')} Б)`,
+    ],
+  ])(
+    'formats insufficient_space details with needed and available exact byte counts (%s)',
+    async (language, expected) => {
+      await i18next.changeLanguage(language);
 
+      const err = new ApiError(API_FAILURE.Response, 'fallback', {
+        status: 507,
+        code: 'insufficient_space',
+        details: { resource: 'tmp', needed_bytes: 72 * 1024 * 1024, available_bytes: 50 * 1024 * 1024 },
+      });
+
+      expect(failureText(err)).toBe(expected);
+    }
+  );
+
+  it('preserves exact byte counts when rounded insufficient_space sizes are identical', async () => {
+    await i18next.changeLanguage('en');
+
+    const needed = 52_428_800;
+    const available = 52_428_000;
     const err = new ApiError(API_FAILURE.Response, 'fallback', {
       status: 507,
       code: 'insufficient_space',
-      details: { resource: 'tmp', needed_bytes: 72 * 1024 * 1024, available_bytes: 50 * 1024 * 1024 },
+      details: { resource: 'tmp', needed_bytes: needed, available_bytes: available },
     });
 
-    expect(failureText(err)).toBe(expected);
+    expect(failureText(err)).toBe(
+      `not enough /tmp space: 50.0\u00a0MB (${needed.toLocaleString('en')} bytes) needed, 50.0\u00a0MB (${available.toLocaleString('en')} bytes) available`
+    );
   });
 
   it.each([

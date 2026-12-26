@@ -62,7 +62,7 @@ export interface UpdatesState {
 const NUMERIC_SEGMENT = /^\d+$/;
 
 function parseVersionParts(raw: string): { core: number[]; pre: string[] } {
-  const trimmed = raw.trim().replace(/^v/i, '').split('+')[0] ?? '';
+  const trimmed = (raw.trim().replace(/^v/i, '').split('+')[0] ?? '').replaceAll('-extended-', '.');
   const dash = trimmed.indexOf('-');
   const mainPart = dash === -1 ? trimmed : trimmed.slice(0, dash);
   const prePart = dash === -1 ? '' : trimmed.slice(dash + 1);
@@ -126,13 +126,11 @@ export function hasPanelUpdate(state: UpdatesState): boolean {
 }
 
 export function hasCoreUpdate(state: UpdatesState): boolean {
-  if (
-    state.core === undefined ||
-    state.core.latest === '' ||
-    state.installedCore === undefined ||
-    state.installedCore === ''
-  ) {
+  if (state.core === undefined || state.core.latest === '') {
     return false;
+  }
+  if (state.installedCore === undefined || state.installedCore === '') {
+    return true;
   }
 
   return compareVersions(state.core.latest, state.installedCore) > 0;
