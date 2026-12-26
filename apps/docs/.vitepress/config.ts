@@ -1,59 +1,42 @@
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitepress';
-import type { DefaultTheme } from 'vitepress';
+import {
+  buildResolvedSpecGroups,
+  buildSpecSidebar,
+  listSpecDomains,
+  listTranslatedRuDomains,
+  renderSpecGroupsMarkdown,
+} from './specGroups.ts';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const SPECS_DIR = path.join(REPO_ROOT, 'openspec', 'specs');
 const RU_SPECS_DIR = path.join(REPO_ROOT, 'apps', 'docs', 'ru', 'specs');
 
-function listSpecDomains(): string[] {
-  return fs
-    .readdirSync(SPECS_DIR, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(SPECS_DIR, entry.name, 'spec.md')))
-    .map((entry) => entry.name)
-    .toSorted();
-}
+const domains = listSpecDomains(SPECS_DIR);
+const ruTranslated = listTranslatedRuDomains(RU_SPECS_DIR);
+const enGroups = buildResolvedSpecGroups(domains, ruTranslated, 'en');
+const ruGroups = buildResolvedSpecGroups(domains, ruTranslated, 'ru');
 
-function listTranslatedRuDomains(): Set<string> {
-  if (!fs.existsSync(RU_SPECS_DIR)) {
-    return new Set();
-  }
-  return new Set(
-    fs
-      .readdirSync(RU_SPECS_DIR, { withFileTypes: true })
-      .filter((entry) => entry.isFile() && entry.name.endsWith('.md') && entry.name !== 'index.md')
-      .map((entry) => entry.name.slice(0, -'.md'.length))
-  );
-}
-
-const domains = listSpecDomains();
-const ruTranslated = listTranslatedRuDomains();
-
-const enSpecItems: DefaultTheme.SidebarItem[] = domains.map((domain) => ({
-  text: domain,
-  link: `/specs/${domain}`,
-}));
-
-const ruTranslatedItems: DefaultTheme.SidebarItem[] = domains
-  .filter((domain) => ruTranslated.has(domain))
-  .map((domain) => ({
-    text: domain,
-    link: `/ru/specs/${domain}`,
-  }));
-
-const ruEnglishFallbackItems: DefaultTheme.SidebarItem[] = domains
-  .filter((domain) => !ruTranslated.has(domain))
-  .map((domain) => ({
-    text: `${domain} (EN)`,
-    link: `/specs/${domain}`,
-  }));
+const EN_GROUPS_MARKER = '<!-- @spec-groups-en -->';
+const RU_GROUPS_MARKER = '<!-- @spec-groups-ru -->';
 
 export default defineConfig({
   base: '/metabox/',
   title: 'Metabox',
   cleanUrls: true,
+  markdown: {
+    config(md) {
+      md.core.ruler.before('normalize', 'metabox_spec_groups', (state) => {
+        if (state.src.includes(EN_GROUPS_MARKER)) {
+          state.src = state.src.replaceAll(EN_GROUPS_MARKER, renderSpecGroupsMarkdown(enGroups, 'en'));
+        }
+        if (state.src.includes(RU_GROUPS_MARKER)) {
+          state.src = state.src.replaceAll(RU_GROUPS_MARKER, renderSpecGroupsMarkdown(ruGroups, 'ru'));
+        }
+      });
+    },
+  },
   themeConfig: {
     socialLinks: [{ icon: 'github', link: 'https://github.com/mderkach/metabox' }],
     search: {
@@ -99,12 +82,7 @@ export default defineConfig({
           { text: 'Specifications', link: '/specs/' },
         ],
         sidebar: {
-          '/specs/': [
-            {
-              text: 'Specifications',
-              items: [{ text: 'Overview', link: '/specs/' }, ...enSpecItems],
-            },
-          ],
+          '/specs/': buildSpecSidebar(enGroups, 'en'),
         },
       },
     },
@@ -133,17 +111,7 @@ export default defineConfig({
         returnToTopLabel: 'Наверх',
         langMenuLabel: 'Сменить язык',
         sidebar: {
-          '/ru/specs/': [
-            {
-              text: 'Спецификации (русский перевод)',
-              items: [{ text: 'Обзор', link: '/ru/specs/' }, ...ruTranslatedItems],
-            },
-            {
-              text: 'Пока только на английском',
-              collapsed: true,
-              items: ruEnglishFallbackItems,
-            },
-          ],
+          '/ru/specs/': buildSpecSidebar(ruGroups, 'ru'),
         },
       },
     },
