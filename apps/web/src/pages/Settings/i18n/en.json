@@ -6,11 +6,6 @@
     "title": "Agents"
   },
   "system": {
-    "title": "System",
-    "versions": "Versions",
-    "panel": "Panel",
-    "core": "Core",
-    "schema": "Form schema",
-    "config": "Config"
+    "title": "System"
   }
 }

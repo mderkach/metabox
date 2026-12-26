@@ -55,7 +55,7 @@ export function createSidebarNavigation(routes: {
   const items: readonly NavItem[] = [help, ...sections];
   const targets = [...sections, help].map((item: NavItem) => item.match ?? item.to);
 
-  return { help, sections, items, targets };
+  return { help, sections, items, targets, settings: routes.settings, simple: routes.simple };
 }
 
 export type SidebarNavigation = ReturnType<typeof createSidebarNavigation>;

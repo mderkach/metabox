@@ -115,7 +115,7 @@ export function AppSidebarMore({
           </ul>
         </nav>
         <div className='flex flex-col gap-3 p-4'>
-          <AppSidebarControls collapsed={false} />
+          <AppSidebarControls collapsed={false} settingsTo={navigation.settings} configTo={navigation.simple} />
         </div>
       </SheetContent>
     </Sheet>

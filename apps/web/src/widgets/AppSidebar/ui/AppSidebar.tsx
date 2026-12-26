@@ -112,7 +112,11 @@ export function AppSidebar({ navigation }: { navigation: SidebarNavigation }) {
           <CircleHelp className='size-4 shrink-0' aria-hidden='true' />
           {!sidebar.collapsed && t('nav.help')}
         </Link>
-        <AppSidebarControls collapsed={sidebar.collapsed} />
+        <AppSidebarControls
+          collapsed={sidebar.collapsed}
+          settingsTo={navigation.settings}
+          configTo={navigation.simple}
+        />
       </footer>
     </aside>
   );

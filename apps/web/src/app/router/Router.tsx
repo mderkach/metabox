@@ -28,6 +28,7 @@ import { getProxiesOptions, getProxyProvidersOptions } from '@entities/Proxy';
 import { ROUTE_NS, type RuleEditorSearch } from '@entities/Route';
 import { parseRuleSearch } from '@entities/Rule';
 import { getRuleSetCatalogOptions, parseRuleSetSearch, RULE_SET_NS } from '@entities/RuleSet';
+import { getUpdatesOptions } from '@entities/Update';
 import { AUTH_PASSWORD_NS } from '@features/Auth/AuthPassword';
 import { CONFIG_CACHE_FILE_NS } from '@features/Config/ConfigCacheFile';
 import { CONFIG_DNS_ALIGNMENT_NS, type DnsAlignmentRawSearch } from '@features/Config/ConfigDnsAlignment';
@@ -54,6 +55,7 @@ import { RULE_REORDER_NS } from '@features/Rule/RuleReorder';
 import { RULE_SET_CUSTOM_NS } from '@features/RuleSet/RuleSetCustom';
 import { RULE_SET_DELETE_NS } from '@features/RuleSet/RuleSetDelete';
 import { RULE_SET_REMOTE_FORM_NS } from '@features/RuleSet/RuleSetRemoteForm';
+import { UPDATE_SYSTEM_NS } from '@features/Update/UpdateSystem';
 import { CONNECTIONS_NS, CONNECTIONS_PATH, loadConnectionsPage } from '@pages/Connections';
 import { DEVICES_NS, DEVICES_PATH, loadDevicesPage } from '@pages/Devices';
 import { DIAGNOSTICS_NS, DIAGNOSTICS_PATH, loadDiagnosticsPage } from '@pages/Diagnostics';
@@ -107,7 +109,11 @@ const PENDING_MS = 300;
 const SIMPLE_RULES_HASH = 'rules';
 const SIMPLE_DNS_HASH = 'dns';
 
-const rootRoute = createRootRoute({ component: AppLayout, notFoundComponent: NotFoundPage });
+const rootRoute = createRootRoute({
+  loader: async () => preloadNamespaces([UPDATE_SYSTEM_NS]),
+  component: AppLayout,
+  notFoundComponent: NotFoundPage,
+});
 
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -346,9 +352,12 @@ export const settingsRoute = createRoute({
         MCP_ACCESS_NS,
         DAEMON_SERVICE_NS,
         DAEMON_CONTROL_NS,
+        UPDATE_SYSTEM_NS,
       ]),
       QueryClientInstance.query(getDataplaneOptions()).catch(keepFailureForScreen),
       QueryClientInstance.query(getDataplaneNetworksOptions()).catch(keepFailureForScreen),
+      QueryClientInstance.query(getUpdatesOptions()).catch(keepFailureForScreen),
+      QueryClientInstance.query(getConfigOptions()).catch(keepFailureForScreen),
     ]),
   path: SETTINGS_PATH,
 });

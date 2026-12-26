@@ -104,6 +104,24 @@
         "failed": "Could not disable MCP",
         "done": "MCP disabled"
       }
+    },
+    "updates": {
+      "settings": {
+        "failed": "Could not save update settings"
+      },
+      "check": {
+        "failed": "Could not check for updates"
+      },
+      "core": {
+        "failed": "Could not start the core update",
+        "confirmed": "Core update confirmed"
+      },
+      "panel": {
+        "failed": "Could not start the panel update"
+      },
+      "dismiss": {
+        "failed": "Could not dismiss the update notice"
+      }
     }
   },
   "daemon": {
@@ -272,7 +290,8 @@
     "dataplane": "Could not read the traffic interception settings",
     "sessions": "Could not get the session list",
     "dataplaneNetworks": "Could not discover local networks",
-    "access": "Could not load panel listener and HTTPS status"
+    "access": "Could not load panel listener and HTTPS status",
+    "updates": "Could not load update status"
   },
   "list": {
     "notFound": "Nothing matches this query.",

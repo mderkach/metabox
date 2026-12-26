@@ -44,6 +44,7 @@ declare module 'i18next' {
       'features/RuleSet/RuleSetDelete': typeof import('./features/RuleSet/RuleSetDelete/i18n/ru.json');
       'features/RuleSet/RuleSetRemoteForm': typeof import('./features/RuleSet/RuleSetRemoteForm/i18n/ru.json');
       'features/Theme/ThemeSwitch': typeof import('./features/Theme/ThemeSwitch/i18n/ru.json');
+      'features/Update/UpdateSystem': typeof import('./features/Update/UpdateSystem/i18n/ru.json');
       'pages/Connections': typeof import('./pages/Connections/i18n/ru.json');
       'pages/Devices': typeof import('./pages/Devices/i18n/ru.json');
       'pages/Diagnostics': typeof import('./pages/Diagnostics/i18n/ru.json');

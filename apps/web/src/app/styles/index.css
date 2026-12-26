@@ -533,7 +533,8 @@
 ::view-transition-group(page-header),
 ::view-transition-group(config-tabs),
 ::view-transition-group(apply-bar),
-::view-transition-group(device-route-bar) {
+::view-transition-group(device-route-bar),
+::view-transition-group(core-update-bar) {
   animation-duration: 0s;
 }
 
@@ -541,7 +542,8 @@
 ::view-transition-old(page-header),
 ::view-transition-old(config-tabs),
 ::view-transition-old(apply-bar),
-::view-transition-old(device-route-bar) {
+::view-transition-old(device-route-bar),
+::view-transition-old(core-update-bar) {
   display: none;
 }
 
@@ -549,7 +551,8 @@
 ::view-transition-new(page-header),
 ::view-transition-new(config-tabs),
 ::view-transition-new(apply-bar),
-::view-transition-new(device-route-bar) {
+::view-transition-new(device-route-bar),
+::view-transition-new(core-update-bar) {
   animation: none;
 }
 
