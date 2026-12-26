@@ -15,11 +15,82 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Classifies PR diffs into `docs-only`, `version-only`, or `full`; non-PR runs always get `full`.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+    steps:
+      - if: github.event_name == 'pull_request'
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+
+      - name: Classify scope
+        id: scope
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "scope=full" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          scope=$(python3 -I .github/scripts/ci-scope.py \
+            --base "${{ github.event.pull_request.base.sha }}" \
+            --head "${{ github.event.pull_request.head.sha }}")
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "CI scope: $scope"
+
+  # Fast gate for Markdown-only PRs: keeps every documentation, spec, format, and link check.
+  docs-fast:
+    needs: [changes]
+    if: needs.changes.outputs.scope == 'docs-only'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: package.json
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Commitlint
+        run: >
+          pnpm exec commitlint --config commitlint.config.mjs
+          --from ${{ github.event.pull_request.base.sha }}
+          --to ${{ github.event.pull_request.head.sha }}
+
+      - run: pnpm format:check
+      - run: pnpm spec:check
+
+      - name: Requirement link check
+        run: python3 .github/tests/test_trace_check.py && make trace-check
+
+      - name: Docs translation check
+        run: python3 -I .github/tests/test_docs_check.py && make docs-check
+
+      - name: Agent configs match .mcp.json
+        run: make harness-check
+
+      - run: pnpm --filter docs run docs:build
+
   go:
+    needs: [changes]
+    if: needs.changes.outputs.scope == 'full' || needs.changes.outputs.scope == 'version-only'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: CI scope classifier tests
+        run: python3 -I .github/tests/test_ci_scope.py
 
       - name: Toolchain pins agree
         run: python3 .github/scripts/check-toolchain-pins.py
@@ -63,6 +134,8 @@ jobs:
 
   # The generator is a separate module and builds the fork; `go test` in the daemon does not see it.
   schemagen:
+    needs: [changes]
+    if: needs.changes.outputs.scope == 'full'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -79,6 +152,8 @@ jobs:
         run: make test-schemagen
 
   web:
+    needs: [changes]
+    if: needs.changes.outputs.scope == 'full' || needs.changes.outputs.scope == 'version-only'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -147,6 +222,8 @@ jobs:
   # Non-browser Vitest suites (`node`, `unit`, `budget`, `tooling`), run in parallel
   # with static checks and the production build.
   web-tests:
+    needs: [changes]
+    if: needs.changes.outputs.scope == 'full'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -166,6 +243,8 @@ jobs:
 
   # Component tests that need a real browser: Base UI dropdowns, layout, and pointer events.
   web-browser:
+    needs: [changes]
+    if: needs.changes.outputs.scope == 'full'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -190,6 +269,8 @@ jobs:
   # End-to-end Playwright scenarios on the mock stand, run in parallel with the
   # Vitest browser suite.
   e2e-mock:
+    needs: [changes]
+    if: needs.changes.outputs.scope == 'full'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -222,12 +303,15 @@ jobs:
           retention-days: 14
 
   # The main branch rule requires a check named `checks`. A job skipped because a dependency
-  # failed counts as passed for the rule, so the job always runs and fails by itself.
+  # failed counts as passed for the rule, so `checks` always runs and verifies every required
+  # job for the resolved scope succeeded.
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     needs:
       [
+        changes,
+        docs-fast,
         go,
         schemagen,
         web,
@@ -243,14 +327,21 @@ jobs:
       ]
     if: always()
     steps:
-      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
-        run: exit 1
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Verify scope verdict
+        env:
+          CI_SCOPE: ${{ needs.changes.outputs.scope }}
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: python3 -I .github/scripts/ci-scope.py --verify-checks
 
   # Each integration job builds its own disposable OpenWrt bench (public x86-64 rootfs of the
   # router's OpenWrt branch) so stateful scenarios run in parallel without sharing daemon state.
   # Both confirmation-window timeout suites keep the real 60 s window; `integration-apply` also
   # runs `dataplane-check` after HTTP Apply to verify clean fixture restoration.
   integration-apply:
+    needs: [changes]
+    if: needs.changes.outputs.scope == 'full'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -288,6 +379,8 @@ jobs:
         run: docker compose -f .devcontainer/docker-compose.yml logs target
 
   integration-dataplane:
+    needs: [changes]
+    if: needs.changes.outputs.scope == 'full'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -318,6 +411,8 @@ jobs:
         run: docker compose -f .devcontainer/docker-compose.yml logs target
 
   integration-live:
+    needs: [changes]
+    if: needs.changes.outputs.scope == 'full'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -359,6 +454,8 @@ jobs:
         run: docker compose -f .devcontainer/docker-compose.yml logs target
 
   integration-update:
+    needs: [changes]
+    if: needs.changes.outputs.scope == 'full'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -378,6 +475,8 @@ jobs:
   # sing-box answer on the ports the developer opens. The daemon is built for the runner without
   # the panel, as in `integration`: Vite serves the panel here.
   dev-stand:
+    needs: [changes]
+    if: needs.changes.outputs.scope == 'full'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -430,6 +529,8 @@ jobs:
   # The release starts its package under QEMU before publishing; the same check runs here on an
   # unsigned package, so a broken emulation or package shows up before a tag, not on it.
   package:
+    needs: [changes]
+    if: needs.changes.outputs.scope == 'full' || needs.changes.outputs.scope == 'version-only'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
