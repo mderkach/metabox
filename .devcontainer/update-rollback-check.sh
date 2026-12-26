@@ -301,24 +301,28 @@ fi
 docker cp "$WORK/keys/$BENCH_KEY_NAME" "$TARGET:/etc/apk/keys/$BENCH_KEY_NAME"
 
 FEED_CONTAINER="metabox-bench-feed-$$"
-docker run -d --rm \
+docker run -d \
 	--name "$FEED_CONTAINER" \
 	--network "container:$TARGET" \
 	-v "$WORK/feed:/feed:ro" \
-	alpine:3.23 busybox httpd -f -p "127.0.0.1:$FEED_PORT" -h /feed >/dev/null
+	alpine:3.23 sh -eu -c "apk add --no-cache busybox-extras curl >/dev/null && exec httpd -f -p 127.0.0.1:$FEED_PORT -h /feed" >/dev/null
 
-in_target "i=0
-	while [ \$i -lt 30 ]; do
-		if wget -q -T 2 -O /dev/null 'http://127.0.0.1:$FEED_PORT/testing/sing-box-extended.sha256' 2>/dev/null; then
-			exit 0
-		fi
-		i=\$((i + 1))
-		sleep 1
-	done
-	exit 1" || {
+i=0
+while [ "$i" -lt 30 ]; do
+	if [ "$(docker inspect -f '{{.State.Running}}' "$FEED_CONTAINER" 2>/dev/null || echo false)" != "true" ]; then
+		docker logs "$FEED_CONTAINER" >&2 || true
+		fail "local bench feed container exited early"
+	fi
+	if in_target "wget -q -T 2 -O /dev/null 'http://127.0.0.1:$FEED_PORT/testing/sing-box-extended.sha256' 2>/dev/null"; then
+		break
+	fi
+	i=$((i + 1))
+	sleep 1
+done
+if [ "$i" -ge 30 ]; then
 	docker logs "$FEED_CONTAINER" >&2 || true
 	fail "local bench feed server did not become ready on 127.0.0.1:$FEED_PORT"
-}
+fi
 
 HEALTH_DNS_NAME="$(in_target 'uci -q get metabox.main.health_dns_name 2>/dev/null || true')"
 
