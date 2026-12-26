@@ -85,7 +85,7 @@ gh secret set APK_SIGN_KEY < ~/.config/metabox/release.key
 
 ## Branch rule
 
-Changes reach `main` only through a PR. A repository rule blocks the merge until the `checks` CI job passes; `checks` waits for every other job, `integration` included. The rule stores the job name, so renaming `checks` in `ci.yml` requires editing the rule in the same change. Otherwise the merge waits for a check that no longer exists.
+Changes reach `main` only through a PR. A repository rule blocks the merge until the `checks` CI job passes; `checks` waits for every other job, all `integration-*` bench jobs included. The rule stores the job name, so renaming `checks` in `ci.yml` requires editing the rule in the same change. Otherwise the merge waits for a check that no longer exists.
 
 ## Workflow actions
 
@@ -134,12 +134,12 @@ The test bench and CI follow the OpenWrt release of the target device ([ADR-0023
 
 - `DEVICE_IMAGE_URL` in `.devcontainer/target/device-base/Dockerfile`: the sysupgrade image of the device firmware that `make stand-base` extracts the bench base from;
 - the public rootfs of the local bench, `openwrt/rootfs:aarch64_generic-<release>`: `METABOX_BASE_IMAGE` in the `Makefile`, `BASE_IMAGE` in `.devcontainer/docker-compose.yml` and `.devcontainer/target/Dockerfile`, and the bench variables table in `docs/Development.md` and `docs/Development.ru.md`;
-- the CI bench base, `openwrt/rootfs:x86-64-<release>`: `METABOX_BASE_IMAGE` of the `integration` job in `.github/workflows/ci.yml`.
+- the CI bench base, `openwrt/rootfs:x86-64-<release>`: `base-image` in `.github/actions/ci-bench/action.yml` and `METABOX_BASE_IMAGE` of the `dev-stand` job in `.github/workflows/ci.yml`.
 
 Before merging, check:
 
 - `make stand-base` builds. The root file system is found in the sysupgrade image by the squashfs magic; if the image format changes, the build fails with an error naming the image URL.
-- The `integration` CI job passes on the new rootfs.
+- The `integration-*` CI jobs pass on the new rootfs.
 - The new release still uses apk: `install.sh` and the package require it. When the supported OpenWrt branch changes, update the requirements and the badge in `README.md` and `README.ru.md`.
 
 The base is extracted from a sysupgrade image because OpenWrt publishes no docker image for `aarch64_cortex-a53`. If one appears, replacing the extraction is a new decision with its own ADR.
