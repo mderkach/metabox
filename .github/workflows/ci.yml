@@ -106,6 +106,7 @@ jobs:
           cache-dependency-path: |
             Makefile
             apps/metaboxd/go.mod
+            apps/metaboxd/go.sum
             tools/schemagen/go.mod
             tools/schemagen/go.sum
 
@@ -162,11 +163,13 @@ jobs:
           # commitlint checks the whole commit range of the PR, so history is needed
           fetch-depth: 0
 
-      # Go is needed only for `make daemon` at the end, and the daemon has no modules to cache.
+      # Separate cache key for the native embedded-SPA daemon build (`make daemon`).
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version-file: .go-version
-          cache: false
+          cache-dependency-path: |
+            apps/metaboxd/go.mod
+            apps/metaboxd/go.sum
 
       - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
 
@@ -486,10 +489,11 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
+      # Shares the static linux/amd64 CGO_ENABLED=0 Go cache with `ci-bench`.
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version-file: .go-version
-          cache: false
+          cache-dependency-path: apps/metaboxd/go.sum
 
       - name: Daemon build
         env:
@@ -536,10 +540,14 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
+      # Shares the static linux/arm64 CGO_ENABLED=0 Go cache with `release.yml`.
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version-file: .go-version
-          cache: false
+          cache-dependency-path: |
+            apps/metaboxd/go.mod
+            apps/metaboxd/go.sum
+            sing-box-extended.sha256
 
       - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
 

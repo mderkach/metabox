@@ -58,11 +58,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 .github/scripts/release-bundle.py restore
 
+      # Shares the static linux/arm64 CGO_ENABLED=0 Go cache with `package` in `ci.yml`.
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         if: steps.bundle.outputs.restored != 'true'
         with:
           go-version-file: .go-version
-          cache-dependency-path: tools/schemagen/go.sum
+          cache-dependency-path: |
+            apps/metaboxd/go.mod
+            apps/metaboxd/go.sum
+            sing-box-extended.sha256
 
       - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
         if: steps.bundle.outputs.restored != 'true'
