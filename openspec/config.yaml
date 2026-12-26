@@ -17,8 +17,12 @@ context: |
   Checks: docs/Verification.md maps a requirement ID to the test, CI job, bench script line or
   manual scenario that confirms it. Code never names a requirement, a decision record or the
   product document; `make trace-check` enforces this.
-  Decisions that outlive a change are architecture decision records in docs/adr/ (the
-  create-adr skill); design.md links to them instead of repeating them.
+  Decisions that outlive a change (architectural boundaries, device state/OS integration,
+  contracts/codegen, dependencies, security, CI/bench/lint infrastructure) are architecture
+  decision records in docs/adr/ (the create-adr skill); feature-local screen layouts, UI
+  disclosures, endpoint payloads and rollout steps stay in design.md, which links to any ADR
+  without repeating its option comparison. ADRs never link into unarchived openspec/changes/<name>/
+  folders.
   Panel UI work (visible or interactive UI, including its behaviour and copy): read the UI workflow
   and applicable sections in apps/web/docs/guides/Design.md, plus the product context in
   apps/web/PRODUCT.md, before writing a proposal or design. Frontend tooling and config changes do
@@ -30,12 +34,13 @@ rules:
     - 'Keep an explicit Out of scope list: what the change does not touch and where that work goes.'
     - 'End with Open questions; the change is not approved while the list is not empty.'
   specs:
+    - 'Extend an existing capability domain in openspec/specs/ unless the change introduces a new top-level screen or independent subsystem.'
     - 'Start every requirement header with its ID: `### Requirement: AC-<N> <name>`.'
     - 'A requirement moved from the product document keeps its text word for word, except that the main verb of its first sentence takes SHALL; only scenarios are added.'
     - 'Write a scenario for each case a check in docs/Verification.md confirms, named after the case.'
   design:
     - 'For panel work, follow the design brief step in apps/web/docs/guides/Design.md#ui-workflow.'
-    - 'Link the decision records the change relies on or creates.'
+    - 'Link the decision records the change relies on or creates without repeating their option comparisons; keep change-local layout and wiring choices in design.md rather than creating an ADR.'
   tasks:
     - 'Each task names the requirement IDs it delivers and the command that verifies it.'
     - 'A task that delivers a requirement adds its rows to docs/Verification.md in the same task.'
@@ -49,4 +54,5 @@ operations:
       - 'Run the checks of the affected project before ticking a task: `make test` for the daemon, `pnpm --filter web test` for the panel.'
   archive:
     guidance:
+      - 'Before archiving, review any Proposed ADRs linked from the change: set Accepted only on decisions implemented as written (mark altered or dropped ones Superseded or Rejected) and sync docs/adr/README.md.'
       - 'Archive in the last pull request of the change, after every task is ticked and `make trace-check` reports no error.'

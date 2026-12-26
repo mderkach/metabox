@@ -6,7 +6,7 @@
 
 ## Context and problem statement
 
-The Overview redesign ([`overview-for-newcomers`](../../openspec/changes/overview-for-newcomers/proposal.md)) shows one row per outbound that the rules lead to. A row shows volume and rate over the period, and the latency of the server in use against that server's norm. Neither number exists today.
+The Overview redesign ([`2026-11-30-overview-for-newcomers`](../../openspec/changes/archive/2026-11-30-overview-for-newcomers/proposal.md)) shows one row per outbound that the rules lead to. A row shows volume and rate over the period, and the latency of the server in use against that server's norm. Neither number exists today.
 
 - **Traffic.** [ADR-0074](./ADR-0074-split-sing-box-traffic-by-outbound-kind-from-the-connection-snapshot.md) splits the core volume into three kinds (proxy, direct, block) from the `/connections` snapshot that `route.Counter` polls once a second ([ADR-0029](./ADR-0029-count-rule-hits-in-the-daemon-from-connection-snapshots.md)). It explicitly left out a split by node. The kind split was specified as AC-89; the redesign withdraws AC-89 and specifies the split as part of the traffic shares, AC-97. A snapshot of open connections cannot replace a period: on the owner's router two video streams made the snapshot read "99 % direct" while the day's volume was roughly half and half.
 - **Latency.** The fork's Clash API keeps one result per outbound: `GET /proxies` returns `history` with at most one entry (`experimental/clashapi/proxies.go`, `URLTestHistoryStorage`). A failed check deletes it: the manual check (`experimental/clashapi/proxies.go`), the periodic check of a group (`protocol/group/urltest.go`) and the health check of a subscription (`adapter/provider/adapter.go`) all call `DeleteURLTestHistory`. The pinned fork holds the result in process memory (`common/urltest/urltest.go`, `box.go`), so a core restart clears it. An absent entry can mean the server has never been checked or that a result was removed. Configured URLTest groups and providers with health checks enabled can refresh it. The manual delay endpoint accepts a named server outside any group. A median norm and "above the norm several checks in a row" need more than one result.
@@ -130,7 +130,7 @@ Additive fields and one new endpoint; an older panel ignores them. Nothing is pe
 
 ## Links
 
-- [`openspec/changes/overview-for-newcomers`](../../openspec/changes/overview-for-newcomers/proposal.md): AC-97, AC-101, AC-102.
-- NFR-4 in [`openspec/specs/non-functional/spec.md`](../../openspec/specs/non-functional/spec.md); AC-37 in [`openspec/specs/overview/spec.md`](../../openspec/specs/overview/spec.md); AC-34 in [`openspec/specs/route-explanation/spec.md`](../../openspec/specs/route-explanation/spec.md).
+- AC-37, AC-97 and AC-101 in [`openspec/specs/overview/spec.md`](../../openspec/specs/overview/spec.md); AC-102 in [`openspec/specs/outbound-metadata/spec.md`](../../openspec/specs/outbound-metadata/spec.md); [`2026-11-30-overview-for-newcomers`](../../openspec/changes/archive/2026-11-30-overview-for-newcomers/proposal.md).
+- NFR-4 in [`openspec/specs/non-functional/spec.md`](../../openspec/specs/non-functional/spec.md); AC-34 in [`openspec/specs/route-explanation/spec.md`](../../openspec/specs/route-explanation/spec.md).
 - [ADR-0074](./ADR-0074-split-sing-box-traffic-by-outbound-kind-from-the-connection-snapshot.md), [ADR-0029](./ADR-0029-count-rule-hits-in-the-daemon-from-connection-snapshots.md), [ADR-0015](./ADR-0015-keep-traffic-history-in-the-daemon.md), [ADR-0089](./ADR-0089-keep-outbound-labels-and-server-norms-in-the-daemon-state-and-rule-names-in-the-config.md).
 - Issue #315.

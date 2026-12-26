@@ -166,8 +166,18 @@ class TraceCheckTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("the row has 4 cells", result.stdout)
 
+    def write_adr(self, filename="ADR-0002-x.md", status="Accepted", index_status=None, include_in_index=True, body=""):
+        num = filename.split("-")[1]
+        self.write(f"docs/adr/{filename}", f"# ADR-{num}. Sample decision\n\n- Status: {status}\n{body}")
+        if include_in_index:
+            shown_status = (index_status if index_status is not None else status.split()[0].rstrip("."))
+            index_path = self.root / "docs/adr/README.md"
+            header = "# Architecture decisions\n\n| ADR | Title | Status |\n| --- | --- | --- |\n"
+            existing = index_path.read_text(encoding="utf-8") if index_path.is_file() else header
+            self.write("docs/adr/README.md", existing + f"| [{num}](./{filename}) | Sample decision | {shown_status} |\n")
+
     def test_fails_on_a_broken_relative_link_in_the_main_specs(self):
-        self.write("docs/adr/ADR-0002-x.md", "# ADR-0002\n")
+        self.write_adr()
         # The depth of a delta in a change folder, copied into the main specs by an archive.
         self.write("openspec/specs/access/spec.md", "Decision in [ADR-0002](../../../../../docs/adr/ADR-0002-x.md).\n")
         result = self.run_check()
@@ -175,7 +185,7 @@ class TraceCheckTest(unittest.TestCase):
         self.assertIn("openspec/specs/access/spec.md:1: the link ../../../../../docs/adr/ADR-0002-x.md points at nothing", result.stdout)
 
     def test_a_relative_link_that_resolves_passes(self):
-        self.write("docs/adr/ADR-0002-x.md", "# ADR-0002\n")
+        self.write_adr()
         self.write(
             "openspec/specs/access/spec.md",
             "[ADR-0002](../../../docs/adr/ADR-0002-x.md#context), [site](https://example.com), [below](#scenario).\n",
@@ -186,6 +196,48 @@ class TraceCheckTest(unittest.TestCase):
         )
         result = self.run_check()
         self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_fails_on_a_broken_relative_link_in_an_adr(self):
+        self.write_adr(body="\nSee [missing](../../openspec/changes/gone/proposal.md).\n")
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("docs/adr/ADR-0002-x.md:5: the link ../../openspec/changes/gone/proposal.md points at nothing", result.stdout)
+
+    def test_fails_when_an_adr_links_to_an_unarchived_change(self):
+        self.write("openspec/changes/live-work/proposal.md", "# Proposal\n")
+        self.write_adr(body="\nSee [live](../../openspec/changes/live-work/proposal.md).\n")
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("ADR links to the unarchived change ../../openspec/changes/live-work/proposal.md", result.stdout)
+
+    def test_allows_adr_links_to_archived_changes_and_percent_encoded_paths(self):
+        self.write("openspec/changes/archive/2026-12-01-done/design.md", "# Design\n")
+        self.write("apps/docs/specs/[domain].paths.ts", "export default {};\n")
+        self.write_adr(
+            status="Accepted. Moved from Appendix A without changes",
+            body=(
+                "\nSee [archived](../../openspec/changes/archive/2026-12-01-done/design.md), "
+                "[loader](../../apps/docs/specs/%5Bdomain%5D.paths.ts), "
+                "and inline `[example](nonexistent.md)`.\n"
+                "```md\n[template](also-nonexistent.md)\n```\n"
+            ),
+        )
+        result = self.run_check()
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_fails_when_an_adr_is_missing_from_index_or_status_disagrees(self):
+        self.write_adr("ADR-0002-x.md", status="Proposed", index_status="Accepted")
+        self.write_adr("ADR-0003-y.md", status="Accepted", include_in_index=False)
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("disagrees with docs/adr/ADR-0002-x.md", result.stdout)
+        self.assertIn("ADR-0003-y.md is missing from docs/adr/README.md", result.stdout)
+
+    def test_fails_on_a_broken_relative_link_in_the_prd(self):
+        self.write("docs/PRD.md", PRD + "\nBroken [proposal](../openspec/changes/archived-one/proposal.md).\n")
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("docs/PRD.md:11: the link ../openspec/changes/archived-one/proposal.md points at nothing", result.stdout)
 
     def test_fails_on_a_document_reference_in_code(self):
         self.write("internal/config/load.go", "// Writes atomically (ADR-0002).\n")

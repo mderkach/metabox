@@ -85,7 +85,7 @@ No daemon API or `sing-box` config format changes. The change is isolated to the
 
 ## Links
 
-- [AC-120 routing-rules spec](../../openspec/changes/routes-editor/specs/routing-rules/spec.md)
+- AC-120 in [`openspec/specs/routing-rules/spec.md`](../../openspec/specs/routing-rules/spec.md) ([`2026-12-01-routes-editor`](../../openspec/changes/archive/2026-12-01-routes-editor/specs/routing-rules/spec.md))
 - [ADR-0037](./ADR-0037-edit-nodes-in-a-panel-beside-the-list.md)
 - [ADR-0049](./ADR-0049-slide-side-panels-and-float-the-apply-bar-with-css-transitions.md)
 - [ADR-0098](./ADR-0098-lint-panel-motion-in-css-and-tailwind-utilities.md)
