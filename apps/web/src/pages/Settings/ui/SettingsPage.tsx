@@ -65,6 +65,7 @@ export function SettingsPage({
           </div>
           <SettingsSection title={t('system.title')} className='@min-[100rem]/settings:col-span-2'>
             <SettingsSystem
+              configTo={simpleTo}
               interception={
                 <DataplaneSettings
                   devicesTo={devicesTo}

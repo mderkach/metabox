@@ -15,6 +15,7 @@ import { DATAPLANE_ENDPOINT } from '@entities/Dataplane';
 import { DATAPLANE_FIXTURE } from '@entities/Dataplane/__tests__/Dataplane.fixture';
 import { createDataplaneMock } from '@entities/Dataplane/__tests__/Dataplane.handlers';
 import { createMcpHandlers } from '@entities/Mcp/__tests__/Mcp.handlers';
+import { UPDATE_ENDPOINT } from '@entities/Update';
 import { SETTINGS_CORE } from '@features/Dataplane/DataplaneSettings/__tests__/DataplaneSettings.fixture';
 import { DeviceRouteBar, useDeviceRouteTransaction } from '@features/Device/DeviceRoute';
 import { DataplaneChangeSchema, type DataplaneWire } from '@shared/api/daemon.generated';
@@ -70,7 +71,19 @@ function serveSettingsScreen(initialModel: DataplaneWire['model'] = PRESERVED_MO
     ...dataplane.handlers,
     http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.json({ ...DAEMON_STATUS_FIXTURE, ...dataplane.status() })),
     http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json(SERVICE_RUNNING_FIXTURE)),
-    http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(SETTINGS_CORE, { headers: { ETag: 'saved-core' } }))
+    http.get(CONFIG_ENDPOINT.config(), () => HttpResponse.text(SETTINGS_CORE, { headers: { ETag: 'saved-core' } })),
+    http.get(UPDATE_ENDPOINT.updates(), () =>
+      HttpResponse.json({
+        enabled: false,
+        route: { mode: 'direct' },
+        channel: 'testing',
+        feed_configured: true,
+        package_manager_available: true,
+        installed_metabox: DAEMON_STATUS_FIXTURE.version,
+        installed_core: DAEMON_STATUS_FIXTURE.core.version,
+        pinned_core: DAEMON_STATUS_FIXTURE.core.version,
+      })
+    )
   );
   return dataplane;
 }

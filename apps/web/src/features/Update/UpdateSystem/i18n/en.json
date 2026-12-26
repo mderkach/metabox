@@ -1,0 +1,109 @@
+{
+  "title": "Updates",
+  "columns": {
+    "component": "Component",
+    "installed": "Installed",
+    "latest": "Latest"
+  },
+  "rows": {
+    "panel": "Panel",
+    "core": "Core",
+    "schema": "Form schema",
+    "config": "Config"
+  },
+  "status": {
+    "upToDate": "Up to date",
+    "updateAvailable": "Update available",
+    "neverChecked": "Not checked yet",
+    "stale": "Stale",
+    "checking": "Checking…",
+    "restarting": "Installing update and restarting panel…",
+    "channel": "Channel: {{channel}}",
+    "channelStable": "stable",
+    "channelTesting": "testing",
+    "checkedAt": "Checked {{time}}",
+    "sourceFeed": "apk feed",
+    "sourceGithub": "GitHub Releases fallback"
+  },
+  "controls": {
+    "dailyLabel": "Check for updates daily",
+    "dailyHelp": "Checks once a day in the background. Off by default.",
+    "routeLabel": "Daemon internet requests",
+    "routeHelp": "Applies to both update checks/downloads and the rule set catalog.",
+    "routeDirect": "Direct",
+    "routeOutboundMissing": "{{tag}} (not in applied config)",
+    "routeMissingWarning": "Outbound “{{tag}}” is missing from the applied config. Requests will fail until you switch to Direct or an existing outbound.",
+    "checkNow": "Check now",
+    "update": "Update",
+    "upload": "Upload .apk…"
+  },
+  "blocked": {
+    "dirty": "Apply or discard your changes first.",
+    "dirtyLink": "Review changes",
+    "applyActive": "Finish the active Apply transaction before installing updates.",
+    "unsupported": "Automatic installation is unavailable on this host because the apk package manager was not found. Versions are shown read-only."
+  },
+  "errors": {
+    "config_missing": "Applied config is missing; cannot resolve the selected outbound.",
+    "outbound_missing": "The selected outbound is missing from the applied config.",
+    "route_failed": "Could not reach upstream through the selected request route.",
+    "sources_unavailable": "Neither the apk feed nor GitHub Releases could be reached.",
+    "staleDetail": "Showing the last checked versions from {{time}}.",
+    "insufficientSpace": "Not enough {{resource}}: need {{needed}} ({{neededBytes}} bytes), available {{available}} ({{availableBytes}} bytes).",
+    "rollbackUnavailable": "Could not stage the current package for automatic rollback. You can attach the current .apk or explicitly continue without automatic rollback."
+  },
+  "sidebar": {
+    "updateTo": "Update to {{version}}",
+    "updateCore": "Update core",
+    "badgeLabel": "Update available: {{version}}"
+  },
+  "modal": {
+    "title": "Install update",
+    "panelDelta": "Panel: {{from}} → {{to}}",
+    "coreDelta": "Core: {{from}} → {{to}}",
+    "notesHeading": "Release notes",
+    "noNotes": "No release notes were published for this version.",
+    "restartNote": "The panel will restart briefly during installation, resetting in-memory traffic and rule-hit counters. Your session and current screen will be preserved, and an unresponsive update rolls back automatically.",
+    "chainNote": "This release requires a newer core. Confirming Update will install the core first, open the confirmation window, and automatically install the panel right after you confirm the core.",
+    "settingsLink": "Open Settings → System",
+    "allowWithoutRollback": "Install without automatic rollback",
+    "cancel": "Cancel",
+    "confirm": "Update",
+    "starting": "Starting update…"
+  },
+  "upload": {
+    "title": "Upload panel .apk",
+    "description": "Install a signed metaboxd .apk package from your device. The daemon verifies its signature against the project feed key before installing.",
+    "packageLabel": "Package file (.apk)",
+    "previousLabel": "Current version .apk for rollback (optional)",
+    "previousHelp": "Attach the currently installed version's signed .apk so the helper can roll back if the new package does not answer.",
+    "allowWithoutRollback": "Continue without automatic rollback",
+    "cancel": "Cancel",
+    "submit": "Install .apk",
+    "uploading": "Uploading and installing…"
+  },
+  "coreBar": {
+    "label": "Core update",
+    "applying": "Updating core and checking health…",
+    "prompt": "Core updated. Confirm to keep it.",
+    "promptChained": "Core updated. Confirm to keep it and continue updating the panel.",
+    "left": "Automatic rollback in <time>{{seconds}} s</time>.",
+    "rollback": "Rolling back to the previous core…",
+    "confirm": "Confirm",
+    "confirming": "Confirming…",
+    "rolledBack": "Core update rolled back to the previous version.",
+    "failed": "Core update failed.",
+    "dismiss": "Dismiss"
+  },
+  "selfNotice": {
+    "confirmedTitle": "Panel updated to {{version}}",
+    "rolledBackTitle": "Panel update to {{version}} was rolled back",
+    "rollbackFailedTitle": "Panel update rollback failed",
+    "restored": "Running previous version {{version}}.",
+    "dismiss": "Dismiss"
+  },
+  "drift": {
+    "newer": "Core {{binary}} is newer than the form schema ({{schema}}).",
+    "older": "Core {{binary}} is older than the form schema ({{schema}})."
+  }
+}

@@ -97,6 +97,8 @@ export function toDaemonStatus(wire: DaemonStatusWire): DaemonStatus {
     recovery: wire.recovery,
     dataplaneTransaction:
       wire.dataplane_transaction === undefined ? undefined : toApplyTransaction(wire.dataplane_transaction),
+    coreTransaction: wire.core_transaction === undefined ? undefined : toApplyTransaction(wire.core_transaction),
+    coreTransactionHref: wire.core_transaction_href,
   };
 }
 

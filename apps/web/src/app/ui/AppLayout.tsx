@@ -15,6 +15,7 @@ import { useRuntimeStreams } from '../lib/useRuntimeStreams';
 import { ConfigChangeLink } from '../router/ConfigChangeLink';
 import { getSidebarNavigation } from '../router/Router.sidebar';
 import { AppShortcutHelp } from './AppShortcutHelp';
+import { CoreUpdateLayer } from './CoreUpdateLayer';
 import { DaemonBanner } from './DaemonBanner';
 import { DeviceRouteLayer } from './DeviceRouteLayer';
 
@@ -41,6 +42,7 @@ export function AppLayout() {
   const narrow = useNarrowScreen();
   const [applySpace, setApplySpace] = useState(0);
   const [deviceRouteSpace, setDeviceRouteSpace] = useState(0);
+  const [coreUpdateSpace, setCoreUpdateSpace] = useState(0);
 
   return (
     // `viewport-fit=cover` gives the panel the whole screen, including side
@@ -66,13 +68,14 @@ export function AppLayout() {
           <main
             id='content'
             tabIndex={-1}
-            style={{ paddingBottom: Math.max(applySpace, deviceRouteSpace) }}
+            style={{ paddingBottom: Math.max(applySpace, deviceRouteSpace, coreUpdateSpace) }}
             className='flex min-h-0 grow flex-col [view-transition-name:page]'
           >
             <Outlet />
           </main>
           <ConfigApplyBar ChangeLink={ConfigChangeLink} onSpaceChange={setApplySpace} />
           <DeviceRouteLayer bottom={applySpace} onSpaceChange={setDeviceRouteSpace} />
+          <CoreUpdateLayer bottom={Math.max(applySpace, deviceRouteSpace)} onSpaceChange={setCoreUpdateSpace} />
         </div>
       </div>
       {narrow && <AppSidebarBottomNav navigation={navigation} />}
