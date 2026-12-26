@@ -248,7 +248,7 @@ func (c *Core) cycle(
 		}
 
 		log.Error("core update did not go through", "err", err)
-		c.release(PhaseFailed, err)
+		c.beginRollback(err)
 		c.rollback(context.WithoutCancel(ctx), log)
 
 		return
@@ -674,13 +674,36 @@ func (c *Core) notifyInstalled(ctx context.Context) {
 	}
 }
 
+func (c *Core) beginRollback(err error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	c.current.Phase = PhaseApplying
+	c.current.ReasonCode = reasonOf(err)
+	c.current.Reason = locale.Message(c.lang, err)
+	c.rollingBack = true
+}
+
 func (c *Core) apkAddUntrusted(ctx context.Context, pkgPath string) (string, int, error) {
 	stdout, stderr, code, err := c.run(ctx, c.opts.APK, "add", "--allow-untrusted", "--no-network", pkgPath)
 	if err == nil && code != 0 && isUnknownAPKFlag(stdout+"\n"+stderr) {
-		_, stderr, code, err = c.run(ctx, c.opts.APK, "add", "--allow-untrusted", pkgPath)
+		stdout, stderr, code, err = c.run(ctx, c.opts.APK, "add", "--allow-untrusted", pkgPath)
 	}
 
-	return stderr, code, err
+	return formatAPKOutput(stdout, stderr), code, err
+}
+
+func formatAPKOutput(stdout, stderr string) string {
+	var parts []string
+	for _, s := range []string{stderr, stdout} {
+		for line := range strings.SplitSeq(s, "\n") {
+			if trimmed := strings.TrimSpace(line); trimmed != "" {
+				parts = append(parts, trimmed)
+			}
+		}
+	}
+
+	return strings.Join(parts, " | ")
 }
 
 func isUnknownAPKFlag(output string) bool {

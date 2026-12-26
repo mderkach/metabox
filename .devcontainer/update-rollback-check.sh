@@ -1,8 +1,9 @@
 #!/bin/sh
 # Scenario check of both update rollback paths on the running OpenWrt test bench
 # (`make update-rollback-check`):
-#   1. A sing-box-extended package that fails post-install healthcheck rolls back to
-#      the previous binary with metabox-singbox running and /etc/init.d/sing-box disabled.
+#   1. A sing-box-extended package that fails post-install healthcheck is rolled back
+#      by metaboxd (POST /api/updates/core) to the previous binary and /lib/apk/db/installed
+#      version with metabox-singbox running and /etc/init.d/sing-box disabled.
 #   2. A signed metaboxd package that fails /healthz is rolled back by the detached
 #      procd helper (/lib/metabox/self-update) via apk to the staged signed previous.apk,
 #      with /lib/apk/db/installed matching the restored version and <state-dir>/update.json
@@ -17,6 +18,8 @@ PANEL_PREV_VER="90.0.0-r0"
 PANEL_BROKEN_VER="99.0.0-r0"
 PANEL_BROKEN_SEMVER="99.0.0"
 BENCH_KEY_NAME="metabox-bench-test.pem"
+FEED_PORT="18080"
+FEED_CONTAINER=""
 
 docker inspect "$TARGET" >/dev/null 2>&1 || {
 	echo "test bench is not up: run make up first" >&2
@@ -75,12 +78,33 @@ wait_health_version() {
 		exit 1"
 }
 
+json_field() {
+	expr="$1"
+	docker exec -i "$TARGET" jsonfilter -e "$expr" 2>/dev/null || true
+}
+
+bench_http() {
+	method="$1"
+	url="$2"
+	origin="${3:-}"
+	if [ -n "$origin" ]; then
+		docker exec "$FEED_CONTAINER" curl -sS -w '\n%{http_code}' -X "$method" -H "Origin: $origin" "$url"
+	else
+		docker exec "$FEED_CONTAINER" curl -sS -w '\n%{http_code}' -X "$method" "$url"
+	fi
+}
+
 WORK="$(mktemp -d)"
 
 cleanup() {
 	rc=$?
 	trap - EXIT
+	if [ -n "$FEED_CONTAINER" ]; then
+		docker rm -f "$FEED_CONTAINER" >/dev/null 2>&1 || true
+	fi
 	docker exec "$TARGET" sh -c "
+		ubus call service delete '{\"name\":\"metabox-bench-daemon\"}' >/dev/null 2>&1 || true
+		ubus call service delete '{\"name\":\"metabox-update\"}' >/dev/null 2>&1 || true
 		if [ -f /tmp/metabox-core-update/backup/sing-box ] && [ -f /usr/bin/sing-box ]; then
 			if ! /etc/init.d/metabox-singbox running sing-box >/dev/null 2>&1; then
 				cp /tmp/metabox-core-update/backup/sing-box /usr/bin/.sing-box.cleanup.\$\$ &&
@@ -96,9 +120,11 @@ cleanup() {
 		if ! /etc/init.d/metabox-singbox running sing-box >/dev/null 2>&1; then
 			/etc/init.d/metabox-singbox restart >/dev/null 2>&1 || true
 		fi
-		ubus call service delete '{\"name\":\"metabox-update\"}' >/dev/null 2>&1 || true
-		rm -f '/etc/apk/keys/$BENCH_KEY_NAME' /etc/metabox/update.json
+		rm -f '/etc/apk/keys/$BENCH_KEY_NAME' /etc/metabox/update.json /etc/metabox/updates.json /etc/metabox/core-apply.json /tmp/metabox-bench-feed.list
 		rm -rf /tmp/metabox-core-update /tmp/metabox-self-update
+		if ! /etc/init.d/metaboxd running metaboxd >/dev/null 2>&1; then
+			/etc/init.d/metaboxd start >/dev/null 2>&1 || true
+		fi
 	" >/dev/null 2>&1 || true
 	rm -rf "$WORK"
 	exit "$rc"
@@ -110,11 +136,17 @@ section "1. Baseline state and synthetic rollback packages"
 ARCH="$(in_target 'head -n 1 /etc/apk/arch')"
 [ -n "$ARCH" ] || fail "cannot read /etc/apk/arch from $TARGET"
 
-FORK_DEP="$(sed -n '1s/^[0-9a-f]*  sing-box-extended_\(.*\)_openwrt_.*/\1/p' "$REPO_ROOT/sing-box-extended.sha256" | sed 's/-extended-/./')"
-[ -n "$FORK_DEP" ] || fail "cannot read fork version from sing-box-extended.sha256"
+ORIG_CORE_PIN_VER="$(sed -n '1s/^[0-9a-f]*  sing-box-extended_\(.*\)_openwrt_.*/\1/p' "$REPO_ROOT/sing-box-extended.sha256")"
+[ -n "$ORIG_CORE_PIN_VER" ] || fail "cannot read fork version from sing-box-extended.sha256"
+FORK_DEP="$(printf '%s' "$ORIG_CORE_PIN_VER" | sed 's/-extended-/./')"
 
 ORIG_CORE_VER="$(apk_installed_version sing-box-extended)"
 [ -n "$ORIG_CORE_VER" ] || fail "sing-box-extended is not listed in /lib/apk/db/installed"
+ORIG_CORE_DEPS="$(in_target "awk '
+	/^\$/ { if (m) exit; next }
+	\$0 == \"P:sing-box-extended\" { m = 1; next }
+	m && /^D:/ { print substr(\$0, 3); exit }
+' /lib/apk/db/installed")"
 ORIG_CORE_SHA="$(in_target "sha256sum /usr/bin/sing-box | awk '{print \$1}'")"
 
 HEALTH_URL="$(in_target '
@@ -141,15 +173,18 @@ docker run --rm -i \
 	-v "$WORK:/work" \
 	-v "$REPO_ROOT/apps/metaboxd/package:/src/package:ro" \
 	-v "$REPO_ROOT/apps/metaboxd/package-scripts:/src/package-scripts:ro" \
+	-v "$REPO_ROOT/sing-box-extended.sha256:/src/sing-box-extended.sha256:ro" \
 	-e "ARCH=$ARCH" \
 	-e "FORK_DEP=$FORK_DEP" \
+	-e "ORIG_CORE_PIN_VER=$ORIG_CORE_PIN_VER" \
 	-e "ORIG_CORE_VER=$ORIG_CORE_VER" \
+	-e "ORIG_CORE_DEPS=$ORIG_CORE_DEPS" \
 	-e "CORE_BROKEN_VER=$CORE_BROKEN_VER" \
 	-e "PANEL_PREV_VER=$PANEL_PREV_VER" \
 	-e "PANEL_BROKEN_VER=$PANEL_BROKEN_VER" \
 	alpine:3.23 sh -eu <<'MKPKG_SCRIPT'
 trap 'chmod -R a+rwX /work 2>/dev/null || true' EXIT
-apk add --no-cache openssl >/dev/null
+apk add --no-cache openssl curl >/dev/null
 echo "   mkpkg versions: arch=$ARCH orig_core=$ORIG_CORE_VER broken_core=$CORE_BROKEN_VER fork_dep=$FORK_DEP panel_prev=$PANEL_PREV_VER panel_broken=$PANEL_BROKEN_VER"
 
 mkdir -p /work/keys
@@ -175,8 +210,8 @@ fi
 exit 0
 EOF
 chmod 0755 /tmp/core-post-upgrade
-echo "   mkpkg core-broken ($CORE_BROKEN_VER)"
-apk mkpkg \
+echo "   mkpkg core-broken ($CORE_BROKEN_VER) deps=${ORIG_CORE_DEPS:-none}"
+set -- \
 	--info name:sing-box-extended \
 	--info "version:${CORE_BROKEN_VER}" \
 	--info "arch:${ARCH}" \
@@ -184,21 +219,17 @@ apk mkpkg \
 	--script post-upgrade:/tmp/core-post-upgrade \
 	--files /tmp/core-broken \
 	--output /work/core-broken.apk
-
-# Original sing-box-extended package to return /lib/apk/db/installed to its baseline version.
-mkdir -p /tmp/core-restore/usr/bin /tmp/core-restore/etc/init.d
-install -m 0755 /work/orig-sing-box /tmp/core-restore/usr/bin/sing-box
-if [ -f /work/orig-sing-box-init ]; then
-	install -m 0755 /work/orig-sing-box-init /tmp/core-restore/etc/init.d/sing-box
+if [ -n "$ORIG_CORE_DEPS" ]; then
+	set -- "$@" --info "depends:${ORIG_CORE_DEPS}"
 fi
-echo "   mkpkg core-restore ($ORIG_CORE_VER)"
-apk mkpkg \
-	--info name:sing-box-extended \
-	--info "version:${ORIG_CORE_VER}" \
-	--info "arch:${ARCH}" \
-	--info description:"restored sing-box core package" \
-	--files /tmp/core-restore \
-	--output /work/core-restore.apk
+apk mkpkg "$@"
+
+# Download the pinned sing-box-extended package so metaboxd's pin verification accepts it as backup/previous.apk.
+ORIG_CORE_PIN_NAME="sing-box-extended_${ORIG_CORE_PIN_VER}_openwrt_${ARCH}.apk"
+echo "   fetch pinned core-restore (${ORIG_CORE_PIN_NAME})"
+curl -fsSL -o /work/core-restore.apk \
+	"https://github.com/shtorm-7/sing-box-extended/releases/download/v${ORIG_CORE_PIN_VER}/${ORIG_CORE_PIN_NAME}"
+(cd /work && grep "  ${ORIG_CORE_PIN_NAME}\$" /src/sing-box-extended.sha256 | sed "s|  ${ORIG_CORE_PIN_NAME}\$|  core-restore.apk|" | sha256sum -c -)
 
 # Signed previous metaboxd package containing the real bench daemon binary.
 mkdir -p /tmp/panel-prev/usr/bin
@@ -240,56 +271,142 @@ apk mkpkg --sign-key /work/bench-sign.pem \
 	--output /work/panel-broken.apk
 
 apk verify --keys-dir /work/keys /work/panel-previous.apk /work/panel-broken.apk
+
+mkdir -p /work/feed/testing "/work/feed/core/v${CORE_BROKEN_VER}" "/work/feed/core/v${ORIG_CORE_PIN_VER}"
+cp /work/panel-previous.apk "/work/feed/testing/metaboxd-${PANEL_PREV_VER}.apk"
+apk mkndx --keys-dir /work/keys --sign-key /work/bench-sign.pem \
+	--output /work/feed/testing/packages.adb \
+	"/work/feed/testing/metaboxd-${PANEL_PREV_VER}.apk"
+apk verify --keys-dir /work/keys /work/feed/testing/packages.adb
+
+CORE_BROKEN_NAME="sing-box-extended_${CORE_BROKEN_VER}_openwrt_${ARCH}.apk"
+cp /work/core-broken.apk "/work/feed/core/v${CORE_BROKEN_VER}/${CORE_BROKEN_NAME}"
+BROKEN_APK_SHA="$(sha256sum "/work/feed/core/v${CORE_BROKEN_VER}/${CORE_BROKEN_NAME}" | awk '{print $1}')"
+printf '%s  %s\n' "$BROKEN_APK_SHA" "$CORE_BROKEN_NAME" > /work/feed/testing/sing-box-extended.sha256
+
+ORIG_CORE_PIN_NAME="sing-box-extended_${ORIG_CORE_PIN_VER}_openwrt_${ARCH}.apk"
+cp /work/core-restore.apk "/work/feed/core/v${ORIG_CORE_PIN_VER}/${ORIG_CORE_PIN_NAME}"
+if [ "$ORIG_CORE_VER" != "$ORIG_CORE_PIN_VER" ]; then
+	mkdir -p "/work/feed/core/v${ORIG_CORE_VER}"
+	cp /work/core-restore.apk "/work/feed/core/v${ORIG_CORE_VER}/sing-box-extended_${ORIG_CORE_VER}_openwrt_${ARCH}.apk"
+fi
 MKPKG_SCRIPT
 echo "   arch=$ARCH, core=$ORIG_CORE_VER, metaboxd=/healthz version=$ORIG_HEALTH_VER"
 
-section "2. Core package rollback on post-install healthcheck failure"
-in_target '
-	rm -rf /tmp/metabox-core-update
-	mkdir -p /tmp/metabox-core-update/backup
-	chmod 0700 /tmp/metabox-core-update /tmp/metabox-core-update/backup
-	cp /usr/bin/sing-box /tmp/metabox-core-update/backup/sing-box
-'
-docker cp "$WORK/core-broken.apk" "$TARGET:/tmp/metabox-core-update/candidate.apk"
-docker cp "$WORK/core-restore.apk" "$TARGET:/tmp/metabox-core-update/restore.apk"
+section "2. Core package rollback via metaboxd on post-install healthcheck failure"
+API_BASE="${HEALTH_URL%/healthz}"
+API_LISTEN="${API_BASE#http://}"
 
-in_target 'apk add --allow-untrusted --no-network /tmp/metabox-core-update/candidate.apk'
-BROKEN_CORE_SHA="$(in_target "sha256sum /usr/bin/sing-box | awk '{print \$1}'")"
-[ "$BROKEN_CORE_SHA" != "$ORIG_CORE_SHA" ] || fail "broken core package did not replace /usr/bin/sing-box"
+if ! in_target '/usr/bin/metaboxd -h 2>&1 | grep -q -- "-core-release-base-url"'; then
+	fail "metaboxd does not support -core-release-base-url yet; cannot point StageCoreCandidate at the local bench HTTP mirror"
+fi
 
-in_target '
-	if [ -x /etc/init.d/sing-box ]; then
-		/etc/init.d/sing-box stop >/dev/null 2>&1 || true
-		/etc/init.d/sing-box disable >/dev/null 2>&1 || true
+docker cp "$WORK/keys/$BENCH_KEY_NAME" "$TARGET:/etc/apk/keys/$BENCH_KEY_NAME"
+
+FEED_CONTAINER="metabox-bench-feed-$$"
+docker run -d \
+	--name "$FEED_CONTAINER" \
+	--network "container:$TARGET" \
+	-v "$WORK/feed:/feed:ro" \
+	alpine:3.23 sh -eu -c "apk add --no-cache busybox-extras curl >/dev/null && exec httpd -f -p 127.0.0.1:$FEED_PORT -h /feed" >/dev/null
+
+i=0
+while [ "$i" -lt 30 ]; do
+	if [ "$(docker inspect -f '{{.State.Running}}' "$FEED_CONTAINER" 2>/dev/null || echo false)" != "true" ]; then
+		docker logs "$FEED_CONTAINER" >&2 || true
+		fail "local bench feed container exited early"
 	fi
-	rm -f /etc/rc.d/S*sing-box
-	/etc/init.d/metabox-singbox restart
-'
+	if in_target "wget -q -T 2 -O /dev/null 'http://127.0.0.1:$FEED_PORT/testing/sing-box-extended.sha256' 2>/dev/null"; then
+		break
+	fi
+	i=$((i + 1))
+	sleep 1
+done
+if [ "$i" -ge 30 ]; then
+	docker logs "$FEED_CONTAINER" >&2 || true
+	fail "local bench feed server did not become ready on 127.0.0.1:$FEED_PORT"
+fi
 
-if in_target "i=0
-	while [ \$i -lt 5 ]; do
-		if wget -qO- '$CLASH_API/version' >/dev/null 2>&1; then
-			exit 0
+HEALTH_DNS_NAME="$(in_target 'uci -q get metabox.main.health_dns_name 2>/dev/null || true')"
+
+in_target "
+	printf 'http://127.0.0.1:%s/testing\n' '$FEED_PORT' > /tmp/metabox-bench-feed.list
+	/etc/init.d/metaboxd stop >/dev/null 2>&1 || true
+	i=0
+	while [ \$i -lt 15 ]; do
+		if ! /etc/init.d/metaboxd running metaboxd >/dev/null 2>&1; then
+			break
 		fi
 		i=\$((i + 1))
 		sleep 1
 	done
-	exit 1"; then
-	fail "broken core package unexpectedly passed Clash API healthcheck"
-fi
-echo "   broken core failed post-install healthcheck as expected"
+	rm -f /etc/metabox/updates.json /etc/metabox/core-apply.json
+	ubus call service set '{
+		\"name\":\"metabox-bench-daemon\",
+		\"instances\":{
+			\"metaboxd\":{
+				\"command\":[
+					\"/usr/bin/metaboxd\",
+					\"-listen\",\"$API_LISTEN\",
+					\"-config-dir\",\"/etc/sing-box\",
+					\"-config-name\",\"config.json\",
+					\"-state-dir\",\"/etc/metabox\",
+					\"-singbox\",\"/usr/bin/sing-box\",
+					\"-apk\",\"/usr/bin/apk\",
+					\"-apk-keys\",\"/etc/apk/keys\",
+					\"-apk-feed\",\"/tmp/metabox-bench-feed.list\",
+					\"-core-release-base-url\",\"http://127.0.0.1:$FEED_PORT/core\",
+					\"-ubus\",\"/bin/ubus\",
+					\"-clash-port\",\"9090\",
+					\"-health-dns-name\",\"$HEALTH_DNS_NAME\",
+					\"-cycle-timeout\",\"30s\",
+					\"-log-level\",\"info\"
+				],
+				\"stdout\":true,
+				\"stderr\":true
+			}
+		}
+	}'
+"
+wait_health_version "$HEALTH_URL" "$ORIG_HEALTH_VER" 30 || fail "bench metaboxd with local core release mirror did not answer /healthz"
 
-in_target '
-	cp /tmp/metabox-core-update/backup/sing-box /usr/bin/.sing-box.rollback.$$
-	chmod 0755 /usr/bin/.sing-box.rollback.$$
-	mv -f /usr/bin/.sing-box.rollback.$$ /usr/bin/sing-box
-	if [ -x /etc/init.d/sing-box ]; then
-		/etc/init.d/sing-box stop >/dev/null 2>&1 || true
-		/etc/init.d/sing-box disable >/dev/null 2>&1 || true
+CHECK_RAW="$(bench_http POST "$API_BASE/api/updates/check" "$API_BASE")"
+CHECK_STATUS="$(printf '%s\n' "$CHECK_RAW" | tail -n 1)"
+CHECK_BODY="$(printf '%s\n' "$CHECK_RAW" | sed '$d')"
+[ "$CHECK_STATUS" = "200" ] || fail "POST /api/updates/check returned HTTP $CHECK_STATUS: $CHECK_BODY"
+CHECK_CORE_VER="$(printf '%s' "$CHECK_BODY" | json_field '@.core.latest')"
+[ "$CHECK_CORE_VER" = "$CORE_BROKEN_VER" ] || fail "POST /api/updates/check reported core.latest='$CHECK_CORE_VER', expected '$CORE_BROKEN_VER' ($CHECK_BODY)"
+
+START_RAW="$(bench_http POST "$API_BASE/api/updates/core" "$API_BASE")"
+START_STATUS="$(printf '%s\n' "$START_RAW" | tail -n 1)"
+START_BODY="$(printf '%s\n' "$START_RAW" | sed '$d')"
+[ "$START_STATUS" = "202" ] || fail "POST /api/updates/core returned HTTP $START_STATUS: $START_BODY"
+TX_ID="$(printf '%s' "$START_BODY" | json_field '@.id')"
+[ -n "$TX_ID" ] || fail "POST /api/updates/core returned no transaction id: $START_BODY"
+
+TX_PHASE=""
+TX_BODY=""
+i=0
+while [ "$i" -lt 90 ]; do
+	POLL_RAW="$(bench_http GET "$API_BASE/api/updates/core/$TX_ID")"
+	POLL_STATUS="$(printf '%s\n' "$POLL_RAW" | tail -n 1)"
+	TX_BODY="$(printf '%s\n' "$POLL_RAW" | sed '$d')"
+	[ "$POLL_STATUS" = "200" ] || fail "GET /api/updates/core/$TX_ID returned HTTP $POLL_STATUS: $TX_BODY"
+	TX_PHASE="$(printf '%s' "$TX_BODY" | json_field '@.phase')"
+	if [ -n "$TX_PHASE" ] && [ "$TX_PHASE" != "applying" ]; then
+		break
 	fi
-	rm -f /etc/rc.d/S*sing-box
-	/etc/init.d/metabox-singbox restart
-'
+	i=$((i + 1))
+	sleep 1
+done
+
+if [ "$TX_PHASE" != "rolled_back" ]; then
+	echo "core transaction: ${TX_BODY:-missing}" >&2
+	docker exec "$TARGET" logread | tail -n 50 >&2 || true
+	fail "expected core transaction phase=rolled_back, got '${TX_PHASE:-missing}'"
+fi
+echo "   metaboxd core transaction $TX_ID reached phase=rolled_back"
+
 wait_clash || fail "restored core did not answer Clash API after rollback"
 in_target '/etc/init.d/metabox-singbox running sing-box' || fail "metabox-singbox is not running after core rollback"
 
@@ -302,16 +419,34 @@ fi
 if in_target '[ -x /etc/init.d/sing-box ] && /etc/init.d/sing-box enabled >/dev/null 2>&1'; then
 	fail "/etc/init.d/sing-box reports enabled after core rollback"
 fi
-echo "Core package rollback restored the previous sing-box binary and kept /etc/init.d/sing-box disabled."
 
-# Re-align /lib/apk/db/installed back to the baseline sing-box-extended version before scenario 2.
-in_target 'apk add --allow-untrusted --no-network /tmp/metabox-core-update/restore.apk'
 RESTORED_CORE_DB_VER="$(apk_installed_version sing-box-extended)"
-[ "$RESTORED_CORE_DB_VER" = "$ORIG_CORE_VER" ] || fail "sing-box-extended apk db version is $RESTORED_CORE_DB_VER, expected $ORIG_CORE_VER"
-in_target 'rm -rf /tmp/metabox-core-update'
+if [ "$RESTORED_CORE_DB_VER" != "$ORIG_CORE_VER" ]; then
+	docker exec "$TARGET" logread | tail -n 50 >&2 || true
+	docker exec "$TARGET" sh -c 'cat /etc/apk/world; echo "---"; grep -A10 "^P:sing-box-extended$" /lib/apk/db/installed || true' >&2 || true
+	fail "/lib/apk/db/installed sing-box-extended version is '$RESTORED_CORE_DB_VER', expected '$ORIG_CORE_VER' (core rollback restored /usr/bin/sing-box without restoring the apk database)"
+fi
+
+docker rm -f "$FEED_CONTAINER" >/dev/null 2>&1 || true
+FEED_CONTAINER=""
+in_target '
+	ubus call service delete "{\"name\":\"metabox-bench-daemon\"}" >/dev/null 2>&1 || true
+	i=0
+	while [ $i -lt 15 ]; do
+		if ! ubus call service list "{\"name\":\"metabox-bench-daemon\"}" 2>/dev/null | jsonfilter -e "@[\"metabox-bench-daemon\"].instances.metaboxd.running" 2>/dev/null | grep -qx true; then
+			break
+		fi
+		i=$((i + 1))
+		sleep 1
+	done
+	rm -f /tmp/metabox-bench-feed.list /etc/metabox/updates.json /etc/metabox/core-apply.json
+	/etc/init.d/metaboxd start
+'
+wait_health_version "$HEALTH_URL" "$ORIG_HEALTH_VER" 30 || fail "service metaboxd did not answer /healthz after core rollback scenario"
+
+echo "Core package rollback through metaboxd restored the previous sing-box binary, /lib/apk/db/installed and kept /etc/init.d/sing-box disabled."
 
 section "3. Panel self-update rollback via detached procd helper"
-docker cp "$WORK/keys/$BENCH_KEY_NAME" "$TARGET:/etc/apk/keys/$BENCH_KEY_NAME"
 in_target '
 	rm -rf /tmp/metabox-self-update
 	mkdir -p /tmp/metabox-self-update
