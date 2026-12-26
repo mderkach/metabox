@@ -9,7 +9,7 @@ LDFLAGS    := -s -w -X metabox/internal/version.Version=$(VERSION) -X metabox/in
 # Pins the version down: the `go` directive in go.mod raises it but does not lower it.
 export GOTOOLCHAIN := go$(shell cat .go-version)
 
-.PHONY: all help schema schema-daemon rule-set-snapshot web embed embed-pin daemon daemon-device daemon-target ldflags dev dev-mock test test-schemagen cache-fixture singbox-pin-check trace-check docs-check docs-build harness harness-check vet lint hooks clean up up-dev down sh target-sh apply-check reach-check dataplane-check package stand-base stand-reset prepare
+.PHONY: all help schema schema-daemon rule-set-snapshot web embed embed-pin daemon daemon-device daemon-target ldflags dev dev-mock test test-schemagen cache-fixture singbox-pin-check trace-check docs-check docs-build harness harness-check vet lint hooks clean up up-dev down sh target-sh apply-check reach-check dataplane-check update-rollback-check package stand-base stand-reset prepare
 
 all: daemon ## Build the panel and daemon for this machine (default)
 
@@ -253,6 +253,12 @@ reach-check: ## Check panel and Clash API access from the test bench networks
 # stop leaves no traces. Needs a privileged test bench and a kernel with tproxy.
 dataplane-check: ## Check traffic interception on the privileged test bench
 	sh .devcontainer/dataplane-check.sh
+
+# Core and panel update rollback paths on the running OpenWrt test bench: broken core
+# package rolls back to the previous binary with /etc/init.d/sing-box disabled, and a
+# signed broken metaboxd package is rolled back by /lib/metabox/self-update under procd.
+update-rollback-check: ## Check core and panel update rollback paths on the test bench
+	sh .devcontainer/update-rollback-check.sh
 
 clean: ## Remove build outputs and embedded frontend files
 	rm -rf dist apps/web/dist apps/docs/.vitepress/dist
