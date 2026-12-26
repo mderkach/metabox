@@ -9,11 +9,14 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from urllib.parse import unquote
 
 
 ROOT = Path(__file__).resolve().parents[2]
 PRD = "docs/PRD.md"
 INDEX = "docs/Verification.md"
+ADRS = "docs/adr"
+ADR_INDEX = "docs/adr/README.md"
 # A requirement in the main specs is built; one in a change's delta is still in progress.
 SPECS = "openspec/specs"
 CHANGES = "openspec/changes"
@@ -27,9 +30,16 @@ TABLE_ID = re.compile(r"^\| ((?:NFR|UX|SM)-\d+) +\|")
 SPEC_REQUIREMENT = re.compile(rf"^### Requirement: ({ID})\b")
 ROW = re.compile(rf"^\| *({ID}) *\|")
 CODE = re.compile(r"`([^`]+)`")
+INLINE_CODE = re.compile(r"`+[^`]*`+")
+FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 DOC_REFERENCE = re.compile(rf"\b(?:ADR-\d{{4}}|{ID}|PRD)\b")
 LINK = re.compile(r"\]\(([^)\s]+)\)")
 EXTERNAL = re.compile(r"^[a-z][a-z0-9+.-]*:", re.I)
+ADR_FILENAME = re.compile(r"^ADR-(\d{4})-[a-z0-9-]+\.md$")
+ADR_STATUS_LINE = re.compile(r"^- Status:\s*(.+)$")
+ADR_LEADING_STATUS = re.compile(r"^([A-Za-z]+)\b")
+ADR_INDEX_ROW = re.compile(r"^\|\s*\[(\d{4})\]\(\./([^)\s]+)\)\s*\|\s*(.+?)\s*\|\s*([^\s|]+)\s*\|$")
+ADR_STATUSES = {"Proposed", "Accepted", "Rejected", "Superseded", "Deprecated"}
 
 # The Markdown lint config names documents as examples of a Markdown style; this script and its
 # test name the requirements document and need requirement IDs in their fixtures.
@@ -223,20 +233,140 @@ def check_code(root, report):
         )
 
 
+def iter_markdown_lines(path):
+    fence = None
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if match := FENCE.match(line):
+            marker = match[1]
+            if fence is None:
+                fence = (marker[0], len(marker))
+                continue
+            if marker[0] == fence[0] and len(marker) >= fence[1] and not line.strip().strip(marker[0]):
+                fence = None
+                continue
+        if fence is None:
+            yield number, line
+
+
 def check_links(root, report):
-    """Archiving copies the relative links of a delta into the main specs as they are; written
-    for the depth of the change folder, they point at nothing there."""
-    for folder in (SPECS, CHANGES):
-        for path in spec_files(root, folder):
-            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-                for match in LINK.finditer(line):
-                    target = match[1].split("#")[0]
-                    if target and not EXTERNAL.match(target) and not (path.parent / target).exists():
+    """Checks relative links across specs, open changes, ADRs and the PRD, and rejects links from
+    ADRs into unarchived change folders that move when archived."""
+    resolved_root = root.resolve()
+    groups = [
+        *(("spec", p) for folder in (SPECS, CHANGES) for p in spec_files(root, folder)),
+        *(("adr", p) for p in (sorted((root / ADRS).glob("*.md")) if (root / ADRS).is_dir() else ())),
+        *((("prd", root / PRD),) if (root / PRD).is_file() else ()),
+    ]
+    for group, path in groups:
+        for number, line in iter_markdown_lines(path):
+            clean = INLINE_CODE.sub("code", line)
+            for match in LINK.finditer(clean):
+                raw = match[1]
+                if EXTERNAL.match(raw) or raw.startswith("#"):
+                    continue
+                target = unquote(raw.split("#")[0])
+                if not target:
+                    continue
+                resolved = path.parent / target
+                where = f"{path.relative_to(root)}:{number}"
+                if not resolved.exists():
+                    report.error(
+                        where,
+                        f"the link {raw} points at nothing",
+                        "write the path relative to this file",
+                    )
+                    continue
+                if group == "adr":
+                    try:
+                        rel = resolved.resolve().relative_to(resolved_root)
+                    except ValueError:
+                        rel = None
+                    if rel is not None and rel.parts[:2] == ("openspec", "changes") and len(rel.parts) > 2 and rel.parts[2] != "archive":
                         report.error(
-                            f"{path.relative_to(root)}:{number}",
-                            f"the link {match[1]} points at nothing",
-                            "write the path relative to this file",
+                            where,
+                            f"ADR links to the unarchived change {raw}",
+                            "link to openspec/specs/<domain>/spec.md, the issue, or openspec/changes/archive/... after archiving",
                         )
+
+
+def check_adrs(root, report):
+    """Checks ADR filenames, leading status values, and synchronization with docs/adr/README.md."""
+    adr_dir = root / ADRS
+    index_path = root / ADR_INDEX
+    adr_files = sorted(adr_dir.glob("ADR-*.md")) if adr_dir.is_dir() else []
+    if not adr_files and not index_path.is_file():
+        return
+
+    statuses = {}
+    by_number = {}
+    for path in adr_files:
+        where = str(path.relative_to(root))
+        name_match = ADR_FILENAME.match(path.name)
+        if not name_match:
+            report.error(where, f"ADR filename {path.name!r} does not match ADR-NNNN-short-title.md", "rename the file to ADR-NNNN-short-title.md")
+        else:
+            num = name_match[1]
+            if num in by_number:
+                report.error(where, f"ADR-{num} duplicates {by_number[num]}", "take the next free four-digit number")
+            else:
+                by_number[num] = where
+
+        leading_status = None
+        status_line_no = None
+        for number, line in iter_markdown_lines(path):
+            if match := ADR_STATUS_LINE.match(line):
+                status_line_no = number
+                word = ADR_LEADING_STATUS.match(match[1].strip())
+                leading_status = word[1] if word else ""
+                break
+        if leading_status is None:
+            report.error(where, "missing `- Status:` metadata line", f"add `- Status:` with one of {', '.join(sorted(ADR_STATUSES))}")
+        elif leading_status not in ADR_STATUSES:
+            report.error(
+                f"{where}:{status_line_no}",
+                f"invalid ADR status {leading_status!r}",
+                f"use one of {', '.join(sorted(ADR_STATUSES))}",
+            )
+        else:
+            statuses[path.name] = leading_status
+
+    if not index_path.is_file():
+        report.error(ADR_INDEX, "ADR index file is missing", f"create {ADR_INDEX} listing every ADR")
+        return
+
+    indexed = set()
+    for number, line in iter_markdown_lines(index_path):
+        stripped = line.strip()
+        if not stripped.startswith("|") or re.match(r"^\|\s*(?:ADR\b|---)", stripped):
+            continue
+        where = f"{ADR_INDEX}:{number}"
+        match = ADR_INDEX_ROW.match(stripped)
+        if not match:
+            report.error(where, "malformed ADR index row", "write `| [NNNN](./ADR-NNNN-title.md) | Title | Status |`")
+            continue
+        num, target_name, _title, index_status = match.groups()
+        target_name = unquote(target_name)
+        if not target_name.startswith(f"ADR-{num}-"):
+            report.error(where, f"index number {num} does not match target {target_name}", "align the four-digit number with the filename")
+        if target_name in indexed:
+            report.error(where, f"{target_name} is listed more than once in {ADR_INDEX}", "keep one row per ADR")
+        indexed.add(target_name)
+        if index_status not in ADR_STATUSES:
+            report.error(where, f"invalid status {index_status!r} in {ADR_INDEX}", f"use one of {', '.join(sorted(ADR_STATUSES))}")
+        elif target_name in statuses and statuses[target_name] != index_status:
+            report.error(
+                where,
+                f"index status {index_status!r} disagrees with {ADRS}/{target_name} ({statuses[target_name]!r})",
+                f"sync the status in {ADR_INDEX} with `- Status:` in {ADRS}/{target_name}",
+            )
+
+    for path in adr_files:
+        if path.name not in indexed:
+            report.error(
+                ADR_INDEX,
+                f"{path.name} is missing from {ADR_INDEX}",
+                f"add a row for {path.name} to {ADR_INDEX}",
+            )
 
 
 def main():
@@ -251,6 +381,7 @@ def main():
     missing = check_coverage(covered, gated, ticked, nfr, on_purpose, owed, report)
     check_code(args.root, report)
     check_links(args.root, report)
+    check_adrs(args.root, report)
     if args.strict_coverage and missing:
         report.error(INDEX, f"{len(missing)} requirements have no check", "add a row per requirement")
 
