@@ -305,7 +305,7 @@ docker run -d --rm \
 	--name "$FEED_CONTAINER" \
 	--network "container:$TARGET" \
 	-v "$WORK/feed:/feed:ro" \
-	alpine:3.23 sh -eu -c "apk add --no-cache curl >/dev/null && exec busybox httpd -f -p 127.0.0.1:$FEED_PORT -h /feed" >/dev/null
+	alpine:3.23 busybox httpd -f -p "127.0.0.1:$FEED_PORT" -h /feed >/dev/null
 
 in_target "i=0
 	while [ \$i -lt 30 ]; do
@@ -315,7 +315,10 @@ in_target "i=0
 		i=\$((i + 1))
 		sleep 1
 	done
-	exit 1" || fail "local bench feed server did not become ready on 127.0.0.1:$FEED_PORT"
+	exit 1" || {
+	docker logs "$FEED_CONTAINER" >&2 || true
+	fail "local bench feed server did not become ready on 127.0.0.1:$FEED_PORT"
+}
 
 HEALTH_DNS_NAME="$(in_target 'uci -q get metabox.main.health_dns_name 2>/dev/null || true')"
 
