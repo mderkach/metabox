@@ -181,9 +181,14 @@ describe('service state', () => {
   });
 
   it('leaves focus on Start when the service did not start', async () => {
+    const called = vi.fn<(action: string) => void>();
+
     server.use(
       http.get(DAEMON_ENDPOINT.service(), () => HttpResponse.json(SERVICE_FAILED_FIXTURE)),
-      http.post(DAEMON_ENDPOINT.serviceAction(':action'), () => HttpResponse.json(SERVICE_FAILED_FIXTURE))
+      http.post(DAEMON_ENDPOINT.serviceAction(':action'), ({ params }) => {
+        called(String(params.action));
+        return HttpResponse.json(SERVICE_FAILED_FIXTURE);
+      })
     );
 
     const user = userEvent.setup();
@@ -195,9 +200,14 @@ describe('service state', () => {
     await user.click(start);
 
     await waitFor(() => {
+      expect(called).toHaveBeenCalledWith('start');
+    });
+    await waitFor(() => {
       expect(start).toBeEnabled();
     });
-    expect(start).toHaveFocus();
+    await waitFor(() => {
+      expect(start).toHaveFocus();
+    });
   });
 
   // The stream may bring the new state before the command response arrives: the button is already gone then.
