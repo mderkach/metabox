@@ -89,8 +89,11 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - name: CI scope classifier tests
-        run: python3 -I .github/tests/test_ci_scope.py
+      - name: CI helper tests
+        run: |
+          python3 -I .github/tests/test_ci_scope.py
+          python3 -I .github/tests/test_pre_push.py
+          python3 -I .github/tests/test_wait_for_ci.py
 
       - name: Toolchain pins agree
         run: python3 .github/scripts/check-toolchain-pins.py
