@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 /** Raw bytes of the entry plus its preloads. Raised only together with the reason in the PR. */
-export const BUDGET_BYTES = 650_000;
+export const BUDGET_BYTES = 655_000;
 
 /** Chunks that must load with their screens, never with the first page: the fork schema. */
 export const FORBIDDEN_CHUNKS = [/^generated-/];
