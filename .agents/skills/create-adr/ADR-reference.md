@@ -8,27 +8,37 @@ An ADR records a significant technical or infrastructure decision: the context i
 
 An ADR is not: a transcript of research; a product specification; an implementation plan; a replacement for contracts, tests and public API documentation; a way to document every local change.
 
-## Relation to the PRD
+## Relation to the PRD, OpenSpec and guides
 
-`docs/PRD.md` is the source of **requirements**. Appendix A held the decisions made before ADRs were introduced; its sections moved to `docs/adr/`, and the PRD keeps headings with links. A decision already recorded in an ADR is not recorded again: a new ADR links to it.
+`docs/PRD.md` holds product scope, personas, principles and constraints; `openspec/` holds observable behaviour and work in progress. Appendix A of the PRD held the decisions made before ADRs were introduced; its sections moved to `docs/adr/`, and the PRD keeps headings with links. A decision already recorded in an ADR is not recorded again: a new ADR or OpenSpec `design.md` links to it without repeating its option comparison.
 
-An ADR is created for decisions that are not requirements: test bench setup, a workaround for a platform limitation, a tool choice, an implementation convention. If a decision changes a requirement, the PRD or the spec in `openspec/` is edited instead of writing an ADR.
+| Kind of knowledge                                                                      | Home                                |
+| -------------------------------------------------------------------------------------- | ----------------------------------- |
+| Architectural boundaries, state ownership, security, dependencies, CI/bench/lint infra | `docs/adr/`                         |
+| Screen layout, element interaction, endpoint payloads and rollout of a single feature  | `openspec/changes/<name>/design.md` |
+| Observable product behaviour and acceptance criteria                                   | `openspec/specs/<domain>/spec.md`   |
+| Repeatable development rules for a project                                             | Project guides (`apps/*/docs/`)     |
+| Mapping between a requirement and the check that confirms it                           | `docs/Verification.md`              |
 
 ## When it is needed
 
-Create or propose an ADR if the decision: changes module or layer boundaries or the direction of dependencies; introduces a new architectural or infrastructure pattern; adds a significant dependency or external integration; changes a public contract, data model or storage format; requires a migration, a transition period or supporting several approaches; has several realistic options with long-term trade-offs; answers a question whose reason cannot be reliably recovered from the code.
+The deciding question is **whether the decision keeps its force after the specific change finishes**.
 
-Not needed: a local bug fix, an obvious refactoring without contract changes, formatting, a rename, a decision already set by the PRD or an existing ADR.
+Create or propose an ADR if the decision: changes module, process or layer boundaries or the direction of dependencies; defines device state ownership or OS integration (`uci`, `procd`, `nftables`, `apk`, `<state-dir>`); introduces a new architectural, security or CI/bench/lint pattern; adds or replaces a third-party dependency or external integration; changes an inter-project contract, code generation pipeline or storage format; requires a migration, a transition period or supporting several approaches; has several realistic options with long-term trade-offs whose reason cannot be reliably recovered from the code.
+
+Not needed: a feature-local screen layout, disclosure/panel/sheet placement within existing guides (`Design.md`, `Styles.md`), endpoint field wiring or step ordering of a single OpenSpec change (keep these in `openspec/changes/<name>/design.md`); a local bug fix, an obvious refactoring without contract changes, formatting, a rename, or a decision already set by the PRD, a project guide or an existing ADR.
 
 ## Lifecycle
 
-- `Proposed`: a draft is prepared, the decision is not made;
-- `Accepted`: the decision holds;
-- `Rejected`: the option was considered but not accepted;
-- `Superseded`: replaced by a new ADR; add a link to the replacing one;
+- `Proposed`: a draft is prepared, the decision is not confirmed in built code yet;
+- `Accepted`: the decision is implemented as written and holds;
+- `Rejected`: the option was considered or tried and not accepted;
+- `Superseded`: the **entire** ADR no longer governs live code and is replaced by a new ADR; add a link to the replacing one;
 - `Deprecated`: no longer recommended; there may be no direct replacement.
 
-An accepted ADR is not rewritten after the fact: a new decision is recorded in a separate ADR, the old one gets `Superseded`, and they are linked to each other. Only editorial changes that keep the meaning are allowed in an accepted ADR.
+An accepted ADR is not rewritten after the fact: when a new decision replaces all of it, record a separate ADR and set `- Status: Superseded` on the old one; when only one part changes while the rest still governs live code, keep `- Status: Accepted` on the old ADR and add `- Superseded by (as to <part>): [ADR-NNNN](...)` with the matching `- Supersedes` link in the new ADR. Only editorial changes that keep the meaning are allowed in an accepted ADR.
+
+Every new ADR and every status change updates [`docs/adr/README.md`](../../../docs/adr/README.md) in the same commit (`make trace-check` checks both the leading status token and index completeness). When archiving an OpenSpec change, review linked `Proposed` ADRs: promote to `Accepted` **only** decisions that were actually implemented as written; if implementation diverged or dropped the approach, update or mark `Superseded` / `Rejected` instead of promoting blindly.
 
 ## Who makes the decision
 
@@ -132,6 +142,6 @@ Before review, make sure that:
 - negative consequences are listed too;
 - migration, compatibility and rollback are described or explicitly not applicable;
 - the validation contains observable methods, not intentions;
-- all external claims have links; missing sources are not invented;
-- the status and "Deciders" match the actual state of approval;
-- the ADR does not duplicate the PRD, an implementation plan, code or another ADR.
+- all external claims have links; missing sources are not invented; relative links resolve and **never** point into an unarchived `openspec/changes/<name>/` folder (link to `openspec/specs/<domain>/spec.md`, the issue, `openspec/changes/`, or `openspec/changes/archive/...` after archiving);
+- the status, "Deciders" and the row in `docs/adr/README.md` match the actual state of approval and pass `make trace-check`;
+- the ADR does not duplicate the PRD, an OpenSpec `design.md`, code or another ADR.

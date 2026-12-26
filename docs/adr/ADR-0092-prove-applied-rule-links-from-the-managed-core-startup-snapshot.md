@@ -1,6 +1,6 @@
 # ADR-0092. Prove applied rule links from the managed core startup snapshot
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-22
 - Deciders: metabox maintainers
 
@@ -59,4 +59,4 @@ Wire fields are additive. Existing installations can keep using route explanatio
 
 - [Route explanation from observed data](./ADR-0007-explain-route-without-own-rule-evaluator.md)
 - [Managed core service](./ADR-0069-manage-only-the-metabox-singbox-service.md)
-- [Overview routing rules delta](../../openspec/changes/overview-for-newcomers/specs/routing-rules/spec.md)
+- AC-103 in [`openspec/specs/routing-rules/spec.md`](../../openspec/specs/routing-rules/spec.md) ([`2026-11-30-overview-for-newcomers`](../../openspec/changes/archive/2026-11-30-overview-for-newcomers/specs/routing-rules/spec.md))

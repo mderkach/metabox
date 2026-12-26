@@ -5,6 +5,7 @@
 - Deciders: repository owner
 - Supersedes (as to where requirements are defined and what counts as built): [ADR-0076](./ADR-0076-link-requirements-to-their-checks-not-code-to-documents.md)
 - Supersedes (as to where the design brief is posted and approved): [ADR-0078](./ADR-0078-gate-panel-design-with-the-impeccable-detector-a-brief-and-an-independent-critique.md)
+- Superseded by (as to the section 5 domain and proposal table in `docs/PRD.md`): [ADR-0109](./ADR-0109-drop-the-prd-requirement-index-and-guard-the-adr-openspec-boundary.md)
 
 ## Summary
 

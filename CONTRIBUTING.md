@@ -26,7 +26,7 @@ Behaviour is specified before code. The tool is OpenSpec ([ADR-0081](./docs/adr/
 | fix a bug that breaks specified behaviour      | no change folder: the issue is the contract. The fix comes with a test, and the requirement gets a row in `docs/Verification.md` if it had none                                                                                                                                   |
 | the requirement itself is wrong or out of date | a change with a MODIFIED delta; the spec is not edited in place                                                                                                                                                                                                                   |
 | refactor, tooling, documentation               | an ordinary pull request, no change folder                                                                                                                                                                                                                                        |
-| a technical decision                           | an ADR in `docs/adr/`; the design of a change links to it                                                                                                                                                                                                                         |
+| a decision that outlives a change              | an ADR in `docs/adr/` (indexed in `docs/adr/README.md`); the change's `design.md` links to it without repeating its comparison, while feature-local layout and wiring choices stay in `design.md` alone                                                                           |
 | a new screen or block of the panel             | the design brief goes into the design of the change; see [the panel rules](./apps/web/AGENTS.md)                                                                                                                                                                                  |
 
 One session holds one change. `openspec/specs/` holds only what is built: a requirement gets there when its change is archived, and `make trace-check` fails when it has no row in `docs/Verification.md`.
@@ -142,11 +142,11 @@ Use `git commit --no-verify` only when a change cannot pass a check, and explain
 
 Documents change in the same commit as the code:
 
-| What changes in the commit                           | What is edited                                                                                                          |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| a change in `openspec/changes/` ships                | the change is archived into `openspec/specs/`, and each requirement it delivers gets its rows in `docs/Verification.md` |
-| a new technical decision is made                     | an ADR in `docs/adr/`; the PRD is edited only if a requirement changes                                                  |
-| a file or directory mentioned in documents has moved | the paths in the documents                                                                                              |
+| What changes in the commit                           | What is edited                                                                                                                                                                                                            |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a change in `openspec/changes/` ships                | the change is archived into `openspec/specs/`, each requirement it delivers gets its rows in `docs/Verification.md`, and any `Proposed` ADR implemented as written moves to `Accepted` (with `docs/adr/README.md` synced) |
+| a new decision that outlives a change is made        | an ADR in `docs/adr/` and its row in `docs/adr/README.md`; the PRD is edited only if product scope or constraints change                                                                                                  |
+| a file or directory mentioned in documents has moved | the paths in the documents                                                                                                                                                                                                |
 
 Archive a change into `openspec/specs/` only when a run confirms each AC (acceptance criterion) it delivers: a test, CI or a measurement. The row in `docs/Verification.md` names that run; `make trace-check` fails when the row points at a test, job or file that does not exist, and when code names a document instead ([ADR-0076](./docs/adr/ADR-0076-link-requirements-to-their-checks-not-code-to-documents.md)).
 

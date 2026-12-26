@@ -1,12 +1,12 @@
 # ADR-0089. Keep outbound labels and server norms in the daemon state, and leave rule names in the config
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-20
 - Deciders: repository owner
 
 ## Context and problem statement
 
-The Overview redesign ([`overview-for-newcomers`](../../openspec/changes/overview-for-newcomers/proposal.md)) needs three pieces of data that the core config cannot carry as fields.
+The Overview redesign ([`2026-11-30-overview-for-newcomers`](../../openspec/changes/archive/2026-11-30-overview-for-newcomers/proposal.md)) needs three pieces of data that the core config cannot carry as fields.
 
 - **Rule names outside the rules list** (issue #388). A rule's name already exists: the line comment above a `route.rules` item ([ADR-0070](./ADR-0070-name-route-rules-with-a-line-comment-above-the-rule.md), AC-86). The panel reads it from the config text. The daemon does not: `metabox_config_version` in MCP strips every comment, and a live connection reports its matched rule only as text (`rule_set=… => route(…)`).
 - **A human label for an outbound** (issue #393): "Germany" or "AI services" in place of a tag. A newcomer picks an outbound by meaning, not by tag.
@@ -94,7 +94,6 @@ Additive. No file exists before the first edit; an older daemon ignores it. Roll
 
 ## Links
 
-- [`openspec/changes/overview-for-newcomers`](../../openspec/changes/overview-for-newcomers/proposal.md): AC-103, AC-104.
-- AC-86 in [`openspec/specs/routing-rules/spec.md`](../../openspec/specs/routing-rules/spec.md); AC-73 in [`openspec/specs/mcp/spec.md`](../../openspec/specs/mcp/spec.md).
+- AC-86 and AC-103 in [`openspec/specs/routing-rules/spec.md`](../../openspec/specs/routing-rules/spec.md); AC-104 in [`openspec/specs/outbound-metadata/spec.md`](../../openspec/specs/outbound-metadata/spec.md); AC-73 in [`openspec/specs/mcp/spec.md`](../../openspec/specs/mcp/spec.md); [`2026-11-30-overview-for-newcomers`](../../openspec/changes/archive/2026-11-30-overview-for-newcomers/proposal.md).
 - [ADR-0070](./ADR-0070-name-route-rules-with-a-line-comment-above-the-rule.md), [ADR-0048](./ADR-0048-keep-device-names-in-the-daemon-state-and-list-devices-from-dhcp.md), [ADR-0002](./ADR-0002-apply-protocol-and-config-ownership.md), [ADR-0007](./ADR-0007-explain-route-without-own-rule-evaluator.md), [ADR-0029](./ADR-0029-count-rule-hits-in-the-daemon-from-connection-snapshots.md).
 - Issues #388, #393.

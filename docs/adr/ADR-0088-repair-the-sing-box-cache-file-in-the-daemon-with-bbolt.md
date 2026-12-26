@@ -8,7 +8,7 @@
 
 Issue #338. The sing-box fork keeps remote subscriptions in its cache file (`experimental.cache_file`, a bbolt database, `cache.db` by default) when `store_subscriptions` is on. The fork can write an entry it later refuses to read: a VLESS xHTTP link without `extra.xPaddingBytes` becomes `"x_padding_bytes": 0`, and on the next start `option/v2ray_transport.go` rejects the zero (`x_padding_bytes cannot be disabled`). `provider/remote/provider.go` treats a cached entry that fails to parse as fatal (`restore cached outbound provider`), with no fallback to a download, and the core does not start. Any restart hits it, a router reboot included, and the entry is written by the background update before anyone applies anything. The behaviour is the same in the fork 2.7.3 pinned by `tools/schemagen/go.mod` and in 2.7.2 on the router; the fork's main branch had no fix when the issue was researched in November 2026; the issue was not reproduced on the device beyond the original incident.
 
-The owner decided to solve it without writing to the fork and without turning `store_subscriptions` off. The change [`recover-from-a-poisoned-subscription-cache`](../../openspec/changes/recover-from-a-poisoned-subscription-cache/proposal.md) has the daemon drop the one entry the core names in its crash and start the core again. That needs the daemon to edit a bbolt file.
+The owner decided to solve it without writing to the fork and without turning `store_subscriptions` off. The `recover-from-a-poisoned-subscription-cache` proposal in [`openspec/changes/`](../../openspec/changes/) has the daemon drop the one entry the core names in its crash and start the core again. That needs the daemon to edit a bbolt file.
 
 Facts the decision depends on:
 
@@ -99,7 +99,7 @@ No migration: the daemon edits the file only on the crash signature. Rolling bac
 ## Links
 
 - Issue #338, issue #245.
-- [`recover-from-a-poisoned-subscription-cache`](../../openspec/changes/recover-from-a-poisoned-subscription-cache/proposal.md), [`rollback-of-a-breaking-config`](../../openspec/changes/rollback-of-a-breaking-config/proposal.md) (AC-14).
+- Proposals `recover-from-a-poisoned-subscription-cache` (AC-91…AC-93) and `rollback-of-a-breaking-config` (AC-14) in [`openspec/changes/`](../../openspec/changes/).
 - [ADR-0055](./ADR-0055-embed-a-read-only-mcp-server-in-the-daemon-with-the-official-go-sdk.md): the first daemon dependency.
 - [ADR-0079](./ADR-0079-warn-about-a-shrunk-subscription-in-the-panel-and-leave-the-core-update-as-is.md): the fork pin test pattern.
 - [`tools/schemagen/provider_test.go`](../../tools/schemagen/provider_test.go).
