@@ -1,6 +1,6 @@
 import { MS_IN_SECOND } from '@shared/lib/time';
 
-const SIZE_TOKEN = /(\d[\d\s,.]*\s*(?:[KMGT]?i?B|bytes|Б))/gi;
+const SIZE_TOKEN = /(\d[\d\s,.]*\s*(?:bytes|[KMGT]iB|[KMGT]B|КБ|МБ|ГБ|ТБ|Б|B))/gi;
 
 export function normalizeVersion(version: string): string {
   return version.trim().replace(/^v/i, '');

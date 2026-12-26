@@ -25,7 +25,10 @@ export function UpdateSystemVersions({
 }) {
   const { t } = useTranslation(UPDATE_SYSTEM_NS);
   const installedPanel = updates?.installedMetabox ?? installedPanelFallback;
-  const installedCore = updates?.installedCore ?? installedCoreFallback;
+  const installedCore =
+    updates?.installedCore !== undefined && updates.installedCore !== ''
+      ? updates.installedCore
+      : installedCoreFallback;
   const latestPanel = updates?.metabox?.latest;
   const latestCore = updates?.core?.latest;
   const checked = updates?.checkedAt !== undefined;

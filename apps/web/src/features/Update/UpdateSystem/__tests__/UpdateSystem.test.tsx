@@ -351,9 +351,9 @@ describe('UpdateSystem', () => {
     expect(screen.queryByRole('button', { name: 'Загрузить .apk…' })).not.toBeInTheDocument();
   });
 
-  it('recognizes valid inline provider outbounds and does not mark them missing', async () => {
+  it('recognizes valid inline and remote provider outbounds and does not mark them missing', async () => {
     mountBaseHandlers({
-      route: { mode: 'outbound', outbound: 'inline-vless' },
+      route: { mode: 'outbound', outbound: 'inline-sub/inline-vless' },
     });
     server.use(
       http.get(CONFIG_ENDPOINT.config(), () =>
@@ -364,7 +364,14 @@ describe('UpdateSystem', () => {
               {
                 type: 'inline',
                 tag: 'inline-sub',
-                outbounds: [{ type: 'vless', tag: 'inline-vless' }],
+                outbounds: [
+                  { type: 'vless', tag: 'inline-vless' },
+                  { type: 'vless', tag: 'inline-vless' },
+                ],
+              },
+              {
+                type: 'remote',
+                tag: 'remote-sub',
               },
             ],
           }),
@@ -376,7 +383,7 @@ describe('UpdateSystem', () => {
     renderWithRouter(UpdatesHarness);
 
     expect(await screen.findByRole('combobox', { name: 'Запросы демона в интернет' })).toHaveTextContent(
-      'inline-vless'
+      'inline-sub/inline-vless'
     );
     expect(screen.queryByText(/нет в применённом конфиге/i)).not.toBeInTheDocument();
   });
