@@ -33,16 +33,38 @@ func TestReadEgress(t *testing.T) {
 		"providers": [
 			{
 				"type": "inline",
+				"tag": "inline-sub",
 				"outbounds": [
 					{"type": "trojan", "tag": "inline-node"},
+					{"type": "trojan", "tag": "inline-node"},
+					{"type": "trojan"},
 					{"type": "block", "tag": "inline-block"},
 				],
 			},
 			{
+				"type": "inline",
+				"outbounds": [
+					{"type": "vless", "tag": "unnamed-provider-node"},
+				],
+			},
+			{
+				"type": "inline",
+				"tag": "emoji-sub",
+				"remove_emojis": true,
+				"outbounds": [
+					{"type": "trojan", "tag": "🇺🇸 US"},
+				],
+			},
+			{
 				"type": "remote",
+				"tag": "remote-sub",
 				"outbounds": [
 					{"type": "trojan", "tag": "ignored-remote-inline"},
 				],
+			},
+			{
+				"type": "local",
+				"tag": "local-sub",
 			},
 		],
 	}`)
@@ -63,14 +85,37 @@ func TestReadEgress(t *testing.T) {
 		t.Errorf("default_mark: got %d, want 100", got.DefaultMark)
 	}
 
-	for _, want := range []string{"proxy", "direct", "wg-ep", "inline-node"} {
-		if _, ok := got.Outbounds[want]; !ok {
-			t.Errorf("missing dialable outbound tag %q", want)
+	for _, want := range []string{
+		"proxy",
+		"direct",
+		"wg-ep",
+		"inline-sub/inline-node",
+		"inline-sub/inline-node #2",
+		"inline-sub/2",
+		"1/unnamed-provider-node",
+		"emoji-sub/US",
+		"remote-sub/hk-1",
+		"local-sub/de-1",
+	} {
+		if !got.HasOutbound(want) {
+			t.Errorf("HasOutbound(%q) = false, want true", want)
 		}
 	}
-	for _, unwanted := range []string{"block", "inline-block", "ignored-remote-inline", ""} {
-		if _, ok := got.Outbounds[unwanted]; ok {
-			t.Errorf("unexpected outbound tag %q in dialable set", unwanted)
+	for _, unwanted := range []string{
+		"block",
+		"inline-node",
+		"inline-block",
+		"inline-sub/inline-block",
+		"inline-sub/missing",
+		"ignored-remote-inline",
+		"remote-sub",
+		"remote-sub/",
+		"local-sub",
+		"unknown-sub/hk-1",
+		"",
+	} {
+		if got.HasOutbound(unwanted) {
+			t.Errorf("HasOutbound(%q) = true, want false", unwanted)
 		}
 	}
 }

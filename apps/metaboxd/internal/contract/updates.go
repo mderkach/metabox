@@ -141,6 +141,8 @@ type PanelUpdate struct {
 
 // PanelUpdateRequest is the optional JSON body of `POST /api/updates/panel` for online installation.
 type PanelUpdateRequest struct {
+	// TargetVersion pins the expected metaboxd SemVer to install; when omitted, the daemon uses the cached checked release.
+	TargetVersion string `json:"target_version,omitempty"`
 	// AllowWithoutRollback explicitly permits installing when previous.apk cannot be staged in /tmp.
 	AllowWithoutRollback bool `json:"allow_without_rollback,omitempty"`
 }

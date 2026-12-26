@@ -1103,12 +1103,16 @@ func ServiceStream(
 	service interface {
 		State(ctx context.Context) (singbox.State, error)
 	},
-	binary string,
+	coreBuild func() (string, []string),
 	observed func(ctx context.Context) bool,
 	lang locale.Lang,
 ) events.ServiceReader {
 	return func(ctx context.Context) (json.RawMessage, error) {
 		state, err := service.State(ctx)
+		var binary string
+		if coreBuild != nil {
+			binary, _ = coreBuild()
+		}
 
 		return json.Marshal(ServiceState(state, binary, err, observed(ctx), lang))
 	}

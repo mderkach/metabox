@@ -3,14 +3,12 @@ package httpapi
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"io"
 	"maps"
 	"mime"
 	"net/http"
-	"os"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -33,7 +31,7 @@ type UpdatesManager interface {
 	UpdateSettings(ctx context.Context, next update.Settings) (update.Snapshot, error)
 	Check(ctx context.Context) (update.Snapshot, error)
 	StageCoreCandidate(ctx context.Context) (update.StagedCore, error)
-	PreflightPanelUpload(totalBytes int64) (string, error)
+	BeginPanelUpload(totalBytes int64) (*update.PanelUpload, error)
 	InstallPanel(ctx context.Context, req update.PanelInstallRequest) (update.PanelUpdate, error)
 	DismissSelfUpdate(ctx context.Context) error
 }
@@ -143,6 +141,7 @@ func (s *Server) handleUpdatesCoreStart(w http.ResponseWriter, r *http.Request) 
 			SHA256:        staged.SHA256,
 			StageDir:      staged.StageDir,
 			CandidatePath: staged.CandidatePath,
+			BackupAPKPath: staged.BackupAPKPath,
 		}, nil
 	})
 	if err != nil {
@@ -203,6 +202,7 @@ func (s *Server) handleUpdatesPanel(w http.ResponseWriter, r *http.Request) {
 		}
 		allowWithoutRollback = parsed
 	}
+	targetVersion := strings.TrimSpace(r.URL.Query().Get("target_version"))
 
 	rawCT := strings.TrimSpace(r.Header.Get("Content-Type"))
 	mediaType := ""
@@ -252,8 +252,17 @@ func (s *Server) handleUpdatesPanel(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			allowWithoutRollback = allowWithoutRollback || req.AllowWithoutRollback
+			if trimmedTarget := strings.TrimSpace(req.TargetVersion); trimmedTarget != "" {
+				if targetVersion != "" && targetVersion != trimmedTarget {
+					fail(s.log, w, r, errBadPanelUpdateBody)
+
+					return
+				}
+				targetVersion = trimmedTarget
+			}
 		}
 		installReq = update.PanelInstallRequest{
+			TargetVersion:        targetVersion,
 			AllowWithoutRollback: allowWithoutRollback,
 		}
 
@@ -264,6 +273,7 @@ func (s *Server) handleUpdatesPanel(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		installReq = update.PanelInstallRequest{
+			TargetVersion:        targetVersion,
 			Upload:               http.MaxBytesReader(w, r.Body, update.MaxPanelAPKBytes),
 			UploadSize:           r.ContentLength,
 			AllowWithoutRollback: allowWithoutRollback,
@@ -275,14 +285,14 @@ func (s *Server) handleUpdatesPanel(w http.ResponseWriter, r *http.Request) {
 
 			return
 		}
-		spoolDir, preErr := s.updates.PreflightPanelUpload(r.ContentLength)
+		uploadSession, preErr := s.updates.BeginPanelUpload(r.ContentLength)
 		if preErr != nil {
 			fail(s.log, w, r, preErr)
 
 			return
 		}
-		parsedReq, cleanFn, err := parseMultipartPanelUpload(w, r, spoolDir, allowWithoutRollback)
-		cleanup = cleanFn
+		cleanup = uploadSession.Cleanup
+		parsedReq, err := parseMultipartPanelUpload(w, r, uploadSession, targetVersion, allowWithoutRollback)
 		if err != nil {
 			fail(s.log, w, r, err)
 
@@ -306,34 +316,23 @@ func (s *Server) handleUpdatesPanel(w http.ResponseWriter, r *http.Request) {
 	writeJSON(s.log, w, http.StatusAccepted, panelUpdateOut(outcome))
 }
 
-type spooledPart struct {
-	file *os.File
-	name string
-}
-
-func parseMultipartPanelUpload(w http.ResponseWriter, r *http.Request, spoolDir string, allowWithoutRollback bool) (update.PanelInstallRequest, func(), error) {
+func parseMultipartPanelUpload(
+	w http.ResponseWriter,
+	r *http.Request,
+	upload *update.PanelUpload,
+	targetVersion string,
+	allowWithoutRollback bool,
+) (update.PanelInstallRequest, error) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxMultipartUploadBytes)
 	mr, err := r.MultipartReader()
 	if err != nil {
-		return update.PanelInstallRequest{}, nil, errors.Join(errBadPanelUpdateBody, err)
+		return update.PanelInstallRequest{}, errors.Join(errBadPanelUpdateBody, err)
 	}
 
-	root, err := os.OpenRoot(spoolDir)
-	if err != nil {
-		return update.PanelInstallRequest{}, nil, err
+	req := update.PanelInstallRequest{
+		TargetVersion:        targetVersion,
+		AllowWithoutRollback: allowWithoutRollback,
 	}
-
-	var spooled []spooledPart
-	clean := func() {
-		for _, p := range spooled {
-			_ = p.file.Close()
-			_ = root.Remove(p.name)
-		}
-		_ = root.Close()
-	}
-
-	var req update.PanelInstallRequest
-	req.AllowWithoutRollback = allowWithoutRollback
 
 	for {
 		part, nextErr := mr.NextPart()
@@ -341,93 +340,79 @@ func parseMultipartPanelUpload(w http.ResponseWriter, r *http.Request, spoolDir 
 			break
 		}
 		if nextErr != nil {
-			return update.PanelInstallRequest{}, clean, nextErr
+			return update.PanelInstallRequest{}, nextErr
 		}
 
 		switch part.FormName() {
 		case "package", "candidate":
-			if req.Upload != nil {
+			if req.StagedUploadPath != "" {
 				_ = part.Close()
 
-				return update.PanelInstallRequest{}, clean, errBadPanelUpdateBody
+				return update.PanelInstallRequest{}, errBadPanelUpdateBody
 			}
-			tmp, size, stageErr := spoolMultipartFile(root, part, update.MaxPanelAPKBytes)
+			stagedPath, size, stageErr := upload.StagePart(part, ".upload-candidate")
 			_ = part.Close()
 			if stageErr != nil {
-				return update.PanelInstallRequest{}, clean, stageErr
+				return update.PanelInstallRequest{}, stageErr
 			}
-			spooled = append(spooled, tmp)
-			req.Upload = tmp.file
+			req.StagedUploadPath = stagedPath
 			req.UploadSize = size
 
 		case "previous":
-			if req.PreviousUpload != nil {
+			if req.StagedPreviousPath != "" {
 				_ = part.Close()
 
-				return update.PanelInstallRequest{}, clean, errBadPanelUpdateBody
+				return update.PanelInstallRequest{}, errBadPanelUpdateBody
 			}
-			tmp, size, stageErr := spoolMultipartFile(root, part, update.MaxPanelAPKBytes)
+			stagedPath, size, stageErr := upload.StagePart(part, ".upload-previous")
 			_ = part.Close()
 			if stageErr != nil {
-				return update.PanelInstallRequest{}, clean, stageErr
+				return update.PanelInstallRequest{}, stageErr
 			}
-			spooled = append(spooled, tmp)
-			req.PreviousUpload = tmp.file
+			req.StagedPreviousPath = stagedPath
 			req.PreviousUploadSize = size
 
 		case "allow_without_rollback":
 			raw, readErr := io.ReadAll(io.LimitReader(part, 32))
 			_ = part.Close()
 			if readErr != nil {
-				return update.PanelInstallRequest{}, clean, readErr
+				return update.PanelInstallRequest{}, readErr
 			}
 			val, parseErr := strconv.ParseBool(strings.TrimSpace(string(raw)))
 			if parseErr != nil {
-				return update.PanelInstallRequest{}, clean, errBadPanelUpdateBody
+				return update.PanelInstallRequest{}, errBadPanelUpdateBody
 			}
 			req.AllowWithoutRollback = req.AllowWithoutRollback || val
+
+		case "target_version":
+			raw, readErr := io.ReadAll(io.LimitReader(part, 129))
+			_ = part.Close()
+			if readErr != nil {
+				return update.PanelInstallRequest{}, readErr
+			}
+			if len(raw) > 128 || !utf8.Valid(raw) {
+				return update.PanelInstallRequest{}, errBadPanelUpdateBody
+			}
+			trimmed := strings.TrimSpace(string(raw))
+			if trimmed != "" {
+				if req.TargetVersion != "" && req.TargetVersion != trimmed {
+					return update.PanelInstallRequest{}, errBadPanelUpdateBody
+				}
+				req.TargetVersion = trimmed
+			}
 
 		default:
 			_ = part.Close()
 
-			return update.PanelInstallRequest{}, clean, errBadPanelUpdateBody
+			return update.PanelInstallRequest{}, errBadPanelUpdateBody
 		}
 	}
 
-	if req.Upload == nil {
-		return update.PanelInstallRequest{}, clean, errBadPanelUpdateBody
+	if req.StagedUploadPath == "" {
+		return update.PanelInstallRequest{}, errBadPanelUpdateBody
 	}
 
-	return req, clean, nil
-}
-
-func spoolMultipartFile(root *os.Root, r io.Reader, maxBytes int64) (spooledPart, int64, error) {
-	name := ".metabox-upload-" + rand.Text()
-	tmp, err := root.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_RDWR, 0o600)
-	if err != nil {
-		return spooledPart{}, 0, err
-	}
-	n, err := io.Copy(tmp, io.LimitReader(r, maxBytes+1))
-	if err != nil {
-		_ = tmp.Close()
-		_ = root.Remove(name)
-
-		return spooledPart{}, 0, err
-	}
-	if n > maxBytes {
-		_ = tmp.Close()
-		_ = root.Remove(name)
-
-		return spooledPart{}, 0, &http.MaxBytesError{Limit: maxBytes}
-	}
-	if _, err := tmp.Seek(0, io.SeekStart); err != nil {
-		_ = tmp.Close()
-		_ = root.Remove(name)
-
-		return spooledPart{}, 0, err
-	}
-
-	return spooledPart{file: tmp, name: name}, n, nil
+	return req, nil
 }
 
 func panelUpdateOut(in update.PanelUpdate) contract.PanelUpdate {

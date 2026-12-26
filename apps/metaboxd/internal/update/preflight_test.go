@@ -1,6 +1,7 @@
 package update_test
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -243,6 +244,99 @@ func TestStageCoreCandidateRefusesOnShortageBeforeTransferAndVerifiesSHA256(t *t
 	if info.Mode().Perm() != 0o600 {
 		t.Errorf("candidate.apk mode: got %o, want 0600", info.Mode().Perm())
 	}
+
+	t.Run("stages backup/previous.apk via CoreReleaseBaseURL and refuses chunked stream before exceeding margin", func(t *testing.T) {
+		prevPayload := []byte("verified-prev-core-1.14.3-apk")
+		prevSum := sha256.Sum256(prevPayload)
+		prevHex := hex.EncodeToString(prevSum[:])
+		prevPin := fmt.Sprintf("%s  sing-box-extended_1.14.3-extended-2.7.3_openwrt_aarch64_cortex-a53.apk\n", prevHex)
+
+		chunkedPayload := bytes.Repeat([]byte("c"), 64<<10)
+		chunkedSum := sha256.Sum256(chunkedPayload)
+		chunkedHex := hex.EncodeToString(chunkedSum[:])
+
+		mirror := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodHead {
+				w.WriteHeader(http.StatusMethodNotAllowed)
+
+				return
+			}
+			switch r.URL.Path {
+			case "/v1.14.10-extended-2.7.6/sing-box-extended_1.14.10-extended-2.7.6_openwrt_aarch64_cortex-a53.apk":
+				flusher, _ := w.(http.Flusher)
+				for off := 0; off < len(chunkedPayload); off += 4 << 10 {
+					_, _ = w.Write(chunkedPayload[off : off+(4<<10)])
+					if flusher != nil {
+						flusher.Flush()
+					}
+				}
+			case "/v1.14.3-extended-2.7.3/sing-box-extended_1.14.3-extended-2.7.3_openwrt_aarch64_cortex-a53.apk":
+				_, _ = w.Write(prevPayload)
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		defer mirror.Close()
+
+		subStore, err := config.NewStore(t.TempDir(), "config.json", t.TempDir())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := subStore.WriteUpdates(t.Context(), []byte(fmt.Sprintf(
+			`{"enabled":false,"route":{"mode":"direct"},"core":{"latest":"1.14.10-extended-2.7.6","sha256":{"aarch64_cortex-a53":%q}}}`,
+			chunkedHex))); err != nil {
+			t.Fatal(err)
+		}
+
+		subTmp := filepath.Join(t.TempDir(), "tmp")
+		var memLimit atomic.Int64
+		memLimit.Store(update.MemorySafetyMargin + (8 << 10))
+
+		subChecker, err := update.New(t.Context(), subStore, discardLogger(), update.Options{
+			Version:            "0.1.0",
+			InstalledCore:      "1.14.3-extended-2.7.3",
+			EmbeddedPin:        prevPin,
+			APK:                apkBin,
+			APKArchFile:        archFile,
+			CoreReleaseBaseURL: mirror.URL,
+			SingboxBinary:      singboxBin,
+			TempDir:            subTmp,
+			Space: update.SpaceProbe{
+				MemAvailable:    func() (int64, bool, error) { return memLimit.Load(), true, nil },
+				StatfsAvailable: func(string) (int64, error) { return 512 << 20, nil },
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		_, err = subChecker.StageCoreCandidate(t.Context())
+		shortage, ok := errors.AsType[*update.InsufficientSpaceError](err)
+		if !ok || shortage.Resource != update.ResourceMemory {
+			t.Fatalf("chunked core shortage: got %v, want memory InsufficientSpaceError", err)
+		}
+
+		memLimit.Store(256 << 20)
+		withPrev, err := subChecker.StageCoreCandidate(t.Context())
+		if err != nil {
+			t.Fatalf("StageCoreCandidate with previous.apk: %v", err)
+		}
+		if withPrev.BackupAPKPath == "" {
+			t.Fatal("expected BackupAPKPath to be staged")
+		}
+		gotPrev, err := os.ReadFile(withPrev.BackupAPKPath)
+		if err != nil || !bytes.Equal(gotPrev, prevPayload) {
+			t.Fatalf("staged previous.apk = %q, err=%v", gotPrev, err)
+		}
+
+		again, err := subChecker.StageCoreCandidate(t.Context())
+		if err != nil {
+			t.Fatalf("second StageCoreCandidate: %v", err)
+		}
+		if again.BackupAPKPath != withPrev.BackupAPKPath {
+			t.Fatalf("BackupAPKPath changed: %q vs %q", again.BackupAPKPath, withPrev.BackupAPKPath)
+		}
+	})
 }
 
 func TestVerifyAndInspectAPKPackageChecksKeysAndCoreVersionComparison(t *testing.T) {

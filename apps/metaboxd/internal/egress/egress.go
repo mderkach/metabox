@@ -364,7 +364,7 @@ func (r *Router) openOutbound(ctx context.Context, tag string) (*Batch, error) {
 		}
 	}
 
-	if _, ok := proj.Outbounds[tag]; !ok {
+	if !proj.HasOutbound(tag) {
 		return nil, &RouteError{
 			Mode:     ModeOutbound,
 			Outbound: tag,

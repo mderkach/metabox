@@ -126,6 +126,7 @@ type settings struct {
 	apk                string
 	apkKeys            string
 	apkFeed            string
+	coreReleaseBaseURL string
 	ubus               string
 	logread            string
 	dhcpLeases         string
@@ -165,6 +166,8 @@ func main() {
 	flag.StringVar(&s.apkKeys, "apk-keys", "/etc/apk/keys", "directory of trusted apk public keys")
 	flag.StringVar(&s.apkFeed, "apk-feed", "/etc/apk/repositories.d/metabox.list",
 		"path to the subscribed metabox apk repository list")
+	flag.StringVar(&s.coreReleaseBaseURL, "core-release-base-url", "",
+		"base URL for core package downloads; empty uses the default fork release feed")
 	flag.StringVar(&s.ubus, "ubus", "/bin/ubus", "path to ubus, used to read the service state from procd")
 	flag.StringVar(&s.logread, "logread", "/sbin/logread",
 		"path to logread, used to read system logs and diagnose core startup failures. Leave empty to disable log reading")
@@ -313,7 +316,7 @@ func run(log *slog.Logger, s settings) error {
 		Port: controller.Port, History: deviceHistory, Split: volume,
 		Traffic: volume.Traffic, Blocked: blocked.Snapshot,
 	})
-	serviceState := httpapi.ServiceStream(service, singboxVersion, sysinfo.Alive, s.lang)
+	serviceState := httpapi.ServiceStream(service, currentCoreBuild, sysinfo.Alive, s.lang)
 
 	runtimeController := clashapi.ConfigResolver(outboundTags.Read)
 	source := events.NewClashSource(
@@ -406,21 +409,22 @@ func run(log *slog.Logger, s settings) error {
 
 			return v
 		},
-		SchemaVersion:    version.Schema,
-		EmbeddedPin:      embeddedPin,
-		UserAgent:        "metaboxd/" + version.Version,
-		Lang:             s.lang,
-		APK:              s.apk,
-		APKKeysDir:       s.apkKeys,
-		FeedFile:         s.apkFeed,
-		SingboxBinary:    s.binary,
-		UBus:             s.ubus,
-		SelfUpdateScript: selfUpdateScript,
-		DaemonInitScript: daemonInitScript,
-		HealthURL:        localHealthURL(requestedAddrs),
-		Interval:         update.DefaultCheckInterval,
-		Retry:            update.DefaultRetryInterval,
-		RequestTimeout:   update.DefaultRequestTimeout,
+		SchemaVersion:      version.Schema,
+		EmbeddedPin:        embeddedPin,
+		UserAgent:          "metaboxd/" + version.Version,
+		Lang:               s.lang,
+		APK:                s.apk,
+		APKKeysDir:         s.apkKeys,
+		FeedFile:           s.apkFeed,
+		CoreReleaseBaseURL: s.coreReleaseBaseURL,
+		SingboxBinary:      s.binary,
+		UBus:               s.ubus,
+		SelfUpdateScript:   selfUpdateScript,
+		DaemonInitScript:   daemonInitScript,
+		HealthURL:          localHealthURL(requestedAddrs),
+		Interval:           update.DefaultCheckInterval,
+		Retry:              update.DefaultRetryInterval,
+		RequestTimeout:     update.DefaultRequestTimeout,
 		Open: func(reqCtx context.Context) (http.RoundTripper, func() error, error) {
 			return egressRouter.OpenRoundTripper(reqCtx)
 		},
@@ -527,6 +531,7 @@ func run(log *slog.Logger, s settings) error {
 		Version:        version.Version,
 		SingboxVersion: singboxVersion,
 		SingboxTags:    coreInfo.Tags,
+		LiveCoreBuild:  currentCoreBuild,
 		SchemaVersion:  version.Schema,
 		Service:        mcp.ServiceReader(serviceState),
 		Runtime:        source,
@@ -584,10 +589,12 @@ func run(log *slog.Logger, s settings) error {
 	bundler := diag.NewBundler(diag.BundlerOptions{
 		DaemonVersion: version.Version,
 		Core: contract.Core{
-			Type:    "sing-box",
+			Type:    singbox.CoreType,
+			Variant: singbox.Variant(singboxVersion),
 			Version: singboxVersion,
 			Build:   coreBuild,
 		},
+		LiveCoreBuild: currentCoreBuild,
 		Runtime: contract.Runtime{
 			Sources:     runtimeSources,
 			Connections: runtimeConn,

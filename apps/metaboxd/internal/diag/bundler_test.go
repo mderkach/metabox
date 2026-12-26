@@ -261,3 +261,33 @@ func TestBundlerDegradedSubsystemsReturnPartialBundle(t *testing.T) {
 		t.Errorf("trace section = %+v", bundle.Trace)
 	}
 }
+
+func TestBundlerReflectsLiveCoreBuild(t *testing.T) {
+	liveVersion := "1.14.3-extended-2.7.3"
+	liveTags := []string{"with_quic"}
+
+	bundler := NewBundler(BundlerOptions{
+		DaemonVersion: "0.2.0",
+		Core:          contract.Core{Type: "sing-box", Version: "1.14.3-extended-2.7.3"},
+		LiveCoreBuild: func() (string, []string) {
+			return liveVersion, liveTags
+		},
+		Service: fakeBundleService{state: singbox.State{Running: true, Uptime: 30 * time.Second}},
+		Config:  fakeBundleConfig{err: config.ErrNoConfig},
+	})
+
+	liveVersion = "1.14.10-extended-2.7.6"
+	liveTags = []string{"with_quic", "with_utls"}
+
+	bundle := bundler.Assemble(context.Background(), BundleRequest{})
+	sys := bundle.System.Data
+	if sys == nil || sys.Core.Version != "1.14.10-extended-2.7.6" || sys.Core.Variant != "extended" {
+		t.Fatalf("bundle core = %+v", sys)
+	}
+	if sys.Core.Build == nil || len(sys.Core.Build.Tags) != 2 {
+		t.Fatalf("bundle core build = %+v", sys.Core.Build)
+	}
+	if sys.Service == nil || sys.Service.Binary != "1.14.10-extended-2.7.6" {
+		t.Fatalf("bundle service = %+v", sys.Service)
+	}
+}
