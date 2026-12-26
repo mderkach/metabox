@@ -411,7 +411,11 @@ if in_target '[ -x /etc/init.d/sing-box ] && /etc/init.d/sing-box enabled >/dev/
 fi
 
 RESTORED_CORE_DB_VER="$(apk_installed_version sing-box-extended)"
-[ "$RESTORED_CORE_DB_VER" = "$ORIG_CORE_VER" ] || fail "/lib/apk/db/installed sing-box-extended version is '$RESTORED_CORE_DB_VER', expected '$ORIG_CORE_VER' (core rollback restored /usr/bin/sing-box without restoring the apk database)"
+if [ "$RESTORED_CORE_DB_VER" != "$ORIG_CORE_VER" ]; then
+	docker exec "$TARGET" logread | tail -n 50 >&2 || true
+	docker exec "$TARGET" sh -c 'cat /etc/apk/world; echo "---"; grep -A10 "^P:sing-box-extended$" /lib/apk/db/installed || true' >&2 || true
+	fail "/lib/apk/db/installed sing-box-extended version is '$RESTORED_CORE_DB_VER', expected '$ORIG_CORE_VER' (core rollback restored /usr/bin/sing-box without restoring the apk database)"
+fi
 
 docker rm -f "$FEED_CONTAINER" >/dev/null 2>&1 || true
 FEED_CONTAINER=""
