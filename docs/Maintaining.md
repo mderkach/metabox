@@ -20,7 +20,7 @@ A release is a `v*` tag on a commit in `main`.
 The [`release`](../.github/workflows/release.yml) workflow then:
 
 - checks that the tag equals `v` plus `VERSION`, and that `apps/web/package.json` has the same version;
-- checks that the latest `checks` run of CI for the tagged commit passed;
+- waits for an active `ci.yml` run on the tagged commit ([`wait-for-ci.py`](../.github/scripts/wait-for-ci.py), up to 12 minutes, 30-second grace window before failing on a missing run) and requires the latest `checks` verdict to be `success`;
 - builds the package for `aarch64_cortex-a53`, signed with the `APK_SIGN_KEY` secret, and checks the signature against `keys/metabox-release.pem`;
 - installs the package with the pinned `sing-box-extended` into the `openwrt/rootfs:aarch64_generic` image under QEMU ([`package-smoke.sh`](../.github/scripts/package-smoke.sh)): apk checks the signature, the binary must be an aarch64 ELF, `/etc/init.d/metaboxd start` must register a command with procd, and the daemon started with that command must answer `/healthz` with the `VERSION` version; after that the check sets `https`, `https_cert` and `https_key` in UCI and expects them in the flags of the next command. There is no procd in the container, so procd respawn, network triggers, the listen addresses taken from netifd (the check sets `listen_addr`) and the `metabox-singbox` service are not covered. The step downloads the fork package from GitHub and its kernel module dependencies from `downloads.openwrt.org`, also on a re-run that restores the bundle;
 - publishes a GitHub Release with the package, its sha256, the public key, `install.sh`, and `sing-box-extended.sha256`. A version with a pre-release suffix becomes a prerelease.
@@ -85,7 +85,7 @@ gh secret set APK_SIGN_KEY < ~/.config/metabox/release.key
 
 ## Branch rule
 
-Changes reach `main` only through a PR. A repository rule blocks the merge until the `checks` CI job passes; `checks` waits for every other job, all `integration-*` bench jobs included. The rule stores the job name, so renaming `checks` in `ci.yml` requires editing the rule in the same change. Otherwise the merge waits for a check that no longer exists.
+Changes reach `main` only through a PR. A repository rule blocks the merge until the `checks` CI job passes; `checks` enforces the required jobs for the PR scope (`docs-only`, `version-only`, or `full`, where `full` includes all `integration-*` bench jobs). The rule stores the job name, so renaming `checks` in `ci.yml` requires editing the rule in the same change. Otherwise the merge waits for a check that no longer exists.
 
 ## Workflow actions
 
