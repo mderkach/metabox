@@ -25,7 +25,7 @@
     "close": "Закрыть",
     "sections": "Разделы",
     "withStatus": "Ещё, {{status}}",
-    "combinedStatus": "{{first}}, {{second}}"
+    "updateAvailable": "доступно обновление"
   },
   "drift": {
     "newer": "формы для более старого ядра",

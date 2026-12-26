@@ -1,14 +1,14 @@
 import { ArrowUpCircle } from 'lucide-react';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
-import { useDaemonReachable } from '@entities/Daemon';
+import { isApplyActive, useDaemonReachable, useDaemonStatus } from '@entities/Daemon';
 import { hasAnyUpdate, hasPanelUpdate, useUpdates } from '@entities/Update';
 import type { StaticPagePath } from '@shared/lib/navigation';
-import { cn } from '@shared/lib/utils';
 import { Button } from '@shared/ui';
 
 import { UPDATE_SYSTEM_NS } from '../i18n/UpdateSystem.namespace.generated';
+import { normalizeVersion } from '../lib/UpdateSystem.format';
 import { UpdateSystemReleaseDialog } from './UpdateSystemReleaseDialog';
 
 export function UpdateSystemSidebarBadge({
@@ -22,6 +22,7 @@ export function UpdateSystemSidebarBadge({
 }) {
   const { t } = useTranslation(UPDATE_SYSTEM_NS);
   const reachable = useDaemonReachable();
+  const status = useDaemonStatus();
   const updatesQuery = useUpdates({ enabled: reachable, showError: false });
   const [open, setOpen] = useState(false);
 
@@ -30,11 +31,14 @@ export function UpdateSystemSidebarBadge({
     return null;
   }
 
+  const coreUpdating =
+    isApplyActive(status.data?.coreTransaction?.phase) || isApplyActive(updates.coreTransaction?.phase);
   const panelUpdatable = hasPanelUpdate(updates);
-  const targetVersion = panelUpdatable ? updates.metabox?.latest : updates.core?.latest;
-  const label =
+  const rawTarget = panelUpdatable ? updates.metabox?.latest : updates.core?.latest;
+  const targetVersion = rawTarget !== undefined ? normalizeVersion(rawTarget) : undefined;
+  const titleText =
     panelUpdatable && targetVersion !== undefined
-      ? t('sidebar.updateTo', { version: targetVersion })
+      ? t('sidebar.badgeLabel', { version: targetVersion })
       : t('sidebar.updateCore');
 
   return (
@@ -43,9 +47,10 @@ export function UpdateSystemSidebarBadge({
         <Button
           variant='ghost'
           size='icon-sm'
+          disabled={coreUpdating}
           aria-label={t('sidebar.badgeLabel', { version: targetVersion ?? '' })}
-          title={label}
-          className='text-primary hover:text-primary'
+          title={titleText}
+          className='text-primary-hover hover:text-primary-hover dark:text-primary dark:hover:text-primary'
           onClick={() => {
             setOpen(true);
           }}
@@ -53,18 +58,29 @@ export function UpdateSystemSidebarBadge({
           <ArrowUpCircle aria-hidden='true' className='size-4' />
         </Button>
       ) : (
-        <button
-          type='button'
-          className={cn(
-            'inline-flex max-w-full items-center gap-1.5 rounded-full bg-primary/15 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/25 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none'
-          )}
+        <Button
+          variant='outline'
+          size='sm'
+          disabled={coreUpdating}
+          className='max-w-full rounded-full border-primary/30 bg-primary/10 px-2.5 text-xs font-medium text-foreground hover:bg-primary/20 dark:border-primary/30 dark:bg-primary/15 dark:hover:bg-primary/25'
           onClick={() => {
             setOpen(true);
           }}
         >
-          <ArrowUpCircle aria-hidden='true' className='size-3.5 shrink-0' />
-          <span className='truncate font-mono'>{label}</span>
-        </button>
+          <ArrowUpCircle aria-hidden='true' className='size-3.5 shrink-0 text-primary-hover dark:text-primary' />
+          <span className='truncate'>
+            {panelUpdatable && targetVersion !== undefined ? (
+              <Trans
+                t={t}
+                i18nKey='sidebar.updateTo'
+                values={{ version: targetVersion }}
+                components={{ ver: <span className='font-mono' /> }}
+              />
+            ) : (
+              t('sidebar.updateCore')
+            )}
+          </span>
+        </Button>
       )}
 
       <UpdateSystemReleaseDialog

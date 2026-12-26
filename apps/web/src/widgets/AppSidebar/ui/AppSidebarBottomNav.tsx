@@ -40,7 +40,7 @@ export function AppSidebarBottomNav({ navigation }: { navigation: SidebarNavigat
         {navigation.items.map((item) =>
           // The "More" sheet items do not get a column: the phone width is enough for five.
           item.more === true ? null : (
-            <li key={item.key} className='min-w-11 flex-auto'>
+            <li key={item.key} className='min-w-0 flex-1'>
               <Link
                 to={item.to}
                 // As in the sidebar: nested paths are decided by `active`, not the link.
@@ -54,7 +54,7 @@ export function AppSidebarBottomNav({ navigation }: { navigation: SidebarNavigat
             </li>
           )
         )}
-        <li className='min-w-11 flex-auto'>
+        <li className='min-w-0 flex-1'>
           <AppSidebarMore
             navigation={navigation}
             active={active}

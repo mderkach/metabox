@@ -1,5 +1,31 @@
 import { MS_IN_SECOND } from '@shared/lib/time';
 
+const SIZE_TOKEN = /(\d[\d\s,.]*\s*(?:[KMGT]?i?B|bytes|Б))/gi;
+
+export function normalizeVersion(version: string): string {
+  return version.trim().replace(/^v/i, '');
+}
+
+export function splitSizeTokens(text: string): { text: string; mono: boolean }[] {
+  const parts: { text: string; mono: boolean }[] = [];
+  let cursor = 0;
+
+  for (const match of text.matchAll(SIZE_TOKEN)) {
+    const start = match.index;
+    if (start > cursor) {
+      parts.push({ text: text.slice(cursor, start), mono: false });
+    }
+    parts.push({ text: match[0], mono: true });
+    cursor = start + match[0].length;
+  }
+
+  if (cursor < text.length) {
+    parts.push({ text: text.slice(cursor), mono: false });
+  }
+
+  return parts;
+}
+
 export function formatCheckedTimestamp(unixSeconds: number, language: string): { iso: string; label: string } {
   const date = new Date(unixSeconds * MS_IN_SECOND);
   const iso = date.toISOString();

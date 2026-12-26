@@ -13,6 +13,22 @@ export function CoreUpdateLayer({ bottom, onSpaceChange }: { bottom: number; onS
   const ref = useRef<HTMLDivElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
   const confirming = useRef<string | null>(null);
+  const focusedConfirm = useRef<string | null>(null);
+
+  useEffect(
+    function focusCoreConfirmWindow() {
+      const tx = core.transaction;
+      if (tx?.phase !== APPLY_PHASE.AwaitingConfirm || focusedConfirm.current === tx.id) return;
+      const layer = ref.current;
+      if (layer === null) return;
+      focusedConfirm.current = tx.id;
+      if (!layer.contains(document.activeElement)) {
+        previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        layer.focus();
+      }
+    },
+    [core.transaction]
+  );
 
   useEffect(
     function restoreCoreConfirmFocus() {
@@ -51,13 +67,14 @@ export function CoreUpdateLayer({ bottom, onSpaceChange }: { bottom: number; onS
   return (
     <div
       ref={ref}
+      tabIndex={-1}
       onFocusCapture={(event) => {
         const from = event.relatedTarget;
         if (from instanceof HTMLElement && event.currentTarget.contains(from)) return;
         previousFocus.current = from instanceof HTMLElement ? from : null;
       }}
       style={{ bottom: bottom > 0 ? bottom : undefined }}
-      className='absolute inset-x-3 bottom-3 z-10 mx-auto max-w-4xl rounded-xl bg-popover px-4 py-2.5 text-popover-foreground shadow-lg ring-1 ring-foreground/10 [view-transition-name:core-update-bar] empty:hidden'
+      className='absolute inset-x-3 bottom-3 z-10 mx-auto max-h-[45dvh] max-w-4xl overflow-y-auto rounded-xl bg-popover px-4 py-2.5 text-popover-foreground shadow-lg ring-1 ring-foreground/10 [view-transition-name:core-update-bar] empty:hidden focus:outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
     >
       <UpdateSystemCoreBar
         transaction={core.transaction}

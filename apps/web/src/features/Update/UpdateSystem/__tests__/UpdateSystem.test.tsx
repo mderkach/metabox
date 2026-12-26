@@ -350,4 +350,103 @@ describe('UpdateSystem', () => {
     expect(screen.queryByRole('button', { name: 'Обновить' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Загрузить .apk…' })).not.toBeInTheDocument();
   });
+
+  it('recognizes valid inline provider outbounds and does not mark them missing', async () => {
+    mountBaseHandlers({
+      route: { mode: 'outbound', outbound: 'inline-vless' },
+    });
+    server.use(
+      http.get(CONFIG_ENDPOINT.config(), () =>
+        HttpResponse.text(
+          JSON.stringify({
+            outbounds: [{ type: 'direct', tag: 'direct' }],
+            providers: [
+              {
+                type: 'inline',
+                tag: 'inline-sub',
+                outbounds: [{ type: 'vless', tag: 'inline-vless' }],
+              },
+            ],
+          }),
+          { headers: { ETag: 'cfg-inline' } }
+        )
+      )
+    );
+
+    renderWithRouter(UpdatesHarness);
+
+    expect(await screen.findByRole('combobox', { name: 'Запросы демона в интернет' })).toHaveTextContent(
+      'inline-vless'
+    );
+    expect(screen.queryByText(/нет в применённом конфиге/i)).not.toBeInTheDocument();
+  });
+
+  it('disables sidebar badge during coreTransaction without showing a false apply_active alert', async () => {
+    mountBaseHandlers({
+      checked_at: 1_760_000_000,
+      metabox: { latest: 'v0.2.0-rc.1', source: 'feed', notes: '### Release notes\n- Item.' },
+      core: { latest: '1.14.0-alpha.14-extended-2.10.3' },
+      core_transaction: {
+        id: 'core-tx-active',
+        phase: 'awaiting_confirm',
+        window: 60_000_000_000,
+      },
+    });
+
+    renderWithRouter(UpdatesHarness);
+
+    const badge = await screen.findByRole('button', { name: /Обновить до 0\.2\.0-rc\.1/i });
+    expect(badge).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Обновить' })).toBeDisabled();
+    expect(
+      screen.queryByText('Дождитесь завершения активного применения перед установкой обновлений.')
+    ).not.toBeInTheDocument();
+  });
+
+  it('normalizes version, strips duplicate Release notes heading, and hides settings link on /settings', async () => {
+    const user = userEvent.setup();
+    mountBaseHandlers({
+      installed_metabox: 'v0.1.0',
+      checked_at: 1_760_000_000,
+      metabox: { latest: 'v0.2.0-rc.1', source: 'feed', notes: '### Release notes\n- Actual change.' },
+      core: { latest: '1.14.0-alpha.14-extended-2.10.2' },
+    });
+
+    renderWithRouter(UpdatesHarness, { path: '/settings' });
+
+    await user.click(await screen.findByRole('button', { name: /Обновить до 0\.2\.0-rc\.1/i }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('heading', { name: /Обновить до 0\.2\.0-rc\.1/i })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('heading', { name: 'Release notes' })).not.toBeInTheDocument();
+    expect(within(dialog).getByText('Actual change.')).toBeInTheDocument();
+    expect(within(dialog).queryByRole('link', { name: 'Открыть Настройки → Система' })).not.toBeInTheDocument();
+  });
+
+  it('hides previous.apk under disclosure and focuses allowWithoutRollback on 409', async () => {
+    const user = userEvent.setup();
+    mountBaseHandlers({
+      core: { latest: '1.14.0-alpha.14-extended-2.10.2', sha256: { 'aarch64_cortex-a53': 'abc' } },
+    });
+    server.use(
+      http.post(UPDATE_ENDPOINT.panel(), () =>
+        HttpResponse.json({ code: 'rollback_package_unavailable', message: 'previous apk missing' }, { status: 409 })
+      )
+    );
+
+    renderWithRouter(UpdatesHarness);
+
+    await user.click(await screen.findByRole('button', { name: 'Загрузить .apk…' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('aarch64_cortex-a53')).toBeInTheDocument();
+    expect(within(dialog).queryByLabelText('Текущий .apk для отката (необязательно)')).not.toBeInTheDocument();
+
+    const fileInput = within(dialog).getByLabelText('Файл пакета (.apk)');
+    await user.upload(fileInput, new File(['apk-bytes'], 'metaboxd-0.2.0.apk', { type: 'application/octet-stream' }));
+    expect(within(dialog).getByText('metaboxd-0.2.0.apk')).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Установить .apk' }));
+    const optIn = await within(dialog).findByRole('checkbox', { name: 'Продолжить без автоматического отката' });
+    expect(optIn).toHaveFocus();
+    expect(within(dialog).getByLabelText('Текущий .apk для отката (необязательно)')).toBeInTheDocument();
+  });
 });
