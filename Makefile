@@ -9,7 +9,7 @@ LDFLAGS    := -s -w -X metabox/internal/version.Version=$(VERSION) -X metabox/in
 # Pins the version down: the `go` directive in go.mod raises it but does not lower it.
 export GOTOOLCHAIN := go$(shell cat .go-version)
 
-.PHONY: all help schema schema-daemon rule-set-snapshot web embed embed-pin daemon daemon-device daemon-target ldflags dev dev-mock test test-schemagen cache-fixture singbox-pin-check trace-check docs-check docs-build harness harness-check vet lint hooks clean up up-dev down sh target-sh apply-check reach-check dataplane-check update-rollback-check package stand-base stand-reset prepare
+.PHONY: all help schema schema-daemon rule-set-snapshot web embed embed-pin daemon daemon-device daemon-target ldflags dev dev-mock test test-schemagen cache-fixture singbox-pin-check trace-check docs-check docs-build harness harness-check vet lint lint-daemon hooks clean up up-dev down sh target-sh apply-check reach-check dataplane-check update-rollback-check package stand-base stand-reset prepare
 
 all: daemon ## Build the panel and daemon for this machine (default)
 
@@ -129,8 +129,10 @@ vet: ## Run go vet on the daemon and schema generator
 
 GOLANGCI = go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0
 
-lint: ## Lint the Go daemon and schema generator
+lint-daemon: ## Lint the Go daemon
 	cd apps/metaboxd && $(GOLANGCI) run ./...
+
+lint: lint-daemon ## Lint the Go daemon and schema generator
 	cd tools/schemagen && $(GOLANGCI) run --build-tags "$(SCHEMA_TAGS)" ./...
 
 hooks: ## Install Git hooks
