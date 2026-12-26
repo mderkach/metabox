@@ -22,4 +22,4 @@
 
 ## 4. Documentation
 
-- [ ] 4.1 AC-81, AC-82: document release checks, shared daemon request routing, panel/core installation, manual `.apk` upload and rollback in `README.md` and `README.ru.md`, `install.sh` ("Updates" output in English and Russian), `docs/Maintaining.md` and `docs/Maintaining.ru.md` (the `sing-box-extended.sha256` release asset), `apps/metaboxd/docs/guides/DeviceIO.md`, and the derived Russian translation of the `setup` spec when the documentation site is built. Verified by `pnpm format:check`, `pnpm lint`, `make trace-check`, and manual reading against the built screen.
+- [x] 4.1 AC-81, AC-82: document release checks, shared daemon request routing, panel/core installation, manual `.apk` upload and rollback in `README.md` and `README.ru.md`, `install.sh` ("Updates" output in English and Russian), `docs/Maintaining.md` and `docs/Maintaining.ru.md` (the `sing-box-extended.sha256` release asset), `apps/metaboxd/docs/guides/DeviceIO.md`, and the derived Russian translation of the `setup` spec when the documentation site is built. Verified by `pnpm format:check`, `pnpm lint`, `make trace-check`, and manual reading against the built screen.

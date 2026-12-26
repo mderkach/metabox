@@ -215,12 +215,12 @@ msg '
   /etc/init.d/metabox-singbox enable && /etc/init.d/metabox-singbox start
   /etc/init.d/metaboxd enable && /etc/init.d/metaboxd start
 
-Updates: apk update && apk upgrade metaboxd
+Updates: Settings -> System -> Updates in the panel, or apk update && apk upgrade metaboxd
 Language: uci set metabox.main.lang=ru && uci commit metabox && /etc/init.d/metaboxd restart
 ' '
   /etc/init.d/metabox-singbox enable && /etc/init.d/metabox-singbox start
   /etc/init.d/metaboxd enable && /etc/init.d/metaboxd start
 
-Обновления: apk update && apk upgrade metaboxd
+Обновления: Настройки -> Система -> Обновления в панели или apk update && apk upgrade metaboxd
 Язык: uci set metabox.main.lang=en && uci commit metabox && /etc/init.d/metaboxd restart
 '

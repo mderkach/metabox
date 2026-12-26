@@ -256,6 +256,16 @@ A history version is a config file `versions/NNNNNN` and the neighbouring direct
 
 Code does not take time from `time.Now()` directly but through a dependency that tests replace; otherwise checking the confirmation window turns into a one-minute `sleep`. How this is tested: [Testing](./Testing.md).
 
+## Release check and updates
+
+Release checks and package installation reuse `config.Store` with atomic 0600 writes for three JSON state files in `<state-dir>`:
+
+- `updates.json`: opt-in auto-check flag (off by default), shared daemon internet-request route (`direct` with `SO_MARK = self_mark` on Linux, or `outbound` via `sing-box tools connect` against a `/tmp`-staged config and checked `cache.db` copy without silent fallback), cached latest versions/source/release notes, check timestamp, and last error.
+- `core-apply.json`: active or terminal core Apply transaction (`phase`, target version, `/tmp` backup path, confirmation duration) replayed by `Manager.Settle` on daemon start. Because `/tmp` is wiped on cold reboot, a replay with no backup checks the installed core and closes honestly as `rollback_failed` (`no_backup`) when unhealthy rather than writing ~70 MB binaries onto `/overlay`.
+- `update.json`: status written by the detached one-shot `procd` helper `/lib/metabox/self-update` (`applying`, `confirmed`, `rolled_back`, `rollback_failed`, target/previous versions, reason).
+
+Downloaded and uploaded `.apk` packages are staged only under private `0700` directories in `/tmp`: `/tmp/metabox-core-update/` and `/tmp/metabox-self-update/`. Preflight checks `MemAvailable` (`+64 MiB`), `/tmp` (`+32 MiB`), and `/usr/bin` (`+16 MiB`) before streaming transfers. The core binary is verified against the embedded/release `sing-box-extended.sha256`; `metaboxd` packages are verified with `apk verify` against `/etc/apk/keys`, enforce `depends:sing-box-extended>=<fork>`, and require a signed `previous.apk` staged in `/tmp` unless the operator opts out.
+
 ## External edits
 
 Before applying, the daemon compares the file's `sha256` with the client's base from `If-Match` (the same `ETag` that `GET /api/config` returned), and without it, with the last one it wrote itself. A mismatch is a separate state in the response, not a silent overwrite: the owner may have edited the config over SSH. The client's base takes precedence over the internal sum: it survives a daemon restart, and a desync is resolved by the panel rereading the config.
