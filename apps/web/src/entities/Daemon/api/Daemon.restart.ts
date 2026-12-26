@@ -26,12 +26,16 @@ async function pause(ms: number): Promise<void> {
 }
 
 /**
- * Resolves when the status comes from another daemon process. The old process
- * may still answer right after the launch, so a successful status alone does not
- * mean the daemon came back. On timeout the last failure is thrown: an unreachable
- * daemon is shown by the banner, not by a toast.
+ * Resolves to `true` when the status comes from another daemon process, or
+ * `false` if `onSameInstance` signals an early stop while the old process still
+ * answers. On timeout the last failure is thrown: an unreachable daemon is
+ * shown by the banner, not by a toast.
  */
-export async function waitForNewInstance(queryClient: QueryClient, previous: string | undefined): Promise<void> {
+export async function waitForNewInstance(
+  queryClient: QueryClient,
+  previous: string | undefined,
+  onSameInstance?: () => Promise<boolean>
+): Promise<boolean> {
   const deadline = Date.now() + DAEMON_RESTART.Timeout;
   let failure: unknown = new Error(i18next.t('toast.daemon.restart.stalled', { ns: SHARED_NS }));
 
@@ -44,7 +48,11 @@ export async function waitForNewInstance(queryClient: QueryClient, previous: str
       const status = await queryClient.query({ ...getDaemonStatusOptions(), staleTime: 0, retry: false });
 
       if (status.instance !== previous) {
-        return;
+        return true;
+      }
+
+      if (onSameInstance !== undefined && (await onSameInstance())) {
+        return false;
       }
 
       failure = new Error(i18next.t('toast.daemon.restart.stalled', { ns: SHARED_NS }));

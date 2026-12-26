@@ -256,7 +256,7 @@
     "check_failed": "the core rejected the config",
     "update_settings_invalid": "the update settings are invalid",
     "insufficient_space": "not enough free memory or storage for the package",
-    "insufficient_space_detail": "not enough {{resource}}: {{needed}} needed, {{available}} available",
+    "insufficient_space_detail": "not enough {{resource}}: {{needed}} ({{neededBytes}} bytes) needed, {{available}} ({{availableBytes}} bytes) available",
     "space_resource": {
       "memory": "available memory",
       "tmp": "/tmp space",

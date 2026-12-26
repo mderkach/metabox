@@ -49,7 +49,7 @@
     "route_failed": "Не удалось связаться с сервером через выбранный маршрут запросов.",
     "sources_unavailable": "Не удалось связаться ни с лентой apk, ни с GitHub Releases.",
     "staleDetail": "Показаны последние проверенные версии от {{time}}.",
-    "insufficientSpace": "Недостаточно места ({{resource}}): нужно {{needed}} ({{neededBytes}} Б), доступно {{available}} ({{availableBytes}} Б).",
+    "insufficientSpace": "Недостаточно {{resource}}: нужно {{needed}} ({{neededBytes}} Б), доступно {{available}} ({{availableBytes}} Б).",
     "rollbackUnavailable": "Не удалось подготовить текущий пакет для автоматического отката. Приложите текущий .apk или явно подтвердите установку без автоматического отката."
   },
   "sidebar": {

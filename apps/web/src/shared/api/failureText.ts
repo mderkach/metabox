@@ -129,7 +129,9 @@ function formatInsufficientSpace(details: unknown): string | null {
     ns: SHARED_NS,
     resource: i18next.t(SPACE_RESOURCE_KEY[parsed.data.resource], { ns: SHARED_NS }),
     needed: formatBytes(parsed.data.needed_bytes),
+    neededBytes: parsed.data.needed_bytes.toLocaleString(i18next.language),
     available: formatBytes(parsed.data.available_bytes),
+    availableBytes: parsed.data.available_bytes.toLocaleString(i18next.language),
   });
 }
 

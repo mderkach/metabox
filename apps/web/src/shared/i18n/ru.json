@@ -263,7 +263,7 @@
     "check_failed": "ядро отклонило конфиг",
     "update_settings_invalid": "настройки обновлений не приняты",
     "insufficient_space": "недостаточно свободной памяти или места для пакета",
-    "insufficient_space_detail": "недостаточно {{resource}}: нужно {{needed}}, доступно {{available}}",
+    "insufficient_space_detail": "недостаточно {{resource}}: нужно {{needed}} ({{neededBytes}} Б), доступно {{available}} ({{availableBytes}} Б)",
     "space_resource": {
       "memory": "свободной оперативной памяти",
       "tmp": "места в /tmp",
