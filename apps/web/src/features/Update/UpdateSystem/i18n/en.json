@@ -21,7 +21,7 @@
     "channel": "Channel: {{channel}}",
     "channelStable": "stable",
     "channelTesting": "testing",
-    "checkedAt": "Checked {{time}}",
+    "checkedAt": "Checked <time />",
     "sourceFeed": "apk feed",
     "sourceGithub": "GitHub Releases fallback"
   },
@@ -41,6 +41,7 @@
     "dirty": "Apply or discard your changes first.",
     "dirtyLink": "Review changes",
     "applyActive": "Finish the active Apply transaction before installing updates.",
+    "coreUpdating": "A core update is currently in progress. Wait for it to finish before starting another update.",
     "unsupported": "Automatic installation is unavailable on this host because the apk package manager was not found. Versions are shown read-only."
   },
   "errors": {

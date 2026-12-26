@@ -171,7 +171,12 @@ export function UpdateSystemCard({ configTo, className }: { configTo: StaticPage
               configPath={configPath}
             />
             {updates !== undefined && (
-              <UpdateSystemControls updates={updates} outboundTags={outboundTags} providerPrefixes={providerPrefixes} />
+              <UpdateSystemControls
+                updates={updates}
+                outboundTags={outboundTags}
+                providerPrefixes={providerPrefixes}
+                configLoaded={configQuery.data !== undefined}
+              />
             )}
           </>
         )}

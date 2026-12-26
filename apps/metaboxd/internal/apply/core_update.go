@@ -364,7 +364,7 @@ func (c *Core) apply(ctx context.Context, log *slog.Logger, cand CoreCandidate) 
 		return stepFailed(ReasonRestartFailed, err)
 	}
 
-	upErr := watch(ctx, c.service, c.gate.opts.ProcessInterval, from.mark, false, func(ctx context.Context) error {
+	upErr := watch(ctx, c.service, c.gate.opts.ProcessInterval, from.mark, true, func(ctx context.Context) error {
 		if from.pidErr == nil {
 			if err := awaitProcess(ctx, c.service, c.gate.opts.ProcessInterval, from.pid); err != nil {
 				return err

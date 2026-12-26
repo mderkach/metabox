@@ -196,6 +196,22 @@ test.describe('Updates', { tag: E2E_TAG.Mock }, () => {
     await dialog.getByRole('button', { name: /Install \.apk|Установить \.apk/i }).click();
     await expect(dialog.getByText(/50\.0/)).toBeVisible();
     await expect(dialog.getByText(/16\.0/)).toBeVisible();
+    await expect(dialog.getByText(/52[,\s\u00a0]428[,\s\u00a0]800/)).toBeVisible();
+    await expect(dialog.getByText(/16[,\s\u00a0]777[,\s\u00a0]216/)).toBeVisible();
+  });
+
+  test('renders Updates cleanly in Russian locale', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('metabox.language', 'ru');
+    });
+    await page.goto('/settings');
+    await expect(page.getByRole('heading', { name: 'Обновления' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Проверить сейчас' })).toBeVisible();
+    await page.setViewportSize({ width: 375, height: 812 });
+    const overflow = await page.evaluate(
+      'document.documentElement.scrollWidth > document.documentElement.clientWidth + 1'
+    );
+    expect(overflow, 'ru @ 375x812').toBe(false);
   });
 
   test('renders persistent self_update notice and dismisses it', async ({ page }) => {
