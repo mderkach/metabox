@@ -34,11 +34,12 @@ export function UpdateSystemCard({ configTo, className }: { configTo: StaticPage
   const updates = updatesQuery.data;
   const blocker = useUpdateBlocker(updates?.packageManagerAvailable ?? true);
 
-  const outboundTags = useMemo(() => {
+  const { outboundTags, providerPrefixes } = useMemo(() => {
     const raw = configQuery.data?.text;
-    if (raw === undefined || raw === '') return [];
+    if (raw === undefined || raw === '') return { outboundTags: [] as string[], providerPrefixes: [] as string[] };
     const seen = new Set<string>();
     const tags: string[] = [];
+    const prefixes = new Set<string>();
     const addTag = (tag: string, type: string) => {
       if (tag === '' || NON_PROXY_OUTBOUNDS.has(type) || seen.has(tag)) return;
       seen.add(tag);
@@ -49,26 +50,51 @@ export function UpdateSystemCard({ configTo, className }: { configTo: StaticPage
       addTag(entry.tag, entry.type);
     }
 
-    for (const provider of readSectionNodes(raw, CONFIG_SECTION.Providers)) {
-      if (typeof provider !== 'object' || provider === null || Reflect.get(provider, 'type') !== 'inline') continue;
+    const providers = readSectionNodes(raw, CONFIG_SECTION.Providers);
+    for (const [providerIdx, provider] of providers.entries()) {
+      if (typeof provider !== 'object' || provider === null) continue;
+      const providerType: unknown = Reflect.get(provider, 'type');
+      const rawProviderTag: unknown = Reflect.get(provider, 'tag');
+      const providerTag =
+        typeof rawProviderTag === 'string' && rawProviderTag !== '' ? rawProviderTag : String(providerIdx);
+
+      if (providerType === 'remote' || providerType === 'local') {
+        prefixes.add(providerTag);
+        continue;
+      }
+
+      if (providerType !== 'inline') continue;
       const inlineOutbounds: unknown = Reflect.get(provider, 'outbounds');
       if (!Array.isArray(inlineOutbounds)) continue;
-      for (const node of inlineOutbounds) {
+      if (Reflect.get(provider, 'remove_emojis') === true) {
+        const hasSelectable = inlineOutbounds.some(
+          (node) => typeof node === 'object' && node !== null && Reflect.get(node, 'type') !== 'block'
+        );
+        if (hasSelectable) prefixes.add(providerTag);
+        continue;
+      }
+
+      const counts = new Map<string, number>();
+      for (const [memberIdx, node] of inlineOutbounds.entries()) {
         if (typeof node !== 'object' || node === null) continue;
-        const tag: unknown = Reflect.get(node, 'tag');
-        const type: unknown = Reflect.get(node, 'type');
-        if (typeof tag === 'string') {
-          addTag(tag, typeof type === 'string' ? type : '');
-        }
+        const rawTag: unknown = Reflect.get(node, 'tag');
+        const rawType: unknown = Reflect.get(node, 'type');
+        const baseTag = typeof rawTag === 'string' ? rawTag : '';
+        const nodeType = typeof rawType === 'string' ? rawType : '';
+        const nextCount = (counts.get(baseTag) ?? 0) + 1;
+        counts.set(baseTag, nextCount);
+        if (nodeType === 'block') continue;
+        const memberTag = nextCount > 1 ? `${baseTag} #${String(nextCount)}` : baseTag;
+        const fullTag = memberTag !== '' ? `${providerTag}/${memberTag}` : `${providerTag}/${String(memberIdx)}`;
+        addTag(fullTag, nodeType);
       }
     }
 
-    return tags;
+    return { outboundTags: tags, providerPrefixes: [...prefixes] };
   }, [configQuery.data?.text]);
 
   const updatable = updates !== undefined && hasAnyUpdate(updates);
   const installDisabled = blocker !== null || panelUpdating;
-  const architectures = updates?.core?.sha256 !== undefined ? Object.keys(updates.core.sha256) : [];
 
   return (
     <Card id='updates' className={cn('scroll-mt-4', className)}>
@@ -144,7 +170,9 @@ export function UpdateSystemCard({ configTo, className }: { configTo: StaticPage
               installedCoreFallback={status.data?.singboxVersion}
               configPath={configPath}
             />
-            {updates !== undefined && <UpdateSystemControls updates={updates} outboundTags={outboundTags} />}
+            {updates !== undefined && (
+              <UpdateSystemControls updates={updates} outboundTags={outboundTags} providerPrefixes={providerPrefixes} />
+            )}
           </>
         )}
       </CardContent>
@@ -162,7 +190,7 @@ export function UpdateSystemCard({ configTo, className }: { configTo: StaticPage
             onOpenChange={setUploadOpen}
             disabled={installDisabled}
             installedVersion={updates.installedMetabox}
-            architectures={architectures}
+            architectures={[]}
           />
         </>
       )}

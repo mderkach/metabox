@@ -79,9 +79,9 @@ export const SHEET_BOTTOM =
 
 /** Dialog widths by content: a form, a list of a few rows, a document such as a diff. */
 export const DIALOG_SIZE = {
-  Form: 'sm:max-w-sm',
-  List: 'sm:max-w-xl',
-  Document: 'sm:max-w-3xl',
+  Form: 'max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-sm',
+  List: 'max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl',
+  Document: 'max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-3xl',
 } as const;
 
 /** Font of every `JsonTextarea` layer: the layers overlay each other, so the metrics must match to the pixel. */

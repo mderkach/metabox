@@ -138,6 +138,7 @@ export function UpdateSystemUploadDialog({
               id='update-apk-file'
               type='file'
               accept='.apk'
+              tabIndex={-1}
               className='sr-only'
               disabled={uploadMutation.isPending}
               onChange={(event) => {
@@ -189,6 +190,7 @@ export function UpdateSystemUploadDialog({
               variant='ghost'
               size='sm'
               aria-expanded={previousVisible}
+              aria-controls='update-previous-apk-section'
               className='w-fit px-0 text-xs text-muted-foreground hover:bg-transparent hover:text-foreground'
               onClick={() => {
                 setShowPrevious((prev) => !prev);
@@ -205,13 +207,17 @@ export function UpdateSystemUploadDialog({
             </Button>
 
             {previousVisible && (
-              <div className='flex flex-col gap-1.5 rounded-lg border border-border bg-muted/40 p-3'>
+              <div
+                id='update-previous-apk-section'
+                className='flex flex-col gap-1.5 rounded-lg border border-border bg-muted/40 p-3'
+              >
                 <Label htmlFor='update-previous-apk-file'>{t('upload.previousLabel')}</Label>
                 <input
                   ref={previousInputRef}
                   id='update-previous-apk-file'
                   type='file'
                   accept='.apk'
+                  tabIndex={-1}
                   className='sr-only'
                   disabled={uploadMutation.isPending}
                   onChange={(event) => {

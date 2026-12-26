@@ -26,9 +26,11 @@ const DIRECT_VALUE = '__direct__';
 export function UpdateSystemControls({
   updates,
   outboundTags,
+  providerPrefixes,
 }: {
   updates: UpdatesState;
   outboundTags: readonly string[];
+  providerPrefixes: readonly string[];
 }) {
   const { t, i18n } = useTranslation(UPDATE_SYSTEM_NS);
   const saveSettings = useSaveUpdateSettings();
@@ -36,7 +38,13 @@ export function UpdateSystemControls({
 
   const currentOutbound = updates.route.mode === 'outbound' ? (updates.route.outbound ?? '') : '';
   const selectedValue = currentOutbound !== '' ? currentOutbound : DIRECT_VALUE;
-  const outboundMissing = currentOutbound !== '' && outboundTags.length > 0 && !outboundTags.includes(currentOutbound);
+  const slashIndex = currentOutbound.indexOf('/');
+  const matchesProviderPrefix = slashIndex > 0 && providerPrefixes.includes(currentOutbound.slice(0, slashIndex));
+  const outboundMissing =
+    currentOutbound !== '' &&
+    (outboundTags.length > 0 || providerPrefixes.length > 0) &&
+    !outboundTags.includes(currentOutbound) &&
+    !matchesProviderPrefix;
   let selectedRouteLabel = currentOutbound;
   if (selectedValue === DIRECT_VALUE) {
     selectedRouteLabel = t('controls.routeDirect');
