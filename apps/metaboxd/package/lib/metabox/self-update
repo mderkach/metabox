@@ -85,6 +85,17 @@ json_escape() {
 	printf '%s' "$1" | tr '\r\n\t' '   ' | sed 's/\\/\\\\/g; s/"/\\"/g'
 }
 
+sync_path() {
+	target="$1"
+	if command -v fsync >/dev/null 2>&1; then
+		fsync "$target" 2>/dev/null && return 0
+	fi
+	if command -v sync >/dev/null 2>&1; then
+		sync "$target" 2>/dev/null || sync 2>/dev/null || true
+	fi
+	return 0
+}
+
 write_state() {
 	phase="$1"
 	reason="${2:-}"
@@ -107,7 +118,7 @@ write_state() {
 			printf '{"phase":"%s","target_version":"%s","previous_version":"%s","started_at":%s,"finished_at":%s}\n' \
 				"$esc_phase" "$esc_target" "$esc_prev" "$STARTED_AT" "$finished_at" >"$tmp_file"
 		fi
-	) && chmod 0600 "$tmp_file" 2>/dev/null && mv -f "$tmp_file" "$STATE_FILE"
+	) && chmod 0600 "$tmp_file" 2>/dev/null && sync_path "$tmp_file" && mv -f "$tmp_file" "$STATE_FILE" && sync_path "$state_dir"
 }
 
 cleanup_service() {

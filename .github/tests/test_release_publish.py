@@ -409,10 +409,10 @@ class PublishReleaseTest(unittest.TestCase):
 
     def test_apk_repo_workflow_publishes_channel_pin_and_release_notes(self):
         workflow = (ROOT / ".github/workflows/apk-repo.yml").read_text()
-        self.assertIn("--pattern sing-box-extended.sha256 --dir site/apk/testing", workflow)
-        self.assertIn("--pattern sing-box-extended.sha256 --dir site/apk/stable", workflow)
-        self.assertIn("site/apk/testing/release-notes.md", workflow)
-        self.assertIn("site/apk/stable/release-notes.md", workflow)
+        self.assertIn("for channel in testing stable; do", workflow)
+        self.assertIn('.github/scripts/apk-repo-latest.py "$channel"', workflow)
+        self.assertIn('--pattern sing-box-extended.sha256 --dir "site/apk/$channel"', workflow)
+        self.assertIn('"site/apk/$channel/release-notes.md"', workflow)
 
 
 if __name__ == "__main__":
