@@ -220,9 +220,7 @@ set -- \
 	--files /tmp/core-broken \
 	--output /work/core-broken.apk
 if [ -n "$ORIG_CORE_DEPS" ]; then
-	for dep in $ORIG_CORE_DEPS; do
-		set -- "$@" --info "depends:${dep}"
-	done
+	set -- "$@" --info "depends:${ORIG_CORE_DEPS}"
 fi
 apk mkpkg "$@"
 
