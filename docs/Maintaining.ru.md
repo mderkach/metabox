@@ -23,7 +23,7 @@
 - проверяет, что последний прогон `checks` в CI для коммита тега прошёл;
 - собирает пакет под `aarch64_cortex-a53` с подписью ключом из секрета `APK_SIGN_KEY` и сверяет подпись с `keys/metabox-release.pem`;
 - ставит пакет вместе с закреплённым `sing-box-extended` в образ `openwrt/rootfs:aarch64_generic` под QEMU ([`package-smoke.sh`](../.github/scripts/package-smoke.sh)): apk проверяет подпись, бинарник должен быть aarch64 ELF, `/etc/init.d/metaboxd start` должен передать procd команду запуска, а демон, запущенный этой командой, должен ответить на `/healthz` версией из `VERSION`; после этого проверка задаёт в UCI `https`, `https_cert` и `https_key` и ждёт их во флагах следующей команды. procd в контейнере нет, поэтому перезапуск процесса procd, триггеры сетей, адреса из netifd (проверка задаёт `listen_addr`) и служба `metabox-singbox` не проверяются. Шаг скачивает пакет форка с GitHub и его зависимости-модули ядра с `downloads.openwrt.org`, в том числе при повторе с восстановленным артефактом;
-- публикует GitHub Release с пакетом, его sha256 и публичным ключом. Версия с суффиксом пре-релиза публикуется как prerelease.
+- публикует GitHub Release с пакетом, его sha256, публичным ключом, `install.sh` и `sing-box-extended.sha256`. Версия с суффиксом пре-релиза публикуется как prerelease.
 
 Публикации одного тега идут по очереди. До создания релиза workflow сохраняет четыре проверенных публичных файла одним неизменяемым артефактом Actions. Имя артефакта содержит тег и полный коммит, внутри — манифест SHA256, привязанный к репозиторию и прогону ([ADR-0068](./adr/ADR-0068-persist-the-verified-release-bundle-before-publication.md)). Ключа подписи в артефакте нет. Артефакт хранится 90 дней в пределах политики репозитория.
 
@@ -33,7 +33,7 @@
 
 Регрессионные тесты публикации, включая повтор из чистого каталога, подменяют ответы GitHub: `python3 .github/tests/test_release_publish.py`.
 
-Затем workflow [`apk repository`](../.github/workflows/apk-repo.yml) пересобирает репозиторий пакетов из всех релизов и выкладывает его на GitHub Pages. Он же копирует `install.sh` из самого нового релиза по адресу `https://mderkach.github.io/metabox/install.sh`. Если выкладка упала, запустите этот workflow руками со вкладки Actions; новый тег не нужен.
+Затем workflow [`apk repository`](../.github/workflows/apk-repo.yml) пересобирает репозиторий пакетов из всех релизов и выкладывает его на GitHub Pages. Он же копирует `install.sh` из самого нового релиза по адресу `https://mderkach.github.io/metabox/install.sh`, а также свежие `sing-box-extended.sha256` и `release-notes.md` (из описания GitHub Release) в `site/apk/{stable,testing}/`. Если выкладка упала, запустите этот workflow руками со вкладки Actions; новый тег не нужен.
 
 В репозитории два канала. В `testing` релизы, включая пре-релизы. В `stable` только версии без суффикса пре-релиза.
 

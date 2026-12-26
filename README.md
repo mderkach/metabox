@@ -141,6 +141,16 @@ When DNS queries for a domain leave through a different network path than the ro
 2. **Honest `unknown` boundaries**: Rules with unconfirmed DNS ingress, IP-only or overlapping precedence conditions, unverified resolvers or outbound groups, or remote binary rule sets are reported as `unknown` or unrepairable without guessing.
 3. **Safe DNS repair in the shared draft**: When the extended core version is verified and an unambiguous compatible DNS resolver already exists, **Stage DNS fix** updates or inserts the matching DNS rule in place without disturbing unrelated rules, rule priority, or JSONC comments, and rechecks the draft before committing. Review **Diff** and **Apply** or discard as part of the normal workflow.
 
+### Update the panel and core
+
+Open **Settings** → **System** → **Updates** to inspect installed and latest versions of `metaboxd` and `sing-box-extended` side by side. Daily automatic release checks are off by default; turn them on or select **Check now** at any time. One **Daemon internet requests** selector (`Direct` or a configured proxy outbound) controls both release checks/downloads and the daily rule set catalog refresh.
+
+When a newer release is available, the sidebar footer shows **Update to `<version>`**, opening the release notes modal. One **Update** action installs the update: if the new panel release requires a newer core pin, metabox updates and confirms the core first, then upgrades `metaboxd`. Install actions and manual `.apk` upload stay disabled while an unapplied config draft or Apply transaction is active.
+
+- **Preflight and staging**: before streaming any download or uploaded `.apk`, the daemon checks `MemAvailable`, `/tmp`, and `/usr/bin` with safety margins and refuses with exact bytes needed and available. Packages stay in `/tmp` (never `/overlay`).
+- **Verification and rollback**: core packages are checked against the release `sing-box-extended.sha256` and guarded by an Apply confirmation window; `metaboxd` packages are verified with `apk verify` against `/etc/apk/keys` and installed by a detached one-shot `procd` helper (`/lib/metabox/self-update`) that rolls back to the signed `previous.apk` if `/healthz` does not report the target version.
+- **Manual upload**: upload a signed `metaboxd` `.apk` offline from **Upload `.apk`…**. If no signed rollback package is cached in `/tmp` after a reboot, the daemon asks for the previous `.apk` or explicit confirmation before proceeding.
+
 ## Preview
 
 <details>

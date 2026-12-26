@@ -23,7 +23,7 @@ The [`release`](../.github/workflows/release.yml) workflow then:
 - checks that the latest `checks` run of CI for the tagged commit passed;
 - builds the package for `aarch64_cortex-a53`, signed with the `APK_SIGN_KEY` secret, and checks the signature against `keys/metabox-release.pem`;
 - installs the package with the pinned `sing-box-extended` into the `openwrt/rootfs:aarch64_generic` image under QEMU ([`package-smoke.sh`](../.github/scripts/package-smoke.sh)): apk checks the signature, the binary must be an aarch64 ELF, `/etc/init.d/metaboxd start` must register a command with procd, and the daemon started with that command must answer `/healthz` with the `VERSION` version; after that the check sets `https`, `https_cert` and `https_key` in UCI and expects them in the flags of the next command. There is no procd in the container, so procd respawn, network triggers, the listen addresses taken from netifd (the check sets `listen_addr`) and the `metabox-singbox` service are not covered. The step downloads the fork package from GitHub and its kernel module dependencies from `downloads.openwrt.org`, also on a re-run that restores the bundle;
-- publishes a GitHub Release with the package, its sha256 and the public key. A version with a pre-release suffix becomes a prerelease.
+- publishes a GitHub Release with the package, its sha256, the public key, `install.sh`, and `sing-box-extended.sha256`. A version with a pre-release suffix becomes a prerelease.
 
 Publication of one tag runs one at a time. Before creating the release, the workflow saves the four verified public files as one immutable Actions artifact, named by the tag and the full commit, with a SHA256 manifest bound to the repository and the run ([ADR-0068](./adr/ADR-0068-persist-the-verified-release-bundle-before-publication.md)). The signing key is not in the artifact. The artifact is kept for 90 days, within the repository policy.
 
@@ -33,7 +33,7 @@ If publication fails, check the artifacts of the original run first (`gh api rep
 
 Publication regression tests, including a retry from a clean workspace, mock GitHub responses: `python3 .github/tests/test_release_publish.py`.
 
-The [`apk repository`](../.github/workflows/apk-repo.yml) workflow then rebuilds the package repository from every release and deploys it to GitHub Pages. It also copies `install.sh` from the newest release to `https://mderkach.github.io/metabox/install.sh`. If a deploy failed, run this workflow by hand from the Actions tab; no new tag is needed.
+The [`apk repository`](../.github/workflows/apk-repo.yml) workflow then rebuilds the package repository from every release and deploys it to GitHub Pages. It also copies `install.sh` from the newest release to `https://mderkach.github.io/metabox/install.sh`, and copies each channel's newest `sing-box-extended.sha256` and `release-notes.md` (from the GitHub Release body) to `site/apk/{stable,testing}/`. If a deploy failed, run this workflow by hand from the Actions tab; no new tag is needed.
 
 The repository has two channels. `testing` has releases with pre-release suffixes too, `stable` has only versions without a pre-release suffix.
 
