@@ -188,59 +188,35 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [go, schemagen, web, web-browser, integration, dev-stand, package]
+    needs:
+      [
+        go,
+        schemagen,
+        web,
+        web-browser,
+        integration-apply,
+        integration-dataplane,
+        integration-live,
+        integration-update,
+        dev-stand,
+        package,
+      ]
     if: always()
     steps:
       - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
         run: exit 1
 
-  # Integration run on the target environment image of the same OpenWrt
-  # branch as on the device. CI has no device firmware, so the base is
-  # the public rootfs; it differs from the owner's test bench only in architecture and in
-  # the branch being a release, not SNAPSHOT.
-  integration:
+  # Each integration job builds its own disposable OpenWrt bench (public x86-64 rootfs of the
+  # router's OpenWrt branch) so stateful scenarios run in parallel without sharing daemon state.
+  # Both confirmation-window timeout suites keep the real 60 s window; `integration-apply` also
+  # runs `dataplane-check` after HTTP Apply to verify clean fixture restoration.
+  integration-apply:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      METABOX_BASE_IMAGE: openwrt/rootfs:x86-64-25.12.4
-      # For the x86-64 tag the architecture in the manifest is the usual one (amd64), unlike
-      # aarch64_generic, so the platform here is normal.
-      OPENWRT_PLATFORM: linux/amd64
-      DAEMON_BINARY: dist/metaboxd-linux-amd64
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
-        with:
-          go-version-file: .go-version
-          cache-dependency-path: tools/schemagen/go.sum
-
-      - name: Daemon build
-        # OpenWrt uses musl: a glibc binary does not start there
-        env:
-          CGO_ENABLED: '0'
-        run: |
-          mkdir -p dist
-          make embed-pin
-          ldflags="$(make -s ldflags VERSION=ci)"
-          cd apps/metaboxd && go build -ldflags "$ldflags" -o "../../$DAEMON_BINARY" .
-
-      - name: Environment
-        timeout-minutes: 10
-        run: docker compose -f .devcontainer/docker-compose.yml up -d target
-
-      - name: Daemon ready
-        timeout-minutes: 3
-        run: |
-          for i in $(seq 1 30); do
-            if curl -fsS http://localhost:8080/healthz >/dev/null 2>&1; then
-              echo "daemon is responding"; exit 0
-            fi
-            sleep 2
-          done
-          echo "daemon did not start" >&2
-          docker compose -f .devcontainer/docker-compose.yml logs target
-          exit 1
+      - uses: ./.github/actions/ci-bench
 
       - name: Apply cycle
         timeout-minutes: 5
@@ -251,12 +227,6 @@ jobs:
         env:
           METABOX_EPHEMERAL_BENCH: '1'
         run: cd apps/metaboxd && go test -tags integration -run TestApplyHTTPOnEphemeralBench -count=1 -v -timeout 5m .
-
-      - name: Interception scope confirmation and timeout
-        timeout-minutes: 4
-        env:
-          METABOX_EPHEMERAL_BENCH: '1'
-        run: cd apps/metaboxd && go test -tags integration -run '^TestInterceptionScopeOnEphemeralBench$' -count=1 -v -timeout 3m .
 
       - name: Cached rule sets with the running core
         timeout-minutes: 4
@@ -273,6 +243,29 @@ jobs:
         timeout-minutes: 10
         run: make dataplane-check
 
+      - name: Target logs
+        if: failure()
+        run: docker compose -f .devcontainer/docker-compose.yml logs target
+
+  integration-dataplane:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: ./.github/actions/ci-bench
+
+      - name: Interception scope confirmation and timeout
+        timeout-minutes: 4
+        env:
+          METABOX_EPHEMERAL_BENCH: '1'
+        run: cd apps/metaboxd && go test -tags integration -run '^TestInterceptionScopeOnEphemeralBench$' -count=1 -v -timeout 3m .
+
+      # Needs nft_tproxy and the nat modules on the runner kernel, which the target container shares.
+      - name: Dataplane check
+        timeout-minutes: 10
+        run: make dataplane-check
+
       # Run the temporary route deletion after the baseline dataplane checks.
       - name: Dataplane diagnostics over HTTP and MCP
         timeout-minutes: 3
@@ -280,7 +273,18 @@ jobs:
           METABOX_EPHEMERAL_BENCH: '1'
         run: cd apps/metaboxd && go test -tags integration -run '^TestDataplaneDiagnosticsOnEphemeralBench$' -count=1 -v -timeout 2m .
 
-      # The e2e step goes last: an applied edit changes the config the checks above rely on.
+      - name: Target logs
+        if: failure()
+        run: docker compose -f .devcontainer/docker-compose.yml logs target
+
+  integration-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: ./.github/actions/ci-bench
+
       - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
 
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -302,10 +306,6 @@ jobs:
           METABOX_API_TARGET: http://127.0.0.1:8080
         run: pnpm --filter web test:e2e --grep @live
 
-      - name: Update rollback check
-        timeout-minutes: 5
-        run: make update-rollback-check
-
       - name: E2E report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -313,6 +313,22 @@ jobs:
           name: playwright-report-live
           path: apps/web/playwright-report
           retention-days: 14
+
+      - name: Target logs
+        if: failure()
+        run: docker compose -f .devcontainer/docker-compose.yml logs target
+
+  integration-update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: ./.github/actions/ci-bench
+
+      - name: Update rollback check
+        timeout-minutes: 5
+        run: make update-rollback-check
 
       - name: Target logs
         if: failure()

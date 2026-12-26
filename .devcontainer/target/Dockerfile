@@ -25,7 +25,7 @@ RUN set -eu; \
     name="$(sed -n "s/^[0-9a-f]*  \(.*_openwrt_${arch}\.apk\)\$/\1/p" /tmp/pin)"; \
     [ -n "$name" ] || { echo "sing-box-extended.sha256 has no package for arch $arch" >&2; exit 1; }; \
     version="${name#sing-box-extended_}"; version="${version%_openwrt_*}"; \
-    curl -fsSL -o "/$name" \
+    curl -fsSL --retry 3 --retry-delay 2 --retry-connrefused -o "/$name" \
       "https://github.com/shtorm-7/sing-box-extended/releases/download/v${version}/${name}"; \
     cd /; grep "  $name\$" /tmp/pin | sha256sum -c -; \
     mv "/$name" /sing-box.apk

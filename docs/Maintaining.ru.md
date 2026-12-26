@@ -85,7 +85,7 @@ gh secret set APK_SIGN_KEY < ~/.config/metabox/release.key
 
 ## Правило ветки
 
-В `main` изменения попадают только через PR. Правило репозитория закрывает мерж, пока не прошла джоба CI `checks`; она ждёт все остальные джобы, включая `integration`. Правило хранит имя джобы, поэтому переименование `checks` в `ci.yml` требует правки правила в том же изменении. Иначе мерж будет ждать проверку, которой больше нет.
+В `main` изменения попадают только через PR. Правило репозитория закрывает мерж, пока не прошла джоба CI `checks`; она ждёт все остальные джобы, включая все интеграционные джобы `integration-*`. Правило хранит имя джобы, поэтому переименование `checks` в `ci.yml` требует правки правила в том же изменении. Иначе мерж будет ждать проверку, которой больше нет.
 
 ## Actions в workflow
 
@@ -134,12 +134,12 @@ gh api repos/shtorm-7/sing-box-extended/releases/tags/v<версия> --jq '.ass
 
 - `DEVICE_IMAGE_URL` в `.devcontainer/target/device-base/Dockerfile`: sysupgrade-образ прошивки устройства, из которого `make stand-base` извлекает базу стенда;
 - публичный rootfs локального стенда, `openwrt/rootfs:aarch64_generic-<релиз>`: `METABOX_BASE_IMAGE` в `Makefile`, `BASE_IMAGE` в `.devcontainer/docker-compose.yml` и `.devcontainer/target/Dockerfile`, таблица переменных стенда в `docs/Development.md` и `docs/Development.ru.md`;
-- база стенда в CI, `openwrt/rootfs:x86-64-<релиз>`: `METABOX_BASE_IMAGE` задания `integration` в `.github/workflows/ci.yml`.
+- база стенда в CI, `openwrt/rootfs:x86-64-<релиз>`: `base-image` в `.github/actions/ci-bench/action.yml` и `METABOX_BASE_IMAGE` задания `dev-stand` в `.github/workflows/ci.yml`.
 
 Перед слиянием проверьте:
 
 - `make stand-base` собирается. Корневая файловая система ищется в sysupgrade-образе по сигнатуре squashfs; если формат образа изменится, сборка упадёт с ошибкой, в которой назван URL образа.
-- Задание CI `integration` проходит на новом rootfs.
+- Задания CI `integration-*` проходят на новом rootfs.
 - Новый релиз по-прежнему использует apk: его требуют `install.sh` и пакет. Если меняется поддерживаемая ветка OpenWrt, обновите требования и бейдж в `README.md` и `README.ru.md`.
 
 База извлекается из sysupgrade-образа, потому что OpenWrt не публикует docker-образ для `aarch64_cortex-a53`. Если он появится, замена извлечения — новое решение со своим ADR.

@@ -1,0 +1,91 @@
+name: Prepare disposable CI bench
+description: Build the static daemon binary, pull base Docker images with limited retries, and start the OpenWrt test bench.
+
+inputs:
+  base-image:
+    description: OpenWrt rootfs image for the CI target bench
+    required: false
+    default: openwrt/rootfs:x86-64-25.12.4
+  openwrt-platform:
+    description: Target container platform
+    required: false
+    default: linux/amd64
+  daemon-binary:
+    description: Output path for the static daemon binary
+    required: false
+    default: dist/metaboxd-linux-amd64
+
+runs:
+  using: composite
+  steps:
+    - name: Export bench environment
+      shell: bash
+      env:
+        BASE_IMAGE: ${{ inputs.base-image }}
+        PLATFORM: ${{ inputs.openwrt-platform }}
+        BINARY: ${{ inputs.daemon-binary }}
+      run: |
+        {
+          echo "METABOX_BASE_IMAGE=$BASE_IMAGE"
+          echo "OPENWRT_PLATFORM=$PLATFORM"
+          echo "DAEMON_BINARY=$BINARY"
+        } >> "$GITHUB_ENV"
+
+    - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+      with:
+        go-version-file: .go-version
+        cache-dependency-path: tools/schemagen/go.sum
+
+    - name: Daemon build
+      shell: bash
+      # OpenWrt uses musl: a glibc binary does not start there.
+      env:
+        CGO_ENABLED: '0'
+      run: |
+        mkdir -p dist
+        make embed-pin
+        ldflags="$(make -s ldflags VERSION=ci)"
+        cd apps/metaboxd && go build -ldflags "$ldflags" -o "../../$DAEMON_BINARY" .
+
+    # Retry only transient registry pulls before `docker compose up`, never the image build itself.
+    - name: Pull base Docker images
+      shell: bash
+      run: |
+        pull_with_retry() {
+          local image="$1"
+          local platform="${2:-}"
+          local attempt delay
+          for attempt in 1 2 3; do
+            if [ -n "$platform" ]; then
+              docker pull --platform "$platform" "$image" && return 0
+            else
+              docker pull "$image" && return 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 5))
+              echo "::warning::docker pull $image failed (attempt $attempt/3), retrying in ${delay}s"
+              sleep "$delay"
+            fi
+          done
+          echo "::error::docker pull $image failed after 3 attempts"
+          return 1
+        }
+        pull_with_retry "$METABOX_BASE_IMAGE" "$OPENWRT_PLATFORM"
+        pull_with_retry alpine:3.23
+
+    - name: Environment
+      shell: bash
+      run: timeout 600 docker compose -f .devcontainer/docker-compose.yml up -d target
+
+    - name: Daemon ready
+      shell: bash
+      run: |
+        for i in $(seq 1 30); do
+          if curl -fsS http://localhost:8080/healthz >/dev/null 2>&1; then
+            echo "daemon is responding"; exit 0
+          fi
+          sleep 2
+        done
+        echo "daemon did not start" >&2
+        docker compose -f .devcontainer/docker-compose.yml logs target
+        exit 1
