@@ -31,10 +31,11 @@ runs:
           echo "DAEMON_BINARY=$BINARY"
         } >> "$GITHUB_ENV"
 
+    # Shares the static linux/amd64 CGO_ENABLED=0 Go cache with `dev-stand`.
     - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
       with:
         go-version-file: .go-version
-        cache-dependency-path: tools/schemagen/go.sum
+        cache-dependency-path: apps/metaboxd/go.sum
 
     - name: Daemon build
       shell: bash
