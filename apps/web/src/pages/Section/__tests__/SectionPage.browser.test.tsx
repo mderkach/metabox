@@ -238,6 +238,9 @@ describe('section screen picked with the mouse', () => {
       await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
       expect(sheetElement.matches(':focus-within')).toBe(true);
 
+      await userEvent.click(sheet.getByRole('button', { name: /Advanced settings/ }));
+      await userEvent.click(sheet.getByRole('button', { name: /Other settings/ }));
+
       const sheetBox = sheetElement.getBoundingClientRect();
       const curveButtons = within(sheet.getByRole('group', { name: 'Curve preferences' })).getAllByRole('button');
       const lastCurveBox = curveButtons.at(-1)?.getBoundingClientRect();
