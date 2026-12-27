@@ -148,6 +148,23 @@ func TestGuidedManualProfileFixturesCheckOnPinnedFork(t *testing.T) {
 				"outbounds": [{ "type": "direct", "tag": "direct" }]
 			}`,
 		},
+		{
+			name: "tuic-v5-minimal",
+			config: `{
+				"outbounds": [
+					{
+						"type": "tuic",
+						"tag": "tuic-main",
+						"server": "tuic.example.com",
+						"server_port": 443,
+						"uuid": "01234567-89ab-4cde-8123-456789abcdef",
+						"password": "secret-password",
+						"congestion_control": "bbr",
+						"tls": { "enabled": true, "server_name": "tuic.example.com", "alpn": ["h3"] }
+					}
+				]
+			}`,
+		},
 	}
 
 	for _, tc := range fixtures {

@@ -36,6 +36,10 @@
       "en": "Bind interface",
       "ru": "Сетевой интерфейс"
     },
+    "congestion_control": {
+      "en": "Congestion control",
+      "ru": "Управление перегрузкой"
+    },
     "connect_timeout": {
       "en": "Connect timeout",
       "ru": "Тайм-аут подключения"
@@ -72,6 +76,10 @@
       "en": "Exclude MAC addresses",
       "ru": "Исключить MAC-адреса"
     },
+    "extra_headers": {
+      "en": "Extra HTTP headers",
+      "ru": "Дополнительные HTTP-заголовки"
+    },
     "fingerprint": {
       "en": "Fingerprint",
       "ru": "Отпечаток"
@@ -84,6 +92,10 @@
       "en": "Format",
       "ru": "Формат"
     },
+    "heartbeat": {
+      "en": "Heartbeat interval",
+      "ru": "Интервал heartbeat"
+    },
     "hop_interval": {
       "en": "Port-hop interval",
       "ru": "Интервал смены порта"
@@ -95,6 +107,10 @@
     "http_client": {
       "en": "HTTP client",
       "ru": "HTTP-клиент"
+    },
+    "idle_timeout": {
+      "en": "Idle timeout",
+      "ru": "Тайм-аут простоя"
     },
     "include_interface": {
       "en": "Include interfaces",
@@ -111,6 +127,10 @@
     "insecure": {
       "en": "Skip certificate check",
       "ru": "Не проверять сертификат"
+    },
+    "insecure_concurrency": {
+      "en": "Concurrent tunnels",
+      "ru": "Параллельные туннели"
     },
     "interface_name": {
       "en": "Interface name",
@@ -196,6 +216,18 @@
       "en": "Public key",
       "ru": "Публичный ключ"
     },
+    "quic": {
+      "en": "Use QUIC (HTTP/3)",
+      "ru": "Использовать QUIC (HTTP/3)"
+    },
+    "quic_congestion_control": {
+      "en": "QUIC congestion control",
+      "ru": "Управление перегрузкой QUIC"
+    },
+    "quic_session_receive_window": {
+      "en": "QUIC session receive window",
+      "ru": "Окно приёма сессии QUIC"
+    },
     "reality": {
       "en": "REALITY",
       "ru": "REALITY"
@@ -252,6 +284,10 @@
       "en": "Strategy",
       "ru": "Стратегия"
     },
+    "stream_receive_window": {
+      "en": "Stream receive window",
+      "ru": "Окно приёма потока"
+    },
     "strict_route": {
       "en": "Strict route",
       "ru": "Строгая маршрутизация"
@@ -276,9 +312,17 @@
       "en": "IP in UDP replies",
       "ru": "IP в ответах UDP"
     },
+    "udp_over_stream": {
+      "en": "UDP over stream",
+      "ru": "UDP поверх потока"
+    },
     "udp_over_tcp": {
       "en": "UDP over TCP",
       "ru": "UDP поверх TCP"
+    },
+    "udp_relay_mode": {
+      "en": "UDP relay mode",
+      "ru": "Режим передачи UDP"
     },
     "up_mbps": {
       "en": "Upload, Mbit/s",
@@ -307,6 +351,10 @@
     "uuid": {
       "en": "User UUID",
       "ru": "UUID пользователя"
+    },
+    "zero_rtt_handshake": {
+      "en": "0-RTT handshake",
+      "ru": "Рукопожатие 0-RTT"
     }
   },
   "fields": {
@@ -458,6 +506,36 @@
       "description": {
         "en": "TCP/UDP port the listener binds on (1–65535).",
         "ru": "Порт TCP/UDP, на котором открывается вход (1–65535)."
+      }
+    },
+    "option.NaiveOutboundOptions.ExtraHeaders": {
+      "description": {
+        "en": "Optional extra HTTP headers sent with NaiveProxy requests.",
+        "ru": "Необязательные дополнительные HTTP-заголовки для запросов NaiveProxy."
+      }
+    },
+    "option.NaiveOutboundOptions.InsecureConcurrency": {
+      "description": {
+        "en": "Number of concurrent tunnel connections (0 or 1 disables multiplexing across connections). Values above 1 weaken traffic-analysis resistance.",
+        "ru": "Число параллельных туннельных соединений (0 или 1 — одно соединение). Значения больше 1 снижают устойчивость к анализу трафика."
+      }
+    },
+    "option.NaiveOutboundOptions.QUIC": {
+      "description": {
+        "en": "Use HTTP/3 over QUIC (naive+quic) instead of HTTP/2 over TCP (naive+https).",
+        "ru": "Использовать HTTP/3 поверх QUIC (naive+quic) вместо HTTP/2 поверх TCP (naive+https)."
+      }
+    },
+    "option.NaiveOutboundOptions.QUICCongestionControl": {
+      "description": {
+        "en": "QUIC congestion control algorithm when QUIC is enabled (cubic by default, bbr, bbr2, or reno).",
+        "ru": "Алгоритм управления перегрузкой QUIC при включённом QUIC (по умолчанию cubic, также bbr, bbr2 или reno)."
+      }
+    },
+    "option.NaiveOutboundOptions.UDPOverTCP": {
+      "description": {
+        "en": "Naive carries TCP only unless UDP over TCP is enabled against a compatible server.",
+        "ru": "Naive передаёт только TCP, пока не включён UDP поверх TCP для совместимого сервера."
       }
     },
     "option.OutboundRealityOptions.PublicKey": {
@@ -639,6 +717,42 @@
       "description": {
         "en": "Optional V2Ray transport (such as WebSocket, gRPC, or HTTPUpgrade) when your provider does not use plain Trojan over TLS.",
         "ru": "Необязательный транспорт V2Ray (например, WebSocket, gRPC или HTTPUpgrade), если провайдер использует его поверх Trojan TLS."
+      }
+    },
+    "option.TUICOutboundOptions.CongestionControl": {
+      "description": {
+        "en": "QUIC congestion control algorithm: cubic (default), bbr, or new_reno. Set bbr if your provider recommends it for lossy links.",
+        "ru": "Алгоритм управления перегрузкой QUIC: cubic (по умолчанию), bbr или new_reno. Выберите bbr, если провайдер рекомендует его для каналов с потерями."
+      }
+    },
+    "option.TUICOutboundOptions.Password": {
+      "description": {
+        "en": "TUIC v5 account password supplied by your provider.",
+        "ru": "Пароль учётной записи TUIC v5 от провайдера."
+      }
+    },
+    "option.TUICOutboundOptions.UDPOverStream": {
+      "description": {
+        "en": "Send UDP packets over a dedicated TUIC stream. Cannot be combined with an explicit udp_relay_mode.",
+        "ru": "Передавать UDP-пакеты через отдельный поток TUIC. Нельзя использовать одновременно с явным udp_relay_mode."
+      }
+    },
+    "option.TUICOutboundOptions.UDPRelayMode": {
+      "description": {
+        "en": "How TUIC relays UDP: native (QUIC datagrams, default) or quic (QUIC streams, useful when networks drop datagrams). Conflicts with udp_over_stream.",
+        "ru": "Способ передачи UDP в TUIC: native (датаграммы QUIC, по умолчанию) или quic (потоки QUIC, если сеть отбрасывает датаграммы). Конфликтует с udp_over_stream."
+      }
+    },
+    "option.TUICOutboundOptions.UUID": {
+      "description": {
+        "en": "Standard UUID supplied by your TUIC v5 provider (36-character hyphenated or 32-hex format).",
+        "ru": "Стандартный UUID от провайдера TUIC v5 (36 символов с дефисами или 32 hex-символа)."
+      }
+    },
+    "option.TUICOutboundOptions.ZeroRTTHandshake": {
+      "description": {
+        "en": "Enable 0-RTT QUIC connection resumption when supported and requested by your provider.",
+        "ru": "Включить быстрое возобновление соединения QUIC 0-RTT, если его поддерживает и рекомендует провайдер."
       }
     },
     "option.TunInboundOptions.Address": {
