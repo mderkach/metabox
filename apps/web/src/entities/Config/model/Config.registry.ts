@@ -112,7 +112,7 @@ export function isNodeRecognized(registry: NodeRegistry, node: unknown): boolean
 
 /** Build tag without which the binary will not run the type; `null` means the type is in any build. */
 export function buildTagOfType(registry: NodeRegistry, type: string): string | null {
-  return BUILD_TAG_OF_TYPE[registry]?.[type] ?? null;
+  return Object.hasOwn(BUILD_TAG_OF_TYPE, registry) ? (BUILD_TAG_OF_TYPE[registry][type] ?? null) : null;
 }
 
 /**
