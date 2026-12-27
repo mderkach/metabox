@@ -20,6 +20,14 @@
       "en": "Password",
       "ru": "Пароль"
     },
+    "auto_redirect": {
+      "en": "Automatic nftables redirect",
+      "ru": "Автоперенаправление nftables"
+    },
+    "auto_route": {
+      "en": "Automatic routes",
+      "ru": "Автоматические маршруты"
+    },
     "bbr_profile": {
       "en": "BBR profile",
       "ru": "Профиль BBR"
@@ -40,6 +48,10 @@
       "en": "Outbound",
       "ru": "Выход"
     },
+    "dns_mode": {
+      "en": "DNS mode",
+      "ru": "Режим DNS"
+    },
     "domain_suffix": {
       "en": "Domain and subdomains",
       "ru": "Домен и поддомены"
@@ -51,6 +63,14 @@
     "enabled": {
       "en": "Enabled",
       "ru": "Включено"
+    },
+    "exclude_interface": {
+      "en": "Exclude interfaces",
+      "ru": "Исключить интерфейсы"
+    },
+    "exclude_mac_address": {
+      "en": "Exclude MAC addresses",
+      "ru": "Исключить MAC-адреса"
     },
     "fingerprint": {
       "en": "Fingerprint",
@@ -76,6 +96,14 @@
       "en": "HTTP client",
       "ru": "HTTP-клиент"
     },
+    "include_interface": {
+      "en": "Include interfaces",
+      "ru": "Включить интерфейсы"
+    },
+    "include_mac_address": {
+      "en": "Include MAC addresses",
+      "ru": "Включить MAC-адреса"
+    },
     "initial_path": {
       "en": "Initial file path",
       "ru": "Начальный файл"
@@ -83,6 +111,10 @@
     "insecure": {
       "en": "Skip certificate check",
       "ru": "Не проверять сертификат"
+    },
+    "interface_name": {
+      "en": "Interface name",
+      "ru": "Имя интерфейса"
     },
     "interval": {
       "en": "Interval",
@@ -212,9 +244,17 @@
       "en": "Source address",
       "ru": "Адрес источника"
     },
+    "stack": {
+      "en": "TCP/IP stack",
+      "ru": "Стек TCP/IP"
+    },
     "strategy": {
       "en": "Strategy",
       "ru": "Стратегия"
+    },
+    "strict_route": {
+      "en": "Strict route",
+      "ru": "Строгая маршрутизация"
     },
     "support_x25519mlkem768": {
       "en": "Hybrid key exchange",
@@ -601,6 +641,58 @@
         "ru": "Необязательный транспорт V2Ray (например, WebSocket, gRPC или HTTPUpgrade), если провайдер использует его поверх Trojan TLS."
       }
     },
+    "option.TunInboundOptions.Address": {
+      "label": {
+        "en": "Interface addresses",
+        "ru": "Адреса интерфейса"
+      },
+      "description": {
+        "en": "Required IPv4 or IPv6 CIDR prefixes assigned to the virtual TUN interface (for example 172.19.0.1/30 or fdfe:dcba:9876::1/126). Replaces removed inet4_address and inet6_address.",
+        "ru": "Обязательные префиксы IPv4 или IPv6 в формате CIDR для виртуального интерфейса TUN (например, 172.19.0.1/30 или fdfe:dcba:9876::1/126). Заменяет удалённые inet4_address и inet6_address."
+      }
+    },
+    "option.TunInboundOptions.AutoRedirect": {
+      "description": {
+        "en": "Accelerates traffic redirection on Linux using nftables rules. Requires auto_route, nftables support, and conflicts with route.default_mark, outbound routing_mark, and Metabox managed LAN interception.",
+        "ru": "Ускоряет перенаправление трафика в Linux через правила nftables. Требует auto_route и поддержку nftables; конфликтует с route.default_mark, routing_mark выходов и управляемым перехватом LAN в Metabox."
+      }
+    },
+    "option.TunInboundOptions.AutoRoute": {
+      "description": {
+        "en": "Configures Linux iproute2 policy routing to direct traffic into the TUN interface. Requires loop avoidance (route.auto_detect_interface, route.default_interface, or bind_interface) and conflicts with managed LAN interception in the root namespace.",
+        "ru": "Настраивает маршрутизацию Linux (iproute2) для отправки трафика в интерфейс TUN. Требует защиты от петель (route.auto_detect_interface, route.default_interface или bind_interface) и конфликтует с управляемым перехватом LAN в корневом пространстве имён."
+      }
+    },
+    "option.TunInboundOptions.DNSMode": {
+      "description": {
+        "en": "Controls how the TUN inbound handles DNS queries (disabled, native, or hijack).",
+        "ru": "Определяет обработку DNS-запросов на входе TUN (disabled, native или hijack)."
+      }
+    },
+    "option.TunInboundOptions.ExcludeInterface": {
+      "description": {
+        "en": "Interfaces excluded from automatic TUN routing. Cannot be combined with include_interface.",
+        "ru": "Интерфейсы, исключённые из автоматической маршрутизации TUN. Нельзя использовать одновременно с include_interface."
+      }
+    },
+    "option.TunInboundOptions.ExcludeMACAddress": {
+      "description": {
+        "en": "Client MAC addresses excluded from automatic TUN redirection. Cannot be combined with include_mac_address.",
+        "ru": "MAC-адреса клиентов, исключённые из автоматического перенаправления TUN. Нельзя использовать одновременно с include_mac_address."
+      }
+    },
+    "option.TunInboundOptions.IncludeInterface": {
+      "description": {
+        "en": "Only route traffic from these interfaces into TUN. Cannot be combined with exclude_interface.",
+        "ru": "Маршрутизировать в TUN только трафик с указанных интерфейсов. Нельзя использовать одновременно с exclude_interface."
+      }
+    },
+    "option.TunInboundOptions.IncludeMACAddress": {
+      "description": {
+        "en": "Only redirect traffic from these client MAC addresses into TUN. Cannot be combined with exclude_mac_address.",
+        "ru": "Перенаправлять в TUN только трафик от указанных MAC-адресов клиентов. Нельзя использовать одновременно с exclude_mac_address."
+      }
+    },
     "option.TunInboundOptions.Inet4Address": {
       "target": "address"
     },
@@ -618,6 +710,30 @@
     },
     "option.TunInboundOptions.Inet6RouteExcludeAddress": {
       "target": "route_exclude_address"
+    },
+    "option.TunInboundOptions.InterfaceName": {
+      "description": {
+        "en": "Optional virtual network device name (for example tun0); auto-assigned if empty. Requires the Linux TUN kernel driver (/dev/net/tun, OpenWrt package kmod-tun).",
+        "ru": "Необязательное имя виртуального сетевого интерфейса (например, tun0); при пустом значении выбирается автоматически. Требует драйвер ядра Linux TUN (/dev/net/tun, пакет OpenWrt kmod-tun)."
+      }
+    },
+    "option.TunInboundOptions.MTU": {
+      "description": {
+        "en": "Optional maximum transmission unit for the TUN device (for example 1500 or 9000). The core defaults to 65535 on Linux when empty.",
+        "ru": "Необязательный максимальный размер пакета (MTU) интерфейса TUN (например, 1500 или 9000). Если поле пустое, в Linux ядро использует 65535."
+      }
+    },
+    "option.TunInboundOptions.Stack": {
+      "description": {
+        "en": "TCP/IP stack used to process TUN packets: mixed (default when gVisor is built), system, or gvisor. Modes mixed and gvisor require a core built with with_gvisor.",
+        "ru": "Стек TCP/IP для обработки пакетов TUN: mixed (по умолчанию при наличии gVisor), system или gvisor. Режимы mixed и gvisor требуют сборки ядра с тегом with_gvisor."
+      }
+    },
+    "option.TunInboundOptions.StrictRoute": {
+      "description": {
+        "en": "Enforces strict policy routing and blocks traffic from bypassing the TUN interface when auto_route is enabled.",
+        "ru": "Включает строгую маршрутизацию и блокирует обход интерфейса TUN при активном auto_route."
+      }
     },
     "option.URLTestOutboundOptions.Interval": {
       "label": {
