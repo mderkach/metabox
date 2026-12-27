@@ -16,6 +16,7 @@ import { createPanelRouter } from '../../router/Router';
 
 const SCREENS = [
   { path: '/overview', heading: 'Обзор', ready: 'Всего 15 правил' },
+  { path: '/config/simple', heading: 'Маршруты', ready: 'Сервер или подписка' },
   { path: '/config', heading: 'Маршруты', ready: 'Добавить правило' },
   { path: '/config/rule-set', heading: 'Маршруты', ready: 'gemini' },
   { path: '/config/outbounds', heading: 'Маршруты', ready: 'node-a-vless-reality' },
@@ -25,6 +26,7 @@ const SCREENS = [
   { path: '/logs', heading: 'Логи', ready: 'updated default interface eth1' },
   { path: '/diagnostics', heading: 'Диагностика', ready: 'Проверить' },
   { path: '/settings', heading: 'Настройки', ready: 'Доступ' },
+  { path: '/how-it-works', heading: 'Как работает metabox', ready: 'Термины' },
 ] as const;
 
 const PALETTES = [
