@@ -98,7 +98,7 @@ describe('node form picked with the mouse', () => {
     expect(within(help).getByText('Ключ в JSON')).toBeVisible();
     expect(within(help).getByText('recv_window_conn')).toBeVisible();
     expect(within(help).getByText('stream_receive_window')).toBeVisible();
-    expect(within(help).getByRole('button', { name: 'Перейти к полю «Stream receive window»' })).toBeVisible();
+    expect(within(help).getByRole('button', { name: 'Перейти к полю «Окно приёма потока»' })).toBeVisible();
 
     const box = help.getBoundingClientRect();
     expect(box.left).toBeGreaterThanOrEqual(0);
