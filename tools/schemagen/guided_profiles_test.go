@@ -130,6 +130,24 @@ func TestGuidedManualProfileFixturesCheckOnPinnedFork(t *testing.T) {
 				}
 			}`,
 		},
+		{
+			name: "tun-inbound-minimal",
+			config: `{
+				"inbounds": [
+					{
+						"type": "tun",
+						"tag": "tun-in",
+						"address": ["172.19.0.1/30", "fdfe:dcba:9876::1/126"],
+						"interface_name": "tun0",
+						"mtu": 1500,
+						"stack": "mixed",
+						"auto_route": true,
+						"strict_route": true
+					}
+				],
+				"outbounds": [{ "type": "direct", "tag": "direct" }]
+			}`,
+		},
 	}
 
 	for _, tc := range fixtures {

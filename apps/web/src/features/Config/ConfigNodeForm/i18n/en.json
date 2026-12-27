@@ -45,7 +45,11 @@
     "wireguardKey": "WireGuard key must be a 32-byte standard base64 string (44 characters).",
     "wireguardCidr": "Enter valid IPv4 or IPv6 CIDR prefixes, for example 10.0.0.2/32 or 0.0.0.0/0.",
     "wireguardDetourConflict": "listen_port cannot be combined with detour on a WireGuard endpoint.",
-    "listenPort": "Enter a listen port from 1 to 65535"
+    "listenPort": "Enter a listen port from 1 to 65535",
+    "tunCidr": "Enter valid IPv4 or IPv6 CIDR prefixes, for example 172.19.0.1/30 or fdfe:dcba:9876::1/126.",
+    "tunAutoRedirectRequiresAutoRoute": "Automatic nftables redirect requires Automatic routes (auto_route) to be enabled.",
+    "tunInterfaceFilterConflict": "Use either Include interfaces or Exclude interfaces, not both at the same time.",
+    "tunMacFilterConflict": "Use either Include MAC addresses or Exclude MAC addresses, not both at the same time."
   },
   "unbuilt": "not in build: {{tag}}",
   "advanced": "More options ({{count}})",
@@ -65,6 +69,8 @@
     "primaryPeer": "Primary peer",
     "listener": "Listener",
     "clientAuth": "Client authentication",
+    "tunInterface": "Interface",
+    "tunRouting": "OS routing",
     "advanced": "Advanced settings",
     "jump": "Find Host, mode and other settings",
     "shadowsocksJump": "Find SIP003 plugin, UDP over TCP and other settings",
@@ -73,10 +79,12 @@
     "directJump": "Find bind interface, routing mark and other dial settings",
     "wireguardJump": "Find keepalive, listen port, AmneziaWG and other settings",
     "mixedJump": "Find sniffing, TLS and other listener settings",
+    "tunJump": "Find DNS mode, route filters, MAC filters and other settings",
     "help": "Use the values from your provider. Choose a name you will recognize in Metabox.",
     "directHelp": "A direct outbound sends matching traffic straight from the router with no remote server or credentials.",
     "wireguardHelp": "Enter the local WireGuard interface settings and primary peer credentials from your provider.",
     "mixedHelp": "Opens one local port for both HTTP and SOCKS4/SOCKS5 proxy clients.",
+    "tunHelp": "Creates a virtual TUN network interface in config.json. Interface addressing is set here; kernel driver and routing depend on the router OS.",
     "configured": "Contains saved settings",
     "fixDownload": "Go to download settings",
     "otherSettings": "Other settings",
@@ -87,12 +95,21 @@
     "directAdvancedHint": "Bind interface, routing mark, DNS resolver and dial settings",
     "wireguardAdvancedHint": "Keepalive, listen port, workers, AmneziaWG and all peers",
     "mixedAdvancedHint": "Bind interface, traffic sniffing, TLS and listener settings",
+    "tunAdvancedHint": "DNS mode, route addresses, interface/MAC filters, netns and UDP NAT settings",
     "draft": "Edits are written to the draft. Apply the draft to use them.",
     "pending": "Fix the highlighted fields to write these edits to the draft.",
+    "callout": {
+      "tunInterception": {
+        "title": "Separate from managed OpenWrt LAN interception",
+        "body": "Metabox's managed LAN interception in Settings uses redirect and tproxy, not a TUN inbound. Enabling auto_route or auto_redirect in the root namespace while managed interception is active conflicts over routes and firewall marks."
+      }
+    },
     "note": {
       "shadowsocksEncryption": "2022-blake3-* methods require fixed-length base64 pre-shared keys; classic ciphers accept any passphrase.",
       "trojanTls": "Leave Server name empty to verify the certificate against the server address. Transport overrides (WebSocket, gRPC, HTTPUpgrade) are in Advanced settings.",
-      "directOutbound": "A unique name is enough for a standard direct outbound. Optional dial overrides live in Advanced settings."
+      "directOutbound": "A unique name is enough for a standard direct outbound. Optional dial overrides live in Advanced settings.",
+      "tunInterface": "You supply the CIDR interface addresses and optional device name or MTU in config.json. Device creation requires Linux /dev/net/tun (OpenWrt kmod-tun), and mixed/gvisor stacks require with_gvisor.",
+      "tunRouting": "OS routing toggles stay off by default. auto_route relies on Linux policy routing (iproute2), and auto_redirect requires auto_route plus nftables (fw4) support."
     },
     "wireguardExtraPeers_one": "{{count}} additional peer is configured and preserved untouched.",
     "wireguardExtraPeers_other": "{{count}} additional peers are configured and preserved untouched.",

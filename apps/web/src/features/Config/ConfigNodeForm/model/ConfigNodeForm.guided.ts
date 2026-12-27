@@ -9,6 +9,7 @@ import {
 import type { GuidedProfile, GuidedProfileId } from './ConfigNodeForm.guided.types';
 import { MIXED_PROFILE } from './ConfigNodeForm.mixed';
 import { DIRECT_PROFILE, HYSTERIA2_PROFILE, SHADOWSOCKS_PROFILE, TROJAN_TLS_PROFILE } from './ConfigNodeForm.outbounds';
+import { TUN_PROFILE } from './ConfigNodeForm.tun';
 import {
   HAS_VLESS_XHTTP_FORM,
   isVlessRealityXhttp,
@@ -62,6 +63,7 @@ export const GUIDED_PROFILES: readonly GuidedProfile[] = [
   DIRECT_PROFILE,
   WIREGUARD_PROFILE,
   MIXED_PROFILE,
+  TUN_PROFILE,
 ];
 
 export function guidedProfilesForSection(section: GenericSection): readonly GuidedProfile[] {

@@ -98,10 +98,13 @@ describe('unbuiltOptionOf', () => {
   it('names the node option tag and everything under it when it is missing from the build', () => {
     expect(unbuiltOptionOf('tls.utls', ['with_quic'])).toBe('with_utls');
     expect(unbuiltOptionOf('tls.utls.fingerprint', ['with_quic'])).toBe('with_utls');
+    expect(unbuiltOptionOf('stack', ['with_quic'], 'tun')).toBe('with_gvisor');
   });
 
   it('stays silent about an option from the build, about a field not in the table and about an unread binary', () => {
     expect(unbuiltOptionOf('tls.utls', ['with_utls'])).toBeNull();
+    expect(unbuiltOptionOf('stack', ['with_gvisor'], 'tun')).toBeNull();
+    expect(unbuiltOptionOf('stack', ['with_quic'], 'mixed')).toBeNull();
     expect(unbuiltOptionOf('tls.server_name', [])).toBeNull();
     expect(unbuiltOptionOf('tls.utls', null)).toBeNull();
   });

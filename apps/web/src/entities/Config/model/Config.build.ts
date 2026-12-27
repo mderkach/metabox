@@ -198,18 +198,22 @@ const OPTION_TAGS: ReadonlyMap<string, string> = new Map(Object.entries(BUILD_TA
  * Returns the missing build tag for a node option `path` (matching ancestor prefixes like `tls.utls`),
  * or `null` when the option is unmapped, already included in `tags`, or `tags` is unknown.
  */
-export function unbuiltOptionOf(path: string, tags: readonly string[] | null): string | null {
+export function unbuiltOptionOf(path: string, tags: readonly string[] | null, type?: string): string | null {
   if (tags === null) {
     return null;
   }
 
-  const keys = path.split('.');
+  const candidates = type === undefined ? [path] : [path, `${type}.${path}`];
 
-  for (let depth = 1; depth <= keys.length; depth += 1) {
-    const tag = OPTION_TAGS.get(keys.slice(0, depth).join('.'));
+  for (const candidate of candidates) {
+    const keys = candidate.split('.');
 
-    if (tag !== undefined) {
-      return tags.includes(tag) ? null : tag;
+    for (let depth = 1; depth <= keys.length; depth += 1) {
+      const tag = OPTION_TAGS.get(keys.slice(0, depth).join('.'));
+
+      if (tag !== undefined) {
+        return tags.includes(tag) ? null : tag;
+      }
     }
   }
 

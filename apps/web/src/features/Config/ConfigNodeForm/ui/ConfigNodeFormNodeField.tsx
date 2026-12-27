@@ -1,6 +1,9 @@
+import { use } from 'react';
+
 import { unbuiltOptionOf, type FieldPlan } from '@entities/Config';
 
 import { toFieldName } from '../model';
+import { NodeFieldScopeContext } from './ConfigNodeForm.context';
 import { CONFIG_NODE_FORM_WIDGET } from './ConfigNodeForm.widgets';
 import { ConfigNodeFormBuildOption } from './ConfigNodeFormBuildOption';
 
@@ -19,9 +22,10 @@ export function ConfigNodeFormNodeField({
   /** The field ancestor is already marked. */
   marked?: boolean;
 }) {
+  const { type } = use(NodeFieldScopeContext);
   const Widget = CONFIG_NODE_FORM_WIDGET[field.kind];
   const name = toFieldName(field.path);
-  const unbuilt = marked ? null : unbuiltOptionOf(name, builtTags);
+  const unbuilt = marked ? null : unbuiltOptionOf(name, builtTags, type);
 
   if (Widget === null) {
     return null;
