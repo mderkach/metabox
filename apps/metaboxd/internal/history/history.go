@@ -1,17 +1,6 @@
-// Package history accumulates the runtime history on the daemon side.
-//
-// The panel keeps only the last minute in tab memory, and after a page reload
-// the chart starts over. The history is needed for the whole daemon runtime,
-// and there is nowhere to store it except the daemon itself: the `/traffic` stream gives the speed per
-// second and does not rewind.
-//
-// The window is not sliding: a filled ring does not drop old points but
-// doubles the step by merging neighbours. The chart always covers the whole daemon
-// runtime while memory stays within bounds; the price is that the longer the daemon
-// runs, the coarser the old sections.
-//
-// The buffer lives in memory: writing to the router flash for a chart is not worth its
-// wear, and a daemon restart zeroes the history.
+// Package history keeps bounded in-memory runtime history for the whole daemon uptime
+// (avoiding router flash wear). Full rings double their step by merging neighbours
+// instead of dropping older points.
 package history
 
 import "sync"

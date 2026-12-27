@@ -28,13 +28,9 @@ const stateListen = "0A"
 // both have to be looked at.
 var listenerTables = []string{"net/tcp", "net/tcp6"}
 
-// singbox returns the readings of the process that does the routing.
-//
-// The process is looked up by the listener of the Clash API port, not by the daemon service: on
-// the device routing may be owned by another service that starts the same binary,
-// and procd knows nothing about it. The found pid
-// is remembered: walking the descriptors of all processes every few seconds
-// is not needed by the device.
+// singbox reads metrics for the routing process, identified by the Clash API listener
+// rather than procd so externally managed sing-box instances are found. The PID is cached
+// across polls to avoid rescanning all process descriptors.
 func (r *Reader) singbox(ctx context.Context) (*Process, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

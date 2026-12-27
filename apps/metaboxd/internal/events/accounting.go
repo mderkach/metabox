@@ -22,16 +22,9 @@ type Recorder interface {
 	Record(up, down int64)
 }
 
-// Accounting accumulates the channel volume and the volume through sing-box since the daemon start.
-//
-// Works independently of whether the panel is open. This is an exception to the rule
-// "no background polling without a consumer": the consumer here is the value itself.
-// The share over all time cannot be restored retroactively: the interface counter
-// counts from the link coming up, the sing-box counter from the process start, and increments
-// not taken in time are lost forever.
-//
-// The price at idle: one persistent connection to the Clash API, over which the fork sends
-// two numbers per second, and a read of `/proc/net/dev` once per interval.
+// Accounting accumulates channel and sing-box traffic totals continuously for the daemon
+// lifetime, even with no panel connected, because missed counter increments cannot be
+// reconstructed retroactively.
 type Accounting struct {
 	stream   TrafficStream
 	sink     Sink

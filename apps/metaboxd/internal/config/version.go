@@ -163,13 +163,9 @@ func (s *Store) SaveVersion(ctx context.Context, data []byte) error {
 	return nil
 }
 
-// saveVersionLists puts the lists snapshot into the neighbouring directory of version next.
-// The snapshot is assembled whole in a draft and only then gets its name: a break in the
-// middle must not leave an incomplete set under a number. A file with the same
-// content as in the snapshot prev of the previous version is joined by a hard link:
-// an unchanged list must not cost space in every version. The file system
-// may refuse the link, and then the file is copied: saving space is not
-// a reason to refuse a version.
+// saveVersionLists stages the lists snapshot in a draft directory before renaming it to
+// version next so crashes never leave a partial set. Unchanged files from prev are
+// hard-linked when the filesystem allows, falling back to a full copy.
 func saveVersionLists(root *os.Root, next int, prev map[string]string, lists map[string][]byte, link func(string, string) error) error {
 	// An orphan of the same number is a trace of a break before the version file was written: the number
 	// is then not taken, and the snapshot is assembled anew.

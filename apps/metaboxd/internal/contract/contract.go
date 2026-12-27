@@ -1,11 +1,5 @@
-// Package contract declares the shapes the daemon returns outside.
-//
-// The package exists so the contract has an explicit boundary: the panel builds schemas
-// from these types, and a private handler struct cannot be a contract,
-// since its rename would silently reach the panel. Domain types that go into a response
-// whole are copied here field for field, with their godoc, which the panel schema carries:
-// the contract imports no domain package and is read without them. A test in this package
-// keeps each copy in step with its domain type.
+// Package contract declares the external HTTP response shapes used to generate the panel
+// schemas. It imports no domain packages; mirrored domain types are kept in sync by tests.
 package contract
 
 // Health is the response of `GET /healthz`.

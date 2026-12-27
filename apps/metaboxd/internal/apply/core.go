@@ -52,18 +52,9 @@ func (e *poisonedError) Error() string {
 	return "sing-box crashed on the cached subscription " + e.tag + ": " + e.reason
 }
 
-// coreUp waits until the core runs on the config on disk: procd accepts a restart of a core
-// that then crashes on start, and a rollback that stops at the restart reports a previous
-// config the device does not run. from is the service before the action.
-//
-// A core that crashes on a cached subscription ends the wait early with *poisonedError. Any
-// other crash ends it early only when anyCrash is set: a panel request has less time than
-// the core may need to come up through procd respawns, while a rollback gives the core the
-// whole cycle.
-//
-// A config without a readable controller address leaves only the process check: a
-// config the owner wrote by hand may have no clash_api section, and the core it runs is not
-// broken for that.
+// coreUp waits until sing-box is running on the on-disk config (falling back to a process-only
+// check when clash_api has no controller address). A cached-subscription crash aborts early with
+// *poisonedError; other crashes abort early only when anyCrash is set.
 func coreUp(
 	ctx context.Context,
 	log *slog.Logger,

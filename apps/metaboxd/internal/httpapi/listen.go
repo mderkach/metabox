@@ -60,13 +60,9 @@ func (e *ListenError) Unwrap() error {
 	return e.Err
 }
 
-// Listen opens listeners on each address.
-//
-// A failure on some addresses does not cancel the others: on a router interfaces come up
-// out of order, and the guest network address may appear later than the panel. Such failures
-// are returned as the second value: the caller logs them, and the daemon keeps
-// working on the addresses where a listener opened. An error is returned only
-// when none opened: there is nothing to listen on and the panel is unreachable.
+// Listen opens TCP listeners on each address, returning per-address bind failures as the
+// second value so late-starting router interfaces do not block available listeners. An
+// error is returned only when no listener opened.
 func Listen(addrs []string) ([]net.Listener, []error, error) {
 	if len(addrs) == 0 {
 		return nil, nil, errors.New("no listen address set")

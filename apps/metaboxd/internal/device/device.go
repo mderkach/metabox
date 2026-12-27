@@ -1,12 +1,6 @@
-// Package device reads the readings of the device and of the processes on it.
-//
-// The source is procfs and sysfs: the router has no agent of its own, and the panel needs
-// load, temperature and memory in the same place as traffic. The file system roots
-// are set by Options fields, otherwise a test would go through the live system.
-//
-// A failure of one source does not cancel the others: not every board has thermal zones,
-// and the sing-box process may not be running. Read returns what
-// was read and an error listing what failed.
+// Package device reads board and process metrics from configurable procfs and sysfs roots.
+// Partial failures do not abort other probes: Read returns whatever succeeded alongside
+// a joined error of the failed sources.
 package device
 
 import (

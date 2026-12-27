@@ -155,13 +155,9 @@ func plainAllowed(path string) bool {
 	return path == "/healthz" || path == caPath
 }
 
-// checkOrigin protects mutating requests from a foreign page in the owner's browser.
-// Without a password it is the only protection: a foreign page could otherwise apply a
-// config with the owner's own request.
-//
-// The MCP endpoint is checked on every method but accepts a request without Origin: an
-// agent is not a browser and sends none, and a foreign page cannot attach the token
-// header without a CORS preflight, which the daemon never answers.
+// checkOrigin blocks cross-origin mutating requests from foreign browser pages. The MCP
+// endpoint is checked on every method when Origin is present, but allows missing Origin
+// for non-browser agents since browsers cannot send the token header without CORS preflight.
 func checkOrigin(log *slog.Logger, allowedOrigin string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := r.Header.Get("Origin")
