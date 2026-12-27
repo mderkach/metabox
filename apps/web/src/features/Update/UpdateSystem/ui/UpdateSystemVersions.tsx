@@ -49,21 +49,21 @@ export function UpdateSystemVersions({
         aria-label={t('title')}
         className='overflow-x-auto focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none'
       >
-        <table className='w-full table-fixed border-collapse text-sm'>
+        <table className='w-full min-w-[19.25rem] table-fixed border-collapse text-sm'>
           <colgroup>
             <col className='w-1/3' />
-            <col className='w-5/12' />
-            <col className='w-1/4' />
+            <col className='w-3/8' />
+            <col className='w-7/24' />
           </colgroup>
           <thead>
             <tr className='border-b border-border text-left'>
               <th scope='col' className={cn(TABLE_HEADER, 'py-1.5 pr-3 font-medium')}>
                 {t('columns.component')}
               </th>
-              <th scope='col' className={cn(TABLE_HEADER, 'px-3 py-1.5 font-medium')}>
+              <th scope='col' className={cn(TABLE_HEADER, 'py-1.5 pr-2 pl-3 font-medium')}>
                 {t('columns.installed')}
               </th>
-              <th scope='col' className={cn(TABLE_HEADER, 'py-1.5 pl-3 font-medium')}>
+              <th scope='col' className={cn(TABLE_HEADER, 'py-1.5 pl-2 font-medium')}>
                 {t('columns.latest')}
               </th>
             </tr>
@@ -73,14 +73,14 @@ export function UpdateSystemVersions({
               <th scope='row' className='py-2 pr-3 text-left font-normal text-muted-foreground'>
                 {t('rows.panel')}
               </th>
-              <td className='px-3 py-2 font-mono text-xs wrap-anywhere'>
+              <td className='py-2 pr-2 pl-3 font-mono text-xs wrap-anywhere'>
                 {pending ? (
                   <Skeleton aria-hidden='true' className={cn('h-4 w-20', PENDING_REVEAL)} />
                 ) : (
                   installedPanelLabel
                 )}
               </td>
-              <td className='py-2 pl-3'>
+              <td className='py-2 pl-2'>
                 <UpdateSystemVersionCell
                   value={latestPanel}
                   pending={pending}
@@ -93,14 +93,14 @@ export function UpdateSystemVersions({
               <th scope='row' className='py-2 pr-3 text-left font-normal text-muted-foreground'>
                 {t('rows.core')}
               </th>
-              <td className='px-3 py-2 font-mono text-xs wrap-anywhere'>
+              <td className='py-2 pr-2 pl-3 font-mono text-xs wrap-anywhere'>
                 {pending ? (
                   <Skeleton aria-hidden='true' className={cn('h-4 w-28', PENDING_REVEAL)} />
                 ) : (
                   installedCoreLabel
                 )}
               </td>
-              <td className='py-2 pl-3'>
+              <td className='py-2 pl-2'>
                 <UpdateSystemVersionCell
                   value={latestCore}
                   pending={pending}

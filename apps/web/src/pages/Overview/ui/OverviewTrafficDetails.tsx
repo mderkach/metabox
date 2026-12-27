@@ -29,7 +29,7 @@ export function OverviewTrafficDetails({
   const missing = runtime.coreGap !== null || !runtime.reachable || (!live && !runtime.awaiting);
 
   return (
-    <div className='grid items-stretch gap-4 xl:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.25fr)]'>
+    <div className='grid items-stretch gap-4 xl:grid-cols-[minmax(0,2.2fr)_minmax(21rem,1fr)]'>
       <Card className={cn(CARD_FLUSH, '@container h-full')}>
         <div className='flex h-full flex-col'>
           <ul
@@ -63,14 +63,14 @@ export function OverviewTrafficDetails({
                 sampledAt={runtime.trafficAt}
                 peakDown={runtime.peakDown}
                 peakUp={runtime.peakUp}
-                className='h-44 flex-1 xl:min-h-56 2xl:min-h-44'
+                className='h-44 flex-1 xl:min-h-56'
               />
             )}
           </div>
         </div>
       </Card>
 
-      <div className='grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-1 2xl:contents'>
+      <div className='grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-1'>
         <div className='*:h-full'>
           <OverviewActivity connectionsTo={connectionsTo} runtime={runtime} />
         </div>

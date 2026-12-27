@@ -132,7 +132,7 @@ export function ProxyNormField({
       noValidate
       onSubmit={commitNorm}
     >
-      <InputGroup className='pointer-coarse:h-11'>
+      <InputGroup className='bg-card dark:bg-card pointer-coarse:h-11'>
         <InputGroupInput
           ref={(element) => {
             input.current = element;

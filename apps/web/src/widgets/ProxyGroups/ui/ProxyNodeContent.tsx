@@ -31,7 +31,7 @@ export function ProxyNodeContent({
           <ProxyMetadataName tag={node.name} label={label} />
         </span>
       </span>{' '}
-      <span className='flex items-center justify-between gap-2'>
+      <span className='mt-auto flex min-w-0 items-center justify-between gap-2'>
         <span className='truncate text-xs text-muted-foreground'>{toMemberLabel(t, node.type)}</span>{' '}
         {diagnosticStatus === undefined ? (
           <ProxyNodeDelayValue node={node} />

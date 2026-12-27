@@ -2,6 +2,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import { useProviderNodeChanges, type OutboundMetadataMap, type ProxyProvider } from '@entities/Proxy';
+import { cn } from '@shared/lib/utils';
 import { QueryFailure, SURFACE, SkeletonRows } from '@shared/ui';
 
 import { PROXIES_NS } from '../i18n/Proxies.namespace.generated';
@@ -12,6 +13,9 @@ import { ProxiesManualSources } from './ProxiesManualSources';
 import { ProxiesSection } from './ProxiesSection';
 import { ProxiesUnknownSources } from './ProxiesUnknownSources';
 import { ProxyProviderRow } from './ProxyProviderRow';
+
+const TWO_SOURCE_CARDS = 2;
+const THREE_SOURCE_CARDS = 3;
 
 export function ProxiesSources({
   inventory,
@@ -35,6 +39,11 @@ export function ProxiesSources({
   const now = useMinuteClock();
   const hasProvidersSection =
     providersQuery.isPending || providersQuery.isLoadingError || inventory.providers.length > 0;
+  const hasManualCard =
+    inventory.manual.status === 'pending' ||
+    inventory.manual.status === 'unavailable' ||
+    inventory.manual.servers.length > 0;
+  const sourceCardCount = inventory.providers.length + (hasManualCard ? 1 : 0) + (inventory.unknown.length > 0 ? 1 : 0);
 
   return (
     <ProxiesSection title={t('sources.title')}>
@@ -51,7 +60,14 @@ export function ProxiesSources({
 
         {providersQuery.isLoadingError && <QueryFailure messageKey='source.providers' query={providersQuery} />}
 
-        <div className='grid grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-3'>
+        <div
+          className={cn(
+            'grid grid-cols-1 items-start gap-3',
+            sourceCardCount === 1 && 'max-w-xl',
+            sourceCardCount === TWO_SOURCE_CARDS && 'md:grid-cols-2',
+            sourceCardCount >= THREE_SOURCE_CARDS && 'md:grid-cols-2 xl:grid-cols-3'
+          )}
+        >
           {inventory.providers.map(({ provider, servers }) => (
             <ProxyProviderRow
               key={provider.name}

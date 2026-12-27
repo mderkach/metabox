@@ -62,7 +62,7 @@ export function RuleSetsPage({ openedTag, ruleSetLinks }: { openedTag?: string; 
   }[panel.shown];
 
   return (
-    <div className='flex min-h-0 grow flex-col gap-4 overflow-y-auto px-4 py-5 sm:px-6'>
+    <div className='flex min-h-0 grow flex-col gap-4 overflow-y-auto px-4 py-5 *:w-full *:max-w-[90rem] sm:px-6'>
       {pending && <SkeletonRows className={SURFACE} />}
 
       {editor.source.isLoadingError && <QueryFailure messageKey='source.config' query={editor.source} />}

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import type { OutboundMetadataMap } from '@entities/Proxy';
+import { toServerDisplayType, type OutboundMetadataMap } from '@entities/Proxy';
 
 import { PROXIES_NS } from '../i18n/Proxies.namespace.generated';
 import type { ResolvedInventoryServer } from '../model/Proxies.inventory';
@@ -46,7 +46,7 @@ export function ProxyInventoryServerRow({
           </ProxiesInventoryLink>
           {label !== undefined && <span className='text-xs wrap-anywhere text-muted-foreground'>{`(${label})`}</span>}
           {server.type !== null && server.type !== '' && (
-            <span className='text-xs text-muted-foreground'>{server.type}</span>
+            <span className='text-xs text-muted-foreground'>{toServerDisplayType(server.type)}</span>
           )}
         </div>
         {server.sourceReason !== undefined && (

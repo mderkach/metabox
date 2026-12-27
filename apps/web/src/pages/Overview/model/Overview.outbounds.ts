@@ -68,7 +68,7 @@ export interface OverviewRulePreview {
   ruleSets: string[];
 }
 
-interface OutboundName {
+export interface OutboundName {
   tag: string;
   label: string | undefined;
 }
@@ -116,7 +116,7 @@ export interface OverviewOutbound {
     failed: number;
     total: number;
     available: number;
-    failedServers: readonly string[];
+    failedServers: readonly OutboundName[];
   } | null;
   rules: OverviewRulePreview[];
   final: boolean;
@@ -297,7 +297,7 @@ export function toOverviewOutbounds({
     if (servers.size === 0) return null;
 
     const serverTags = [...servers];
-    const failedServers = serverTags.filter((tag) => latencies?.get(tag)?.level === LATENCY_LEVEL.NoAnswer);
+    const failedTags = serverTags.filter((tag) => latencies?.get(tag)?.level === LATENCY_LEVEL.NoAnswer);
     const available = serverTags.filter((tag) => {
       const latency = latencies?.get(tag);
       return (
@@ -307,7 +307,7 @@ export function toOverviewOutbounds({
       );
     }).length;
 
-    return { failed: failedServers.length, total: servers.size, available, failedServers };
+    return { failed: failedTags.length, total: servers.size, available, failedServers: failedTags.map(toName) };
   }
 
   function toRow(tag: string, final: boolean, rules: readonly RuleRow[]): OverviewOutbound {

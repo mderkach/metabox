@@ -37,7 +37,7 @@ export function RuleSetReferenceLinks({
                   <li key={item.number}>
                     <Link
                       {...referenceLink(item)}
-                      className='inline-flex items-center text-primary underline max-md:min-h-11'
+                      className='inline-flex items-center text-primary underline max-md:min-h-11 pointer-coarse:min-h-11'
                     >
                       {item.name ?? t('details.rule', { number: item.number })}
                     </Link>

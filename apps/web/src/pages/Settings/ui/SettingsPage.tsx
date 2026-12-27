@@ -47,12 +47,9 @@ export function SettingsPage({
 
   return (
     <div className='@container/settings flex min-h-0 grow flex-col'>
-      <PageHeader
-        title={t('section.settings', { ns: SHARED_NS })}
-        className='px-[max(1rem,calc((100%-36rem)/2))] sm:px-[max(1.5rem,calc((100%-36rem)/2))] @min-[74rem]/settings:px-[max(1.5rem,calc((100%-73.5rem)/2))] @min-[100rem]/settings:px-[max(1.5rem,calc((100%-111rem)/2))]'
-      />
+      <PageHeader title={t('section.settings', { ns: SHARED_NS })} />
       <div className='min-h-0 grow overflow-y-auto px-4 py-5 sm:px-6'>
-        <div className='mx-auto grid w-full max-w-xl items-start gap-6 @min-[74rem]/settings:max-w-[73.5rem] @min-[74rem]/settings:grid-cols-2 @min-[100rem]/settings:max-w-[111rem] @min-[100rem]/settings:grid-cols-3'>
+        <div className='grid w-full max-w-2xl items-start gap-6 @min-[54rem]/settings:max-w-[76rem] @min-[54rem]/settings:grid-cols-2'>
           <div className='grid min-w-0 gap-6'>
             <SettingsSection title={t('access.title')}>
               <AuthPasswordSection />
@@ -63,7 +60,7 @@ export function SettingsPage({
               <McpAccessSection />
             </SettingsSection>
           </div>
-          <SettingsSection title={t('system.title')} className='@min-[100rem]/settings:col-span-2'>
+          <SettingsSection title={t('system.title')}>
             <SettingsSystem
               configTo={simpleTo}
               interception={

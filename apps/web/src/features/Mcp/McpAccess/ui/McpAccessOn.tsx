@@ -59,7 +59,7 @@ export function McpAccessOn({
         />
         <ConfirmDialog
           trigger={
-            <Button type='button' disabled={pending}>
+            <Button type='button' variant='outline' disabled={pending}>
               {t('on.regenerate.action')}
             </Button>
           }

@@ -24,6 +24,7 @@ import {
 import { PROXY_GROUPS_NS } from '../i18n/ProxyGroups.namespace.generated';
 import { scrollToLinkedProxy } from '../lib/ProxyGroups.link';
 import { useProxyMetadataEditor } from '../lib/ProxyMetadata.editor';
+import { toGroupTileGrid } from '../lib/ProxyTileGrid';
 import type { ProxyGroupDetails } from '../model/ProxyGroupDetails';
 import { ProxyGroupBehavior } from './ProxyGroupBehavior';
 import { toGroupLabel } from './ProxyGroupLabel';
@@ -47,7 +48,6 @@ export function ProxyGroupCard({
   diagnosticForNode,
   metadata,
   latencies,
-  primaryGroup,
   onMetadataSaved,
 }: {
   group: ProxyGroup;
@@ -60,7 +60,6 @@ export function ProxyGroupCard({
   diagnosticForNode?: ProxyNodeDiagnostics | undefined;
   metadata: OutboundMetadataMap | undefined;
   latencies: ServerLatencies | undefined;
-  primaryGroup: ReadonlyMap<string, string>;
   onMetadataSaved: (tag: string, label?: string) => void;
 }) {
   const { t } = useTranslation(PROXY_GROUPS_NS);
@@ -73,9 +72,7 @@ export function ProxyGroupCard({
   const kind = toGroupLabel(t, behaviorType);
   const active = group.nodes.find((node) => node.selected) ?? null;
   const names = group.nodes.map((node) => node.name);
-  const showNorms =
-    metadata !== undefined &&
-    group.nodes.some((node) => isLatencyServer(node) && primaryGroup.get(node.name) === group.name);
+  const showNorms = metadata !== undefined && group.nodes.some(isLatencyServer);
 
   const onSelect = useCallback(
     (node: string) => {
@@ -145,7 +142,7 @@ export function ProxyGroupCard({
         />
       </CardHeader>
 
-      <CardContent className={cn('flex flex-col', showNorms ? 'gap-0 px-0' : 'gap-3')}>
+      <CardContent className={cn('flex flex-col', showNorms ? '@container gap-0 px-0' : 'gap-3')}>
         {editing && (
           <div className={showNorms ? 'px-(--card-spacing) py-2' : undefined}>
             <ProxyMetadataForm id={editorId} tag={group.name} entry={entry} onClose={close} onSaved={onMetadataSaved} />
@@ -161,7 +158,7 @@ export function ProxyGroupCard({
         )}
 
         {showNorms && <ProxyNormHeading />}
-        <ul className={showNorms ? 'divide-y divide-border' : 'grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3'}>
+        <ul className={showNorms ? 'divide-y divide-border' : toGroupTileGrid(group.nodes.length)}>
           {group.nodes.map((node) => (
             <ProxyNodeTile
               key={node.name}
@@ -173,9 +170,7 @@ export function ProxyGroupCard({
               reserveDiagnosticSpace={diagnosticForNode !== undefined}
               entry={metadata?.get(node.name)}
               latency={latencies?.get(node.name)}
-              editable={
-                metadata !== undefined && !GROUP_TYPES.has(node.type) && primaryGroup.get(node.name) === group.name
-              }
+              editable={metadata !== undefined && !GROUP_TYPES.has(node.type)}
               inTable={showNorms}
               onMetadataSaved={onMetadataSaved}
             />

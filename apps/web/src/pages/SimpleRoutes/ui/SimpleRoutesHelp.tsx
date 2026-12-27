@@ -7,7 +7,7 @@ import { Card } from '@shared/ui';
 import { SIMPLE_ROUTES_NS } from '../i18n/SimpleRoutes.namespace.generated';
 import type { SimpleRoutesLinks } from '../model/SimpleRoutes.links';
 
-const SECTIONS = ['interception', 'dns', 'outbounds', 'rules'] as const;
+const SECTIONS = ['rules', 'outbounds', 'dns', 'interception'] as const;
 
 export function SimpleRoutesHelp({ to }: { to: SimpleRoutesLinks['help'] }) {
   const { t } = useTranslation(SIMPLE_ROUTES_NS);

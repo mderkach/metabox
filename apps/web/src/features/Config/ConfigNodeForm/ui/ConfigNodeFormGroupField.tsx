@@ -78,16 +78,22 @@ export function ConfigNodeFormGroupField({ field, name, children }: NodeFieldPro
       aria-labelledby={labelId}
       data-node-group={name}
       data-legacy-field={metadata.deprecated ? name : undefined}
-      className='min-w-0 gap-4 rounded-lg border border-border p-3'
+      className={cn(
+        'min-w-0',
+        open ? 'gap-4 rounded-lg border border-border p-3' : cn('border-0 p-0', metadata.deprecated ? 'gap-2' : 'gap-0')
+      )}
     >
-      <FieldLegend variant='label' className='mb-0 flex flex-wrap items-center gap-x-2 px-1'>
+      <FieldLegend
+        variant='label'
+        className={cn('mb-0 flex flex-wrap items-center gap-x-2', open ? 'px-1' : 'w-full px-0')}
+      >
         <Button
           type='button'
           variant='ghost'
           size='sm'
           aria-expanded={open}
           aria-controls={contentId}
-          className='-mx-1 h-auto min-h-7 max-w-full py-1 text-left wrap-anywhere whitespace-normal max-md:min-h-11'
+          className='-mx-1 h-auto min-h-7 max-w-full py-1 text-left wrap-anywhere whitespace-normal'
           onClick={() => {
             setOpen(!open);
           }}
@@ -103,7 +109,7 @@ export function ConfigNodeFormGroupField({ field, name, children }: NodeFieldPro
         <ConfigFieldHelp {...metadata} />
         <ConfigNodeFormGroupCount filled={filled} total={total} />
       </FieldLegend>
-      <div id={contentId} hidden={!open} className='flex flex-col gap-5'>
+      <div id={contentId} hidden={!open} className={open ? 'flex flex-col gap-5' : 'hidden'}>
         {open && children}
       </div>
       {metadata.deprecated && <ConfigNodeFormRemoveField name={name} label={metadata.label} />}

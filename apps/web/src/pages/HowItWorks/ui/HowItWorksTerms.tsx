@@ -32,16 +32,16 @@ export function HowItWorksTerms({
   return (
     <section className='grid gap-3'>
       <h2 className='text-base font-semibold'>{t('terms.heading')}</h2>
-      <ul className='grid gap-2 md:grid-cols-3'>
+      <ul className='grid gap-2 sm:grid-cols-2 xl:grid-cols-4'>
         {WALK_TERMS.map((term) => (
-          <li key={term} className={cn('min-w-0', inline && selected === term && 'grid gap-2')}>
+          <li key={term} className={cn('min-w-0', inline && selected === term ? 'grid content-start gap-2' : 'flex')}>
             <button
               type='button'
               aria-pressed={selected === term}
               aria-labelledby={`${listId}-${term}-title`}
               aria-describedby={`${listId}-${term}-description`}
               className={cn(
-                'grid size-full gap-1 rounded-lg border p-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                'grid size-full content-start gap-1 rounded-lg border p-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                 selected === term ? 'border-selected-edge bg-selected' : 'border-border bg-card hover:bg-muted'
               )}
               onClick={() => {

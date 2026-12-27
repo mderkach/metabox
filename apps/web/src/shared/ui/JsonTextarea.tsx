@@ -439,8 +439,9 @@ export function JsonTextarea({
           aria-hidden='true'
           className={cn(
             // In forced colors the field text is no longer transparent: the layer would draw
-            // the same text a second time under it.
-            'pointer-events-none overflow-hidden forced-colors:invisible',
+            // the same text a second time under it. `overflow-auto` makes `scrollbar-gutter: stable`
+            // reserve the same inline gutter width as `<textarea>` in Gecko and Blink.
+            'pointer-events-none [scrollbar-color:transparent_transparent] overflow-auto forced-colors:invisible',
             height === 'fill' ? JSON_HEIGHT.Fill : JSON_HEIGHT.Content,
             JSON_LAYER,
             layout,

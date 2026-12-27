@@ -115,10 +115,7 @@ export function ConfigDnsAlignmentItem({
     <article
       data-slot='dns-alignment-finding'
       data-finding-id={finding.id}
-      className={cn(
-        'min-w-0 rounded-lg border border-border/80 bg-background/85 p-3 text-sm',
-        highlighted && 'border-signal-warn ring-1 ring-signal-warn/50'
-      )}
+      className={cn('min-w-0 px-3.5 py-3 text-sm', highlighted && 'bg-signal-warn/10')}
     >
       <div className='flex flex-wrap items-start justify-between gap-2'>
         <div className='flex min-w-0 flex-wrap items-center gap-1.5'>

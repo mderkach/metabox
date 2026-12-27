@@ -42,12 +42,12 @@ export function ProxyNormHeading() {
     <div
       className={cn(
         layout.heading,
-        'border-b py-2 text-xs font-medium text-muted-foreground min-[901px]:tracking-[0.06em] min-[901px]:uppercase'
+        'border-b py-2 text-xs font-medium text-muted-foreground @min-[44rem]:tracking-[0.06em] @min-[44rem]:uppercase'
       )}
     >
-      <span className={cn(layout.identity, 'hidden ps-7 min-[901px]:block')}>{t('metadata.serverColumn')}</span>
-      <span className={cn(layout.delay, 'hidden min-[901px]:block')}>{t('metadata.currentColumn')}</span>
-      <span className={cn(layout.reading, 'hidden min-[1101px]:block')}>{t('metadata.relativeToNorm')}</span>
+      <span className={cn(layout.identity, 'hidden ps-7 @min-[44rem]:block')}>{t('metadata.serverColumn')}</span>
+      <span className={cn(layout.delay, 'hidden @min-[44rem]:block')}>{t('metadata.currentColumn')}</span>
+      <span className={cn(layout.reading, 'hidden @min-[60rem]:block')}>{t('metadata.relativeToNorm')}</span>
       <span className={cn(layout.norm, 'flex items-center gap-1 whitespace-nowrap')}>
         <span>
           {t('metadata.norm')}
@@ -79,7 +79,7 @@ export function ProxyNormHeading() {
           </PopoverContent>
         </Popover>
       </span>
-      <span className={cn(layout.status, 'hidden min-[901px]:block')}>{t('metadata.stateColumn')}</span>
+      <span className={cn(layout.status, 'hidden @min-[44rem]:block')}>{t('metadata.stateColumn')}</span>
     </div>
   );
 }

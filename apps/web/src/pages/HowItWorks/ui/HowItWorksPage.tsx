@@ -8,6 +8,7 @@ import { useDeviceIndex } from '@entities/Device';
 import { useProxies, useProxyProviders } from '@entities/Proxy';
 import { useNarrowScreen } from '@shared/lib/media';
 import { QueryFailure } from '@shared/ui';
+import { PageHeader } from '@widgets/PageHeader';
 
 import { HOW_IT_WORKS_NS } from '../i18n/HowItWorks.namespace.generated';
 import { useHowItWorksLive } from '../lib/HowItWorks.live';
@@ -54,84 +55,87 @@ export function HowItWorksPage({ links }: { links: HowItWorksLinks }) {
   const target = walk?.rule.verified;
 
   return (
-    <div className='flex min-h-0 grow flex-col gap-5 overflow-y-auto px-4 py-5 sm:px-6'>
-      <header className='grid gap-1'>
-        <h1 className='text-xl font-semibold'>{t('title')}</h1>
-        <p className='max-w-prose text-sm text-muted-foreground'>{t('intro')}</p>
-      </header>
+    <>
+      <PageHeader title={t('title')} />
 
-      {stopped ? (
-        <section className='grid justify-items-start gap-2 rounded-lg border bg-card p-4'>
-          <p role='status' className='text-sm'>
-            {t(status === SERVICE_STATUS.Failed ? 'failed' : 'stopped')}
-          </p>
-          <Link to={links.overview} className='inline-flex min-h-11 items-center text-sm text-primary underline'>
-            {t('overview')}
-          </Link>
-        </section>
-      ) : (
-        <section className='grid min-w-0 gap-3'>
-          <HowItWorksChoices
-            candidates={live.candidates}
-            selected={live.kind}
-            onSelect={live.select}
-            onRefresh={live.refresh}
-          />
-          {live.waitingForFrame && (
-            <p role='status' className='text-sm text-muted-foreground'>
-              {t('loading')}
-            </p>
-          )}
-          {!live.waitingForFrame && live.row === undefined && (
-            <p role='status' className='text-sm text-muted-foreground'>
-              {t('empty')}
-            </p>
-          )}
-          {live.closed && walk !== null && (
-            <p role='status' className='text-sm text-muted-foreground'>
-              {t('closed')}
-            </p>
-          )}
-          {showFailure ? (
-            <QueryFailure messageKey='source.route' query={live.query} />
+      <div className='flex min-h-0 grow flex-col overflow-y-auto px-4 py-5 sm:px-6'>
+        <div className='flex w-full max-w-[90rem] min-w-0 flex-col gap-5'>
+          <p className='max-w-prose text-sm text-pretty text-muted-foreground'>{t('intro')}</p>
+
+          {stopped ? (
+            <section className='grid justify-items-start gap-2 rounded-lg border bg-card p-4'>
+              <p role='status' className='text-sm'>
+                {t(status === SERVICE_STATUS.Failed ? 'failed' : 'stopped')}
+              </p>
+              <Link to={links.overview} className='inline-flex min-h-11 items-center text-sm text-primary underline'>
+                {t('overview')}
+              </Link>
+            </section>
           ) : (
-            <HowItWorksWalk
+            <section className='@container grid min-w-0 gap-3'>
+              <HowItWorksChoices
+                candidates={live.candidates}
+                selected={live.kind}
+                onSelect={live.select}
+                onRefresh={live.refresh}
+              />
+              {live.waitingForFrame && (
+                <p role='status' className='text-sm text-muted-foreground'>
+                  {t('loading')}
+                </p>
+              )}
+              {!live.waitingForFrame && live.row === undefined && (
+                <p role='status' className='text-sm text-muted-foreground'>
+                  {t('empty')}
+                </p>
+              )}
+              {live.closed && walk !== null && (
+                <p role='status' className='text-sm text-muted-foreground'>
+                  {t('closed')}
+                </p>
+              )}
+              {showFailure ? (
+                <QueryFailure messageKey='source.route' query={live.query} />
+              ) : (
+                <HowItWorksWalk
+                  links={links}
+                  walk={walk}
+                  loading={pending}
+                  selected={selected.term}
+                  inline={inline}
+                  onSelect={(term) => {
+                    setSelected({ term, source: 'step' });
+                  }}
+                />
+              )}
+            </section>
+          )}
+
+          {!inline && !narrow && (
+            <HowItWorksTermPanel
               links={links}
-              walk={walk}
-              loading={pending}
-              selected={selected.term}
-              inline={inline}
-              onSelect={(term) => {
-                setSelected({ term, source: 'step' });
-              }}
+              term={selected.term}
+              ruleSearch={target?.editorSearch}
+              ruleSetTag={target?.services[0]}
+              groupExample={walk?.outbound.kind === 'group'}
             />
           )}
-        </section>
-      )}
-
-      {!inline && !narrow && (
-        <HowItWorksTermPanel
-          links={links}
-          term={selected.term}
-          ruleSearch={target?.editorSearch}
-          ruleSetTag={target?.services[0]}
-          groupExample={walk?.outbound.kind === 'group'}
-        />
-      )}
-      <p role='status' aria-live='polite' aria-atomic='true' className='sr-only'>
-        {t(`terms.${selected.term}.title`)}. {t(`terms.${selected.term}.description`)}
-      </p>
-      <HowItWorksTerms
-        links={links}
-        selected={selected.term}
-        inline={narrow && !inline}
-        ruleSearch={target?.editorSearch}
-        ruleSetTag={target?.services[0]}
-        groupExample={walk?.outbound.kind === 'group'}
-        onSelect={(term) => {
-          setSelected({ term, source: 'glossary' });
-        }}
-      />
-    </div>
+          <p role='status' aria-live='polite' aria-atomic='true' className='sr-only'>
+            {t(`terms.${selected.term}.title`)}. {t(`terms.${selected.term}.description`)}
+          </p>
+          <HowItWorksTerms
+            links={links}
+            selected={selected.term}
+            inline={narrow && !inline}
+            ruleSearch={target?.editorSearch}
+            ruleSetTag={target?.services[0]}
+            groupExample={walk?.outbound.kind === 'group'}
+            onSelect={(term) => {
+              setSelected({ term, source: 'glossary' });
+            }}
+          />
+        </div>
+      </div>
+    </>
   );
 }

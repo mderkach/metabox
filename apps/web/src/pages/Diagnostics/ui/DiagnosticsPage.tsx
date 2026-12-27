@@ -61,7 +61,7 @@ export function DiagnosticsPage({
     <>
       <PageHeader title={t('section.diagnostics', { ns: SHARED_NS })} />
 
-      <div className='flex min-h-0 grow flex-col gap-5 overflow-y-auto px-4 py-5 *:shrink-0 sm:px-6'>
+      <div className='flex min-h-0 grow flex-col gap-5 overflow-y-auto px-4 py-5 *:w-full *:max-w-[90rem] *:shrink-0 sm:px-6'>
         {hasContext && <DiagnosticsServiceCard key={contextKey} target={serviceContext} routesTo={routesTo} />}
 
         <section className={cn('flex min-w-0 flex-col overflow-hidden', SURFACE)}>

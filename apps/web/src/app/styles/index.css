@@ -465,7 +465,11 @@
 
 @media (prefers-reduced-motion: no-preference) {
   [data-slot='route-help'][open]::details-content,
-  [data-slot='panel-disclosure'][open]::details-content,
+  [data-slot='panel-disclosure'][open]::details-content {
+    animation: fade-in var(--motion-enter) var(--motion-ease-out);
+  }
+
+  /* Kept separate from `::details-content` so engines without that pseudo-element still animate notices. */
   [data-slot='panel-notice'] {
     animation: fade-in var(--motion-enter) var(--motion-ease-out);
   }
@@ -515,6 +519,7 @@
   [data-slot='tabs-trigger'],
   [data-slot='input'],
   [data-slot='input-group'],
+  [data-slot='input-group-control'],
   [data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-button] {
     min-height: 2.75rem;
     min-width: 2.75rem;
