@@ -15,7 +15,7 @@ function RuleMatcherChipProto({ matcher }: { matcher: RuleMatcher }) {
   const hidden = matcher.values.length - shown.length;
 
   return (
-    <span className='inline-flex h-6 shrink-0 items-center gap-1.5 rounded-md bg-muted pr-2 pl-1.5 text-xs'>
+    <span className='inline-flex h-6 shrink-0 items-center gap-1.5 rounded-md border border-transparent bg-muted pr-2 pl-1.5 text-xs forced-colors:border-[CanvasText]'>
       <span className='text-muted-foreground'>
         <RuleFieldCaption field={matcher.key} />
       </span>

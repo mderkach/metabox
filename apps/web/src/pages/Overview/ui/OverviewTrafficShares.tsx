@@ -53,15 +53,15 @@ export function OverviewTrafficShares({
       <div aria-hidden className='flex h-2 gap-0.5 overflow-hidden rounded-full bg-meter-track'>
         {total > 0 && (
           <>
-            <span className='bg-route-proxy' style={{ flexGrow: proxyRatio }} />
-            <span className='bg-route-direct' style={{ flexGrow: 1 - proxyRatio }} />
+            <span className='bg-route-proxy forced-colors:bg-[Highlight]' style={{ flexGrow: proxyRatio }} />
+            <span className='bg-route-direct forced-colors:bg-[CanvasText]' style={{ flexGrow: 1 - proxyRatio }} />
           </>
         )}
       </div>
       <dl className='flex flex-col gap-1.5'>
         <div className='grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3'>
           <dt className='flex min-w-0 items-center gap-1.5 text-xs'>
-            <span aria-hidden className='size-2 shrink-0 rounded-full bg-route-proxy' />
+            <span aria-hidden className='size-2 shrink-0 rounded-full bg-route-proxy forced-colors:bg-[Highlight]' />
             <span className='min-w-0 truncate'>{t('traffic.proxy')}</span>
           </dt>
           <dd className='flex items-baseline gap-x-1 font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums'>
@@ -73,7 +73,10 @@ export function OverviewTrafficShares({
         <div className='grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3'>
           <dt className='flex min-w-0 flex-wrap items-center gap-x-1 text-xs'>
             <span className='inline-flex items-center gap-1.5'>
-              <span aria-hidden className='size-2 shrink-0 rounded-full bg-route-direct' />
+              <span
+                aria-hidden
+                className='size-2 shrink-0 rounded-full bg-route-direct forced-colors:bg-[CanvasText]'
+              />
               {t('traffic.direct')}
             </span>
             <OverviewTrafficHelp
