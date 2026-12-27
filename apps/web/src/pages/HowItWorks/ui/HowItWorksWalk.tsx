@@ -67,29 +67,29 @@ export function HowItWorksWalk({
   return (
     <ol
       aria-label={t('walk')}
-      className='grid gap-2 min-[48.01rem]:grid-cols-[minmax(0,1fr)_1rem_minmax(0,1fr)_1rem_minmax(0,1fr)_1rem_minmax(0,1.35fr)_1rem_minmax(0,1fr)]'
+      className='grid gap-2 @min-[58rem]:grid-cols-[minmax(0,1fr)_1rem_minmax(0,1fr)_1rem_minmax(0,1fr)_1rem_minmax(0,1.35fr)_1rem_minmax(0,1fr)]'
     >
       {STEPS.map(({ key, term }, index) => (
         <Fragment key={key}>
           {index > 0 && (
             <li
               role='presentation'
-              className='flex items-center justify-center text-muted-foreground min-[48.01rem]:mt-5 min-[48.01rem]:self-start'
+              className='flex items-center justify-center text-muted-foreground @min-[58rem]:self-center'
             >
-              <ChevronRight aria-hidden='true' className='size-4 max-[48rem]:rotate-90' />
+              <ChevronRight aria-hidden='true' className='size-4 @max-[57.99rem]:rotate-90' />
             </li>
           )}
-          <li className='grid min-w-0 content-start gap-2'>
+          <li className={cn('min-w-0', inline && selected === term ? 'grid content-start gap-2' : 'flex')}>
             <div
               className={cn(
-                'min-w-0 rounded-lg border bg-card',
+                'flex w-full min-w-0 flex-col rounded-lg border bg-card',
                 selected === term && 'border-selected-edge bg-selected'
               )}
             >
               <button
                 type='button'
                 aria-pressed={selected === term}
-                className='grid min-h-11 w-full min-w-0 gap-1 rounded-lg p-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 min-[48.01rem]:px-2.5'
+                className='grid min-h-11 w-full min-w-0 content-start gap-1 rounded-lg p-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 @min-[58rem]:px-2.5'
                 onClick={() => {
                   onSelect(term);
                 }}

@@ -87,7 +87,7 @@ export function EditorPage() {
   return (
     <div
       data-token-suggestions-boundary=''
-      className='flex min-h-0 grow flex-col gap-4 px-4 py-5 max-lg:overflow-y-auto sm:px-6'
+      className='flex min-h-0 grow flex-col gap-4 px-4 py-5 *:w-full *:max-w-[90rem] max-lg:overflow-y-auto sm:px-6'
     >
       <EditorOrderHint />
 

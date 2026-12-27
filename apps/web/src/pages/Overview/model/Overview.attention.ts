@@ -1,6 +1,6 @@
 import { isLatencyServer, LATENCY_LEVEL, type ProxyGroup, type ProxyNode, type ServerLatencies } from '@entities/Proxy';
 
-import { GROUP_CHOICE, type OverviewOutbound, type OverviewRulePreview } from './Overview.outbounds';
+import { GROUP_CHOICE, type OutboundName, type OverviewOutbound, type OverviewRulePreview } from './Overview.outbounds';
 
 export const OVERVIEW_ATTENTION = {
   Failed: 'failed',
@@ -69,9 +69,12 @@ export function toOverviewAttention(
   const slow = new Map<string, OverviewAttentionItem>();
   const unmeasured = new Map<string, OverviewAttentionItem>();
 
-  function toFailedCheck(server: string): OverviewFailedCheck {
-    const at = latencies?.get(server)?.current?.at;
-    return { name: server, at: at !== undefined && Number.isFinite(Date.parse(at)) ? at : undefined };
+  function toFailedCheck(server: OutboundName): OverviewFailedCheck {
+    const at = latencies?.get(server.tag)?.current?.at;
+    return {
+      name: server.label ?? server.tag,
+      at: at !== undefined && Number.isFinite(Date.parse(at)) ? at : undefined,
+    };
   }
 
   function hasReply(tag: string): boolean {
@@ -97,7 +100,7 @@ export function toOverviewAttention(
 
     const affected = !blocked && (row.health?.failed ?? 0) > (health?.failed ?? 0) ? row.group : group;
     const affectedHealth = affected?.health;
-    const failedServers = affectedHealth?.failedServers ?? (activeFailed ? [latency.server.tag] : []);
+    const failedServers = affectedHealth?.failedServers ?? (activeFailed ? [latency.server] : []);
     if (failedServers.length > 0) {
       let selector: string | undefined;
       let replacement: string | undefined;

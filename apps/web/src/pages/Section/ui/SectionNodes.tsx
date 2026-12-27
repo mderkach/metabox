@@ -69,100 +69,102 @@ export function SectionNodes({ section, requestedNode }: { section: GenericSecti
   } = useSectionSelection(nodes, shape.path, addable, requestedNode);
 
   return (
-    <div className='flex min-h-0 grow flex-col gap-4 overflow-y-auto px-4 py-5 sm:px-6'>
-      {document.isPending && <SkeletonRows className={SURFACE} />}
+    <div className='flex min-h-0 grow flex-col overflow-y-auto px-4 py-5 sm:px-6'>
+      <div className='flex min-h-0 w-full max-w-[90rem] grow flex-col gap-4'>
+        {document.isPending && <SkeletonRows className={SURFACE} />}
 
-      {document.query.isLoadingError && <QueryFailure messageKey='source.config' query={document.query} />}
+        {document.query.isLoadingError && <QueryFailure messageKey='source.config' query={document.query} />}
 
-      {isSettingsSection(section) && isListSettingsSection(section) && <ConfigSectionSettings section={section} />}
+        {isSettingsSection(section) && isListSettingsSection(section) && <ConfigSectionSettings section={section} />}
 
-      <div className={hasListRows ? SURFACE : 'contents'}>
-        {hasListRows && (
-          <div className={cn('flex items-center justify-between gap-3', SURFACE_HEAD)}>
-            <p className='text-sm text-muted-foreground'>{t('list.count', { count: nodes.length })}</p>
-            {addable && <SectionAddButton adding={adding} onAdd={toggleAdding} />}
-          </div>
-        )}
-        <SidePanelLayout.Root open={shown && !asSheet}>
-          <SidePanelLayout.Main className='gap-4'>
-            {loaded && shape.kind === 'list' && nodes.length === 0 && (
-              <Empty className='border'>
-                <EmptyHeader>
-                  <EmptyTitle>{t('empty.title')}</EmptyTitle>
-                  <EmptyDescription>{t(addable ? 'empty.description' : 'empty.descriptionText')}</EmptyDescription>
-                </EmptyHeader>
-                {addable && (
-                  <EmptyContent>
-                    <SectionAddButton adding={adding} onAdd={toggleAdding} />
-                  </EmptyContent>
-                )}
-              </Empty>
-            )}
+        <div className={hasListRows ? SURFACE : 'contents'}>
+          {hasListRows && (
+            <div className={cn('flex items-center justify-between gap-3', SURFACE_HEAD)}>
+              <p className='text-sm text-muted-foreground'>{t('list.count', { count: nodes.length })}</p>
+              {addable && <SectionAddButton adding={adding} onAdd={toggleAdding} />}
+            </div>
+          )}
+          <SidePanelLayout.Root open={shown && !asSheet}>
+            <SidePanelLayout.Main className='gap-4'>
+              {loaded && shape.kind === 'list' && nodes.length === 0 && (
+                <Empty className='border'>
+                  <EmptyHeader>
+                    <EmptyTitle>{t('empty.title')}</EmptyTitle>
+                    <EmptyDescription>{t(addable ? 'empty.description' : 'empty.descriptionText')}</EmptyDescription>
+                  </EmptyHeader>
+                  {addable && (
+                    <EmptyContent>
+                      <SectionAddButton adding={adding} onAdd={toggleAdding} />
+                    </EmptyContent>
+                  )}
+                </Empty>
+              )}
 
-            {loaded && shape.kind === 'object' && (
-              <div className={SURFACE}>
-                <ConfigNode
-                  key={document.revision}
-                  section={section}
-                  node={nodes.length === 0 ? undefined : nodes[0]}
-                  name={section}
-                />
-              </div>
-            )}
+              {loaded && shape.kind === 'object' && (
+                <div className={SURFACE}>
+                  <ConfigNode
+                    key={document.revision}
+                    section={section}
+                    node={nodes.length === 0 ? undefined : nodes[0]}
+                    name={section}
+                  />
+                </div>
+              )}
 
-            {hasListRows && (
-              // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- arrow keys move between row buttons
-              <ul className='divide-y divide-border overflow-hidden rounded-b-xl' onKeyDown={moveRowFocus}>
-                {nodes.map((node, index) => (
-                  <li key={index}>
-                    <ConfigNodeRow
-                      section={section}
-                      node={node}
-                      name={nodeName(shape.path, node, index)}
-                      selected={shown && target.kind === 'node' && target.index === index}
-                      onSelect={() => {
-                        openNode(index);
-                      }}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </SidePanelLayout.Main>
+              {hasListRows && (
+                // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- arrow keys move between row buttons
+                <ul className='divide-y divide-border overflow-hidden rounded-b-xl' onKeyDown={moveRowFocus}>
+                  {nodes.map((node, index) => (
+                    <li key={index}>
+                      <ConfigNodeRow
+                        section={section}
+                        node={node}
+                        name={nodeName(shape.path, node, index)}
+                        selected={shown && target.kind === 'node' && target.index === index}
+                        onSelect={() => {
+                          openNode(index);
+                        }}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </SidePanelLayout.Main>
 
-          {/* The wrapper spans the full list height, and the panel its own content height:
+            {/* The wrapper spans the full list height, and the panel its own content height:
               otherwise it has nowhere to stick when scrolling. */}
-          <SidePanelLayout.Panel className='items-start'>
-            {shown && (
-              <SectionPanel
-                section={section}
-                picked={pickedNode}
-                takenTags={takenTags}
-                builtTags={builtTags}
-                onClose={closePanel}
-                onAdded={openAdded}
-                onDeleted={closePanel}
-                onStep={stepNode}
-              />
-            )}
-          </SidePanelLayout.Panel>
-        </SidePanelLayout.Root>
-      </div>
+            <SidePanelLayout.Panel className='items-start'>
+              {shown && (
+                <SectionPanel
+                  section={section}
+                  picked={pickedNode}
+                  takenTags={takenTags}
+                  builtTags={builtTags}
+                  onClose={closePanel}
+                  onAdded={openAdded}
+                  onDeleted={closePanel}
+                  onStep={stepNode}
+                />
+              )}
+            </SidePanelLayout.Panel>
+          </SidePanelLayout.Root>
+        </div>
 
-      {/* Below lg there is no room for the panel beside the list: there it opens as a sheet. */}
-      {asSheet && hasSheetTarget && (
-        <SectionPanel
-          section={section}
-          picked={sheetNode}
-          takenTags={takenTags}
-          builtTags={builtTags}
-          sheet
-          open={shown}
-          onClose={closePanel}
-          onAdded={openAdded}
-          onDeleted={closePanel}
-        />
-      )}
+        {/* Below lg there is no room for the panel beside the list: there it opens as a sheet. */}
+        {asSheet && hasSheetTarget && (
+          <SectionPanel
+            section={section}
+            picked={sheetNode}
+            takenTags={takenTags}
+            builtTags={builtTags}
+            sheet
+            open={shown}
+            onClose={closePanel}
+            onAdded={openAdded}
+            onDeleted={closePanel}
+          />
+        )}
+      </div>
     </div>
   );
 }

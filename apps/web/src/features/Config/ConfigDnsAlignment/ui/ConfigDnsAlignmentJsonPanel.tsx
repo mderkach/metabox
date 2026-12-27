@@ -59,11 +59,7 @@ export function ConfigDnsAlignmentJsonPanel({
     <Card
       size='sm'
       data-slot='dns-alignment-json-panel'
-      className={cn(
-        'shrink-0 gap-0 py-0',
-        hasFindings && 'border-l-4 border-l-signal-warn',
-        isUnknown && 'border-l-4 border-l-border'
-      )}
+      className={cn('shrink-0 gap-0 py-0', hasFindings && 'border-signal-warn/40')}
     >
       <div className='flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs sm:text-sm'>
         <div className='flex min-w-0 items-center gap-2'>
@@ -113,16 +109,16 @@ export function ConfigDnsAlignmentJsonPanel({
       )}
 
       {expanded && showExpandButton && (
-        <div className='max-h-44 min-w-0 space-y-2 overflow-y-auto border-t border-border/70 p-3 sm:max-h-64'>
+        <div className='max-h-44 min-w-0 overflow-y-auto border-t border-border/70 sm:max-h-64'>
           {isUnknown && (
-            <p className='text-xs text-pretty text-muted-foreground'>
+            <p className='px-3.5 py-2.5 text-xs text-pretty text-muted-foreground'>
               {t(summary.unknownReason === 'draft' ? 'unknown.draft' : 'unknown.ingress')}
             </p>
           )}
 
           {hasFindings && (
             <>
-              <div className='grid min-w-0 gap-2'>
+              <div className='min-w-0 divide-y divide-border'>
                 {summary.findings.map((finding) => (
                   <ConfigDnsAlignmentItem
                     key={finding.id}
@@ -137,13 +133,15 @@ export function ConfigDnsAlignmentJsonPanel({
                 ))}
               </div>
               {summary.findings.some((finding) => finding.clashRuleModeAssumed) && (
-                <p className='text-xs text-pretty text-muted-foreground'>{t('banner.clashRuleMode')}</p>
+                <p className='border-t border-border bg-muted/30 px-3.5 py-2 text-xs text-pretty text-muted-foreground'>
+                  {t('banner.clashRuleMode')}
+                </p>
               )}
             </>
           )}
 
           {summary.status === 'ready' && summary.unknownRules.length > 0 && (
-            <p className='text-xs text-pretty text-muted-foreground'>
+            <p className='border-t border-border px-3.5 py-2 text-xs text-pretty text-muted-foreground'>
               {t('banner.unknownRules', { count: summary.unknownRules.length })}
             </p>
           )}

@@ -120,7 +120,7 @@ export function DevicesPage({
 
       <LiveRegion message={message} />
 
-      <div className='flex min-h-0 grow flex-col gap-5 overflow-y-auto px-4 py-5 *:shrink-0 sm:px-6'>
+      <div className='flex min-h-0 grow flex-col gap-5 overflow-y-auto px-4 py-5 *:w-full *:max-w-[90rem] *:shrink-0 sm:px-6'>
         {route.model !== null && (
           <DeviceRouteSubnets model={route.model} etag={route.etag} locked={route.locked} onApply={route.apply} />
         )}

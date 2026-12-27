@@ -135,7 +135,7 @@ export function SimpleRoutesPage({
 
   return (
     <div ref={content} className='min-h-0 grow overflow-y-auto px-4 py-5 sm:px-6'>
-      <div className='flex min-w-0 flex-col gap-6'>
+      <div className='flex w-full max-w-[90rem] min-w-0 flex-col gap-6'>
         {document.isPending && <SkeletonRows className={SURFACE} />}
 
         {document.query.isLoadingError && <QueryFailure messageKey='source.config' query={document.query} />}

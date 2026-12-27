@@ -52,19 +52,19 @@ export function ConfigDnsAlignmentBanner({
         <div
           role='region'
           aria-label={t('banner.title', { count: summary.findings.length })}
-          className='min-w-0 space-y-3 rounded-xl border border-l-4 border-signal-warn/40 border-l-signal-warn bg-signal-warn/10 p-3.5'
+          className='min-w-0 overflow-hidden rounded-xl border border-signal-warn/40 bg-card'
         >
-          <div className='flex items-start gap-2.5'>
+          <div className='flex items-start gap-2.5 border-b border-border bg-signal-warn/10 px-3.5 py-3'>
             <TriangleAlert className='mt-0.5 size-4 shrink-0 text-signal-warn' aria-hidden='true' />
             <div className='min-w-0 space-y-0.5'>
-              <p className='text-sm font-medium text-foreground'>
+              <p className='text-sm font-medium text-pretty text-foreground'>
                 {t('banner.title', { count: summary.findings.length })}
               </p>
               <p className='max-w-help-text text-xs text-pretty text-muted-foreground'>{t('banner.subtitle')}</p>
             </div>
           </div>
 
-          <div className='grid min-w-0 gap-2'>
+          <div className='min-w-0 divide-y divide-border'>
             {summary.findings.map((finding) => (
               <ConfigDnsAlignmentItem
                 key={finding.id}
@@ -78,7 +78,9 @@ export function ConfigDnsAlignmentBanner({
           </div>
 
           {summary.findings.some((finding) => finding.clashRuleModeAssumed) && (
-            <p className='max-w-help-text text-xs text-pretty text-muted-foreground'>{t('banner.clashRuleMode')}</p>
+            <p className='max-w-help-text border-t border-border bg-muted/30 px-3.5 py-2 text-xs text-pretty text-muted-foreground'>
+              {t('banner.clashRuleMode')}
+            </p>
           )}
         </div>
       )}

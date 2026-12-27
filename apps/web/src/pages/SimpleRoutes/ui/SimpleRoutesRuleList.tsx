@@ -232,7 +232,14 @@ export function SimpleRoutesRuleList({
                     TABLE_HEADER
                   )}
                 >
-                  <span className='md:col-start-1'>{t('list.columns.rule')}</span>
+                  <span
+                    className={cn(
+                      'md:col-start-1',
+                      ordered && outbound === undefined && key !== 'advanced' && 'md:pl-6'
+                    )}
+                  >
+                    {t('list.columns.rule')}
+                  </span>
                   <span className='md:col-start-2'>{t('list.columns.outbound')}</span>
                   <span className='md:col-start-4 md:justify-self-end md:text-right'>{t('checkRoute.action')}</span>
                 </div>

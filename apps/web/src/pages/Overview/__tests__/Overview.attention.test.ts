@@ -26,14 +26,25 @@ function reading(delay: number | null, level: ServerLatency['level']): ServerLat
 
 function attention(
   measurements: Record<string, ServerLatency>,
-  { target = 'us', text = OVERVIEW_ROUTED_CONFIG, source = CLASH_PROXIES_FIXTURE } = {}
+  {
+    target = 'us',
+    text = OVERVIEW_ROUTED_CONFIG,
+    source = CLASH_PROXIES_FIXTURE,
+    labels = {},
+  }: {
+    target?: string;
+    text?: string;
+    source?: typeof CLASH_PROXIES_FIXTURE;
+    labels?: Record<string, string>;
+  } = {}
 ) {
   const runtime = toProxyRuntime(withSelectedNode(source, SELECTOR, target));
   const latencies = new Map(Object.entries(measurements));
+  const metadata = new Map(Object.entries(labels).map(([tag, label]) => [tag, { label }]));
   const rows = toOverviewOutbounds({
     config: toOverviewOutboundConfig(text, parseConfig(text).config),
     runtime,
-    metadata: undefined,
+    metadata: metadata.size === 0 ? undefined : metadata,
     latencies,
     legacyNorm: false,
     traffic: [{ tag: 'proxy', bytes: 4096, rate: 0, origin: 'observed' }],
@@ -123,5 +134,18 @@ describe('Overview attention groups', () => {
         { text }
       )
     ).toMatchObject([{ kind: 'slow', tolerance: 100, withinTolerance: true }]);
+  });
+
+  it('displays configured human labels for failed servers while preserving raw-tag fallback', () => {
+    const measurements = { [OVERVIEW_ACTIVE_SERVER]: offline, [PEER]: offline, [PRIMARY]: healthy };
+    expect(attention(measurements, { labels: { [OVERVIEW_ACTIVE_SERVER]: 'US West (xhttp)' } })).toMatchObject([
+      {
+        kind: 'failed',
+        checks: [
+          { name: 'US West (xhttp)', at: CHECKED_AT },
+          { name: PEER, at: CHECKED_AT },
+        ],
+      },
+    ]);
   });
 });
