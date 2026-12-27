@@ -8,6 +8,7 @@ import {
   base64ByteLength,
   isValidCidrPrefix,
   isValidHysteria2ServerPorts,
+  isValidUuid,
   isValidWireguardKey,
   listenBindScope,
 } from '../model/ConfigNodeForm.validators';
@@ -42,6 +43,13 @@ describe('guided profile validators', () => {
     expect(isValidCidrPrefix('fd00::2/129')).toBe(false);
   });
 
+  it('validates standard UUID strings for TUIC', () => {
+    expect(isValidUuid('01234567-89ab-4cde-8123-456789abcdef')).toBe(true);
+    expect(isValidUuid('0123456789ab4cde8123456789abcdef')).toBe(true);
+    expect(isValidUuid('not-a-uuid')).toBe(false);
+    expect(isValidUuid('')).toBe(false);
+  });
+
   it('classifies listen bind scope for mixed inbound guidance', () => {
     expect(listenBindScope('127.0.0.1')).toBe('loopback');
     expect(listenBindScope('::1')).toBe('loopback');
@@ -58,6 +66,8 @@ describe('multi-section guided profile registry', () => {
       'shadowsocks',
       'trojan-tls',
       'hysteria2',
+      'tuic',
+      'naive',
       'direct',
     ]);
     expect(guidedProfilesForSection(CONFIG_SECTION.Endpoints).map((p) => p.id)).toEqual(['wireguard']);
@@ -90,6 +100,8 @@ describe('multi-section guided profile registry', () => {
       matchGuidedProfile(NODE_REGISTRY.Outbound, { type: 'hysteria2', tls: { enabled: true }, realm: 'r1' })
     ).toBeNull();
     expect(matchGuidedProfile(NODE_REGISTRY.Outbound, { type: 'direct' })?.id).toBe('direct');
+    expect(matchGuidedProfile(NODE_REGISTRY.Outbound, { type: 'tuic', tls: { enabled: true } })?.id).toBe('tuic');
+    expect(matchGuidedProfile(NODE_REGISTRY.Outbound, { type: 'naive', tls: { enabled: true } })?.id).toBe('naive');
     expect(matchGuidedProfile(NODE_REGISTRY.Endpoint, { type: 'wireguard' })?.id).toBe('wireguard');
     expect(matchGuidedProfile(NODE_REGISTRY.Inbound, { type: 'mixed' })?.id).toBe('mixed');
     expect(matchGuidedProfile(NODE_REGISTRY.Inbound, { type: 'tun' })?.id).toBe('tun');
@@ -286,6 +298,104 @@ describe('guided profile refinements', () => {
           auto_route: true,
           auto_redirect: true,
           include_interface: ['br-lan'],
+        },
+        {}
+      )
+    ).toEqual([]);
+  });
+
+  it('validates TUIC UUID, unsupported uTLS/REALITY, and UDP relay conflicts', () => {
+    const profile = matchGuidedProfile(NODE_REGISTRY.Outbound, { type: 'tuic', tls: { enabled: true } });
+    const override = profile?.override(true) ?? null;
+
+    expect(
+      overrideIssues(
+        override,
+        {
+          type: 'tuic',
+          tag: 'tuic-main',
+          server: 'tuic.example.com',
+          server_port: 443,
+          uuid: 'not-a-uuid',
+          udp_relay_mode: 'quic',
+          udp_over_stream: true,
+          tls: { enabled: true, utls: { enabled: true }, reality: { enabled: true } },
+        },
+        {}
+      )
+    ).toEqual(
+      expect.arrayContaining([
+        { name: 'uuid', code: NODE_OVERRIDE_ERROR.TuicUuid },
+        { name: 'tls.utls.enabled', code: NODE_OVERRIDE_ERROR.TuicTlsUnsupported },
+        { name: 'tls.reality.enabled', code: NODE_OVERRIDE_ERROR.TuicTlsUnsupported },
+        { name: 'udp_over_stream', code: NODE_OVERRIDE_ERROR.TuicUdpRelayConflict },
+      ])
+    );
+
+    expect(
+      overrideIssues(
+        override,
+        {
+          type: 'tuic',
+          tag: 'tuic-main',
+          server: 'tuic.example.com',
+          server_port: 443,
+          uuid: '01234567-89ab-4cde-8123-456789abcdef',
+          password: 'secret',
+          congestion_control: 'bbr',
+          tls: { enabled: true, server_name: 'tuic.example.com', alpn: ['h3'] },
+        },
+        {}
+      )
+    ).toEqual([]);
+  });
+
+  it('validates Naive Cronet TLS restrictions and negative concurrency', () => {
+    const profile = matchGuidedProfile(NODE_REGISTRY.Outbound, { type: 'naive', tls: { enabled: true } });
+    const override = profile?.override(true) ?? null;
+
+    expect(
+      overrideIssues(
+        override,
+        {
+          type: 'naive',
+          tag: 'naive-main',
+          server: 'naive.example.com',
+          server_port: 443,
+          insecure_concurrency: -1,
+          tls: {
+            enabled: true,
+            insecure: true,
+            alpn: ['h2'],
+            utls: { enabled: true },
+            reality: { enabled: true },
+          },
+        },
+        {}
+      )
+    ).toEqual(
+      expect.arrayContaining([
+        { name: 'insecure_concurrency', code: NODE_OVERRIDE_ERROR.NaiveConcurrency },
+        { name: 'tls.insecure', code: NODE_OVERRIDE_ERROR.NaiveTlsUnsupported },
+        { name: 'tls.alpn', code: NODE_OVERRIDE_ERROR.NaiveTlsUnsupported },
+        { name: 'tls.utls.enabled', code: NODE_OVERRIDE_ERROR.NaiveTlsUnsupported },
+        { name: 'tls.reality.enabled', code: NODE_OVERRIDE_ERROR.NaiveTlsUnsupported },
+      ])
+    );
+
+    expect(
+      overrideIssues(
+        override,
+        {
+          type: 'naive',
+          tag: 'naive-main',
+          server: 'naive.example.com',
+          server_port: 443,
+          username: 'alice',
+          password: 'secret',
+          quic: true,
+          quic_congestion_control: 'bbr',
+          tls: { enabled: true, server_name: 'naive.example.com' },
         },
         {}
       )

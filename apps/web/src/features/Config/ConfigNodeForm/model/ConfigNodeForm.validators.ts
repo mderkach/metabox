@@ -32,6 +32,15 @@ export const TUN_STACKS = ['', 'mixed', 'system', 'gvisor'] as const;
 /** TUN DNS handling modes (`option.TunInboundOptions.DNSMode`). */
 export const TUN_DNS_MODES = ['', 'disabled', 'native', 'hijack'] as const;
 
+/** TUIC QUIC congestion control algorithms (`option.TUICOutboundOptions.CongestionControl`). */
+export const TUIC_CONGESTION_CONTROLS = ['', 'cubic', 'bbr', 'new_reno'] as const;
+
+/** TUIC UDP relay modes (`option.TUICOutboundOptions.UDPRelayMode`). */
+export const TUIC_UDP_RELAY_MODES = ['', 'native', 'quic'] as const;
+
+/** Naive QUIC congestion control algorithms (`option.NaiveOutboundOptions.QUICCongestionControl`). */
+export const NAIVE_QUIC_CONGESTION_CONTROLS = ['', 'bbr', 'bbr2', 'cubic', 'reno'] as const;
+
 export const SS2022_KEY_BYTES_128 = 16;
 export const SS2022_KEY_BYTES_256 = 32;
 
@@ -190,6 +199,18 @@ export function isValidCidrList(value: unknown): boolean {
     entries.length > 0 &&
     entries.every((item) => typeof item === 'string' && isValidCidrPrefix(item.trim()))
   );
+}
+
+const UUID_HYPHENATED = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_COMPACT = /^[0-9a-f]{32}$/i;
+
+/** Validates a standard UUID (36-char hyphenated or 32-hex) matching `gofrs/uuid.FromString`. */
+export function isValidUuid(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+
+  const trimmed = value.trim();
+
+  return UUID_HYPHENATED.test(trimmed) || UUID_COMPACT.test(trimmed);
 }
 
 /** Classifies a mixed inbound `listen` address for exposure guidance. */

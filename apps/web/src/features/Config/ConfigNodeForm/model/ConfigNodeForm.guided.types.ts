@@ -9,6 +9,8 @@ export type GuidedProfileId =
   | 'shadowsocks'
   | 'trojan-tls'
   | 'hysteria2'
+  | 'tuic'
+  | 'naive'
   | 'direct'
   | 'wireguard'
   | 'mixed'
@@ -24,6 +26,8 @@ export interface GuidedGroup {
     | 'encryption'
     | 'tls'
     | 'obfuscation'
+    | 'tuicQuic'
+    | 'naiveTransport'
     | 'outbound'
     | 'localInterface'
     | 'primaryPeer'
@@ -35,7 +39,14 @@ export interface GuidedGroup {
   readonly hostPort?: readonly [host: string, port: string];
   readonly fullWidth?: readonly string[];
   readonly custom?: GuidedGroupKind;
-  readonly note?: 'shadowsocksEncryption' | 'trojanTls' | 'directOutbound' | 'tunInterface' | 'tunRouting';
+  readonly note?:
+    | 'shadowsocksEncryption'
+    | 'trojanTls'
+    | 'tuicTls'
+    | 'naiveTls'
+    | 'directOutbound'
+    | 'tunInterface'
+    | 'tunRouting';
 }
 
 export interface GuidedProfile {
@@ -59,6 +70,8 @@ export interface GuidedProfile {
     | 'shadowsocksJump'
     | 'trojanJump'
     | 'hysteria2Jump'
+    | 'tuicJump'
+    | 'naiveJump'
     | 'directJump'
     | 'wireguardJump'
     | 'mixedJump'
@@ -68,6 +81,8 @@ export interface GuidedProfile {
     | 'shadowsocksAdvancedHint'
     | 'trojanAdvancedHint'
     | 'hysteria2AdvancedHint'
+    | 'tuicAdvancedHint'
+    | 'naiveAdvancedHint'
     | 'directAdvancedHint'
     | 'wireguardAdvancedHint'
     | 'mixedAdvancedHint'

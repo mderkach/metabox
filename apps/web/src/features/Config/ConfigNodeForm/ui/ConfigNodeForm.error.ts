@@ -42,6 +42,11 @@ const ERROR_KEY: Readonly<Record<string, ParseKeys<typeof CONFIG_NODE_FORM_NS> |
   [NODE_OVERRIDE_ERROR.TunAutoRedirectRequiresAutoRoute]: 'error.tunAutoRedirectRequiresAutoRoute',
   [NODE_OVERRIDE_ERROR.TunInterfaceFilterConflict]: 'error.tunInterfaceFilterConflict',
   [NODE_OVERRIDE_ERROR.TunMacFilterConflict]: 'error.tunMacFilterConflict',
+  [NODE_OVERRIDE_ERROR.TuicUuid]: 'error.tuicUuid',
+  [NODE_OVERRIDE_ERROR.TuicTlsUnsupported]: 'error.tuicTlsUnsupported',
+  [NODE_OVERRIDE_ERROR.TuicUdpRelayConflict]: 'error.tuicUdpRelayConflict',
+  [NODE_OVERRIDE_ERROR.NaiveTlsUnsupported]: 'error.naiveTlsUnsupported',
+  [NODE_OVERRIDE_ERROR.NaiveConcurrency]: 'error.naiveConcurrency',
 };
 
 export function errorText(t: TFunction<typeof CONFIG_NODE_FORM_NS>, error: FormFieldError | undefined): string | null {
