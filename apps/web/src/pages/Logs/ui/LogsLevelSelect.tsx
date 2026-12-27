@@ -26,7 +26,7 @@ export function LogsLevelSelect({
         }
       }}
     >
-      <SelectTrigger size='sm' className='w-36' aria-label={t('level.label')}>
+      <SelectTrigger size='sm' className='min-w-44' aria-label={t('level.label')}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
