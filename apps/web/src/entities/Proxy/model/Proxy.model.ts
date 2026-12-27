@@ -31,8 +31,32 @@ export const CONFIG_GROUP_TYPES: Readonly<Record<string, string>> = {
 /** Built-in non-server outbound types in the sing-box config. */
 export const CONFIG_NON_SERVER_TYPES: ReadonlySet<string> = new Set(['direct', 'block', 'reject', 'dns']);
 
+const CONFIG_SERVER_DISPLAY_TYPES: Readonly<Record<string, string>> = {
+  vless: 'VLESS',
+  vmess: 'VMess',
+  trojan: 'Trojan',
+  shadowsocks: 'Shadowsocks',
+  shadowsocksr: 'ShadowsocksR',
+  hysteria: 'Hysteria',
+  hysteria2: 'Hysteria2',
+  tuic: 'TUIC',
+  wireguard: 'WireGuard',
+  socks: 'SOCKS',
+  http: 'HTTP',
+  ssh: 'SSH',
+  shadowtls: 'ShadowTLS',
+  anytls: 'AnyTLS',
+  naive: 'Naive',
+  tor: 'Tor',
+  masque: 'MASQUE',
+};
+
 export function toGroupRuntimeType(configType: string): string | null {
   return CONFIG_GROUP_TYPES[configType] ?? null;
+}
+
+export function toServerDisplayType(type: string): string {
+  return CONFIG_SERVER_DISPLAY_TYPES[type.toLowerCase()] ?? type;
 }
 
 export function isConfigServerType(configType: string): boolean {

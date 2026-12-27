@@ -27,7 +27,7 @@ export function ProxyNodeNormReading({
   const scale = Math.max(LATENCY_CEILING_MS, delay ?? 0, reading.usual ?? 0);
 
   return (
-    <div data-slot='proxy-node-reading' className={`${layout.reading} hidden min-[1101px]:block`}>
+    <div data-slot='proxy-node-reading' className={`${layout.reading} hidden @min-[60rem]:block`}>
       <div
         aria-hidden='true'
         data-slot='proxy-node-meter'

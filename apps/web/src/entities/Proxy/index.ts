@@ -35,6 +35,7 @@ export {
   SERVICE_GROUPS,
   toGroupRuntimeType,
   toOutboundTargets,
+  toServerDisplayType,
 } from './model/Proxy.model';
 export type {
   DelayState,

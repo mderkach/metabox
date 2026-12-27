@@ -342,7 +342,7 @@ export function ProxiesPage({
           onValueChange={(next: unknown) => {
             if (next === 'groups' || next === 'sources') setTab(next);
           }}
-          className='flex min-w-0 flex-col gap-5'
+          className='flex w-full max-w-[90rem] min-w-0 flex-col gap-5'
         >
           <TabsList aria-label={t('tabs.label')} className='w-fit max-w-full'>
             <TabsTrigger value='groups'>{t('tabs.groups')}</TabsTrigger>

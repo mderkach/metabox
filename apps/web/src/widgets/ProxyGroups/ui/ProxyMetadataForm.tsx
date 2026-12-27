@@ -116,17 +116,10 @@ export function ProxyMetadataForm({
         </div>
       </div>
       <div className='flex flex-wrap gap-2'>
-        <Button type='submit' size='sm' className='max-sm:min-h-11' disabled={!isDirty || save.isPending}>
+        <Button type='submit' size='sm' disabled={!isDirty || save.isPending}>
           {t('metadata.save')}
         </Button>
-        <Button
-          type='button'
-          size='sm'
-          variant='ghost'
-          className='max-sm:min-h-11'
-          disabled={save.isPending}
-          onClick={onClose}
-        >
+        <Button type='button' size='sm' variant='ghost' disabled={save.isPending} onClick={onClose}>
           {t('action.cancel', { ns: SHARED_NS })}
         </Button>
       </div>

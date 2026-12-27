@@ -2,10 +2,14 @@
 .heading {
   display: grid;
   grid-template-areas: 'identity delay' 'norm norm' 'status status';
-  grid-template-columns: minmax(0, 1fr) 4.5rem;
+  grid-template-columns: minmax(0, 1fr) 4.75rem;
   align-items: center;
   gap: 0.25rem 0.75rem;
   padding: 0.3125rem var(--card-spacing);
+}
+
+.nonServerRow {
+  grid-template-areas: 'identity delay' 'status status';
 }
 
 .heading {
@@ -35,18 +39,20 @@
   min-width: 0;
 }
 
-@media (min-width: 901px) {
+@container (min-width: 44rem) {
   .row,
+  .nonServerRow,
   .heading {
     grid-template-areas: 'identity delay norm status';
-    grid-template-columns: minmax(0, 1fr) 4.375rem 15.5rem minmax(8rem, 0.65fr);
+    grid-template-columns: minmax(0, 1fr) 4.75rem 13.75rem minmax(8rem, 10.5rem);
   }
 }
 
-@media (min-width: 1101px) {
+@container (min-width: 60rem) {
   .row,
+  .nonServerRow,
   .heading {
     grid-template-areas: 'identity delay reading norm status';
-    grid-template-columns: minmax(0, 1.2fr) 5.1875rem minmax(0, 1fr) 15.5rem minmax(8rem, 13.5rem);
+    grid-template-columns: minmax(0, 1.6fr) 4.75rem minmax(10.5rem, 15rem) 13.75rem minmax(8rem, 10.5rem);
   }
 }

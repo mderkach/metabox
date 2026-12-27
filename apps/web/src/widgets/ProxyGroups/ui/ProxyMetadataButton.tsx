@@ -26,7 +26,6 @@ export function ProxyMetadataButton({
       type='button'
       size='icon-sm'
       variant='outline'
-      className='max-sm:size-11'
       ref={ref}
       aria-label={t('metadata.editLabel', { tag })}
       aria-expanded={expanded}

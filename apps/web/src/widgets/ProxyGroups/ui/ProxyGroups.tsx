@@ -24,6 +24,7 @@ import {
 } from '@shared/ui';
 
 import { PROXY_GROUPS_NS } from '../i18n/ProxyGroups.namespace.generated';
+import { toNodeTileGrid } from '../lib/ProxyTileGrid';
 import type { ProxyGroupDetails } from '../model/ProxyGroupDetails';
 import { ProxyGroupCard } from './ProxyGroupCard';
 import { ProxyGroupsLegend } from './ProxyGroupsLegend';
@@ -31,9 +32,6 @@ import type { ProxyNodeDiagnostics } from './ProxyNodeDiagnostic';
 import { ProxyNodesTest } from './ProxyNodesTest';
 import { ProxyNodeTile } from './ProxyNodeTile';
 import { ProxyNormHeading } from './ProxyNormHeading';
-
-const NODE_TILE_GRID =
-  'grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 min-[120rem]:grid-cols-5 min-[160rem]:grid-cols-6';
 
 const NO_OP = () => undefined;
 
@@ -112,7 +110,6 @@ export function ProxyGroups({
                 diagnosticForNode={diagnosticForNode}
                 metadata={metadata}
                 latencies={latencies}
-                primaryGroup={primaryGroup}
                 onMetadataSaved={onMetadataSaved}
               />
             </li>
@@ -125,9 +122,9 @@ export function ProxyGroups({
                 <h3>{t('empty.outbounds')}</h3>
               </CardTitle>
             </CardHeader>
-            <CardContent className={cn('flex flex-col', showNorms ? 'px-0' : 'gap-2')}>
+            <CardContent className={cn('flex flex-col', showNorms ? '@container px-0' : 'gap-2')}>
               {showNorms && <ProxyNormHeading />}
-              <ul className={showNorms ? 'divide-y divide-border' : NODE_TILE_GRID}>
+              <ul className={showNorms ? 'divide-y divide-border' : toNodeTileGrid(ungrouped.length)}>
                 {ungrouped.map((node) => (
                   <ProxyNodeTile
                     key={node.name}
@@ -174,10 +171,10 @@ export function ProxyGroups({
             />
           </CardAction>
         </CardHeader>
-        <CardContent className={cn('flex flex-col', showNorms ? 'px-0' : 'gap-3')}>
+        <CardContent className={cn('flex flex-col', showNorms ? '@container px-0' : 'gap-3')}>
           {!showNorms && <ProxyGroupsLegend />}
           {showNorms && <ProxyNormHeading />}
-          <ul className={showNorms ? 'divide-y divide-border' : NODE_TILE_GRID}>
+          <ul className={showNorms ? 'divide-y divide-border' : toNodeTileGrid(nodes.length)}>
             {nodes.map((node) => (
               <ProxyNodeTile
                 key={node.name}
