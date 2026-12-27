@@ -18,23 +18,25 @@ function resolveSecurityMode(tlsEnabled: boolean, realityEnabled: boolean): Secu
   return realityEnabled ? 'reality' : 'tls';
 }
 
-function securityFieldNames(mode: SecurityMode, utlsEnabled: boolean): readonly string[] {
+const ALL_SECURITY_FIELDS = [
+  'tls.server_name',
+  'tls.reality.public_key',
+  'tls.reality.short_id',
+  'tls.utls.enabled',
+  'tls.utls.fingerprint',
+  'tls.reality.support_x25519mlkem768',
+] as const;
+
+function securityFieldNames(mode: SecurityMode, utlsEnabled: boolean): ReadonlySet<string> {
   if (mode === 'reality') {
-    return [
-      'tls.server_name',
-      'tls.reality.public_key',
-      'tls.reality.short_id',
-      'tls.utls.enabled',
-      'tls.utls.fingerprint',
-      'tls.reality.support_x25519mlkem768',
-    ];
+    return new Set(ALL_SECURITY_FIELDS);
   }
 
   if (mode === 'tls') {
-    return ['tls.server_name', 'tls.utls.enabled', ...(utlsEnabled ? ['tls.utls.fingerprint'] : [])];
+    return new Set(['tls.server_name', 'tls.utls.enabled', ...(utlsEnabled ? ['tls.utls.fingerprint'] : [])]);
   }
 
-  return [];
+  return new Set();
 }
 
 export function ConfigNodeFormVlessSecurity({
@@ -109,10 +111,16 @@ export function ConfigNodeFormVlessSecurity({
           </SelectContent>
         </Select>
       </div>
-      {visibleFields.map((name) => {
+      {ALL_SECURITY_FIELDS.map((name) => {
         const field = entries.get(name);
 
-        return field === undefined ? null : <ConfigNodeFormNodeField key={name} field={field} builtTags={builtTags} />;
+        if (field === undefined) return null;
+
+        return (
+          <div key={name} className={visibleFields.has(name) ? 'min-w-0' : 'hidden'}>
+            <ConfigNodeFormNodeField field={field} builtTags={builtTags} />
+          </div>
+        );
       })}
     </div>
   );
