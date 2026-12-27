@@ -47,8 +47,13 @@ export function ConfigNodeFormAdvancedFields({
   const contentId = useId();
 
   return (
-    <FieldSet className='min-w-0 gap-4 rounded-lg border border-border p-3'>
-      <FieldLegend variant='label' className='mb-0 px-1'>
+    <FieldSet
+      className={cn(
+        'min-w-0',
+        open ? 'gap-4 rounded-lg border border-border p-3' : cn('border-0 p-0', hint === undefined ? 'gap-0' : 'gap-1')
+      )}
+    >
+      <FieldLegend variant='label' className={cn('mb-0', open ? 'px-1' : 'w-full px-0')}>
         <Button
           ref={triggerRef}
           type='button'
@@ -56,7 +61,7 @@ export function ConfigNodeFormAdvancedFields({
           size='sm'
           aria-expanded={open}
           aria-controls={contentId}
-          className='-mx-1 h-auto min-h-7 max-w-full py-1 text-left text-xs wrap-anywhere whitespace-normal max-md:min-h-11'
+          className='-mx-1 h-auto min-h-7 max-w-full py-1 text-left text-xs wrap-anywhere whitespace-normal'
           onMouseDown={(event) => {
             event.preventDefault();
           }}
@@ -69,7 +74,7 @@ export function ConfigNodeFormAdvancedFields({
         </Button>
       </FieldLegend>
       {hint !== undefined && <p className='text-xs text-muted-foreground'>{hint}</p>}
-      <div id={contentId} hidden={!open} className='flex flex-col gap-5'>
+      <div id={contentId} hidden={!open} className={open ? 'flex flex-col gap-5' : 'hidden'}>
         {open && children}
       </div>
     </FieldSet>

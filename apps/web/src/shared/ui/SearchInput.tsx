@@ -36,7 +36,7 @@ export function SearchInput({
       />
       <ShortcutKbd
         shortcut={SHORTCUT.Search}
-        className='absolute top-1/2 right-2 -translate-y-1/2 peer-focus:hidden peer-[:not(:placeholder-shown)]:hidden'
+        className='pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 peer-focus:invisible peer-[:not(:placeholder-shown)]:invisible'
       />
     </div>
   );

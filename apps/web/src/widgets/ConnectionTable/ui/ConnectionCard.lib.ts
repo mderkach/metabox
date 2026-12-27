@@ -28,20 +28,25 @@ const CARD_LINES: readonly { place: CardPlace; separator: string }[] = [
   { place: CARD_PLACE.Origin, separator: '·' },
 ];
 
-interface CardLine {
+export interface CardLine {
   place: CardPlace;
   separator: string;
   cells: readonly ConnectionCell[];
 }
 
-export function toCardLines(cells: readonly ConnectionCell[]): { lines: CardLine[]; traffic: ConnectionCell[] } {
-  const lines = CARD_LINES.map((line) => ({
+export function toCardLines(cells: readonly ConnectionCell[]): {
+  route: CardLine | null;
+  lines: CardLine[];
+  traffic: ConnectionCell[];
+} {
+  const populated = CARD_LINES.map((line) => ({
     ...line,
     cells: cells.filter(({ id }) => FIELD_PLACE[id] === line.place),
-  }));
+  })).filter((line) => line.cells.length > 0);
 
   return {
-    lines: lines.filter((line) => line.cells.length > 0),
+    route: populated.find((line) => line.place === CARD_PLACE.Route) ?? null,
+    lines: populated.filter((line) => line.place !== CARD_PLACE.Route),
     traffic: cells.filter(({ id }) => FIELD_PLACE[id] === CARD_PLACE.Traffic),
   };
 }
