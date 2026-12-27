@@ -9,11 +9,8 @@ export interface NodeEdit {
 }
 
 /**
- * The value as it will go into the document: `null`, an empty string, an empty
- * list and an empty object mean "no key", and an object drops its empty keys.
- * The form keeps a cleared field empty (React Hook Form reads `undefined` as
- * "take the default value"), while the draft does not add fields. `undefined`
- * means there is no key in the document itself either.
+ * Strips `null`, empty strings, empty arrays and empty objects to `undefined` so cleared
+ * RHF fields delete keys from the draft instead of writing empty values.
  */
 export function compactNode(value: unknown): unknown {
   if (value === null || value === '' || (Array.isArray(value) && value.length === 0)) {
@@ -55,16 +52,8 @@ function isEqual(left: unknown, right: unknown): boolean {
 }
 
 /**
- * Edits that turn node `before` into `after`: only the changed leaves.
- *
- * Objects are compared by keys, everything else is a whole leaf: a scalar, an
- * array, a value in place of an object. This way editing one form field gives
- * one diff line, while comments and key order inside the node stay as they
- * were, whereas writing the whole node would rewrite all of it.
- *
- * `base` is the node path in the document, leaf keys are appended to it. Empty
- * values are the same as in `compactNode`: a cleared field deletes the key.
- * JSON edits preserve explicit empty values and remove only keys absent from the edit.
+ * Computes minimal leaf edits from `before` to `after` under `base` so comments and key order
+ * stay intact. Cleared values delete keys unless `preserveEmpty` is true (JSON edits).
  */
 export function diffNode(base: JSONPath, before: unknown, after: unknown, preserveEmpty = false): NodeEdit[] {
   if (isRecord(before) && isRecord(after)) {

@@ -17,13 +17,7 @@ export const SCHEMA_DRIFT = {
 
 export type SchemaDrift = (typeof SCHEMA_DRIFT)[keyof typeof SCHEMA_DRIFT];
 
-/**
- * Compares the binary version with the schema by numbers in order: the fork
- * version `1.14.1-extended-2.7.2` carries both the upstream version and the
- * fork version.
- *
- * An unknown version is not a mismatch: there is nothing to warn about.
- */
+/** Compares the fork's `sing-box` version segments numerically against the generated schema; unknown versions report `None`. */
 export function schemaDrift(singboxVersion: string | undefined): SchemaDrift {
   if (singboxVersion === undefined || singboxVersion === '') {
     return SCHEMA_DRIFT.None;

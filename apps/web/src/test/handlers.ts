@@ -271,14 +271,8 @@ function streamSampleAt(offset: number) {
 }
 
 /**
- * Mock assembly for dev mode. The handlers and fixtures themselves live in the `__tests__`
- * of their slices, next to the code they replace. They are taken by a direct
- * path, not through the slice Public API: in a barrel they would pull msw into prod.
- *
- * The single runtime stream is assembled right here: it is one for all topics, and fixtures of different
- * slices put data into it. The daemon and proxy are connected
- * as stateful variants — node selection and the confirmation window must persist
- * until the page reloads, otherwise manual checking looks like breakage.
+ * Assembles dev-mode MSW handlers (imported directly from slice `__tests__` to keep msw out of
+ * prod barrels), wiring the unified SSE stream and stateful daemon/proxy mocks.
  */
 export function createMissingHandlers(connections = 0) {
   const walkConnections = connections > 0 ? [] : WALK_CONNECTIONS_FIXTURE;

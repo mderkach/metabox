@@ -117,11 +117,8 @@ export function isCatalogCategory(list: RuleSetList, category: string): boolean 
 }
 
 /**
- * Category filter by substring. An empty query returns the provider's
- * selection: the full listing is alphabetical and starts with `0x0` and `115`.
- * Those matching from the start go first: someone typing "goog" is looking for
- * `google`, not
- * `category-google-cn`.
+ * Filters rule-set categories by substring with prefix matches first; an empty query
+ * returns the provider's featured list instead of the raw alphabetical listing.
  */
 export function filterCategories(list: RuleSetList, query: string): string[] {
   const needle = query.trim().toLowerCase();

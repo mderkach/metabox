@@ -26,17 +26,8 @@ const ARIA_SORT = {
 } as const;
 
 /**
- * Table header.
- *
- * Sticky: there is one scroller for both axes, so the header is held by `sticky` and does not
- * live in a separate container — that would create its own horizontal
- * scrolling and slide out from under the rows.
- *
- * The sort arrow is shown on the sorted column and under the cursor: on
- * all at once it becomes noise and conveys nothing.
- *
- * Filtering by a field is set by a facet in the toolbar, and the column header carries its mark:
- * without it an empty table looks broken, not like a filter result.
+ * Sticky table header sharing the table's scroll container so horizontal scroll stays aligned.
+ * Shows sort indicators on active/hovered columns and marks columns narrowed by toolbar facets.
  */
 export function ConnectionTableHeader({
   columns,

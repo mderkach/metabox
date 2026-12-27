@@ -65,7 +65,7 @@ export function watchSequence(source: StreamSource, onGap: () => void): () => vo
   const handler = (event: MessageEvent<string>) => {
     const envelope = parseEnvelope(event);
 
-    if (envelope === null || !envelope.success) {
+    if (envelope?.success !== true) {
       return;
     }
 
@@ -99,12 +99,8 @@ function safeJson(text: string): unknown {
 }
 
 /**
- * Subscription to a stream topic. Returns an unsubscribe function: without it the handler
- * would outlive the unmount, and every reopening of the screen would add one more
- * parse of the same events.
- *
- * Data is taken out of the envelope here: the slice gets its topic, not the shape of the
- * transport.
+ * Subscribes to a single stream topic, unwrapping the transport envelope before calling `apply`.
+ * Callers must invoke the returned unsubscribe function on unmount.
  */
 export function listenTopic(source: StreamSource, topic: RuntimeTopic, apply: (data: unknown) => void): () => void {
   const handler = (event: MessageEvent<string>) => {

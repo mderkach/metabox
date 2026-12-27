@@ -68,12 +68,8 @@ export interface DeviceRouteTransaction {
 }
 
 /**
- * The running interception change and its confirmation, without the model:
- * the shell holds the confirmation window on every screen, since checking the
- * connection on another screen is exactly what the window asks for. The change
- * id is taken from the daemon status, not from the `PUT` response, so the
- * window survives a page reload. The shell alone calls it, and it alone rereads
- * the model after a change.
+ * Tracks the active dataplane interception transaction from `/api/status` (surviving reloads)
+ * and refreshes the dataplane model on completion. Mounted once in the shell.
  */
 export function useDeviceRouteTransaction(): DeviceRouteTransaction {
   const route = useTransaction();

@@ -20,13 +20,7 @@ export interface RuntimeSample {
   data: () => unknown;
 }
 
-/**
- * Mock of the single runtime stream: SSE frames in the daemon envelope.
- *
- * Lives in the test harness, not in a slice: the stream is one for all topics, and fixtures of
- * different slices put data into it — the mock assembly point collects them.
- * No domain knowledge here, only framing.
- */
+/** Domain-free SSE envelope mock for `GET /api/events` shared by slice fixtures in the test harness. */
 export function runtimeStreamHandler(samples: RuntimeSample[], interval: number) {
   return http.get(DAEMON_ENDPOINT.events(), () => {
     const encoder = new TextEncoder();

@@ -5,13 +5,8 @@ import (
 	"reflect"
 )
 
-// A routing rule embeds an action, and an action is a union by the field
-// action. In JSON both lie on one level, so the object
-// has to be multiplied: as many forms of the rule as there are action variants.
-//
-// The common fields are moved into a separate schema, and variants are printed as
-// an extension: otherwise six dozen rule fields would be duplicated in
-// each variant.
+// expand multiplies a struct with embedded tagged unions (such as a routing rule's
+// action) into flat variant schemas extending a shared base schema.
 func (w *walker) expand(base *schema, t reflect.Type, path string) []*schema {
 	object := &schema{kind: kindObject, base: base.base}
 	object.fields = append(object.fields, base.fields...)

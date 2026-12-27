@@ -14,19 +14,9 @@ const REBASE = {
 } as const;
 
 /**
- * Writes a form on every user change, with no save step. `write` returns
- * whether it held back a removal: an emptied key is removed when focus leaves
- * the form, not at the first erased character, otherwise the key typed back
- * would move to the end of its object. A held-back removal is also written on
- * unmount, unless `isReplaced` says the target was replaced from outside.
- *
- * Once focus leaves the form with every write done and accepted, the written
- * values become the form baseline: `keepDirtyValues` then guards only what is
- * typed after it, and an outside edit of a field changed earlier reaches the
- * form. A form with an invalid field is not rebased: its values are not in the
- * document yet.
- *
- * The returned ref goes on the `<form>`.
+ * Writes valid form edits immediately without a Save button, deferring emptied-key removals
+ * until blur or unmount (unless `isReplaced()` is true) so retyping preserves JSON key order.
+ * Rebases the form baseline on blur once all writes succeed; attach the returned ref to `<form>`.
  */
 export function useWriteOnChange<TValues extends FieldValues, TContext, TOutput>(
   form: UseFormReturn<TValues, TContext, TOutput>,

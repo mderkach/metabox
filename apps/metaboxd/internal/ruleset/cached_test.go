@@ -77,3 +77,38 @@ func TestCachedRuleSetsReusesStableSnapshotAndChecksAddress(t *testing.T) {
 		t.Fatalf("cached sets = %+v, %v, calls = %d; want fresh read and address mismatch", got, err, calls)
 	}
 }
+
+func TestCachedRuleSetsDegradesOnLowHeadroomAndRecoversWhenMemoryFrees(t *testing.T) {
+	fixture, err := os.ReadFile("../cachefile/testdata/cache.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "cache.db")
+	if err := os.WriteFile(path, fixture, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	availRAM := int64(8 << 20)
+	snapshots := cachefile.NewSnapshotterWithOptions(cachefile.SnapshotterOptions{
+		MaxBytes:       cachefile.DefaultMaxSnapshotSize,
+		TmpHeadroom:    cachefile.DefaultTmpHeadroom,
+		MemoryHeadroom: cachefile.DefaultMemoryHeadroom,
+		TempDir:        t.TempDir(),
+		MemAvailable:   func() (int64, bool, error) { return availRAM, true, nil },
+		TmpAvailable:   func(string) (int64, error) { return 64 << 20, nil },
+	})
+
+	config := cachedConfig(`{"experimental":{"cache_file":{"enabled":true,"cache_id":"router"}},"route":{"rule_set":[{"type":"remote","tag":"geo-binary","url":"https://example.test/remote.srs"}]}}`)
+	reader := NewCachedReader(&config, func(context.Context, string) string { return path }).WithSnapshotter(snapshots)
+
+	degraded, err := reader.Read(t.Context())
+	if err != nil || len(degraded) != 1 || degraded[0].State != contract.CachedRuleSetStateCacheUnavailable {
+		t.Fatalf("under low RAM got (%+v, %v), want cache_unavailable without handler error", degraded, err)
+	}
+
+	availRAM = 128 << 20
+	recovered, err := reader.Read(t.Context())
+	if err != nil || len(recovered) != 1 || recovered[0].State != contract.CachedRuleSetStateCached || recovered[0].CheckedAt == nil {
+		t.Fatalf("after RAM recovery got (%+v, %v), want cached metadata", recovered, err)
+	}
+}

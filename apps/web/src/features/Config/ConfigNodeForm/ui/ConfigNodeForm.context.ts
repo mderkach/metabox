@@ -6,12 +6,8 @@ import type { NodeRegistry } from '@entities/Config';
 export const RAW_PARSE_ERROR = 'parse';
 
 /**
- * Raw fields with unparsed JSON: field name to the form value at which the text
- * did not parse. Such a field keeps its previous value, and the resolver will
- * pass it, so this table stops the write. An entry goes stale when the field
- * value changed from outside: the field text is then rewritten with the new
- * value. There is one table per form and it does not change: the context over
- * the form does not redraw it.
+ * Stable per-form map of raw-JSON fields with parse errors (field name -> last valid value)
+ * used to block writes while preserving previous form state without triggering context rerenders.
  */
 export const RawFailuresContext = createContext<Map<string, unknown>>(new Map());
 

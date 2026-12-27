@@ -18,18 +18,8 @@ import {
 import { isSessionLost, reconnectDelay, watchSequence } from '@shared/api';
 
 /**
- * The single runtime stream lives in the shell, not on screens: a screen
- * declares that it watches the stream, and one place opens and closes it.
- * Otherwise reopening a screen would create one more subscription on top of the
- * previous one.
- *
- * One stream serves all topics: traffic, memory, connections and service state
- * arrive in the daemon envelope, not through three sockets to the Clash API.
- *
- * On a hidden tab the stream is closed, like the log stream: the browser gives an
- * origin six HTTP/1.1 connections, and background tabs holding theirs would leave
- * the log stream of the visible one waiting. A tab that becomes visible again opens
- * the stream anew and refetches what it missed.
+ * Owns the single shell-level SSE runtime stream when any screen subscribes to runtime topics.
+ * Closes while the tab is hidden to stay within the browser's 6 HTTP/1.1 connection limit, then reopens and refetches.
  */
 export function useRuntimeStreams(): void {
   const queryClient = useQueryClient();

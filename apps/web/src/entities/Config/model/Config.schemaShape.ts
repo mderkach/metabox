@@ -231,11 +231,8 @@ function planShape(schema: z.core.$ZodObject, parent: string[]): FieldPlan[] {
 }
 
 /**
- * Node form plan: the fields of the schema object in schema order, nested objects as
- * groups. A schema that is not an object has no fields.
- *
- * The only place in the panel that reads Zod's internal representation
- * (`_zod.def`): a Zod major bump touches only this module.
+ * Builds the ordered form field plan from a Zod object schema (empty for non-objects).
+ * Isolates all `_zod.def` introspection to this module for Zod upgrades.
  */
 export function toFieldPlan(schema: z.core.$ZodType): FieldPlan[] {
   const inner = unwrap(schema);

@@ -201,7 +201,7 @@ func (b *BlockedCounter) run(ctx context.Context) {
 			followCtx, stop = context.WithCancel(ctx)
 			// Clearing the panel's log must not discard samples from the daemon's uptime.
 			stream, err = b.reader.startFollow(followCtx, src, filter{min: rank(LevelDebug)}, b.observe, func() {},
-				fileFollowOptions{watchMissing: true, onGap: b.markGap})
+				fileFollowOptions{watchMissing: true, onGap: b.markGap, omitTime: true, lineFilter: mightContainBlockedLine})
 			if err != nil {
 				stop()
 			} else {

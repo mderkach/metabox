@@ -226,3 +226,32 @@ func TestVolumeKeepsPreviouslyUnattributedBytesOutOfCurrentRate(t *testing.T) {
 		}
 	})
 }
+
+func TestVolumeShrinksFlowTableAfterBurstWithoutLosingTotals(t *testing.T) {
+	var volume history.Volume
+	const burst = 600
+	flows := make([]history.Flow, burst)
+	var total int64
+	for i := range burst {
+		flows[i] = history.Flow{
+			ID:       string(rune('a'+(i%26))) + "-" + time.Duration(i).String(),
+			Kind:     history.KindProxy,
+			Outbound: "proxy",
+			Server:   "edge",
+			Bytes:    100,
+		}
+	}
+	volume.Observe(0, nil)
+	total = burst * 100
+	volume.Observe(total, flows)
+
+	total += 150
+	volume.Observe(total, []history.Flow{{
+		ID: flows[0].ID, Kind: history.KindProxy, Outbound: "proxy", Server: "edge", Bytes: 200,
+	}})
+
+	got := volume.Traffic()
+	if got.Split.Proxy != total || got.Outbounds["proxy"].Bytes != total || got.Servers["edge"].Bytes != total {
+		t.Fatalf("after burst shrink got %+v, want %d bytes retained", got, total)
+	}
+}

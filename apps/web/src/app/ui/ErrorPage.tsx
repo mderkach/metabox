@@ -9,11 +9,8 @@ import { Button, Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia,
 import { APP_NS } from '../i18n';
 
 /**
- * An error the section did not handle itself. Sections show source failures in
- * their own blocks; what arrives here is a failure of the panel itself. The
- * user needs to know that nothing happened to the router and what to do next;
- * the exception text is needed only for a report and sits under a disclosure.
- * The sidebar stays: the boundary is inside the shell.
+ * Fallback boundary inside the shell for unhandled panel errors (keeping the sidebar usable).
+ * Reassures the user that the router is unaffected and tucks raw exception details under a disclosure.
  */
 export function ErrorPage({ error }: ErrorComponentProps) {
   const { t } = useTranslation(APP_NS);

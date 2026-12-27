@@ -31,10 +31,10 @@ export function OverviewTrafficDetails({
   return (
     <div className='grid items-stretch gap-4 xl:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.25fr)]'>
       <Card className={cn(CARD_FLUSH, '@container h-full')}>
-        <div className='flex h-full flex-col xl:flex-row'>
+        <div className='flex h-full flex-col'>
           <ul
             aria-label={t('traffic.label')}
-            className='grid min-w-0 grow content-stretch gap-px bg-border @3xs:grid-cols-2'
+            className='grid min-w-0 shrink-0 content-stretch gap-px bg-border @3xs:grid-cols-2'
           >
             <OverviewTile
               label={t('traffic.down')}
@@ -52,7 +52,7 @@ export function OverviewTrafficDetails({
             />
           </ul>
 
-          <div className='flex min-w-0 flex-col justify-center border-t border-border px-4 py-4 xl:w-1/2 xl:border-t-0 xl:border-l'>
+          <div className='flex min-w-0 flex-1 flex-col justify-center border-t border-border px-4 py-4'>
             {!runtime.trafficChartAvailable ? (
               <p className='text-sm text-muted-foreground'>
                 <MissingReading reason={t('traffic.noData')} />
@@ -63,6 +63,7 @@ export function OverviewTrafficDetails({
                 sampledAt={runtime.trafficAt}
                 peakDown={runtime.peakDown}
                 peakUp={runtime.peakUp}
+                className='h-44 flex-1 xl:min-h-56 2xl:min-h-44'
               />
             )}
           </div>
@@ -73,7 +74,7 @@ export function OverviewTrafficDetails({
         <div className='*:h-full'>
           <OverviewActivity connectionsTo={connectionsTo} runtime={runtime} />
         </div>
-        <Card className={cn(CARD_FLUSH, 'flex h-full flex-col justify-between divide-y divide-border')}>
+        <Card className={cn(CARD_FLUSH, 'flex h-full flex-col divide-y divide-border')}>
           {shares}
           <ConnectionSummaryVolume
             embedded

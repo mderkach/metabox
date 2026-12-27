@@ -40,16 +40,8 @@ export interface ConnectionTableEmpty {
 const NO_FILTERED_COLUMNS: ReadonlySet<ConnectionField> = new Set();
 
 /**
- * Tab body: header with sorting, virtualized rows and a footer with
- * the counter.
- *
- * Memoized for the hidden tab: under `Activity` it rerenders
- * at lowered priority on every new prop, and the screen gives it a frozen
- * row set and stable callbacks — and the body does not rerender at all.
- *
- * One thing matters here and is easy to break by an edit: there is one scroller for both axes, and
- * the header inside it is sticky. A vertical viewport inside a horizontal one
- * creates its own horizontal scrolling and slides out from under the header.
+ * Memoized virtualized connection table body (avoids hidden-tab rerenders under `Activity`).
+ * Keeps one shared scroller for both axes so the sticky header stays aligned during horizontal scroll.
  */
 function ConnectionTableBodyProto({
   rows,

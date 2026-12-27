@@ -29,15 +29,8 @@ const NO_EDITS: ReadonlySet<string> = new Set();
 const NO_OUTBOUND_TYPES: ReadonlyMap<string, string> = new Map();
 
 /**
- * Rule list in file order: toolbar, column header, virtualized rows
- * and a footer with a counter.
- *
- * There is no sorting in the list and never will be: rules are checked top to bottom, and
- * a reordered list would show an order that does not exist in
- * routing.
- *
- * Virtualized — a config can have up to 500 rules — so the table
- * is built with roles, not the `table` tag: rows are positioned absolutely.
+ * Virtualized rule list strictly in file order (never sortable, since sing-box evaluates top to bottom).
+ * Uses ARIA table roles rather than `<table>` because virtualized rows are absolutely positioned.
  */
 export function RuleTable({
   rules,

@@ -4,15 +4,8 @@ import type { ConnectionRow } from '@entities/Connection';
 import { REFRESH_INTERVAL } from '@widgets/ConnectionTable';
 
 /**
- * Shown row set, updated no more often than the given interval.
- *
- * Throttling lives on the screen, not in the store: the history ring there is
- * labeled "per minute" at a one-second snapshot step, and a stretched step
- * would turn a minute into a quarter of an hour. The overview summary is
- * computed there and for the same reason stays live.
- *
- * With `Live` the set is served without delay: an extra state frame every
- * second would cost more than the delay itself.
+ * Throttles displayed connection rows to `interval` at screen level (bypassed for `Live`),
+ * leaving the store's 1 Hz history ring and overview summary unthrottled.
  */
 export function useThrottledRows(rows: ConnectionRow[], interval: number): ConnectionRow[] {
   const latest = useRef(rows);

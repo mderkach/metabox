@@ -8,17 +8,9 @@ import (
 	"strings"
 )
 
-// The secret catalogue is the list of config keys whose values are credentials. The fork
-// has no type for them: a password is a plain string, key material a Listable[string], so
-// the only mark is the field name, and the rule is by name. The catalogue is printed into
-// both artifacts, and the panel forms and the daemon's MCP mask hide the listed keys
-// whole wherever they appear; a key is matched in lower case.
-//
-// A field is a credential when its JSON name ends with one of secretSuffixes or is one of
-// secretNames, and is not one of publicKeys. The suffix catches every compound the fork
-// forms (client_key, mca_key_password, private_key_passphrase, zone_token, mesh_psk) and
-// leaves the neighbours that only point at a secret or describe it (key_path,
-// mesh_psk_file, secret_path, key_id, key_type, password_authentication_disabled).
+// Credential keys are matched case-insensitively by suffix or exact name (excluding
+// publicKeys) because the fork uses plain string types for secrets. Suffix matching
+// catches compounds (client_key, mesh_psk) while skipping metadata (key_path, key_id).
 var (
 	secretSuffixes = []string{"key", "password", "secret", "token", "psk", "passphrase", "uuid"}
 

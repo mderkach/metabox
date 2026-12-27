@@ -11,11 +11,8 @@ export interface ScrollEdges {
 }
 
 /**
- * Tracks on which side of a horizontal scroller hidden content
- * remains: the edge fades out with a gradient by it, and the strip does not look cut off.
- * Recomputed on scroll and on resize of the scroller and its children.
- * `content` changes together with the set of children: a new child does not
- * get under observation by itself.
+ * Tracks whether a horizontal scroller has overflow at its start/end edges for fade gradients.
+ * Pass `content` changing with the child set so new children are observed by ResizeObserver.
  */
 export function useScrollEdges(ref: RefObject<HTMLElement | null>, content: unknown): ScrollEdges {
   const [edges, setEdges] = useState<ScrollEdges>({ start: false, end: false });

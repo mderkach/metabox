@@ -6,6 +6,7 @@ import { BYTE_STEPS, toValueScale } from '@shared/lib/chart';
 import { formatRate } from '@shared/lib/format';
 import { useReducedMotion } from '@shared/lib/media';
 import { useStickyCeiling } from '@shared/lib/useStickyCeiling';
+import { cn } from '@shared/lib/utils';
 import {
   Plot,
   SkeletonRows,
@@ -28,16 +29,8 @@ const TONES: readonly PlotTone[] = [
 ];
 
 /**
- * Traffic over a minute as two mirrored areas: incoming up from the axis,
- * outgoing down. The scale is shared between the halves: with one for each, visually equal
- * areas would differ several times over, and directions could not be compared
- * by the picture.
- *
- * Time is always a minute up to "now". The scale is from the peak of that minute, not below
- * `TRAFFIC_MIN_CEILING`: the peak over the whole daemon uptime would keep an ordinary minute
- * pressed to zero. The scale grows at once and shrinks only when the peak fell
- * fourfold (`useStickyCeiling`) — otherwise it would rebuild every time
- * a burst leaves past the left edge.
+ * One-minute mirrored download/upload area chart sharing one symmetric Y scale (`>= TRAFFIC_MIN_CEILING`).
+ * Scale grows immediately and shrinks only after a 4x drop (`useStickyCeiling`) to avoid constant rescaling.
  */
 export function DaemonTraffic({
   samples,
@@ -45,6 +38,7 @@ export function DaemonTraffic({
   peakDown,
   peakUp,
   historical = false,
+  className,
 }: {
   samples: TrafficSample[];
   /** When the last point arrived, epoch milliseconds; `null` means no points yet. */
@@ -52,6 +46,7 @@ export function DaemonTraffic({
   peakDown: number;
   peakUp: number;
   historical?: boolean;
+  className?: string;
 }) {
   const { t } = useTranslation(DAEMON_TRAFFIC_NS);
   const reducedMotion = useReducedMotion();
@@ -86,7 +81,7 @@ export function DaemonTraffic({
   useFollowNow(chart, TRAFFIC_WINDOW_SECONDS, TRAFFIC_STEP_SECONDS, followNow);
 
   if (sampledAt === null || samples.length < MIN_POINTS) {
-    return <SkeletonRows rows={1} rowClassName='h-44' className='p-0' />;
+    return <SkeletonRows rows={1} rowClassName={cn('h-44', className)} className='p-0' />;
   }
 
   return (
@@ -97,7 +92,7 @@ export function DaemonTraffic({
       scales={scales}
       onChart={setChart}
       label={t('chart.label', { window: t('window.minute'), down: formatRate(peakDown), up: formatRate(peakUp) })}
-      className='h-44'
+      className={cn('h-44', className)}
     />
   );
 }

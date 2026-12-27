@@ -17,12 +17,8 @@ export interface UnbuiltNode {
 }
 
 /**
- * Document nodes that are not in the binary build. The document is read as is,
- * not through the schema: the warning is needed for a config that failed
- * parsing too.
- *
- * `tags` is `null` when the binary was not read: then nothing is known about
- * the build contents, and the list is empty, not full.
+ * Lists document nodes requiring build tags missing from `tags` (reading raw nodes so broken configs still warn).
+ * Returns empty when `tags` is `null` (binary build composition unknown).
  */
 export function findUnbuiltNodes(config: ConfigDocument | null, tags: readonly string[] | null): UnbuiltNode[] {
   if (config === null || tags === null) {
@@ -199,15 +195,8 @@ export function findUnbuiltOptions(config: ConfigDocument | null, tags: readonly
 const OPTION_TAGS: ReadonlyMap<string, string> = new Map(Object.entries(BUILD_TAG_OF_OPTION));
 
 /**
- * Build tag of an option missing from the binary build, by the field path
- * inside a node: `tls.utls` and everything under it is `with_utls`. The path is
- * matched against the `BUILD_TAG_OF_OPTION` keys together with ancestors, so a
- * field lifted by the form out of its group (`tls.utls.fingerprint`) is marked
- * the same way as the group.
- *
- * `null` means the path is not an option from the table, the tag is in the
- * build, or the binary was not read (`tags` is `null`): then nothing is known
- * about the build contents.
+ * Returns the missing build tag for a node option `path` (matching ancestor prefixes like `tls.utls`),
+ * or `null` when the option is unmapped, already included in `tags`, or `tags` is unknown.
  */
 export function unbuiltOptionOf(path: string, tags: readonly string[] | null, type?: string): string | null {
   if (tags === null) {

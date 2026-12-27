@@ -7,11 +7,8 @@ import { cn } from '@shared/lib/utils';
 import { PROXIES_NS } from '../i18n/Proxies.namespace.generated';
 
 /**
- * The core has already replaced the node set by the time the panel sees it, so
- * the warning names what is left and where to look, not a way to undo it.
- *
- * The status region stays in the row while empty: text that appears after a
- * manual update is announced, a drop already there on opening is not.
+ * Advisory warning when a subscription shrunk (the core already replaced the set).
+ * Keeps an empty status region mounted so only post-update drops are announced to screen readers.
  */
 export function ProxyProviderNodeDrop({ change }: { change: ProviderNodeChange }) {
   const { t } = useTranslation(PROXIES_NS);

@@ -96,14 +96,7 @@ const ROW_PADDING = 1.75;
 const ROW_ACTIONS_WIDTH = 3.5;
 const RULE_MIN_WIDTH = 9;
 
-/**
- * Minimum table width for the visible column set.
- *
- * Computed rather than taken as a constant: one width for all sets would mean
- * that hiding columns does not narrow the table. One value for the row, the sticky header
- * and the row container — when they diverge, the header background breaks off in the middle
- * of scrolling.
- */
+/** Computes shared min-width for header, row container, and rows from visible columns so sticky headers never clip on horizontal scroll. */
 export function toTableMinWidth(columns: readonly Pick<ConnectionTableColumn, 'def'>[]): string {
   const cells = columns.reduce((sum, { def }) => sum + def.meta.width, ROW_ACTIONS_WIDTH);
   const gaps = columns.length * CELL_GAP;
@@ -111,34 +104,15 @@ export function toTableMinWidth(columns: readonly Pick<ConnectionTableColumn, 'd
   return `${String(cells + gaps + ROW_PADDING)}rem`;
 }
 
-/**
- * Definition with a narrowed identifier and a required `meta`. The library holds
- * `id` as a string and `meta` as optional; for our columns both are guaranteed, and
- * the header and row read the definition from here, not via the table state —
- * otherwise type casts appear.
- *
- * The type of an accessor column, not the general `ColumnDef`: that one is a union, and `accessorFn` is
- * optional in it. All columns of this table compute the value by a function, and
- * a column without one must be a compile error, not silently unsortable.
- */
+/** Narrowed accessor column definition guaranteeing typed `id`, required `meta`, and a mandatory `accessorFn` for sorting. */
 export type ConnectionColumnDef = AccessorFnColumnDef<ConnectionTableFeatures, ConnectionRow> & {
   id: ConnectionField;
   meta: ConnectionColumnMeta;
 };
 
 /**
- * Connection table columns.
- *
- * One column is one field, one sort key, one filter; filtering by a field is
- * a facet in the screen toolbar, not a header filter. Source and host are separated
- * because they are different axes — who started and where it was going; rule, outbound and
- * chain are separated because they are three links of a causal chain: why it matched,
- * what was decided, what it went through. A composite cell remains only where two
- * values read as one fact and are not requested separately: the incoming and
- * outgoing direction of one quantity.
- *
- * Speed and volume are also different questions: "who is eating the channel now" and "who has
- * downloaded the most overall", so they have separate columns and separate sort keys.
+ * Connection table column definitions (one field and sort key per column; source/host,
+ * rule/outbound/chain, and rate/volume stay separate axes, while in/out pairs stay combined).
  */
 export const CONNECTION_COLUMNS: readonly ConnectionColumnDef[] = [
   {
@@ -221,14 +195,7 @@ export interface ConnectionTableColumn {
   column: Column<ConnectionTableFeatures, ConnectionRow>;
 }
 
-/**
- * Column descriptions in the order the user chose.
- *
- * Order is stored as a list of identifiers and survives panel versions:
- * an unfamiliar identifier is skipped, and a column absent from the list —
- * new or from a view saved before reordering — goes after the ordered ones in
- * definition order. An empty list means definition order.
- */
+/** Orders `CONNECTION_COLUMNS` by persisted IDs, skipping unknown IDs and appending unlisted columns in definition order. */
 export function toOrderedColumns(order: ColumnOrderState): ConnectionColumnDef[] {
   const position = new Map(order.map((id, index) => [id, index]));
 
@@ -237,15 +204,7 @@ export function toOrderedColumns(order: ColumnOrderState): ConnectionColumnDef[]
     .map(({ def }) => def);
 }
 
-/**
- * Table columns in the chosen order.
- *
- * The walk goes over our own definitions, not `getVisibleLeafColumns`: there
- * `id` is a string and `meta` is optional, while here both are guaranteed. Filtering by
- * visibility is done by the caller. The field picker works without the table model and
- * reads the view directly via `toOrderedColumns`: the connection tabs have
- * one toolbar, and each has its own model.
- */
+/** Pairs `table` columns with our typed `ConnectionColumnDef` in user order (avoiding untyped `getVisibleLeafColumns`). */
 export function toTableColumns(
   table: Table<ConnectionTableFeatures, ConnectionRow>,
   order: ColumnOrderState

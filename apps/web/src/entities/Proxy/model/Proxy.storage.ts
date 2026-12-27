@@ -5,12 +5,8 @@ import type { ProvidersSeen } from './Proxy.nodeDrop';
 const STORAGE_KEY = 'metabox.proxy.providers';
 
 /**
- * The core updates subscriptions on its own schedule, usually while the panel
- * is closed, so the counts seen last time are kept in the browser: a shrunk set
- * is noticed on the next look, not only right after a manual update.
- *
- * The record outlives panel versions and is read with a schema: a foreign
- * shape means "nothing seen yet".
+ * Persisted subscription node counts so background core updates that shrink a set are flagged on next visit.
+ * Unrecognized shapes from older/newer panel versions are treated as empty.
  */
 const StoredSeenSchema = z.record(
   z.string(),

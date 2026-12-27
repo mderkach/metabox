@@ -251,11 +251,8 @@ function sectionsOf(node: Node | undefined): JsoncOutlineEntry[] {
 }
 
 /**
- * Outline of the config text: root properties and, under them, their object and
- * array properties — the second level is needed because `route.rules` and `dns.servers`
- * lie on it. Offsets are counted over the source bytes, so they are correct in a
- * file with comments too. Parsing tolerates errors: on broken text the outline
- * returns what the parser managed to collect — usually everything up to the error.
+ * Extracts a two-level outline (root keys plus their object/array children like `route.rules`)
+ * with source-byte offsets. Error-tolerant: returns entries collected up to any syntax error.
  */
 export function jsoncOutline(text: string): JsoncOutlineEntry[] {
   const tree = parseTree(text, undefined, DIALECT);

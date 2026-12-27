@@ -5,14 +5,7 @@ import { Button, Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle,
 
 import { CONNECTIONS_NS } from '../i18n/Connections.namespace.generated';
 
-/**
- * Empty list states.
- *
- * "Waiting for a snapshot" is separate from "empty": before the first stream
- * frame nothing is known about connections, and the phrase "no connections" is
- * untrue at that moment. "Empty because of selection" is the third screen, with
- * a button that brings the list back.
- */
+/** Distinguishes awaiting the first snapshot (`pending`), filtered-empty (`filtered`), and truly empty connection lists. */
 export function ConnectionsEmpty({
   filtered,
   pending,

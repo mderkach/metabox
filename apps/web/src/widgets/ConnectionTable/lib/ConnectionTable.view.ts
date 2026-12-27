@@ -117,12 +117,8 @@ export interface ConnectionView extends StoredView {
 }
 
 /**
- * Connection list view: sorting, visible columns and their order, density
- * and refresh rate. The setting is personal, like theme and language: several people open
- * the router panel, and one shared for all would be a limitation.
- *
- * The view object is stable between snapshots: it goes into the memoized table
- * body, and a new reference on every tick would rerender the hidden tab.
+ * Per-browser persisted connection table view preferences (columns, order, density, refresh).
+ * Returns a stable reference between snapshots so memoized hidden tabs do not rerender on ticks.
  */
 export function useConnectionView(): ConnectionView {
   const [view, setView] = useState(readView);

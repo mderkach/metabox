@@ -16,15 +16,8 @@ import { RULE_SET_COLUMN, RULE_SET_COLUMNS } from './RuleSetColumns';
 import { RuleSetDetails } from './RuleSetDetails';
 
 /**
- * Rule set row.
- *
- * The rule set name is the first thing read: rules reference it. Below
- * comes the origin — whose list the route trusts — then what the device knows
- * about the file, and on the right what the rule set was attached for in the
- * first place: how many rules use it.
- *
- * Below `md` the row is a card, and a cell without a value folds away there: a column
- * of dashes under every remote set would only repeat that the source is silent.
+ * Rule set list row showing tag, origin, file status, and linked rule count.
+ * Collapses into a card below `md`, omitting empty cells instead of rendering placeholder dashes.
  */
 function RuleSetRowProto({
   set,

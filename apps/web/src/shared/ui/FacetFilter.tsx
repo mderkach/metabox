@@ -40,14 +40,8 @@ function focusOption(list: HTMLDivElement | null, index: number) {
 }
 
 /**
- * Facet: a toolbar button and a list of values under it. Several values are
- * selected at once, each with a counter of the rows its selection will add.
- *
- * The button names the selection itself: one value by its label, several by a
- * number. Otherwise a selection hidden in a popover looks like vanished rows.
- *
- * Keyboard: from search, the down arrow leads into the list, in the list arrows
- * move over values, space and Enter toggle a value, Esc closes the popover.
+ * Multi-select facet filter button with per-option row counts; displays the selected label
+ * or count on the trigger so active filters stay visible when the popover is closed.
  */
 export function FacetFilter({
   label,

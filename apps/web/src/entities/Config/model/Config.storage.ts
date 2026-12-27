@@ -5,13 +5,8 @@ import { fingerprint } from '@shared/lib/fingerprint';
 const STORAGE_KEY = 'metabox.config.draft';
 
 /**
- * Draft in the browser. `base` is the `fingerprint` of the config text the
- * draft was made from, not the text: the record only has to tell that the
- * config on the device moved, and a second copy of the config with its node
- * secrets has no place in the storage.
- *
- * The record outlives panel versions, so it is read with a schema: a foreign
- * shape means "no draft", not a crash at startup.
+ * Persisted draft schema; stores only the base config `fingerprint` (never a second copy
+ * with secrets) and ignores unrecognized shapes across panel versions.
  */
 const StoredDraftSchema = z.object({
   base: z.string().nullable(),

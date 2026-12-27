@@ -93,17 +93,8 @@ export const RuleEditSchema = z.object({
 export type RuleEditModel = z.infer<typeof RuleEditSchema>;
 
 /**
- * The edit that will go into the config node.
- *
- * `outbound` goes only for `route`: other actions have no such field in the
- * schema, and a written empty tag would add an edit to the diff that the user
- * did not make. An empty tag for `route` is a form error, not a reason to write
- * an empty string.
- *
- * `rule_set` and conditions go only when non-empty: an empty list would stay in
- * the node as a field that checks nothing, and a removed condition removes the
- * field. The port is written as a number: that is how the sing-box schema
- * expects it.
+ * Validates and transforms rule form values into a minimal config node: `outbound` is kept
+ * only for `route`, empty `rule_set`/condition lists are omitted, and ports are numeric.
  */
 export const RuleEditAdapterSchema = RuleEditSchema.refine(
   (data) => data.action !== RULE_ACTION.Route || data.outbound.length > 0,

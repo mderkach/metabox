@@ -172,11 +172,8 @@ export interface NodeTypeSection {
 }
 
 /**
- * Registry types for selection, by name. A type outside the binary build is not
- * disabled but marked: a config is also built for another binary, and
- * the mark names the consequence. `builtTags` is `null` until the daemon has
- * read the binary: nothing is known about the build contents then, and there
- * are no marks.
+ * Lists selectable registry types, marking (not disabling) types absent from `builtTags`.
+ * When `builtTags` is `null` (binary unread), no build-tag warnings are shown.
  */
 export function nodeTypeOptions(registry: NodeRegistry, builtTags: readonly string[] | null): NodeTypeOption[] {
   return nodeVariants(registry)
@@ -193,11 +190,8 @@ export function nodeTypeOptions(registry: NodeRegistry, builtTags: readonly stri
 }
 
 /**
- * Outbound and inbound types grouped by what they do: a newcomer looks for a
- * proxy protocol (outbound) or for what a home router needs (inbound) and does
- * not have to tell them from the rest by name. A fork type without an entry goes
- * to the last group of its registry: it is still choosable. Other registries are
- * one ungrouped list.
+ * Groups outbound and inbound types by role, placing unmapped fork types into the last group
+ * so they remain selectable; other registries stay a single ungrouped list.
  */
 export function nodeTypeSections(options: readonly NodeTypeOption[], registry: NodeRegistry): NodeTypeSection[] {
   const groups = REGISTRY_GROUPS[registry];

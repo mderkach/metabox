@@ -81,21 +81,25 @@ type latencyPoint struct {
 }
 
 type serverLatency struct {
-	listed bool
-	recent []latencyPoint
-	hours  []latencyPoint
-
-	openHour   time.Time
+	recent     []latencyPoint
+	hours      []latencyPoint
 	openValues []uint16
-	openNext   int
-	openMedian int
 
-	lastCore time.Time
-	coreLive bool
-	manualAt time.Time
-	last     latencyPoint
-	levels   [latencySlowChecks]int
-	checks   int
+	openHourNS int64
+	lastCoreNS int64
+	manualAtNS int64
+	last       latencyPoint
+
+	levels     [latencySlowChecks]int32
+	openMedian int32
+	openNext   uint8
+	checks     uint8
+
+	listed      bool
+	coreLive    bool
+	hasOpenHour bool
+	hasLastCore bool
+	hasManual   bool
 }
 
 // NewLatency builds an empty history.
@@ -160,12 +164,14 @@ func (l *Latency) RecordManual(epoch, tag string, at time.Time, delayMS int, suc
 		row = &serverLatency{listed: true}
 		l.servers[tag] = row
 	}
-	if !at.After(row.manualAt) {
+	atNS := at.UnixNano()
+	if row.hasManual && atNS <= row.manualAtNS {
 		return
 	}
 
 	row.markListed()
-	row.manualAt = at
+	row.manualAtNS = atNS
+	row.hasManual = true
 	row.coreLive = success
 	if !success {
 		delayMS = -1
@@ -178,6 +184,7 @@ func (l *Latency) accepts(epoch string) bool {
 }
 
 func (l *Latency) updateMembership(at time.Time, listed map[string]*LatencySample) {
+	atNS := at.UnixNano()
 	cutoff := at.Add(-latencyHours * time.Hour).UnixNano()
 	var retired []string
 	for tag, row := range l.servers {
@@ -186,7 +193,7 @@ func (l *Latency) updateMembership(at time.Time, listed map[string]*LatencySampl
 
 			continue
 		}
-		if row.manualAt.After(at) {
+		if row.hasManual && row.manualAtNS > atNS {
 			continue
 		}
 		row.resetCurrent()
@@ -199,6 +206,17 @@ func (l *Latency) updateMembership(at time.Time, listed map[string]*LatencySampl
 	}
 
 	if len(l.servers) >= MaxLatencyServers && len(retired) == 0 {
+		return
+	}
+
+	hasNew := false
+	for tag := range listed {
+		if tag != "" && l.servers[tag] == nil {
+			hasNew = true
+			break
+		}
+	}
+	if !hasNew {
 		return
 	}
 
@@ -262,9 +280,11 @@ func (r *serverLatency) markListed() {
 }
 
 func (r *serverLatency) resetCurrent() {
-	r.lastCore = time.Time{}
+	r.lastCoreNS = 0
+	r.hasLastCore = false
 	r.coreLive = false
-	r.manualAt = time.Time{}
+	r.manualAtNS = 0
+	r.hasManual = false
 	r.last = latencyPoint{}
 	r.checks = 0
 }
@@ -273,7 +293,8 @@ func (r *serverLatency) observe(at time.Time, sample *LatencySample) {
 	if sample != nil && sample.Pending {
 		return
 	}
-	if at.Before(r.manualAt) {
+	atNS := at.UnixNano()
+	if r.hasManual && atNS < r.manualAtNS {
 		return
 	}
 
@@ -286,13 +307,18 @@ func (r *serverLatency) observe(at time.Time, sample *LatencySample) {
 		return
 	}
 
-	if sample.At.After(at) || !sample.At.After(r.lastCore) || !validDelay(sample.DelayMS) {
+	if sample.At.IsZero() {
+		return
+	}
+	sampleNS := sample.At.UnixNano()
+	if sampleNS > atNS || (r.hasLastCore && sampleNS <= r.lastCoreNS) || !validDelay(sample.DelayMS) {
 		return
 	}
 
-	r.lastCore = sample.At
+	r.lastCoreNS = sampleNS
+	r.hasLastCore = true
 	// A manual result has already recorded the core cache write that preceded it.
-	if !sample.At.After(r.manualAt) {
+	if r.hasManual && sampleNS <= r.manualAtNS {
 		return
 	}
 
@@ -316,11 +342,11 @@ func (r *serverLatency) record(at time.Time, delayMS int) {
 		r.recent[len(r.recent)-1] = point
 	}
 
-	if r.checks == latencySlowChecks {
+	if int(r.checks) == latencySlowChecks {
 		copy(r.levels[:], r.levels[1:])
 		r.checks--
 	}
-	r.levels[r.checks] = delayMS
+	r.levels[r.checks] = int32(delayMS) //nolint:gosec // G115: delayMS is -1 or within uint16
 	r.checks++
 	r.last = point
 
@@ -331,21 +357,23 @@ func (r *serverLatency) record(at time.Time, delayMS int) {
 
 func (r *serverLatency) recordHour(at time.Time, delay uint16) {
 	hour := at.UTC().Truncate(time.Hour)
-	if hour.Before(r.openHour) {
+	hourNS := hour.UnixNano()
+	if r.hasOpenHour && hourNS < r.openHourNS {
 		return
 	}
-	if hour.After(r.openHour) {
-		cutoff := hour.Add(-latencyHours * time.Hour)
+	if !r.hasOpenHour || hourNS > r.openHourNS {
+		cutoffNS := hour.Add(-latencyHours * time.Hour).UnixNano()
 		r.hours = slices.DeleteFunc(r.hours, func(point latencyPoint) bool {
-			return point.at < cutoff.UnixNano()
+			return point.at < cutoffNS
 		})
-		if len(r.openValues) > 0 && !r.openHour.Before(cutoff) {
+		if r.hasOpenHour && len(r.openValues) > 0 && r.openHourNS >= cutoffNS {
 			if r.hours == nil {
 				r.hours = make([]latencyPoint, 0, latencyHours)
 			}
-			r.hours = append(r.hours, latencyPoint{at: r.openHour.UnixNano(), delayMS: r.medianOpenHour()})
+			r.hours = append(r.hours, latencyPoint{at: r.openHourNS, delayMS: r.medianOpenHour()})
 		}
-		r.openHour = hour
+		r.openHourNS = hourNS
+		r.hasOpenHour = true
 		r.openValues = r.openValues[:0]
 		r.openNext = 0
 	}
@@ -357,7 +385,7 @@ func (r *serverLatency) recordHour(at time.Time, delay uint16) {
 		r.openValues = append(r.openValues, delay)
 	} else {
 		r.openValues[r.openNext] = delay
-		r.openNext = (r.openNext + 1) % latencyHourPoints
+		r.openNext = uint8((int(r.openNext) + 1) % latencyHourPoints) //nolint:gosec // G115: latencyHourPoints fits in uint8
 	}
 	r.openMedian = -1
 }
@@ -368,10 +396,11 @@ func (r *serverLatency) medianOpenHour() int {
 		copy(sorted[:], r.openValues)
 		sample := sorted[:len(r.openValues)]
 		slices.Sort(sample)
-		r.openMedian = (int(sample[(len(sample)-1)/2]) + int(sample[len(sample)/2])) / 2
+		median := (int(sample[(len(sample)-1)/2]) + int(sample[len(sample)/2])) / 2
+		r.openMedian = int32(median) //nolint:gosec // G115: average of uint16 values fits in int32
 	}
 
-	return r.openMedian
+	return int(r.openMedian)
 }
 
 // Snapshot returns a detached, tag-sorted view. The current hour does not
@@ -410,7 +439,7 @@ func (r *serverLatency) snapshot(tag string, at time.Time, known bool, norm int)
 		row.UsualMS = &norm
 	}
 
-	if known && r.listed && !r.manualAt.IsZero() && r.last.at <= now {
+	if known && r.listed && r.hasManual && r.last.at <= now {
 		result := r.last.result()
 		row.Current = &result
 		row.Level = latencyLevel(r.levels[:r.checks], row.UsualMS)
@@ -421,8 +450,9 @@ func (r *serverLatency) snapshot(tag string, at time.Time, known bool, norm int)
 
 func (r *serverLatency) completedHours(at time.Time) ([]LatencyMedian, *int) {
 	hour := at.UTC().Truncate(time.Hour)
+	hourNS := hour.UnixNano()
 	cutoff := hour.Add(-latencyHours * time.Hour).UnixNano()
-	includeOpen := len(r.openValues) > 0 && r.openHour.UnixNano() >= cutoff && r.openHour.Before(hour)
+	includeOpen := r.hasOpenHour && len(r.openValues) > 0 && r.openHourNS >= cutoff && r.openHourNS < hourNS
 	count := len(r.hours)
 	if includeOpen {
 		count++
@@ -430,7 +460,7 @@ func (r *serverLatency) completedHours(at time.Time) ([]LatencyMedian, *int) {
 	completed := make([]LatencyMedian, 0, count)
 	var medians [latencyHours]int
 	for _, point := range r.hours {
-		if point.at >= cutoff && point.at < hour.UnixNano() {
+		if point.at >= cutoff && point.at < hourNS {
 			medians[len(completed)] = point.delayMS
 			completed = append(completed, LatencyMedian{Hour: time.Unix(0, point.at).UTC(), DelayMS: point.delayMS})
 		}
@@ -438,7 +468,7 @@ func (r *serverLatency) completedHours(at time.Time) ([]LatencyMedian, *int) {
 	if includeOpen {
 		median := r.medianOpenHour()
 		medians[len(completed)] = median
-		completed = append(completed, LatencyMedian{Hour: r.openHour, DelayMS: median})
+		completed = append(completed, LatencyMedian{Hour: time.Unix(0, r.openHourNS).UTC(), DelayMS: median})
 	}
 	if len(completed) == 0 {
 		return completed, nil
@@ -460,12 +490,12 @@ func (p latencyPoint) result() LatencyResult {
 	return result
 }
 
-func latencyLevel(results []int, usual *int) LatencyLevel {
+func latencyLevel(results []int32, usual *int) LatencyLevel {
 	if len(results) == 0 {
 		return LatencyNoMeasurement
 	}
 
-	current := results[len(results)-1]
+	current := int(results[len(results)-1])
 	switch {
 	case current < 0:
 		return LatencyNoAnswer
@@ -474,7 +504,7 @@ func latencyLevel(results []int, usual *int) LatencyLevel {
 	case usual != nil && len(results) == latencySlowChecks:
 		threshold := latencyNormThreshold(*usual)
 		for _, result := range results {
-			if result <= threshold {
+			if int(result) <= threshold {
 				return LatencyWithinNorm
 			}
 		}
