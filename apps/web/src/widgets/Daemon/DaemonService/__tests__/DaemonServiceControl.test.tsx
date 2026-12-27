@@ -203,8 +203,10 @@ describe('service state', () => {
       expect(called).toHaveBeenCalledWith('start');
     });
     await waitFor(() => {
-      expect(start).toBeEnabled();
+      expect(start).toHaveAttribute('aria-busy', 'false');
     });
+    expect(start).toBeEnabled();
+    expect(start).not.toHaveAttribute('aria-disabled', 'true');
     await waitFor(() => {
       expect(start).toHaveFocus();
     });
