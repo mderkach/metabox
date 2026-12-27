@@ -65,7 +65,7 @@ export function watchSequence(source: StreamSource, onGap: () => void): () => vo
   const handler = (event: MessageEvent<string>) => {
     const envelope = parseEnvelope(event);
 
-    if (envelope === null || !envelope.success) {
+    if (envelope?.success !== true) {
       return;
     }
 
