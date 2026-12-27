@@ -2,13 +2,7 @@ import { useCallback, useState } from 'react';
 
 import { toRuleRowsFromNodes, type NewRulePlace, type RuleRow } from '@entities/Rule';
 
-/**
- * List row by the rule number from the address.
- *
- * The address uses the interface numbering, from one, while a row is addressed by the index of the
- * `route.rules` node, counting from zero: the connections screen leads here to a specific
- * node, and an off-by-one miss would open the neighboring rule.
- */
+/** Converts a 1-based URL rule number into the 0-based `route.rules` row ID. */
 export function toSelectedRuleId(rule: number | undefined): string | null {
   return rule === undefined ? null : toRuleId(rule);
 }
@@ -22,12 +16,8 @@ interface RuleSelectionState {
   /** Selected row; `null` means the panel is closed. */
   id: string | null;
   /**
-   * Panel key. Grows when the user selects a rule or adds a
-   * new one, and stays in place on reorder: the panel remains the same, with
-   * its open tab, entered text and focus, even though the rule moved
-   * to another number. Not reset on close: the sheet on a narrow screen keeps
-   * its previous content, and a matching key would not recreate it for another
-   * rule.
+   * Monotonic panel key incremented on select/add (never reset on close so narrow sheets remount)
+   * and preserved across reorders so open tabs, input state and focus survive position changes.
    */
   key: number;
   /** A new rule being filled in: it is not in the document until its first condition. */
@@ -55,17 +45,8 @@ export interface RuleSelection extends RuleSelectionState {
 }
 
 /**
- * Selected rule and the key of its panel.
- *
- * A row is addressed by position in `route.rules`, not by an identifier of its own
- * — sing-box rules have none — so reorder and delete must
- * shift the selection in the same update as the draft. They go without
- * `startTransition`: the store updates synchronously, and inside a Transition there would be a frame
- * where the selection points to the old position while a neighboring node is already under it, and the panel
- * would show someone else's rule.
- *
- * The screen owns selection between link activations. Apply carries each activation in
- * history state because opening the same link can leave the address unchanged.
+ * Tracks the selected rule and panel key synchronously on reorder/delete (no `startTransition`,
+ * otherwise a frame can show the wrong rule at the old index). Reactivates on repeated Apply links via `applyRuleRequest`.
  */
 export function useRuleSelection(
   requestedId: string | null,

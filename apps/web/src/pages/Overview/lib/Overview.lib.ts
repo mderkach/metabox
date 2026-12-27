@@ -278,13 +278,8 @@ export interface Verdict {
 }
 
 /**
- * The answer to the question the screen is opened for: is everything fine. Assembled
- * from signals the screen already shows — it has no source of its own.
- *
- * Order matters: first what makes the other numbers unreliable. A lost
- * panel-to-daemon link gets a neutral tone: the router may be working
- * fine meanwhile. Alarm only for what the daemon confirmed: the service is stopped or
- * the daemon sends device snapshots but there is no traffic from sing-box.
+ * Derives the top-level Overview health verdict in priority order from already-loaded signals.
+ * Daemon disconnect is neutral (the router may still be healthy); alarms fire only on confirmed core failures.
  */
 export function useOverviewVerdict(
   runtime: Pick<OverviewRuntime, 'system' | 'live' | 'awaiting' | 'daemonLive' | 'reachable' | 'overdue' | 'starting'>,

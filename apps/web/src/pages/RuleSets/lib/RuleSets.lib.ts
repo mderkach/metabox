@@ -51,14 +51,7 @@ export interface RuleSetEditorState {
   needsCache: boolean;
 }
 
-/**
- * Rule set list for the screen. The section document is read by a shared hook, only its
- * parsing into rows stays here.
- *
- * Nodes are read from the text, not from the parsed model: a rule set that the schema did not
- * accept must stay visible — otherwise the user would not find exactly the one
- * that needs fixing.
- */
+/** Reads rule-set rows directly from raw JSONC text so schema-unrecognized sets stay visible and fixable. */
 export function useRuleSetEditor(): RuleSetEditorState {
   const document = useConfigDocument();
   const catalogQuery = useRuleSetCatalog();

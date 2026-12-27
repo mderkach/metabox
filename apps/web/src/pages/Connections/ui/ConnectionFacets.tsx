@@ -36,12 +36,8 @@ const KIND_LABEL: ReadonlyMap<string, ParseKeys<typeof SHARED_NS>> = new Map([
 ]);
 
 /**
- * Toolbar facets and reset of all at once. On a narrow width, a separate row
- * under the search that scrolls horizontally: a cloud of buttons would take
- * half of a phone screen.
- *
- * A device is labeled with a name, while the IP goes into the URL: the name can
- * be changed, and a selection link must not break because of it.
+ * Connection toolbar facets with horizontal scrolling on narrow viewports.
+ * Displays device names as labels while keeping IPs in the URL so renames do not break links.
  */
 export function ConnectionFacets({ screen }: { screen: ConnectionsScreen }) {
   const { t } = useTranslation(CONNECTIONS_NS);
