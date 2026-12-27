@@ -12,6 +12,7 @@ import {
   isValidWireguardKey,
   listenBindScope,
 } from '../model/ConfigNodeForm.validators';
+import { finalizeVmessInsert } from '../model/ConfigNodeForm.vmessVless';
 
 const KEY_16 = 'AAAAAAAAAAAAAAAAAAAAAA==';
 const KEY_32 = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
@@ -63,6 +64,8 @@ describe('multi-section guided profile registry', () => {
   it('lists guided profiles per section', () => {
     expect(guidedProfilesForSection(CONFIG_SECTION.Outbounds).map((p) => p.id)).toEqual([
       'vless-reality-xhttp',
+      'vless',
+      'vmess',
       'shadowsocks',
       'trojan-tls',
       'hysteria2',
@@ -100,6 +103,34 @@ describe('multi-section guided profile registry', () => {
       matchGuidedProfile(NODE_REGISTRY.Outbound, { type: 'hysteria2', tls: { enabled: true }, realm: 'r1' })
     ).toBeNull();
     expect(matchGuidedProfile(NODE_REGISTRY.Outbound, { type: 'direct' })?.id).toBe('direct');
+    expect(matchGuidedProfile(NODE_REGISTRY.Outbound, { type: 'vmess' })?.id).toBe('vmess');
+    expect(
+      matchGuidedProfile(NODE_REGISTRY.Outbound, {
+        type: 'vless',
+        flow: 'xtls-rprx-vision',
+        tls: { enabled: true, reality: { enabled: true } },
+      })?.id
+    ).toBe('vless');
+    expect(
+      matchGuidedProfile(NODE_REGISTRY.Outbound, {
+        type: 'vless',
+        tls: { enabled: true },
+        transport: { type: 'ws', path: '/ws' },
+      })?.id
+    ).toBe('vless');
+    expect(
+      matchGuidedProfile(NODE_REGISTRY.Outbound, {
+        type: 'vless',
+        tls: { enabled: true, reality: { enabled: true } },
+        transport: { type: 'xhttp', path: '/x' },
+      })?.id
+    ).toBe('vless-reality-xhttp');
+    expect(
+      matchGuidedProfile(NODE_REGISTRY.Outbound, {
+        type: 'vless',
+        transport: { type: 'quic' },
+      })
+    ).toBeNull();
     expect(matchGuidedProfile(NODE_REGISTRY.Outbound, { type: 'tuic', tls: { enabled: true } })?.id).toBe('tuic');
     expect(matchGuidedProfile(NODE_REGISTRY.Outbound, { type: 'naive', tls: { enabled: true } })?.id).toBe('naive');
     expect(matchGuidedProfile(NODE_REGISTRY.Endpoint, { type: 'wireguard' })?.id).toBe('wireguard');
@@ -396,6 +427,101 @@ describe('guided profile refinements', () => {
           quic: true,
           quic_congestion_control: 'bbr',
           tls: { enabled: true, server_name: 'naive.example.com' },
+        },
+        {}
+      )
+    ).toEqual([]);
+  });
+
+  it('omits default VMess security=auto and alter_id=0 on insert to match vmess:// import', () => {
+    expect(
+      finalizeVmessInsert({
+        type: 'vmess',
+        tag: 'vmess-ws',
+        server: 'vmess.example.com',
+        server_port: 443,
+        uuid: '01234567-89ab-4cde-8123-456789abcdef',
+        security: 'auto',
+        alter_id: 0,
+        tls: { enabled: true, server_name: 'vmess.example.com' },
+        transport: { type: 'ws', path: '/ws', headers: { Host: 'cdn.example.com' } },
+      })
+    ).toEqual({
+      type: 'vmess',
+      tag: 'vmess-ws',
+      server: 'vmess.example.com',
+      server_port: 443,
+      uuid: '01234567-89ab-4cde-8123-456789abcdef',
+      tls: { enabled: true, server_name: 'vmess.example.com' },
+      transport: { type: 'ws', path: '/ws', headers: { Host: 'cdn.example.com' } },
+    });
+
+    expect(finalizeVmessInsert({ type: 'vmess', tag: 'legacy', security: 'aes-128-gcm', alter_id: 64 })).toEqual({
+      type: 'vmess',
+      tag: 'legacy',
+      security: 'aes-128-gcm',
+      alter_id: 64,
+    });
+  });
+
+  it('rejects VLESS Vision flow combined with framing transport, multiplex, or missing TLS', () => {
+    const profile = matchGuidedProfile(NODE_REGISTRY.Outbound, { type: 'vless' });
+    const override = profile?.override(true) ?? null;
+
+    expect(
+      overrideIssues(
+        override,
+        {
+          type: 'vless',
+          tag: 'vless-bad',
+          server: 'vless.example.com',
+          server_port: 443,
+          uuid: '01234567-89ab-4cde-8123-456789abcdef',
+          flow: 'xtls-rprx-vision',
+          tls: { enabled: true, server_name: 'vless.example.com' },
+          transport: { type: 'ws', path: '/ws' },
+          multiplex: { enabled: true },
+        },
+        {}
+      )
+    ).toEqual(
+      expect.arrayContaining([
+        { name: 'flow', code: NODE_OVERRIDE_ERROR.VlessFlowTransportConflict },
+        { name: 'flow', code: NODE_OVERRIDE_ERROR.VlessFlowMultiplexConflict },
+      ])
+    );
+
+    expect(
+      overrideIssues(
+        override,
+        {
+          type: 'vless',
+          tag: 'vless-plain',
+          server: 'vless.example.com',
+          server_port: 443,
+          uuid: '01234567-89ab-4cde-8123-456789abcdef',
+          flow: 'xtls-rprx-vision',
+        },
+        {}
+      )
+    ).toContainEqual({ name: 'flow', code: NODE_OVERRIDE_ERROR.VlessFlowRequiresTls });
+
+    expect(
+      overrideIssues(
+        override,
+        {
+          type: 'vless',
+          tag: 'vless-ok',
+          server: 'vless.example.com',
+          server_port: 443,
+          uuid: '01234567-89ab-4cde-8123-456789abcdef',
+          flow: 'xtls-rprx-vision',
+          tls: {
+            enabled: true,
+            server_name: 'www.example.com',
+            utls: { enabled: true, fingerprint: 'chrome' },
+            reality: { enabled: true, public_key: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' },
+          },
         },
         {}
       )

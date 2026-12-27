@@ -31,6 +31,12 @@ export const NODE_OVERRIDE_ERROR = {
   TuicUdpRelayConflict: 'tuicUdpRelayConflict',
   NaiveTlsUnsupported: 'naiveTlsUnsupported',
   NaiveConcurrency: 'naiveConcurrency',
+  VmessAlterId: 'vmessAlterId',
+  VlessFlowTransportConflict: 'vlessFlowTransportConflict',
+  VlessFlowMultiplexConflict: 'vlessFlowMultiplexConflict',
+  VlessFlowRequiresTls: 'vlessFlowRequiresTls',
+  VlessRealityRequiresUtls: 'vlessRealityRequiresUtls',
+  VlessRealityTlsConflict: 'vlessRealityTlsConflict',
 } as const;
 
 export type NodeOverrideError = (typeof NODE_OVERRIDE_ERROR)[keyof typeof NODE_OVERRIDE_ERROR];

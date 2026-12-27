@@ -3,6 +3,7 @@ import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { buildTagOfType, FIELD_KIND, type FieldPlan } from '@entities/Config';
+import { isRecord } from '@shared/lib/isRecord';
 import { Alert, AlertDescription, AlertTitle, Button, FieldLegend, FieldSet } from '@shared/ui';
 
 import { CONFIG_NODE_FORM_NS } from '../i18n/ConfigNodeForm.namespace.generated';
@@ -16,6 +17,8 @@ import { ConfigNodeFormAdvancedFields } from './ConfigNodeFormAdvancedFields';
 import { ConfigNodeFormHysteria2Obfs } from './ConfigNodeFormHysteria2Obfs';
 import { ConfigNodeFormMixedUsers } from './ConfigNodeFormMixedUsers';
 import { ConfigNodeFormNodeField } from './ConfigNodeFormNodeField';
+import { ConfigNodeFormV2RayTransport } from './ConfigNodeFormV2RayTransport';
+import { ConfigNodeFormVlessSecurity } from './ConfigNodeFormVlessSecurity';
 import { ConfigNodeFormWireguardPeer } from './ConfigNodeFormWireguardPeer';
 
 export function ConfigNodeFormGuidedFields({
@@ -38,6 +41,9 @@ export function ConfigNodeFormGuidedFields({
   const { configured: legacyConfigured } = use(LegacyNodeFieldsContext);
   const watchedMethod = useWatch({ control, name: 'method' });
   const watchedQuic = useWatch({ control, name: 'quic' });
+  const watchedTls = useWatch({ control, name: 'tls' });
+  const watchedTlsEnabled = isRecord(watchedTls) && watchedTls.enabled === true;
+  const watchedUtlsEnabled = isRecord(watchedTls) && isRecord(watchedTls.utls) && watchedTls.utls.enabled === true;
   const requiredBuildTag = buildTagOfType(profile.registry, profile.type);
   const missingBuildTag =
     requiredBuildTag !== null && builtTags !== null && !builtTags.includes(requiredBuildTag) ? requiredBuildTag : null;
@@ -119,6 +125,14 @@ export function ConfigNodeFormGuidedFields({
       return <ConfigNodeFormHysteria2Obfs entries={entries} builtTags={builtTags} />;
     }
 
+    if (group.custom === 'v2ray-transport' && (profile.id === 'vmess' || profile.id === 'vless')) {
+      return <ConfigNodeFormV2RayTransport profileId={profile.id} />;
+    }
+
+    if (group.custom === 'vless-security') {
+      return <ConfigNodeFormVlessSecurity entries={entries} builtTags={builtTags} />;
+    }
+
     const twoCol = group.hostPort !== undefined;
     const fullWidth = new Set(group.fullWidth ?? []);
 
@@ -134,6 +148,23 @@ export function ConfigNodeFormGuidedFields({
             name === 'quic_congestion_control' &&
             watchedQuic !== true &&
             readField(node, 'quic_congestion_control') === undefined
+          ) {
+            return null;
+          }
+
+          if (
+            profile.id === 'vmess' &&
+            (name === 'tls.server_name' || name === 'tls.utls.enabled' || name === 'tls.utls.fingerprint') &&
+            !watchedTlsEnabled
+          ) {
+            return null;
+          }
+
+          if (
+            profile.id === 'vmess' &&
+            name === 'tls.utls.fingerprint' &&
+            !watchedUtlsEnabled &&
+            readField(node, 'tls.utls.fingerprint') === undefined
           ) {
             return null;
           }

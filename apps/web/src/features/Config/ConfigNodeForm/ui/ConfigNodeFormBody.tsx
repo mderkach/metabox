@@ -145,9 +145,12 @@ export function ConfigNodeFormBody({
   const editMany = ConfigDocumentState.use.editMany();
   const revision = ConfigDocumentState.use.revision();
   const plan = useMemo(() => toFieldPlan(schema), [schema]);
+  const activeTransport =
+    guidedProfile?.transport ??
+    (isRecord(node.transport) && typeof node.transport.type === 'string' ? node.transport.type : undefined);
   const scope = useMemo(
-    () => ({ registry, type, prefix, transport: guidedProfile?.transport }),
-    [guidedProfile?.transport, registry, type, prefix]
+    () => ({ registry, type, prefix, transport: activeTransport }),
+    [activeTransport, registry, type, prefix]
   );
   const deprecated = useMemo(() => deprecatedFieldNames(plan, registry, type, prefix), [plan, prefix, registry, type]);
   const configured = useMemo(() => configuredLegacyFields(deprecated, node), [deprecated, node]);

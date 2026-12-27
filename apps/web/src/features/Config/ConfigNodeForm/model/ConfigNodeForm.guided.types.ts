@@ -6,6 +6,8 @@ import type { NodeOverride } from './ConfigNodeForm.overrides';
 
 export type GuidedProfileId =
   | 'vless-reality-xhttp'
+  | 'vless'
+  | 'vmess'
   | 'shadowsocks'
   | 'trojan-tls'
   | 'hysteria2'
@@ -16,13 +18,20 @@ export type GuidedProfileId =
   | 'mixed'
   | 'tun';
 
-export type GuidedGroupKind = 'wireguard-peer' | 'mixed-users' | 'hysteria2-obfs';
+export type GuidedGroupKind =
+  | 'wireguard-peer'
+  | 'mixed-users'
+  | 'hysteria2-obfs'
+  | 'v2ray-transport'
+  | 'vless-security';
 
 export interface GuidedGroup {
   readonly label:
     | 'connection'
     | 'reality'
     | 'xhttp'
+    | 'vlessSecurity'
+    | 'transport'
     | 'encryption'
     | 'tls'
     | 'obfuscation'
@@ -44,6 +53,7 @@ export interface GuidedGroup {
     | 'trojanTls'
     | 'tuicTls'
     | 'naiveTls'
+    | 'vmessAlterId'
     | 'directOutbound'
     | 'tunInterface'
     | 'tunRouting';
@@ -55,7 +65,7 @@ export interface GuidedProfile {
   readonly registry: NodeRegistry;
   readonly type: string;
   readonly available: boolean;
-  readonly transport?: 'xhttp';
+  readonly transport?: string;
   readonly calloutKey?: 'tunInterception';
   readonly matches: (registry: NodeRegistry, node: Readonly<Record<string, unknown>>) => boolean;
   readonly preset: () => Record<string, unknown>;
@@ -67,6 +77,8 @@ export interface GuidedProfile {
   readonly helpKey: 'help' | 'directHelp' | 'wireguardHelp' | 'mixedHelp' | 'tunHelp';
   readonly jumpKey:
     | 'jump'
+    | 'vlessJump'
+    | 'vmessJump'
     | 'shadowsocksJump'
     | 'trojanJump'
     | 'hysteria2Jump'
@@ -78,6 +90,8 @@ export interface GuidedProfile {
     | 'tunJump';
   readonly advancedHintKey:
     | 'advancedHint'
+    | 'vlessAdvancedHint'
+    | 'vmessAdvancedHint'
     | 'shadowsocksAdvancedHint'
     | 'trojanAdvancedHint'
     | 'hysteria2AdvancedHint'

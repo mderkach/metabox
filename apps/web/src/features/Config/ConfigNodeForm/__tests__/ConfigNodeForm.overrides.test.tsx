@@ -64,7 +64,9 @@ function NodeFromStore({
   const text = useConfigCurrent();
   const node = useMemo(() => (text === null ? undefined : findValue(text, path)), [text, path]);
 
-  return isRecord(node) ? <ConfigNodeForm registry={registry} path={path} node={node} builtTags={builtTags} /> : null;
+  return isRecord(node) ? (
+    <ConfigNodeForm registry={registry} path={path} node={node} builtTags={builtTags} guidedProfile={null} />
+  ) : null;
 }
 
 function inDocumentOrder(elements: readonly HTMLElement[]): boolean {
