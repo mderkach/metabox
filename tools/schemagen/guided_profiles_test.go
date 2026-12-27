@@ -165,6 +165,59 @@ func TestGuidedManualProfileFixturesCheckOnPinnedFork(t *testing.T) {
 				]
 			}`,
 		},
+		{
+			name: "vmess-ws-tls-minimal",
+			config: `{
+				"outbounds": [
+					{
+						"type": "vmess",
+						"tag": "vmess-ws",
+						"server": "vmess.example.com",
+						"server_port": 443,
+						"uuid": "01234567-89ab-4cde-8123-456789abcdef",
+						"tls": { "enabled": true, "server_name": "vmess.example.com" },
+						"transport": { "type": "ws", "path": "/ws", "headers": { "Host": "cdn.example.com" } }
+					}
+				]
+			}`,
+		},
+		{
+			name: "vless-vision-reality-tcp",
+			config: `{
+				"outbounds": [
+					{
+						"type": "vless",
+						"tag": "vless-vision",
+						"server": "vless.example.com",
+						"server_port": 443,
+						"uuid": "01234567-89ab-4cde-8123-456789abcdef",
+						"flow": "xtls-rprx-vision",
+						"tls": {
+							"enabled": true,
+							"server_name": "www.example.com",
+							"utls": { "enabled": true, "fingerprint": "chrome" },
+							"reality": { "enabled": true, "public_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" }
+						}
+					}
+				]
+			}`,
+		},
+		{
+			name: "vless-grpc-tls",
+			config: `{
+				"outbounds": [
+					{
+						"type": "vless",
+						"tag": "vless-grpc",
+						"server": "vless.example.com",
+						"server_port": 443,
+						"uuid": "01234567-89ab-4cde-8123-456789abcdef",
+						"tls": { "enabled": true, "server_name": "vless.example.com" },
+						"transport": { "type": "grpc", "service_name": "GunService" }
+					}
+				]
+			}`,
+		},
 	}
 
 	for _, tc := range fixtures {

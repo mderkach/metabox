@@ -12,6 +12,10 @@
       "en": "ALPN",
       "ru": "ALPN"
     },
+    "alter_id": {
+      "en": "Alter ID",
+      "ru": "Alter ID"
+    },
     "amnezia": {
       "en": "AmneziaWG",
       "ru": "AmneziaWG"
@@ -19,6 +23,10 @@
     "auth_str": {
       "en": "Password",
       "ru": "Пароль"
+    },
+    "authenticated_length": {
+      "en": "Authenticated length",
+      "ru": "Аутентификация длины"
     },
     "auto_redirect": {
       "en": "Automatic nftables redirect",
@@ -92,6 +100,14 @@
       "en": "Format",
       "ru": "Формат"
     },
+    "global_padding": {
+      "en": "Global padding",
+      "ru": "Глобальный паддинг"
+    },
+    "headers": {
+      "en": "HTTP headers",
+      "ru": "HTTP-заголовки"
+    },
     "heartbeat": {
       "en": "Heartbeat interval",
       "ru": "Интервал heartbeat"
@@ -103,6 +119,10 @@
     "hop_interval_max": {
       "en": "Max port-hop interval",
       "ru": "Макс. интервал смены порта"
+    },
+    "host": {
+      "en": "Host",
+      "ru": "Хост"
     },
     "http_client": {
       "en": "HTTP client",
@@ -180,9 +200,17 @@
       "en": "Destination port",
       "ru": "Порт назначения"
     },
+    "packet_encoding": {
+      "en": "UDP packet encoding",
+      "ru": "Кодирование UDP-пакетов"
+    },
     "password": {
       "en": "Password",
       "ru": "Пароль"
+    },
+    "path": {
+      "en": "Path",
+      "ru": "Путь"
     },
     "peers": {
       "en": "Peers",
@@ -255,6 +283,10 @@
     "server_ports": {
       "en": "Port ranges",
       "ru": "Диапазоны портов"
+    },
+    "service_name": {
+      "en": "Service name",
+      "ru": "Имя службы"
     },
     "set_system_proxy": {
       "en": "Set system proxy",
@@ -855,6 +887,76 @@
         "ru": "Интервал проверки"
       }
     },
+    "option.V2RayGRPCOptions.ServiceName": {
+      "label": {
+        "en": "gRPC service name",
+        "ru": "Имя службы gRPC"
+      },
+      "description": {
+        "en": "The gRPC serviceName supplied by your provider (for example GunService).",
+        "ru": "Значение serviceName для gRPC из настроек провайдера (например, GunService)."
+      }
+    },
+    "option.V2RayHTTPOptions.Host": {
+      "label": {
+        "en": "HTTP host",
+        "ru": "Хост HTTP"
+      },
+      "description": {
+        "en": "Host header domain(s) for HTTP/2 transport. When empty, the core defaults to www.example.com.",
+        "ru": "Домен или список доменов заголовка Host для транспорта HTTP/2. Если пусто, ядро подставляет www.example.com."
+      }
+    },
+    "option.V2RayHTTPOptions.Path": {
+      "label": {
+        "en": "HTTP path",
+        "ru": "Путь HTTP"
+      },
+      "description": {
+        "en": "Request path for HTTP/2 transport (for example /h2).",
+        "ru": "Путь запроса для транспорта HTTP/2 (например, /h2)."
+      }
+    },
+    "option.V2RayHTTPUpgradeOptions.Host": {
+      "label": {
+        "en": "HTTPUpgrade host",
+        "ru": "Хост HTTPUpgrade"
+      },
+      "description": {
+        "en": "Host header sent on the HTTPUpgrade request. Leave empty to use the server address.",
+        "ru": "Заголовок Host в запросе HTTPUpgrade. Оставьте пустым, чтобы использовать адрес сервера."
+      }
+    },
+    "option.V2RayHTTPUpgradeOptions.Path": {
+      "label": {
+        "en": "HTTPUpgrade path",
+        "ru": "Путь HTTPUpgrade"
+      },
+      "description": {
+        "en": "Request path for HTTPUpgrade transport (for example /upgrade).",
+        "ru": "Путь запроса для транспорта HTTPUpgrade (например, /upgrade)."
+      }
+    },
+    "option.V2RayWebsocketOptions.Headers": {
+      "label": {
+        "en": "WebSocket Host",
+        "ru": "Хост WebSocket (Host)"
+      },
+      "description": {
+        "en": "HTTP Host header sent in the WebSocket handshake when your provider specifies a separate host.",
+        "ru": "HTTP-заголовок Host при подключении WebSocket, если провайдер указал отдельный хост."
+      }
+    },
+    "option.V2RayWebsocketOptions.Path": {
+      "label": {
+        "en": "WebSocket path",
+        "ru": "Путь WebSocket"
+      },
+      "description": {
+        "en": "Request path from your provider's WebSocket settings (for example /ws).",
+        "ru": "Путь из настроек WebSocket провайдера (например, /ws)."
+      }
+    },
     "option.V2RayXHTTPBaseOptions.Host": {
       "label": {
         "en": "XHTTP host (Host)",
@@ -899,6 +1001,24 @@
       "description": {
         "en": "The account identifier in your provider's VLESS settings.",
         "ru": "Идентификатор пользователя из настроек VLESS провайдера."
+      }
+    },
+    "option.VMessOutboundOptions.AlterId": {
+      "description": {
+        "en": "Keep 0 for modern authenticated encryption with associated data (AEAD). Set a positive value only if an older server requires legacy MD5 header authentication.",
+        "ru": "Оставьте 0 для современного шифрования AEAD. Указывайте положительное число, только если старый сервер требует устаревшую MD5-аутентификацию заголовка."
+      }
+    },
+    "option.VMessOutboundOptions.Security": {
+      "description": {
+        "en": "VMess cipher (auto by default; resolves to zero header-only encryption when TLS is enabled). Choose an explicit cipher only when required by your provider.",
+        "ru": "Шифр VMess (по умолчанию auto; при включённом TLS использует zero). Выбирайте конкретный шифр, только если этого требует провайдер."
+      }
+    },
+    "option.VMessOutboundOptions.UUID": {
+      "description": {
+        "en": "The user UUID from your provider's VMess settings.",
+        "ru": "UUID пользователя из настроек VMess провайдера."
       }
     },
     "option.WireGuardEndpointOptions.Address": {
