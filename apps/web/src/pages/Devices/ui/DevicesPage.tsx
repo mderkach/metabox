@@ -28,15 +28,8 @@ import { DevicesTableHeader } from './DevicesTableHeader';
 const HEADER_ROWS = 1;
 
 /**
- * LAN devices from DHCP leases and static dnsmasq entries. The order is the
- * daemon's, by address: a router has tens of devices, and sorting with filtering
- * would add nothing here.
- *
- * The remaining lease time is counted from the moment of the last list snapshot, not from
- * the current second: the list is polled once a minute, and a more exact value is not needed.
- *
- * The list is not virtualized for the same reason, but it is built with roles anyway: the header
- * must name the columns, not only mark them up with styles.
+ * Unvirtualized ARIA-role list of LAN devices from DHCP/dnsmasq in daemon address order,
+ * with remaining lease times computed relative to the last minute-polled snapshot.
  */
 export function DevicesPage({
   connectionLink,

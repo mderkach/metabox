@@ -55,13 +55,7 @@ function toDevicesState(isPending: boolean, isError: boolean): RuleFilterState['
   return isError ? 'unavailable' : 'ready';
 }
 
-/**
- * Search and filtering by outbound, LAN device and rule set. Filtering is client-side: the whole config is already in
- * the panel, and up to 500 rules are filtered in fractions of a millisecond.
- *
- * Outbounds, devices and the rule set live in the address — a link to a filtered list can be shared, and the rule set
- * catalog leads to its rules — while the search remains screen state.
- */
+/** Client-side rule filtering: outbound/device/rule-set facets persist in the URL for shareable links, while text search stays local. */
 export function useRuleFilter(rules: RuleRow[]): RuleFilterState {
   const [query, setQuery] = useState('');
   const search = useSearch({ strict: false });

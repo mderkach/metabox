@@ -18,11 +18,8 @@ import { hasField } from './ConfigNodeForm.legacy';
 import { splitByPresence, toFieldName, UNSET, type ConfigNodeFormModel } from './ConfigNodeForm.model';
 
 /**
- * Writes the changed leaves of the node against the draft text right now:
- * the parsed document lags the text by a frame. Only keys of the form are
- * compared, since a section form holds the section without its lists. A node
- * missing from the file is created by its first edit. Returns whether a
- * removal was held back because `withRemovals` is off.
+ * Diffs and writes only form-owned leaves against the live draft text (bypassing the deferred parse),
+ * creating a missing node on first edit. Returns whether an emptied key removal was deferred.
  */
 export function writeNodeForm(
   editMany: (edits: readonly NodeEdit[]) => void,
@@ -93,12 +90,8 @@ function booleanGroupNames(plan: readonly FieldPlan[]): string[] {
 }
 
 /**
- * Flag-or-object fields as they go into the document. The form holds the
- * object form while the details are open; an object with nothing set but its
- * flag is written as the flag while the document holds a flag or nothing, so
- * opening the details changes nothing and clearing every detail returns
- * `true`. Over an object in the document the object stays and is compared by
- * keys: its comments survive.
+ * Collapses flag-or-object groups back to a bare boolean when no subfields are set and the
+ * document did not already hold an object (preserving an existing object's comments and key order).
  */
 export function packBooleanGroups(
   plan: readonly FieldPlan[],

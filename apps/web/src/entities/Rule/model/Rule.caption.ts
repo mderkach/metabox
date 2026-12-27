@@ -61,11 +61,8 @@ function rankOf(key: string): number {
 }
 
 /**
- * The main condition of a rule without a name: a known source device wins,
- * since "this device → that outbound" is how the rule was made; then the
- * first condition by `CAPTION_ORDER`. Nested branches of a logical rule count
- * too. `deviceOf` returns the device label by address, `null` for an address
- * that is not a device.
+ * Picks the primary caption for an unnamed rule (including nested logical branches): a known
+ * LAN device from `deviceOf` wins, followed by the first matcher in `CAPTION_ORDER`.
  */
 export function toRuleCaption(
   rule: Pick<RuleBranch, 'matchers' | 'group'>,

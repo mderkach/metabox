@@ -86,13 +86,8 @@ export interface ApplyDraft {
 }
 
 /**
- * Starts the apply. The response arrives after `sing-box check` but before the
- * end of the cycle: the apply outlives the request. A failed check returns 422
- * with the binary output in `details`, which the caller shows.
- *
- * With list file changes the body goes as an envelope with its own
- * Content-Type: the config itself is JSON too, and by the shared type the
- * envelope could not be told apart.
+ * Starts an async apply after synchronous `sing-box check` (422 carries binary output in `details`).
+ * Uses a distinct envelope `Content-Type` when list-file edits are included so the daemon can distinguish it from raw config JSON.
  */
 export async function applyConfig({ text, base, lists }: ApplyDraft): Promise<ApplyTransactionWire> {
   const match = base === null ? {} : { 'If-Match': base };

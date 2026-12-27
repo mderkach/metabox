@@ -46,11 +46,8 @@ const HISTORY_POINTS = HISTORY_WINDOW_POINTS + HISTORY_OFFSCREEN_POINTS;
 const NO_RATE: ConnectionRate = { down: 0, up: 0 };
 
 /**
- * Bounds of a plausible interval between snapshots. The stream runs once a
- * second, but a collapsed tab accumulates frames and delivers them in a batch:
- * the interval between them is near zero with a large byte delta, and gigabytes
- * per second would flash in the column. Outside the window the speed is not
- * computed at all.
+ * Plausible snapshot interval bounds; deltas outside this range (e.g. batched frames from
+ * a background tab) skip speed calculation to avoid bogus spikes.
  */
 const MIN_INTERVAL = 0.25;
 const MAX_INTERVAL = 10;
@@ -92,14 +89,7 @@ function byVolume(left: ConnectionShare, right: ConnectionShare): number {
   return right.volume - left.volume || left.key.localeCompare(right.key);
 }
 
-/**
- * Live snapshot summary. Computed here and in one pass: there are several
- * panels on the screen, and a selector in each would walk the list every
- * second, and it has up to five thousand rows.
- *
- * The summary is computed by the panel, not a runtime reading: the source
- * serves only a flat list of connections.
- */
+/** Aggregates the live connection snapshot in a single pass so summary panels avoid rescanning thousands of rows per tick. */
 function toSummary(rows: ConnectionRow[]): ConnectionSummary {
   const actions = new Map<RouteKind, ConnectionShare<RouteKind>>();
   const networks = new Map<string, ConnectionShare>();

@@ -289,13 +289,9 @@ type Replayable interface {
 	Replay(ctx context.Context) error
 }
 
-// Settle replays unfinished core, config and dataplane transactions from the previous
-// daemon lifetime and then checks the core for a crash on its cache file. It returns at
-// once and works in the background: a rollback waits for the core up to the cycle timeout,
-// and the panel must answer while sing-box is down. The apply is taken before Settle returns,
-// so no Start gets in ahead of a replay; a window raised from the journal takes it over.
-// The channel closes when the work is done; cancelling ctx ends it early and leaves the
-// journals for the next start.
+// Settle reserves the apply slot synchronously and replays unfinished transactions plus
+// cache-file crash recovery in the background so the panel stays responsive. The returned
+// channel closes on completion; cancelling ctx stops early and preserves journals for next start.
 func (m *Manager) Settle(ctx context.Context, plane *Plane, extra ...Replayable) <-chan struct{} {
 	token := m.reserveRestored()
 	done := make(chan struct{})

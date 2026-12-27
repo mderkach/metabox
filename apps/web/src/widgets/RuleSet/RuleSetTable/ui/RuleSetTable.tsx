@@ -18,14 +18,8 @@ import { RuleSetTableHeader } from './RuleSetTableHeader';
 const HEADER_ROWS = 1;
 
 /**
- * Attached rule sets in file order: toolbar with search, column header, rows
- * and a footer with a counter. The list holds no forms: a toolbar button opens
- * the form in the panel beside it.
- *
- * The list is deliberately not virtualized: there are tens of rule sets in a config, not hundreds —
- * a virtualizer here would cost absolute positioning for savings
- * nobody can see. The table is built with roles anyway: the header must name
- * the columns, not only mark them up with styles.
+ * Attached rule sets list in file order with ARIA table roles for column semantics.
+ * Intentionally unvirtualized because configs hold tens of rule sets rather than hundreds.
  */
 export function RuleSetTable({
   sets,

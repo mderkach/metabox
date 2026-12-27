@@ -14,11 +14,8 @@ import { DeviceRouteConfirm } from './DeviceRouteConfirm';
 import { DeviceRouteSubnetsError } from './DeviceRouteSubnetsError';
 
 /**
- * The `source_ip` list: addresses and subnets whose devices go through
- * sing-box. The list is edited as a draft and goes to the device whole, through
- * the same confirmation window as the device toggle. After a confirmed change
- * the draft follows the model reread from the device; after a rollback the
- * typed list stays as a draft over the restored one.
+ * Draft editor for the `source_ip` interception list applied through the confirmation window.
+ * Resyncs to the device model after confirmation, while keeping the edited draft on rollback.
  */
 export function DeviceRouteSubnets({
   model,

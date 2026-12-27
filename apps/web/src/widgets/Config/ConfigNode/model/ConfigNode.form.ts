@@ -15,15 +15,8 @@ export function isNodeObject(node: unknown): node is Record<string, unknown> {
 }
 
 /**
- * Which form a section node gets.
- *
- * A node of a section with a type registry gets one if the registry policy
- * allows it: an auto-form to any type, "overrides only" to a type with an
- * override. An object section with a settings schema (`experimental`) gets the
- * section form by the same rule; other sections are edited only as text.
- * `recognized` is false when the schema does not accept the node: the form is
- * then disabled and the node opens as text, since a form would hide the fields
- * the schema does not know.
+ * Resolves whether a section node uses a registry auto-form, section settings form, or raw text.
+ * Sets `recognized: false` when the schema rejects the node so it opens in text mode without hiding unknown fields.
  */
 export function toNodeForm(section: GenericSection, node: unknown) {
   const registry = registryOfSection(section);

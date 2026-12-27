@@ -33,13 +33,9 @@ const (
 	failureLimit = 2000
 )
 
-// failure returns the reason of the last service crash. An empty string means
-// there is no reason: the log is unavailable or the service did not mark itself in it, this is not a
-// failure, the panel must open without a reason too.
-//
-// The device logger is asked first: the FATAL that `sing-box run` exits with
-// is written to stderr, not to log.output, and it is not in the file.
-// The file is a fallback source when the process did not mark itself in the logger.
+// failure returns the last service crash reason, or "" if unavailable. The device logger
+// is checked first because `sing-box run` writes startup FATAL errors to stderr rather
+// than log.output; the log file is used as a fallback.
 func (c *Client) failure(ctx context.Context, launch procd.Launch) string {
 	if reason := c.logreadFailure(ctx); reason != "" {
 		return reason
@@ -123,15 +119,9 @@ func lastIndex(lines []string, line string) int {
 	return -1
 }
 
-// fileFailure reads the reason from the tail of the log.output file of the config the
-// service is started with by procd. The config is taken only when it is a single file (-c):
-// the daemon does not repeat the merge of several files and the -C directory.
-//
-// A relative log.output sing-box opens from the working directory (it moves into
-// the -D directory before reading the config), so the path is resolved from
-// Launch.Workdir. An unknown working directory means the file is not read: the cwd of the crashed
-// process is not visible to the daemon, and the config directory is not a path base for sing-box
-// anyway.
+// fileFailure reads the crash reason from log.output for a single-file (-c) procd launch.
+// Relative log.output paths are resolved against Launch.Workdir (-D), returning "" when
+// the workdir is unknown.
 func fileFailure(launch procd.Launch) string {
 	if len(launch.Configs) != 1 || len(launch.ConfigDirs) != 0 || !filepath.IsAbs(launch.Configs[0]) {
 		return ""

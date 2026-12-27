@@ -10,11 +10,8 @@ import { CONFIG_APPLY_NS } from '../i18n/ConfigApply.namespace.generated';
 import { ConfigApplyClashApiAdded } from './ConfigApplyClashApiAdded';
 
 /**
- * The remainder comes from the daemon, which counts it with a monotonic clock
- * because the router has no real-time clock, while the browser only ticks
- * between responses: nothing happens at zero here, the daemon does the
- * rollback. Each poll response resyncs the countdown, so a `setInterval`
- * throttled in a background tab does not accumulate drift.
+ * Displays the daemon's monotonic confirmation countdown, resyncing on each poll to prevent
+ * background-tab timer drift; reaching zero is visual only (the daemon owns rollback).
  */
 export function ConfigApplyConfirmWindow({
   transaction,

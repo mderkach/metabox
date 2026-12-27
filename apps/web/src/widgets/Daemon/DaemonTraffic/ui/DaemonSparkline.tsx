@@ -7,12 +7,8 @@ const WIDTH = 120;
 const HEIGHT = 26;
 
 /**
- * A series without axes. The scale starts from zero, not from the series minimum: for load and
- * temperature the spread is small relative to the value itself, and from the minimum a calm
- * series would look like a saw.
- *
- * `capacity` is the top of the scale (`toSparkCeiling`): without it 5% of memory would be drawn
- * at the top edge, because the top would be the peak of the series itself.
+ * Axis-free sparkline anchored at zero (so small load/temperature jitter does not look like a saw).
+ * Optional `capacity` fixes the upper bound so low utilization does not fill the chart height.
  */
 export function DaemonSparkline({
   samples,

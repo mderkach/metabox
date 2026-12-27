@@ -30,20 +30,8 @@ const BANNER_TONE: Readonly<Record<BannerMessage, { strip: string; text: string;
 };
 
 /**
- * Daemon unavailable strip. It lives in the shell because the failure concerns
- * all screens, not one: duplicating it on every screen would show the user
- * several different messages about one problem (Query.md). It sits in the
- * content column above the screen, not above the whole panel: the sidebar works
- * without the daemon, since navigation, theme and language do not depend on it.
- *
- * "Service is down" does not appear here: the daemon reports a stopped sing-box
- * in a response, and that is a screen state, not a panel failure.
- *
- * A response that is not understood is shown here too: an empty panel without a
- * message looks healthy.
- *
- * Silence during a restart started from this tab is announced as the restart, without
- * a retry: the panel is already waiting for the daemon itself.
+ * Shell-level banner for daemon unavailability, unreadable responses, or an active restart
+ * (excludes stopped sing-box, which is a screen state). Sits in the content column so the sidebar stays usable.
  */
 export function DaemonBanner() {
   const { t } = useTranslation(APP_NS);

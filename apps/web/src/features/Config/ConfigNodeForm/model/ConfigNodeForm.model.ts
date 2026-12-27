@@ -77,13 +77,8 @@ function toNodeFormSchema(schema: z.core.$ZodType) {
 }
 
 /**
- * Node form resolver. What is checked is what will go into the document:
- * cleared fields drop out before the check, since an empty duration means "no
- * key", not a string that fails the pattern.
- *
- * On top of the type schema are its override checks: required fields and
- * `refine`. The resolver gets the node before the edit through the form
- * context. A schema remark on the same field stays first: it is more precise.
+ * Builds an RHF resolver that compacts empty fields before validating against `schema` plus
+ * `override` checks (receiving the pre-edit node via context). Schema remarks take precedence over overrides.
  */
 export function toNodeFormResolver(
   schema: z.core.$ZodType,

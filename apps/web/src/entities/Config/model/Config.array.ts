@@ -252,12 +252,8 @@ export function removeElement(text: string, path: JSONPath): string | null | und
 }
 
 /**
- * Inserts a value into a list as a range of text, without reformatting the
- * neighbours. The value is laid out with the file indent, shifted to the indent
- * of the list; in a list written on one line it goes on one line too.
- *
- * `undefined` means there is no list with elements to take the layout from;
- * `null` refuses an unsafe edit.
+ * Inserts `value` into a JSONC array as a text splice matching existing list indentation.
+ * Returns `undefined` when no element layout exists to infer from, or `null` if the edit is unsafe.
  */
 export function insertElement(
   text: string,

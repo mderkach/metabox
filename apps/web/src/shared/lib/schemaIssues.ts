@@ -14,17 +14,8 @@ function joinPath(prefix: string, path: PropertyKey[]): string {
 }
 
 /**
- * Nodes that lacked only fields the schema does not know. `null` means
- * there is a real error among the remarks: a wrong type, a missing field.
- *
- * Schemas are strict, so an extra field is a remark, not silence. But the schema
- * is built from a release build of the fork and knows less than the binary: a node with an
- * unfamiliar field is marked by the panel and edited as text, not declared an error.
- *
- * A union is unfolded: a rule is described by variants, and an extra key comes not as
- * a refusal on the key but as `invalid_union` with the remarks of each branch. A node
- * counts as merely unfamiliar if in at least one branch only
- * extra fields got in the way — so by its other fields it fits the schema.
+ * Returns unrecognized-key remarks when no real schema error exists, or `null` otherwise.
+ * Unwraps `invalid_union` so nodes with only extra fork fields are marked unfamiliar instead of broken.
  */
 export function toUnknownFields(issues: readonly z.core.$ZodIssue[], prefix = ''): UnknownField[] | null {
   const fields: UnknownField[] = [];

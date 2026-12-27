@@ -7,13 +7,7 @@ import { Button } from '@shared/ui';
 
 import { PROXIES_NS } from '../i18n/Proxies.namespace.generated';
 
-/**
- * Measurement of every node on the screen: the members of all groups and, without
- * groups, the config outbounds. A group probe would measure only its current node.
- *
- * Placed in the group/server list header so actions that operate on list items
- * sit with that list rather than in the page header.
- */
+/** Probes latency for every group member (or config outbound when no groups exist), placed in the list header. */
 export function ProxyTestAll({
   groups,
   nodes,

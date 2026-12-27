@@ -37,13 +37,7 @@ export interface RouteEditorState {
   appliedNames: (string | null)[];
 }
 
-/**
- * Rule list for the screen. The section document is read by a shared hook, only its
- * parsing into rows stays here.
- *
- * The mapping is called here, not in the markup: it walks the whole list, and with
- * 500 rules it would repeat on every keystroke in the search.
- */
+/** Parses the shared config document into route rule rows once per draft change instead of on every search keystroke. */
 export function useRouteEditor(): RouteEditorState {
   const document = useConfigDocument();
   const appliedEtag = ConfigDocumentState.use.appliedEtag();

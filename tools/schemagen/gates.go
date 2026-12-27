@@ -27,20 +27,9 @@ var registryPackages = map[string]string{
 
 const constantPackage = forkModule + "/constant"
 
-// buildGates reads which build tag the binary needs to run a node type:
-// registry → type → tag.
-//
-// Reflection cannot tell this: a stub without the tag registers the same type with the same
-// options as the real file and differs only in the error at start
-// ("QUIC is not included in this build"). So the source is the
-// fork's include/ sources: a file under `//go:build with_x` or `!with_x` registers types
-// that do not work without the tag. Registration is either direct,
-// `inbound.Register[...](registry, C.TypeHysteria, ...)`, or through a function
-// of the protocol package, `warp.RegisterEndpoint(registry)`; the second is read
-// one level deep.
-//
-// The platform part of the condition (`linux || windows` in usbip) is not taken into account:
-// the panel manages a router on Linux.
+// buildGates maps registry -> type -> required build tag by reading the fork's include/
+// sources, because stubs register the same types as real files and reflection cannot tell
+// them apart. Platform guards are ignored since the target is Linux.
 func buildGates(dir string) (map[string]map[string]string, error) {
 	consts, err := constantValues(dir)
 	if err != nil {

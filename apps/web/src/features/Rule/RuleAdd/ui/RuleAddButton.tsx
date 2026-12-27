@@ -7,12 +7,8 @@ import { Button, ShortcutKbd } from '@shared/ui';
 import { RULE_ADD_NS } from '../i18n/RuleAdd.namespace.generated';
 
 /**
- * Opens a new rule in the panel. Nothing is written until the rule gets a
- * condition: a rule without one would take all traffic.
- *
- * Without an outbound the button goes dim and says why: sing-box rejects a
- * rule without `outbound`, and the panel may not invent a tag that is not in
- * the config.
+ * Opens a new rule draft (not written until it has a condition so it cannot match all traffic).
+ * Disabled with explanation when no outbound exists in the config.
  */
 export function RuleAddButton({ disabled, onAdd }: { disabled: boolean; onAdd: () => void }) {
   const { t } = useTranslation(RULE_ADD_NS);

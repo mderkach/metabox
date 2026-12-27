@@ -97,12 +97,8 @@ function replaced(before: string[], after: string[], offset: Offset): DiffLine[]
 }
 
 /**
- * Line-by-line diff of the applied config and the draft.
- *
- * Computed over text, not over parsed models: the draft is the file bytes,
- * and the user is shown exactly what goes into Apply.
- * Matching start and end are trimmed before comparison: editing one field would otherwise
- * run the table over the whole file.
+ * Line-by-line text diff between the applied config and the draft bytes.
+ * Trims matching prefix/suffix lines first so small edits do not run LCS over the whole file.
  */
 export function diffLines(before: string, after: string): DiffLine[] {
   const left = before.split('\n');

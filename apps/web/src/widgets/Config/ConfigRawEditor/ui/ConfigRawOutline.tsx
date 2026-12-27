@@ -8,14 +8,7 @@ import { Button, Popover, PopoverContent, PopoverTrigger } from '@shared/ui';
 import { CONFIG_RAW_EDITOR_NS } from '../i18n/ConfigRawEditor.namespace.generated';
 import { ConfigRawOutlineEntry } from './ConfigRawOutlineEntry';
 
-/**
- * Config text outline: root sections and their nested lists, navigation is
- * by the cursor in the field to the section key. Computed only while the window is open: there is
- * no reason to parse the text on every keystroke for a closed outline.
- *
- * The list is buttons, not a `nav` with links: navigation goes inside the field, and it has
- * no address.
- */
+/** Cursor-jump outline of root sections and nested lists, parsed lazily only while open (buttons, not links). */
 export function ConfigRawOutline({
   text,
   onJump,

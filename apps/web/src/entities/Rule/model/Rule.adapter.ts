@@ -116,14 +116,7 @@ export function toRuleRows(config: Config | null): RuleRow[] {
   return toRuleRowsFromNodes(config?.route?.rules ?? []);
 }
 
-/**
- * The same over nodes read from the file text, with the rule names read from
- * the same text in node order.
- *
- * The rules screen must open even when the schema did not accept the whole
- * config: one unfamiliar rule would otherwise hide the whole list, while the
- * user needs exactly to find this rule.
- */
+/** Builds rule rows directly from raw JSONC nodes so one unrecognized rule does not hide the entire list. */
 export function toRuleRowsFromNodes(nodes: readonly unknown[], names: readonly (string | null)[] = []): RuleRow[] {
   const rows: RuleRow[] = [];
 
@@ -187,13 +180,7 @@ export function isRuleRecognized(node: unknown): boolean {
   return RuleSchema.safeParse(node).success;
 }
 
-/**
- * Schema remarks on the rule node; empty means the node is accepted.
- *
- * A remark does not forbid writing: the validity arbiter is `sing-box check` on
- * the device, not the panel schema. Otherwise a node the schema does not know
- * could be neither fixed nor saved, and it is edited exactly as text.
- */
+/** Returns schema remarks for a rule node (advisory only; `sing-box check` remains the validity arbiter). */
 export function checkRuleNode(node: unknown): string[] {
   const checked = RuleSchema.safeParse(node);
 

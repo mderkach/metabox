@@ -11,18 +11,8 @@ import { type ConnectionCell } from './ConnectionColumns';
 import { ConnectionRowActions } from './ConnectionRowActions';
 
 /**
- * A connection as a narrow-screen card.
- *
- * In a phone table the middle of the rows is visible, and there is no way to tell which connection they
- * belong to. The card is named by the destination host — a connection is
- * recognized by it — and the host is drawn as a header, not a list row: the column
- * is required and cannot be hidden. Volume and speed stand in a column to the right of the
- * rows, not in a row under them: their cells are two-story (↓ above ↑), and as a separate
- * row they would add two to the card. Field labels are seen only by a screen reader:
- * on a narrow screen height is dearer, and values are recognized by look.
- *
- * Values are drawn by the same cells as the table: a formatting mismatch between
- * layouts would read as a data mismatch.
+ * Narrow-screen connection card reusing the table's cell renderers for formatting consistency,
+ * with the required host as header, side-column volume/speed, and screen-reader field labels.
  */
 function ConnectionCardProto({
   connection,

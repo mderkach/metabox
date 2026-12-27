@@ -95,12 +95,8 @@ function toNode(proxy: ClashProxyWire, selected: boolean, failed: ReadonlySet<st
 }
 
 /**
- * Config groups. The service `GLOBAL` and `DIRECT` are dropped: they are not in
- * the file, and switching `GLOBAL` would take all traffic past the routing
- * rules.
- *
- * Selectors go first: only in them is a node switched by hand, while the screen
- * merely observes the other groups. Within a kind the runtime order is kept.
+ * Extracts config proxy groups (excluding service `GLOBAL`/`DIRECT` groups) with manual
+ * selectors ordered first while preserving runtime order within each kind.
  */
 function toGroups(source: ClashProxiesWire, failed: ReadonlySet<string>): ProxyGroup[] {
   const groups: ProxyGroup[] = [];

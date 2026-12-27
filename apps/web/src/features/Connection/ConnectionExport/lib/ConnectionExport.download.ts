@@ -7,14 +7,8 @@ import { toExportBody } from './ConnectionExport.serialize';
 const ISO_SECONDS_LENGTH = 19;
 
 /**
- * Export of the filtered list as a file. A Blob and a link, not a daemon
- * endpoint: the data is already in the panel, and an extra trip through the
- * device would only add state that may diverge from the screen.
- *
- * The link is added to the document, and the object URL is revoked on the next
- * frame: Firefox does not start a download on a click outside the document, and
- * a revoke right after `click()` manages to free the blob before the browser
- * starts reading it.
+ * Exports filtered connections client-side via Blob URL. Appends the anchor to the document
+ * and revokes the URL on the next animation frame so Firefox starts reading before cleanup.
  */
 export function downloadConnections(
   rows: ConnectionRow[],

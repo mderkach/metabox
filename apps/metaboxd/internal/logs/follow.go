@@ -11,16 +11,9 @@ import (
 	"time"
 )
 
-// Follow opens a stream of new lines not below level min and passes them to emit until
-// ctx is cancelled or the source ends. emit is called from the stream goroutine and must not
-// block for long.
-//
-// The goroutine is stopped by ctx cancellation; its result arrives in the done channel as exactly
-// one value, and the caller must wait for it. By this value the slot
-// in the stream limit is already free: a client that reopens the stream right after
-// closing the previous one will not hit the limit. An error before the start (the
-// stream limit or an unavailable source) is returned at once. The stream does not reconnect
-// when the source breaks: the panel opens it again.
+// Follow streams new log entries at or above minLevel to emit (non-blocking) until ctx is
+// cancelled or the source ends; it does not reconnect. Callers must wait on the returned
+// channel (which delivers one value after the stream slot is released).
 func (r *Reader) Follow(ctx context.Context, minLevel Level, emit func(Entry)) (<-chan error, error) {
 	select {
 	case r.slots <- struct{}{}:

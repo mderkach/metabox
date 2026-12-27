@@ -13,11 +13,8 @@ import { failureText } from './failureText';
 export type MessageKey = ParseKeys<typeof SHARED_NS>;
 
 /**
- * Error display. A union, not a set of optional fields: otherwise
- * `showSuccess: true` compiles without text and the request silently shows nothing.
- *
- * The key is optional with `showError` — then the error's own message is used:
- * the daemon sends it already ready to show.
+ * Discriminated union so `showSuccess: true` cannot omit its message key.
+ * `errorMessageKey` is optional because daemon errors already carry displayable text.
  */
 type ErrorMeta =
   | { readonly showError: true; readonly errorMessageKey?: MessageKey }

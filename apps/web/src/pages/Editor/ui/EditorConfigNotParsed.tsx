@@ -9,13 +9,7 @@ import { EDITOR_NS } from '../i18n/Editor.namespace.generated';
 /** How many schema remarks to show so they do not crowd out the screen. */
 const VISIBLE_ISSUES = 5;
 
-/**
- * The config arrived but the schema did not accept it.
- *
- * An empty rule list instead of this message would read as "no rules", and the
- * user would start fixing the wrong thing. Schema remarks are shown verbatim:
- * they show which node is not parsed.
- */
+/** Displays verbatim schema parse remarks instead of an empty rule list so users know which node failed. */
 export function EditorConfigNotParsed({ issues }: { issues: ConfigIssue[] }) {
   const { t } = useTranslation(EDITOR_NS);
   const shown = issues.slice(0, VISIBLE_ISSUES);

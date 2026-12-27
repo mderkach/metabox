@@ -38,14 +38,7 @@ export const CONFIG_TABS = [
   label: ParseKeys<typeof CONFIG_TABS_NS>;
 }>;
 
-/**
- * Sections edited more often than the rest: routing, what it
- * references, and DNS. They are always in the strip, the rest are in the "More" menu:
- * sixteen tabs do not fit in a row even on a desktop, and a tail past the edge of
- * the strip is not discoverable. Six is how many fit in a row without scrolling at
- * width 1280. A selected rare section takes its place in the strip by
- * file order while it is selected.
- */
+/** Six frequent sections pinned to the tab strip (fitting 1280px without scrolling); others live in "More" unless active. */
 export const CONFIG_TABS_FREQUENT: ReadonlySet<ConfigSection> = new Set([
   CONFIG_SECTION.Route,
   CONFIG_SECTION.RuleSet,

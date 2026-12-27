@@ -6,13 +6,7 @@ import { CONNECTION_TABLE_NS } from '../i18n/ConnectionTable.namespace.generated
 import { type RefreshInterval } from '../lib';
 import { toInterval, REFRESH_OPTIONS } from '../lib/ConnectionTable.interval';
 
-/**
- * Refresh rate of the shown rows. View control, so it stands next to
- * density, not in the action row: pause stops the screen entirely and stays
- * a separate button.
- *
- * Values are strings: `Select` works with a string value, not a number.
- */
+/** View-level refresh interval selector (uses string values because `Select` requires strings). */
 export function ConnectionRefreshSelect({
   interval,
   onIntervalChange,

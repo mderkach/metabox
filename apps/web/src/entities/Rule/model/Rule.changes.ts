@@ -133,17 +133,8 @@ function withRenames(changes: readonly RuleChange[], renames: readonly RuleChang
 }
 
 /**
- * What the draft changes in `route.rules` compared with the applied config.
- * Changes go in draft order, deleted ones at the end of their chunk.
- *
- * A node found whole in another place of the list is a move. A "deleted —
- * added" pair reads as an edit of one rule: first nodes with identical
- * conditions are matched within a chunk of differences, then across the whole
- * list, so that a moved and edited rule does not fall apart into a deletion and
- * an addition, and only then the remaining ones in order within the chunk.
- *
- * With `names`, a rule whose name differs from the one of its match is also
- * reported as renamed: the name is a comment, so the node alone does not show it.
+ * Summarizes draft changes in `route.rules` against `applied` (moves, edits matched by
+ * identical conditions before positional fallback, and comment-only renames via `names`).
  */
 export function toRuleChanges(applied: readonly unknown[], draft: readonly unknown[], names?: RuleNames): RuleChange[] {
   // On an empty list a line-by-line diff would see one empty line.

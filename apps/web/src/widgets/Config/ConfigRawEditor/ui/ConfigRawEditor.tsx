@@ -61,14 +61,7 @@ function maskStatusKey(reason: MaskReason) {
   }
 }
 
-/**
- * Editing the whole config as text.
- *
- * A parse error does not erase the input or roll back the field: the text stays in
- * the form the user is typing it, and the message is shown beside it.
- * Without this there would be no way to fix a typo — the field would reset on every
- * unclosed tag.
- */
+/** Raw JSONC editor; keeps user input intact on syntax errors (showing diagnostics beside it) so typos can be fixed. */
 export function ConfigRawEditor({
   ref,
   text,

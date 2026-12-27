@@ -45,16 +45,8 @@ interface VisibleValue<T> {
 }
 
 /**
- * The value a hidden tab sees frozen: while it is hidden, the hook serves what
- * was there at the moment it was hidden, and a shown one gets the current value
- * in the same frame it becomes visible.
- *
- * A hidden tab sits under `Activity` and is rerendered at lowered priority on
- * every new prop. A new snapshot once a second is a new prop, and a tab nobody
- * sees would be filtered and redrawn on every tick.
- *
- * The state changes only on a visibility change, not on every value: otherwise
- * every tick would cost an extra pass over the screen.
+ * Freezes `value` while `visible` is false so hidden `Activity` tabs do not filter/rerender
+ * on every 1 Hz snapshot; updates state only on visibility transitions.
  */
 export function useWhileVisible<T>(value: T, visible: boolean): T {
   const [frozen, setFrozen] = useState<VisibleValue<T>>({ visible, value });
@@ -108,14 +100,8 @@ function useTabFilter(
 }
 
 /**
- * Connections screen state: tab, search and facets. Selection is client-side:
- * the snapshot is already entirely in the panel, and going to the device for a
- * filtered list would show not what is in the store.
- *
- * `interval` sets the refresh rate of the shown set: counters, facets and the
- * footer speak about it, not about the last snapshot that arrived. `paused`
- * freezes the shown sets of this screen only: the store stays live for the
- * overview and its minute history.
+ * Client-side Connections screen state (tab, search, facets) throttled by `interval`.
+ * `paused` freezes only this screen's view so the shared store stays live for Overview.
  */
 export function useConnectionsScreen(interval: number, paused: boolean): ConnectionsScreen {
   const search = useSearch({ from: CONNECTIONS_PATH });

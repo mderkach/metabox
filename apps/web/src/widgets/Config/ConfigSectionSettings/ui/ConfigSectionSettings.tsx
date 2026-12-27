@@ -16,13 +16,8 @@ import { Badge, Button, ConfigFieldTargetContext, SURFACE, type ConfigFieldTarge
 import { CONFIG_SECTION_SETTINGS_NS } from '../i18n/ConfigSectionSettings.namespace.generated';
 
 /**
- * Scalars of the `route` or `dns` section as a card above its list. Collapsed by
- * default: they are edited rarely, and an expanded form would push the list down —
- * so even expanded it is no taller than part of the screen.
- * The collapsed body stays mounted, and what was typed is not lost.
- *
- * The form does not open a section with an unfamiliar field: the schema will not accept it, and
- * not a single field could be saved.
+ * Collapsible scalar settings card above `route`/`dns` lists (stays mounted when collapsed to
+ * keep typed values). Stays closed for sections containing unrecognized keys.
  */
 export function ConfigSectionSettings({ section }: { section: ListSettingsSection }) {
   const { t } = useTranslation(CONFIG_SECTION_SETTINGS_NS);

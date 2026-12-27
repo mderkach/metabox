@@ -1,10 +1,6 @@
-// Package route explains the route of a connection by the observed core data.
-//
-// There is no sing-box rule evaluator of its own here and never will be: repeating
-// the matching semantics would make metabox the arbiter of the route, not the binary.
-// The rule list and the matched rule are taken from the Clash API,
-// the index is determined by comparing conditions, and everything that cannot be computed
-// is marked unknown and not replaced by a guess.
+// Package route explains connection routing strictly from observed core data without
+// re-implementing sing-box's rule evaluator. Anything not computable from Clash API
+// observations is marked unknown rather than guessed.
 package route
 
 import (
@@ -250,13 +246,8 @@ func readRules(ctx context.Context, source Source) ([]Rule, error) {
 	return rules, nil
 }
 
-// matchRule finds the connection rule in the running process list.
-//
-// Matching goes by conditions: both sources render them identically. Of the
-// matched ones those whose action does not interrupt the rule iteration are dropped;
-// only a node with route, reject, hijack-dns or
-// bypass with a non-empty outbound can turn out recorded. Of the rest the first is taken: the router
-// stops at the first match.
+// matchRule finds the first terminal rule in rules whose rendered conditions and action
+// match rule, skipping non-terminal actions that do not stop rule evaluation.
 func matchRule(rule string, rules []Rule) Match {
 	// An empty string means the same as `final`: the fork gRPC leaves the field
 	// empty, while the Clash API substitutes a word. Without this check

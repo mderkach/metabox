@@ -7,14 +7,8 @@ import { Alert, AlertDescription } from '@shared/ui';
 import { APP_NS } from '../i18n';
 
 /**
- * Mismatch between the sing-box version on the device and the form schema. It
- * sits in the configuration section, not above all screens: the mismatch
- * concerns only forms, and on Overview or Connections it would drown out what
- * the user came there for.
- *
- * A binary newer than the schema is a note: forms will not show new fields but
- * will not break anything. A binary older than the schema is a warning: it may
- * reject a field from the form.
+ * Configuration-section notice when the device's sing-box version differs from the form schema:
+ * informational when newer (hidden new fields), warning when older (binary may reject newer fields).
  */
 export function SchemaDriftNotice() {
   const { t } = useTranslation(APP_NS);

@@ -10,13 +10,8 @@ import (
 	C "github.com/sagernet/sing-box/constant"
 )
 
-// 69 fork types have their own serialization, and their JSON shape cannot be derived from
-// the fields of the Go struct. The rules for them are collected here. A type with its own
-// serialization that is missing here is an error for the generator: silently walking
-// its fields would produce a schema that does not match the config.
-//
-// The rules are written from the fork code (UnmarshalJSON defines what is accepted
-// on input), not from the documentation.
+// Hand-written schema rules for fork types with custom UnmarshalJSON whose JSON
+// shape cannot be derived from struct fields. Missing a custom type is a generator error.
 
 // duration: badoption.Duration accepts a string in the time.ParseDuration format.
 // A regex instead of transform, otherwise z.toJSONSchema breaks.

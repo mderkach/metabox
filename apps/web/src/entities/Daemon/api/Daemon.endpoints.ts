@@ -1,11 +1,6 @@
 /**
- * Daemon addresses: its own endpoints, the apply cycle and the proxied Clash
- * API endpoints. The cycle belongs to the daemon, not to the config: the config
- * is the subject of apply, while the transaction state lives here.
- *
- * The `/api/clash/*` branch is request-response runtime: the daemon proxies the
- * Clash API keeping response shapes verbatim, and owns its address and secret.
- * Streams do not go there, everything arrives in one `GET /api/events`.
+ * Daemon API routes, including apply transactions and request-response `/api/clash/*` proxies.
+ * Live streams arrive through the single `GET /api/events` SSE endpoint instead of proxied sockets.
  */
 export const DAEMON_ENDPOINT = {
   status: () => '/api/status',

@@ -8,16 +8,8 @@ import { cn } from '../lib/utils';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from './shadcn/input-group';
 
 /**
- * A free-input field with suggestions. The value is the field text itself: a suggestion
- * only fills it in, and a name that is not in the list remains a valid
- * input. shadcn has no such primitive — its combobox only selects from
- * the list.
- *
- * Filtering is done by the caller: `items` are shown as they are and in the same order.
- *
- * Without suggestions the list does not open. An open Base UI list hides the rest of the page
- * from the screen reader (`aria-hidden`), and an empty invisible popup
- * would mute the warning the form shows under the field.
+ * Free-input field with caller-filtered suggestions (unlisted text stays valid).
+ * The popup stays closed when `items` is empty so Base UI does not `aria-hidden` form warnings.
  */
 export function Autocomplete({
   items,

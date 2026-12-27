@@ -388,15 +388,9 @@ func (m *Manager) Confirm(ctx context.Context, id string) (Transaction, error) {
 	return tx, err
 }
 
-// Start starts an apply. The binary check runs synchronously: the user fixes the config by its output,
-// and the response to the request must contain it. Everything
-// after it lives in its own context: the apply outlives the request.
-//
-// base is the sha256 of the config the client edited from; listsBase has the same
-// meaning for the list file set (config.ListsEtag). An empty string means the
-// client did not name a base. A named base is compared with the disk instead of the internal
-// check: the client saw exactly this version, and its apply on top of it does not overwrite
-// an outside edit.
+// Start validates cfg synchronously so the HTTP response carries any check error,
+// then runs the rest of the apply transaction asynchronously. Non-empty base and
+// listsBase hashes are checked against disk in place of the in-memory last-applied check.
 func (m *Manager) Start(ctx context.Context, cfg []byte, lists Lists, base, listsBase string) (Transaction, error) {
 	if clashapi.IsDiagnosticBundle(cfg) {
 		return Transaction{}, ErrDiagnosticBundle
@@ -529,14 +523,9 @@ type checkTarget struct {
 	workdir string
 }
 
-// resolveCheck takes the path base of the check from the service command. An unknown
-// command does not stop the apply: procd may be absent and the service may never have
-// started; the candidate is then its own path base, as with the service init script.
-//
-// A working directory outside the config directory does not break the check: the transaction does not
-// change it, and check takes it as the path base. A refusal only with list files:
-// the service resolves a relative path of a local node from the working directory and
-// would not find the written files.
+// resolveCheck derives the check working directory from procd, falling back to the
+// candidate directory when procd is unavailable. When the service workdir differs from
+// ConfigDir, list-file updates are rejected because relative paths would not resolve to them.
 func (m *Manager) resolveCheck(ctx context.Context, withLists bool) (checkTarget, error) {
 	launch, err := m.service.Launch(ctx)
 	if err != nil {
@@ -638,13 +627,9 @@ func listSums(files map[string][]byte) map[string]string {
 	return sums
 }
 
-// reserve takes the apply for one transaction and at the same time catches an outside
-// edit: the owner could have changed the config and the list files over SSH, and overwriting this
-// silently is not allowed. Returns the ownership number for unreserve.
-//
-// The base named by the client outranks the internal check: lastSum lives in the process memory
-// and is empty after a restart, while the base comes with every apply and
-// unblocks Apply when the client has reread a file edited from outside.
+// reserve claims the exclusive apply slot and rejects unacknowledged external edits,
+// returning a token for unreserve. A client-supplied base overrides the in-memory lastSum
+// check so a reloaded client can apply after a daemon restart or external edit.
 func (m *Manager) reserve(ctx context.Context, base, listsBase string) (uint64, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
