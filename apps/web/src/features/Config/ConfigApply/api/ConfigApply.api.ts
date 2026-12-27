@@ -23,12 +23,8 @@ export function useLatestConfigApplySubmission() {
 }
 
 /**
- * Applying a draft. No retries: a repeat would start a second cycle on the
- * device (Query.md). The body is the draft text, not reassembled JSON. No
- * success toast: the apply bar shows the accepted start itself.
- *
- * An accepted start records the sent draft: it is how the panel later tells
- * the transaction of this tab from any other one.
+ * Applies raw draft bytes without retries (a retry would start a second device cycle).
+ * Records the submitted draft so this tab recognizes its own transaction on settlement.
  */
 export function useApplyConfig() {
   const onTransaction = useSaveApplyTransaction();

@@ -14,18 +14,8 @@ const HEADING = cn(
 );
 
 /**
- * Section node panel beside the list: the add form and the picked node open in it,
- * and nodes stay in place and do not shift down. The structure is the same
- * as in the rule and rule set panels; they deliberately have no shared frame — it is
- * deferred while the panel headers diverge.
- *
- * The panel has no dictionary of its own: the title is named by the page, which knows
- * which form is open, and the close label is shared with the other panels.
- *
- * The sheet takes initial focus through `sheetTitleRef`.
- *
- * `onStep` moves to the neighbouring node with the up and down arrows while the title has focus,
- * as it has on opening: inside the form the arrows belong to the fields and tabs.
+ * Side panel for adding or editing a section node beside the list (`sheetTitleRef` receives initial focus).
+ * `onStep` handles Up/Down arrow navigation between neighboring nodes only while the title has focus.
  */
 export function ConfigNodePanel({
   title,

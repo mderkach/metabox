@@ -45,6 +45,15 @@ func NewCachedReader(config cachedConfigReader, resolvePath func(context.Context
 	}
 }
 
+// WithSnapshotter shares a single cache snapshot slot and limit across daemon readers.
+func (r *CachedReader) WithSnapshotter(snapshots *cachefile.Snapshotter) *CachedReader {
+	if snapshots != nil {
+		r.readRecords = snapshots.ReadRuleSets
+	}
+
+	return r
+}
+
 // Read copies at most one cache file at a time and keeps metadata from the last stable read.
 func (r *CachedReader) Read(ctx context.Context) ([]contract.CachedRuleSet, error) {
 	select {

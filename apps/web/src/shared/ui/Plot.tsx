@@ -120,12 +120,8 @@ function applyScales(instance: PlotInstance, scales: PlotScales | undefined) {
 }
 
 /**
- * The uPlot canvas. Data is updated via `setData(data, false)` without
- * recreation and without a transition animation.
- *
- * `options`, `tones` and `onChart` recreate the whole chart and are held
- * by a stable reference; `data` and `scales` change freely. The ready chart
- * is passed to `onChart`, and `null` arrives there on destruction.
+ * uPlot canvas updated in place via `setData(data, false)`.
+ * `options`, `tones` and `onChart` must be stable references (changes recreate the chart); `onChart(null)` fires on teardown.
  */
 export function Plot({
   options,

@@ -19,19 +19,8 @@ const PARSED_DRAFTS = 2;
 const parsedDrafts = new Map<string, ParsedConfig>();
 
 /**
- * The draft is read by both the section layout and the screen under it. Without
- * shared memory the same text would be parsed twice per edit.
- *
- * The memory is module-level, not `useMemo`: it is shared by all consumers and
- * lives until the end of the tab session, and neither `discard` nor `reset`
- * clears it. The key is the text itself, so a stale parse cannot come back.
- *
- * There are two entries, not one, because of `useDeferredValue`: while the
- * screen shows the parse of text T1, a background render manages to parse T2,
- * but a new keystroke interrupts it before display. The urgent render of that
- * keystroke asks for T1 again, and a single-slot memory would already hold T2,
- * so the T1 parse would repeat in the urgent render that deferring was meant to
- * leave.
+ * Two-slot module-level LRU keyed by raw text so layout and screen share one parse per edit.
+ * Two slots prevent `useDeferredValue` interruptions from evicting the currently displayed parse.
  */
 function parseDraft(text: string): ParsedConfig {
   const remembered = parsedDrafts.get(text);
@@ -59,14 +48,8 @@ export interface ConfigDocumentView {
    */
   query: UseQueryResult<ParsedConfig>;
   /**
-   * The document the user sees: the draft, and before any edits the file from
-   * the device. A draft the schema did not accept yields `null`, and with it
-   * the section counters in the tab strip and the outbound list in the rule set
-   * connection form disappear. Rollback to the applied config is deliberately
-   * not done here: showing the parse of a text other than the one being edited
-   * is worse.
-   *
-   * While typing it lags `text` by a frame: parsing is deferred behind input.
+   * Parsed view of the active text (`null` when rejected by the schema; never falls back to applied).
+   * Deferred by one frame behind `text` while typing.
    */
   config: ConfigDocument | null;
   /** Its own text: nodes are read from here so those the schema did not accept stay visible. */
@@ -149,16 +132,8 @@ export function useConfigLoad(enabled: boolean): ConfigLoad {
 }
 
 /**
- * The config document for the whole section: the query, loading into the store
- * and draft parsing in one place.
- *
- * Draft parsing, `parseJsonc` of the whole file and the whole strict schema,
- * runs in a deferred render (`useDeferredValue`): in text mode the draft
- * changes on every character, and parsing in the urgent render would stand
- * between a keystroke and the letter on screen. The text, the edit flag and the
- * update counter are read bypassing the parse and do not lag; the parsed
- * document is needed by tab counters and form lists, for which a frame of lag
- * does not matter.
+ * Combines the config query, draft store and deferred JSONC/schema parsing for the config section.
+ * Raw `text`, `isDirty` and `revision` update synchronously so typing never blocks on parsing.
  */
 export function useConfigDocument(): ConfigDocumentView {
   const config = useConfig();

@@ -96,11 +96,8 @@ function findTarget(shortcut: string): HTMLElement | undefined {
 }
 
 /**
- * Runs the shortcuts declared on screen with `aria-keyshortcuts`: a field gets
- * focus with its text selected, any other control a click. A shortcut without
- * a modifier is a typed character while focus is in a text field, and is left
- * to the field. `?` has no control on screen: it calls `onHelp`, unless a
- * dialog is already open.
+ * Dispatches shortcuts declared via `aria-keyshortcuts` (focusing inputs, clicking controls)
+ * while ignoring unmodified keys inside text fields. `?` triggers `onHelp` unless a dialog is open.
  */
 export function useShortcuts(onHelp?: () => void) {
   useEffect(

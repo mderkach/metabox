@@ -5,9 +5,15 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"maps"
 	"strings"
 	"sync"
 	"time"
+)
+
+const (
+	counterShrinkFloor    = 256
+	maxRememberedRuleHits = 4096
 )
 
 // RuleHits are the hits of one rule of the running process.
@@ -40,25 +46,20 @@ type Hits struct {
 	Final uint64 `json:"final"`
 }
 
-// Counter counts how many connections fell on each rule, by snapshots
-// `/connections`.
-//
-// Works for the whole daemon lifetime, whether the panel is open or not: the second exception
-// to the rule "no background polling without a consumer", after traffic accounting:
-// a connection not noticed in time is not restored retroactively.
-// The price at idle is one connections snapshot per interval, the rule list when
-// a rule is met that is not in the remembered list, and the outbound list when
-// tags or the running config change. The runtime stream reads this same snapshot
-// through Snapshots: the daemon has no second `/connections` poll.
-//
-// The count is kept by the rule conditions and action, not by number: after an
-// apply that reordered the rules the count stays with its own rule.
+// Counter tallies per-rule connection hits continuously from `/connections` snapshots
+// (shared with the runtime stream via Snapshots). Hits are keyed by rule conditions and
+// action rather than index so counts survive rule reordering across applies.
 type Counter struct {
 	source Source
 	log    *slog.Logger
 	opts   CounterOptions
 
-	seen             map[string]struct{}
+	seen             map[string]uint64
+	seenSeq          uint64
+	peakSeen         int
+	connections      []clashConnection
+	fresh            []clashConnection
+	matches          []Match
 	rules            []Rule
 	outbounds        map[string]string
 	outboundRevision string
@@ -111,7 +112,7 @@ func NewCounter(source Source, log *slog.Logger, opts CounterOptions) *Counter {
 		source: source,
 		log:    log,
 		opts:   opts,
-		seen:   map[string]struct{}{},
+		seen:   map[string]uint64{},
 		hits:   map[string]uint64{},
 	}
 }
@@ -181,10 +182,19 @@ func (c *Counter) observe(ctx context.Context) error {
 		return fmt.Errorf("connections: %w", err)
 	}
 
-	var snapshot clashConnections
+	snapshot := clashConnections{Connections: c.connections[:0]}
 	if err := json.Unmarshal(body, &snapshot); err != nil {
+		clear(snapshot.Connections)
 		return fmt.Errorf("parse connections snapshot: %w", err)
 	}
+	defer func() {
+		clear(snapshot.Connections)
+		if cap(snapshot.Connections) > counterShrinkFloor && len(snapshot.Connections)*4 < cap(snapshot.Connections) {
+			c.connections = nil
+		} else {
+			c.connections = snapshot.Connections[:0]
+		}
+	}()
 
 	if c.opts.Sizes != nil {
 		c.opts.Sizes.Record(len(snapshot.Connections))
@@ -201,17 +211,41 @@ func (c *Counter) observe(ctx context.Context) error {
 	// seen and rules are touched only by the polling goroutine, under the mutex lies only
 	// what Hits reads.
 	rules := c.rules
-	current := make(map[string]struct{}, len(snapshot.Connections))
-	var fresh []clashConnection
+	c.seenSeq++
+	stamp := c.seenSeq
+	if cap(c.fresh) > counterShrinkFloor && len(snapshot.Connections)*4 < cap(c.fresh) {
+		c.fresh = nil
+	}
+	fresh := c.fresh[:0]
 
 	for _, connection := range snapshot.Connections {
-		current[connection.ID] = struct{}{}
-		if _, ok := c.seen[connection.ID]; !ok {
-			fresh = append(fresh, connection)
+		prev := c.seen[connection.ID]
+		if prev != stamp {
+			c.seen[connection.ID] = stamp
+			if prev == 0 {
+				fresh = append(fresh, connection)
+			}
 		}
 	}
+	for id, seenAt := range c.seen {
+		if seenAt != stamp {
+			delete(c.seen, id)
+		}
+	}
+	c.peakSeen = max(c.peakSeen, len(c.seen))
+	if c.peakSeen > counterShrinkFloor && len(c.seen)*4 < c.peakSeen {
+		shrunk := make(map[string]uint64, len(c.seen))
+		maps.Copy(shrunk, c.seen)
+		c.seen = shrunk
+		c.peakSeen = len(c.seen)
+	}
 
-	matches := make([]Match, len(fresh))
+	if cap(c.matches) < len(fresh) || (cap(c.matches) > counterShrinkFloor && len(fresh)*4 < cap(c.matches)) {
+		c.matches = make([]Match, len(fresh))
+	} else {
+		c.matches = c.matches[:len(fresh)]
+	}
+	matches := c.matches
 	refreshed := false
 
 	for i, connection := range fresh {
@@ -231,11 +265,8 @@ func (c *Counter) observe(ctx context.Context) error {
 	}
 
 	c.rules = rules
-	c.seen = current
 
 	c.mu.Lock()
-	defer c.mu.Unlock()
-
 	for _, match := range matches {
 		switch match.Kind {
 		case KindFinal:
@@ -245,6 +276,22 @@ func (c *Counter) observe(ctx context.Context) error {
 		case KindUnknown:
 		}
 	}
+	if len(c.hits) > maxRememberedRuleHits && len(rules) > 0 {
+		active := make(map[string]struct{}, len(rules))
+		for _, rule := range rules {
+			active[hitKey(rule.Conditions, rule.Action)] = struct{}{}
+		}
+		for key := range c.hits {
+			if _, ok := active[key]; !ok {
+				delete(c.hits, key)
+			}
+		}
+	}
+	c.mu.Unlock()
+
+	clear(fresh)
+	c.fresh = fresh[:0]
+	clear(matches)
 
 	return nil
 }

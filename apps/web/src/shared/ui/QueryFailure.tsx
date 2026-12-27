@@ -8,13 +8,8 @@ import { Button } from './Button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from './shadcn/empty';
 
 /**
- * Failure of a block's data source: what was not read, why, and a retry.
- *
- * A separate state, not emptiness: an empty list after a failure reads as
- * "no data", and the user goes to fix a config that is intact. The reason is
- * the translation of the daemon code, and an unfamiliar code is shown as the error message
- * as is. Texts live in the `shared` namespace: the block is one for the whole application, and the
- * title matches the toast of the same failure.
+ * Explicit data-source failure block with retry, distinct from an empty state.
+ * Translates known daemon error codes and falls back to the raw error message.
  */
 export function QueryFailure({
   messageKey,

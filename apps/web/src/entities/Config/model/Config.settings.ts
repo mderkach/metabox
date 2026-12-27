@@ -54,13 +54,8 @@ export function sectionSettingsSchema(section: SettingsSection): z.core.$ZodType
 }
 
 /**
- * Section scalars as is, from the text, without lists. If the section is not in
- * the file, an empty object: the form will create it with the first filled
- * field. `null` means the section is not an object, and there is nothing to
- * edit with a form.
- *
- * An unfamiliar key is not dropped: the schema uses it to learn that the form
- * does not cover the section.
+ * Reads scalar settings of `section` from raw JSONC (`{}` if absent, `null` if non-object).
+ * Preserves unknown keys so schema validation can flag partial form coverage.
  */
 export function readSectionSettings(text: string, section: SettingsSection): Record<string, unknown> | null {
   return toSectionSettings(section, findValue(text, SETTINGS_SECTIONS[section].path));

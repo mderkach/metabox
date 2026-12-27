@@ -7,17 +7,8 @@ import { RULE_REORDER_NS } from '../i18n/RuleReorder.namespace.generated';
 import { moveRouteRule, type RuleMovePolicy } from '../model/RuleReorder.move';
 
 /**
- * Moving a rule by one position: in sing-box rule order is the logic, so a move
- * is an edit, not a view. A move is one store operation: the node is
- * taken out and inserted in one step, and neighbor numbers do not shift under
- * the calling code.
- *
- * A rule is moved across the whole `route.rules`, not across the selected rows:
- * a filter shows part of the list, while the file has one order.
- *
- * Focus stays on the pressed button. At the list edge it goes dim and focus
- * moves to the neighbor, otherwise it would fall to `body` together with the
- * disabled button.
+ * Moves a rule by one position in the full `route.rules` array (not just filtered rows) as one
+ * atomic store edit. Shifts focus to the sibling button when hitting an edge so focus does not drop to `body`.
  */
 export function RuleReorderButtons({
   text,

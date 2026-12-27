@@ -48,23 +48,9 @@ import { ConfigApplyStore, type SubmittedApply } from '../model/ConfigApply.stor
 const CLASH_API_PATH = ['experimental', 'clash_api'];
 
 /**
- * Rereads the document when the cycle reached its end, and settles the draft
- * of the Apply this tab started.
- *
- * Only the transaction the tab submitted (`ConfigApplyStore`) may touch the
- * draft. `GET /api/status` keeps the last transaction, so after a reload the
- * panel sees an old `Confirmed` it never sent, and a draft started since is
- * the user's unsaved work: that transaction only rereads the document.
- *
- * When the submitted Apply is confirmed, its draft is on the device and stops
- * being a draft (the daemon may also have appended `experimental.clash_api`,
- * so keeping old edits on top would mean showing a diff with itself). A draft
- * the user kept editing while the Apply was in flight is kept: it holds the
- * submitted changes plus the new ones, its base moves to the submitted text,
- * and the diff against the reread file shows only what is still unapplied.
- * Rollback and failure do not touch the draft: it is what the user repairs the
- * config on. A rollback to a version is not sent from the draft, so its
- * confirmation leaves the draft alone as well.
+ * Refetches the config when an apply finishes and settles only the draft submitted by this tab:
+ * confirmed drafts clear (or rebase if edited in flight), while rollbacks, failures, and
+ * foreign or version-restore transactions leave the user's draft untouched.
  */
 function useDocumentRefresh(transaction: ApplyTransaction | null) {
   const queryClient = useQueryClient();

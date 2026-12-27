@@ -37,11 +37,8 @@ function shouldRetry(failureCount: number, error: unknown): boolean {
 }
 
 /**
- * One client per application. The cache is off by default: lifetime is set
- * where the request is declared, not inherited silently (Query.md).
- *
- * Mutations are not retried at all — a retry of Apply would start a second
- * write and restart cycle on the device.
+ * Shared QueryClient with caching off by default so each query declares its own lifetime.
+ * Mutations never retry because retrying Apply would trigger a second write/restart cycle.
  */
 export const QueryClientInstance = new QueryClient({
   defaultOptions: {

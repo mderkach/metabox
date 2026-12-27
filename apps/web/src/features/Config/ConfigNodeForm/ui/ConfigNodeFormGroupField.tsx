@@ -19,11 +19,8 @@ import { ConfigNodeFormRemoveField } from './ConfigNodeFormRemoveField';
 const FLAT_GROUP_FIELDS = 3;
 
 /**
- * Nested object: its own fields under a common label, with the count of set fields so a
- * collapsed group still tells whether there is anything in it. A small group is a flat
- * subsection; a larger one is collapsed while nothing in it is set: a long type would otherwise
- * open as a wall of TLS and multiplex fields. Collapsed fields are not mounted, and form values
- * are not lost; a group with a remark inside stays open.
+ * Renders a nested object field group with a configured-field count; larger empty groups start
+ * collapsed (unmounted without losing RHF values) unless they contain a validation remark.
  */
 export function ConfigNodeFormGroupField({ field, name, children }: NodeFieldProps) {
   const metadata = useNodeFieldMetadata(name);

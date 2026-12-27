@@ -23,6 +23,8 @@ config metabox 'main'
 	option singbox '/usr/bin/sing-box'
 	option ubus '/bin/ubus'
 	option clash_port '9090'
+	# Maximum committed core cache bytes copied into /tmp for lock-free reads; 0 disables snapshots.
+	option cache_copy_limit '33554432'
 	option log_level 'info'
 	# The name that the sing-box dns-in must resolve after a restart, otherwise Apply
 	# is rolled back. An empty value disables this check.

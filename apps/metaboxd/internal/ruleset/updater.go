@@ -68,13 +68,9 @@ type Updater struct {
 	done chan struct{}
 }
 
-// NewUpdater assembles the catalog from the embedded snapshot and the saved listing.
-// It starts no checks: Start brings them up. A corrupted cache does not prevent
-// the start: the catalog stays on the snapshot, and the next check overwrites it.
-//
-// A zero interval disables the check. An interval shorter than the retry pause
-// is rejected: without a token GitHub gives 60 requests an hour, and frequent checks
-// would exhaust the limit without ever reaching the retry.
+// NewUpdater loads the catalog from the embedded snapshot and optional cache without
+// starting background checks (call Start). A zero interval disables refresh; an interval
+// shorter than retry is rejected to avoid exhausting GitHub's unauthenticated rate limit.
 func NewUpdater(ctx context.Context, lister Lister, store Store, log *slog.Logger, interval, retry time.Duration) (*Updater, error) {
 	if interval > 0 && interval < retry {
 		return nil, fmt.Errorf("refresh interval %s is shorter than the retry pause %s", interval, retry)

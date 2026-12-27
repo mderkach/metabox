@@ -21,13 +21,8 @@ import { ConfigApplyStale } from './ConfigApplyStale';
 import { ConfigApplyWorkdir } from './ConfigApplyWorkdir';
 
 /**
- * The bar lives in the shell, not on the editor screen: unapplied edits and the
- * confirmation window are visible from any screen and survive a transition
- * between them.
- *
- * The bar floats over the bottom edge of the screen and does not move the
- * layout. The screen frees the space under it itself: `onSpaceChange` reports
- * the height the bar covers while visible, and zero when it is gone.
+ * Shell-level floating apply bar so unapplied edits and confirmation windows survive route changes.
+ * Reports its occupied height via `onSpaceChange` (0 when hidden) so screens pad their bottom.
  */
 export function ConfigApplyBar({
   onSpaceChange,

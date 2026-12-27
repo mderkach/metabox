@@ -13,13 +13,8 @@ export interface JsonToken {
 }
 
 /**
- * Scanner token kinds.
- *
- * The values are duplicated rather than taken from `SyntaxKind`: in `jsonc-parser` it is
- * a `declare const enum`, i.e. a purely type-level entity without a runtime, and under
- * `verbatimModuleSyntax` it cannot be imported as a value. The numbers are the same as
- * in `jsonc-parser/lib/umd/main.d.ts` and change only together with the package's major
- * version — it is pinned exactly in the manifest.
+ * `jsonc-parser` scanner token IDs mirrored as runtime values because `SyntaxKind` is a
+ * `declare const enum` and cannot be value-imported under `verbatimModuleSyntax`.
  */
 const TOKEN = {
   OpenBrace: 1,
@@ -66,16 +61,8 @@ const TOKEN_TONES: Readonly<Record<number, string>> = {
 };
 
 /**
- * Parsing text into colored chunks.
- *
- * The `jsonc-parser` scanner is the same one the panel already reads the config with, so
- * highlighting does not pull a code editor into the bundle. Chunks are taken as slices of the source
- * string, not as token values: a string value arrives without quotes and without
- * escaping, and the text would stop matching the file.
- *
- * Broken JSON does not break parsing: the scanner reaches the end and returns what it did not understand
- * as an `Unknown` token, so highlighting works even where `JSON.parse` has already
- * refused — and that is exactly the case the text mode exists for.
+ * Tokenizes JSONC into source slices (preserving raw quotes/escapes) using `jsonc-parser`'s
+ * error-tolerant scanner so highlighting still works on broken JSON.
  */
 export function toJsonTokens(text: string, maskedOffsets?: ReadonlySet<number>, baseOffset = 0): JsonToken[] {
   const scanner = createScanner(text, false);
@@ -285,13 +272,8 @@ function outdentWidth(line: string, unit: string): number {
 }
 
 /**
- * Tab and Shift+Tab over a selection, as a replacement of the touched lines.
- *
- * Tab on a caret or inside one line inserts the unit in place of the selection; over several
- * lines it indents each non-empty one. Shift+Tab outdents every touched line, a caret
- * included. A selection that ends at the start of a line does not touch that line. A
- * selection edge at the start of a line stays there, so whole selected lines stay selected
- * together with their new indent. `null` means there is nothing to change.
+ * Computes a Tab / Shift+Tab indentation edit for the selected line range, or `null` if unchanged.
+ * Preserves whole-line selections and skips a trailing line when `end` sits at column 0.
  */
 export function indentLines(text: string, start: number, end: number, unit: string, outdent: boolean): TextEdit | null {
   if (!outdent && !text.slice(start, end).includes('\n')) {

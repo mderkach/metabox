@@ -17,13 +17,7 @@ export const TRAFFIC_WINDOW_SECONDS = SECONDS_IN_MINUTE;
 /** Points in the chart window: the minute peak is computed from them. */
 export const TRAFFIC_WINDOW_POINTS = TRAFFIC_WINDOW_SECONDS / TRAFFIC_STEP_SECONDS;
 
-/**
- * Points beyond the left edge of the window. The right edge lags "now" by a
- * step, and a buffer of exactly the window size would start inside the chart:
- * the area would move away from the left edge and jump once a second after the
- * dropped point. One point covers the lag, the second gives the segment cut by
- * the edge a start.
- */
+/** Two offscreen points beyond the left chart edge: one for the right-edge lag and one to anchor the clipped segment. */
 const TRAFFIC_OFFSCREEN_POINTS = 2;
 
 export const TRAFFIC_POINTS = TRAFFIC_WINDOW_POINTS + TRAFFIC_OFFSCREEN_POINTS;

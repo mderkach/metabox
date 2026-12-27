@@ -65,24 +65,9 @@ export function listenLog(source: StreamSource): () => void {
 }
 
 /**
- * The log stream is open while the screen that calls it is mounted. Unlike
- * `/api/events`, the daemon has its own stream for every reader, a `logread -f`
- * process or file polling, and there are no more than four of them, so it
- * cannot be held in the shell for all screens.
- *
- * The level goes into the stream address: a level change closes the stream and
- * opens a new one. `EventSource` reconnects on a break by itself; a stream the
- * daemon refused is reopened by the hook per `STREAM_RECONNECT`, and after
- * exhausting the attempts it waits for
- * `reconnect`.
- *
- * On a hidden tab the stream is closed: background tabs would otherwise take
- * all four daemon slots, and the log screen on the visible one would be
- * refused. A tab that becomes visible again opens the stream anew.
- *
- * The tail is reread on every stream open, including the first: a tail taken
- * before the stream loses lines between them. The beginning of the stream that
- * the tail managed to capture is removed by `mergeLogEntries`.
+ * Opens a screen-scoped log SSE stream for `level`, closing on hidden tabs to stay within
+ * the daemon's 4-stream limit and reconnecting per `STREAM_RECONNECT`. Rereads and merges
+ * the log tail on every open so lines between tail and stream are not lost.
  */
 export function useLogStream(level: LogLevel): { reconnect: () => void } {
   const queryClient = useQueryClient();

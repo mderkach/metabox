@@ -17,18 +17,8 @@ interface DraftState {
 type BaseUIKeyEvent = KeyboardEvent<HTMLInputElement> & { preventBaseUIHandler?: () => void };
 
 /**
- * Short values typed one by one: each one is a chip. Enter, a comma or a space
- * (or `separator`) closes a value, and a pasted list splits into chips by itself.
- *
- * Unless `confirmBeforeWriting` is set, when the typed text passes `isValid`, it is
- * already the last item of `value` so a form that writes on change does not lose
- * an unclosed value; incomplete text stays out of `value` and is not closed on Enter.
- * Backspace in an empty field takes the last chip back into the field for editing.
- *
- * With `suggestions` the field is a combobox: a list opens on focus and narrows
- * as you type, arrows move the highlight, Enter or Tab take it as a chip,
- * Escape closes the list. Nothing is highlighted until an arrow is pressed, so
- * Enter after free typing still closes a valid typed value.
+ * Chip input with optional combobox `suggestions` and pasted-list splitting.
+ * Unless `confirmBeforeWriting` is set, valid typed text is included as the trailing item of `value` so write-on-change forms do not lose unclosed input.
  */
 export function TokenInput({
   value,

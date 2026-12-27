@@ -82,14 +82,8 @@ const ACTION_KINDS: readonly { match: string; kind: RouteKind }[] = [
 const DIRECT_NODE = 'direct';
 
 /**
- * Outbound types that have their own tone. The rest, selectors, latency probes
- * and all proxy protocols from `OutboundSchema` (`@shared/api/generated`),
- * carry traffic through the node, so an unfamiliar type gets the proxy tone,
- * and there is no protocol list here: a copy would drift from the fork schema.
- *
- * The fork no longer accepts `block` and `dns` as outbounds, their place was
- * taken by rule actions, but they occur in a config from the device, and the
- * type map is built from document nodes, not from the schema.
+ * Non-proxy outbound types with dedicated route tones (legacy `block`/`dns` included for existing device configs);
+ * all other outbound types default to the proxy tone without duplicating the protocol list.
  */
 const OUTBOUND_TYPE_KIND: Readonly<Record<string, RouteKind>> = {
   direct: ROUTE_KIND.Direct,
@@ -119,17 +113,8 @@ export function toOutboundKind(tag: string | undefined, outboundTypes: ReadonlyM
 }
 
 /**
- * Connection action.
- *
- * The outbound type is primary: the tag from `route(<tag>)` or from the chain
- * is looked up in `outboundTypes`, and `direct-ru` of type `vless` gets the
- * proxy tone. The fallback is a substring table over the action string itself:
- * a subscription provider node is not in `outbounds`, and the panel will have
- * no type for it.
- *
- * `route.final` has no conditions and the action is not read from the string
- * there: the fate is shown by the chain, which is observable the same way as a
- * rule.
+ * Classifies a connection's route tone using `outboundTypes` first (or `chain` for `route.final`),
+ * falling back to action-string matching for subscription provider nodes absent from `outbounds`.
  */
 export function toRouteKind(
   action: string,

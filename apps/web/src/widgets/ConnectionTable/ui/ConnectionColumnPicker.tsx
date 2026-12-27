@@ -11,26 +11,8 @@ import { toMoveButtonId, MOVE, type Move } from '../lib/ConnectionTable.move';
 import { CONNECTION_COLUMNS, CONNECTION_COLUMNS_HIDDEN, toOrderedColumns } from './ConnectionColumns';
 
 /**
- * Choosing the shown fields is view control, not an action on data,
- * so it stands apart from the list actions.
- *
- * The button carries an active state when the set or order differs from
- * the original: otherwise a vanished field looks like data loss rather than
- * the user's own choice. A counter does not replace a word — there is no room for a word
- * on a narrow screen.
- *
- * A field marked `required` is in the list but cannot be turned off: without the host
- * and action a row stops answering the question the screen
- * is opened for. A hidden checkbox instead of a disabled one would leave one guessing why
- * there are fewer fields in the list than in the row.
- *
- * Order is changed with "up" and "down" buttons, not by dragging: buttons
- * are available from the keyboard and to a screen reader without a separate protocol. Focus after
- * a move stays on the button of the moved field — otherwise it is lost
- * together with the list node that moved.
- *
- * The picker works with the view, not with the table model: the toolbar is one for both connection
- * tabs, and each has its own model.
+ * Column visibility and keyboard-accessible reorder picker backed by `ConnectionView` (shared
+ * across both connection tabs). Required columns stay disabled rather than hidden, and focus follows moved items.
  */
 export function ConnectionColumnPicker({
   view,

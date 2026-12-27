@@ -40,23 +40,9 @@ const REASON_KEY: Readonly<Record<ServiceErrorCode, ParseKeys<typeof DAEMON_SERV
 };
 
 /**
- * The sing-box service state and its commands.
- *
- * A stopped service is screen data, not a panel failure: the config editor
- * stays available, otherwise there would be no way to bring up a crashed sing-box.
- *
- * Commands are shown only when the process is owned by the daemon's service
- * (`managed`). A foreign process is not controlled by them: on the device routing
- * may be run by another package, and "Start" would bring up a second copy of sing-box
- * next to the running one.
- *
- * An unread state is not a stop. The block shows the last confirmed
- * state, and the reason as a neutral mark. "Restart"
- * and "Stop" stay if it is confirmed that the process is owned by the daemon's
- * service: a restart via procd also brings up a stopped service. "Start"
- * is not offered when the state is unknown — it would say that sing-box
- * is down. Without a confirmed state there are no commands: whose service runs the process
- * is unknown, and restarting our own with a foreign process would bring up a second copy.
+ * Displays sing-box service status and lifecycle actions only when confirmed `managed` by the
+ * daemon so a foreign sing-box instance is never duplicated. On unread state, keeps the last
+ * confirmed state and hides "Start" to avoid falsely implying the core is down.
  */
 export function DaemonServiceControl({
   heading: Heading = 'h3',
@@ -174,9 +160,13 @@ export function DaemonServiceControl({
           )}
           {known && !running && (
             <Button
+              type='button'
               variant='outline'
               size='sm'
+              className='aria-disabled:opacity-50'
+              aria-busy={actionPending}
               disabled={actionPending}
+              focusableWhenDisabled
               onClick={(event) => {
                 startButton.current = document.activeElement === event.currentTarget ? event.currentTarget : null;
                 action.mutate(SERVICE_ACTION.Start, {

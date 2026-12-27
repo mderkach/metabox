@@ -2,17 +2,9 @@ package clashapi
 
 import "bytes"
 
-// The sing-box config is not strict JSON: the binary accepts comments of both kinds
-// and a comma before the closing bracket, and router owners use them.
-// The standard library refuses to read such a file.
-//
-// mask returns a copy in which everything extra is replaced with spaces. The length
-// is preserved, so offsets found by parsing the copy point to the same
-// bytes of the original: a surgical config edit keeps working on the original
-// bytes and does not rewrite the whole file.
-//
-// There are two passes: a comma may stand before a comment, and it becomes visible as
-// "dangling" only after the comment is blanked.
+// mask returns a strict-JSON copy with comments and trailing commas replaced by spaces
+// in two passes (comments first so preceding commas become visible). Preserving byte
+// length keeps parsed offsets valid against the original slice for surgical edits.
 func mask(data []byte) []byte {
 	masked := make([]byte, len(data))
 	copy(masked, data)

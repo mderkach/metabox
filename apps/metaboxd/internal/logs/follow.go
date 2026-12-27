@@ -11,16 +11,9 @@ import (
 	"time"
 )
 
-// Follow opens a stream of new lines not below level min and passes them to emit until
-// ctx is cancelled or the source ends. emit is called from the stream goroutine and must not
-// block for long.
-//
-// The goroutine is stopped by ctx cancellation; its result arrives in the done channel as exactly
-// one value, and the caller must wait for it. By this value the slot
-// in the stream limit is already free: a client that reopens the stream right after
-// closing the previous one will not hit the limit. An error before the start (the
-// stream limit or an unavailable source) is returned at once. The stream does not reconnect
-// when the source breaks: the panel opens it again.
+// Follow streams new log entries at or above minLevel to emit (non-blocking) until ctx is
+// cancelled or the source ends; it does not reconnect. Callers must wait on the returned
+// channel (which delivers one value after the stream slot is released).
 func (r *Reader) Follow(ctx context.Context, minLevel Level, emit func(Entry)) (<-chan error, error) {
 	select {
 	case r.slots <- struct{}{}:
@@ -48,12 +41,15 @@ func (r *Reader) Follow(ctx context.Context, minLevel Level, emit func(Entry)) (
 type fileFollowOptions struct {
 	watchMissing bool
 	onGap        func()
+	omitTime     bool
+	lineFilter   func(string) bool
 }
 
 func (r *Reader) startFollow(
 	ctx context.Context, src source, f filter, emit func(Entry), release func(), opts fileFollowOptions,
 ) (<-chan error, error) {
 	done := make(chan error, 1)
+	includeTime := !opts.omitTime || !f.since.IsZero()
 
 	if src.file != "" {
 		// The end of the file is taken before returning: a line appended right after
@@ -64,7 +60,7 @@ func (r *Reader) startFollow(
 		}
 
 		go func() {
-			err := r.followFile(ctx, src.file, info, f, emit, opts.onGap)
+			err := r.followFile(ctx, src.file, info, f, includeTime, opts.lineFilter, emit, opts.onGap)
 			release()
 			done <- err
 		}()
@@ -79,7 +75,10 @@ func (r *Reader) startFollow(
 
 	go func() {
 		readErr := eachLine(out, func(line string) {
-			if entry, ok := parseLogread(line, r.opts.Process); ok && f.pass(entry) {
+			if opts.lineFilter != nil && !opts.lineFilter(line) {
+				return
+			}
+			if entry, ok := parseLogreadLine(line, r.opts.Process, includeTime); ok && f.pass(entry) {
 				emit(entry)
 			}
 		})
@@ -101,7 +100,14 @@ func (r *Reader) startFollow(
 // A file that became shorter (truncated by cleanup or replaced) is read from the start;
 // a vanished file is waited for until cancellation.
 func (r *Reader) followFile(
-	ctx context.Context, path string, previous os.FileInfo, f filter, emit func(Entry), onGap func(),
+	ctx context.Context,
+	path string,
+	previous os.FileInfo,
+	f filter,
+	includeTime bool,
+	lineFilter func(string) bool,
+	emit func(Entry),
+	onGap func(),
 ) error {
 	ticker := time.NewTicker(r.opts.PollInterval)
 	defer ticker.Stop()
@@ -131,20 +137,58 @@ func (r *Reader) followFile(
 		}
 
 		previous = chunk.info
-
-		lines := strings.Split(partial+chunk.lines, "\n")
-		partial = lines[len(lines)-1]
-
-		if len(partial) > lineLimit {
-			partial = partial[:lineLimit]
-		}
-
-		for _, line := range lines[:len(lines)-1] {
-			if entry, ok := parseFile(line); ok && f.pass(entry) {
+		partial = consumeFileLines(partial, chunk.lines, func(line string) {
+			if lineFilter != nil && !lineFilter(line) {
+				return
+			}
+			if entry, ok := parseFileLine(line, includeTime); ok && f.pass(entry) {
 				emit(entry)
 			}
-		}
+		})
 	}
+}
+
+func consumeFileLines(partial, chunk string, fn func(string)) string {
+	nl := strings.IndexByte(chunk, '\n')
+	if nl < 0 {
+		if len(partial) < lineLimit {
+			partial += chunk[:min(len(chunk), lineLimit-len(partial))]
+		}
+
+		return partial
+	}
+
+	first := chunk[:nl]
+	if partial != "" {
+		if len(partial) < lineLimit {
+			first = partial + first[:min(len(first), lineLimit-len(partial))]
+		} else {
+			first = partial
+		}
+	} else if len(first) > lineLimit {
+		first = first[:lineLimit]
+	}
+	fn(first)
+
+	rem := chunk[nl+1:]
+	for {
+		nl = strings.IndexByte(rem, '\n')
+		if nl < 0 {
+			break
+		}
+		line := rem[:nl]
+		if len(line) > lineLimit {
+			line = line[:lineLimit]
+		}
+		fn(line)
+		rem = rem[nl+1:]
+	}
+
+	if len(rem) > lineLimit {
+		rem = rem[:lineLimit]
+	}
+
+	return rem
 }
 
 func inspectFile(path string) (os.FileInfo, error) {
@@ -197,11 +241,17 @@ func readFrom(path string, previous os.FileInfo) (fileChunk, error) {
 	}
 
 	start := max(offset, size-fileTailBytes)
+	length := size - start
+	if length <= 0 {
+		return fileChunk{info: info, reset: reset, gap: previous != nil && reset}, nil
+	}
 
-	data, err := io.ReadAll(io.NewSectionReader(f, start, size-start))
-	if err != nil {
+	data := make([]byte, length)
+	n, err := io.ReadFull(io.NewSectionReader(f, start, length), data)
+	if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) {
 		return fileChunk{}, err
 	}
+	data = data[:n]
 
 	if start > offset {
 		_, after, _ := strings.Cut(string(data), "\n")

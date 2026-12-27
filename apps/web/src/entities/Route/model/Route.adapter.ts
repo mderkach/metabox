@@ -20,14 +20,7 @@ function isKind(value: string): value is RouteMatchKind {
   return KINDS.has(value);
 }
 
-/**
- * An unfamiliar origin is read as "nothing to compute with".
- *
- * The daemon serves exactly three values, but the binary and the daemon are
- * updated separately: downgrading the mark to `observed` on an unknown value is
- * not allowed, because that is exactly the case of passing a forecast off as a
- * fact.
- */
+/** Maps unrecognized origin values to `Unknown` so version skew never passes a forecast off as `observed`. */
 function toOrigin(value: string): RouteOrigin {
   return isOrigin(value) ? value : ROUTE_ORIGIN.Unknown;
 }

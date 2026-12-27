@@ -197,11 +197,8 @@ function evaluateBranch(branch: RuleBranch, device: ParsedDevice, invert = false
 }
 
 /**
- * Classifies whether a routing rule applies to a specific LAN device.
- *
- * Shared between the Devices row details and the Routes device facet so both
- * surfaces treat exact, overlapping, inverted, mixed and unattributable
- * `source_*` conditions identically.
+ * Classifies how a routing rule matches a LAN device (exact, overlapping, inverted, mixed, or
+ * unattributable `source_*`), shared by Devices row details and the Routes device facet.
  */
 export function matchRuleToDevice(
   rule: Pick<RuleRow, 'matchers' | 'group' | 'invert' | 'recognized'>,

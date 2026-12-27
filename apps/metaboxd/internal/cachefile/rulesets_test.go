@@ -163,3 +163,100 @@ func TestSnapshotterCopyOpensReadWriteWhileLiveCacheIsLocked(t *testing.T) {
 	}
 	_ = rw.Close()
 }
+
+func TestSnapshotterCopiesOnlyCommittedPagesAndEnforcesLimitsAndHeadroom(t *testing.T) {
+	data, err := os.ReadFile("testdata/cache.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	dir := t.TempDir()
+	livePath := filepath.Join(dir, "cache.db")
+	if err := os.WriteFile(livePath, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// Simulate bbolt's preallocated trailing file slack beyond newest.pgid * pageSize.
+	const bloatedSize = 4 << 20
+	if err := os.Truncate(livePath, bloatedSize); err != nil {
+		t.Fatal(err)
+	}
+
+	tmpDir := t.TempDir()
+	snap := NewSnapshotterWithOptions(SnapshotterOptions{
+		MaxBytes:       1 << 20,
+		TmpHeadroom:    DefaultTmpHeadroom,
+		MemoryHeadroom: DefaultMemoryHeadroom,
+		TempDir:        tmpDir,
+		MemAvailable:   func() (int64, bool, error) { return 128 << 20, true, nil },
+		TmpAvailable:   func(string) (int64, error) { return 64 << 20, nil },
+	})
+
+	staged := filepath.Join(t.TempDir(), "trimmed.db")
+	if err := snap.Copy(t.Context(), livePath, staged); err != nil {
+		t.Fatalf("Copy with bloated preallocated tail: %v", err)
+	}
+	stagedInfo, err := os.Stat(staged)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stagedInfo.Size() <= 0 || stagedInfo.Size() >= 1<<20 {
+		t.Fatalf("staged size = %d, want committed extent below 1 MiB (live file was %d)", stagedInfo.Size(), bloatedSize)
+	}
+
+	records, err := snap.ReadRuleSets(t.Context(), livePath, "router", []string{"geo-binary", "geo-source"})
+	if err != nil || len(records) != 2 {
+		t.Fatalf("ReadRuleSets on trimmed snapshot = %+v, %v", records, err)
+	}
+
+	t.Run("committed pages above MaxBytes refused", func(t *testing.T) {
+		tinyLimit := NewSnapshotterWithOptions(SnapshotterOptions{
+			MaxBytes: stagedInfo.Size() - 1,
+			TempDir:  tmpDir,
+		})
+		if _, err := tinyLimit.ReadRuleSets(t.Context(), livePath, "router", []string{"geo-binary"}); !errors.Is(err, ErrUnreadable) {
+			t.Errorf("oversize committed cache = %v, want ErrUnreadable", err)
+		}
+	})
+
+	t.Run("zero limit disables snapshots", func(t *testing.T) {
+		disabled := NewSnapshotterWithOptions(SnapshotterOptions{MaxBytes: 0, TempDir: tmpDir})
+		if _, err := disabled.ReadRuleSets(t.Context(), livePath, "router", []string{"geo-binary"}); !errors.Is(err, ErrSnapshotDisabled) {
+			t.Errorf("disabled ReadRuleSets = %v, want ErrSnapshotDisabled", err)
+		}
+		if err := disabled.Copy(t.Context(), livePath, filepath.Join(t.TempDir(), "none.db")); !errors.Is(err, ErrSnapshotDisabled) {
+			t.Errorf("disabled Copy = %v, want ErrSnapshotDisabled", err)
+		}
+	})
+
+	t.Run("low MemAvailable refuses before copying", func(t *testing.T) {
+		lowRAM := NewSnapshotterWithOptions(SnapshotterOptions{
+			MaxBytes:       DefaultMaxSnapshotSize,
+			MemoryHeadroom: 32 << 20,
+			TempDir:        tmpDir,
+			MemAvailable:   func() (int64, bool, error) { return 16 << 20, true, nil },
+			TmpAvailable:   func(string) (int64, error) { return 64 << 20, nil },
+		})
+		if _, err := lowRAM.ReadRuleSets(t.Context(), livePath, "router", []string{"geo-binary"}); !errors.Is(err, ErrInsufficientHeadroom) {
+			t.Errorf("low MemAvailable = %v, want ErrInsufficientHeadroom", err)
+		}
+	})
+
+	t.Run("low /tmp space refuses before copying", func(t *testing.T) {
+		lowTmp := NewSnapshotterWithOptions(SnapshotterOptions{
+			MaxBytes:       DefaultMaxSnapshotSize,
+			TmpHeadroom:    16 << 20,
+			MemoryHeadroom: 32 << 20,
+			TempDir:        tmpDir,
+			MemAvailable:   func() (int64, bool, error) { return 128 << 20, true, nil },
+			TmpAvailable:   func(string) (int64, error) { return 8 << 20, nil },
+		})
+		if _, err := lowTmp.ReadRuleSets(t.Context(), livePath, "router", []string{"geo-binary"}); !errors.Is(err, ErrInsufficientHeadroom) {
+			t.Errorf("low /tmp space = %v, want ErrInsufficientHeadroom", err)
+		}
+	})
+
+	left, err := os.ReadDir(tmpDir)
+	if err != nil || len(left) != 0 {
+		t.Fatalf("leftover files in tmpDir: %v, err=%v", left, err)
+	}
+}

@@ -408,3 +408,33 @@ func TestControllerEpochTracksListenerOwnerAndStart(t *testing.T) {
 		t.Fatal("unowned listener has no verified epoch")
 	}
 }
+
+func TestControllerListenerFollowsDescriptorReloadOnSamePID(t *testing.T) {
+	fs := newTree(t)
+	fs.listener(t, clashPortHex, socketInode)
+	fs.process(t, 5872, "sing-box", socketInode, 83900)
+	reader := fs.reader(clashPort)
+
+	if got := reader.ControllerListener(t.Context(), 5872, clashPort); got != socketInode {
+		t.Fatalf("initial listener = %q, want %q", got, socketInode)
+	}
+
+	if err := os.Remove(filepath.Join(fs.proc, "5872", "fd", "7")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("socket:[48999]", filepath.Join(fs.proc, "5872", "fd", "42")); err != nil {
+		t.Fatal(err)
+	}
+	fs.listener(t, clashPortHex, "48999")
+
+	if got := reader.ControllerListener(t.Context(), 5872, clashPort); got != "48999" {
+		t.Fatalf("reloaded listener = %q, want 48999", got)
+	}
+}
+
+func TestFilesystemAvailableReportsPositiveCapacity(t *testing.T) {
+	avail, err := device.FilesystemAvailable(t.TempDir())
+	if err != nil || avail <= 0 {
+		t.Fatalf("FilesystemAvailable = (%d, %v), want positive capacity", avail, err)
+	}
+}

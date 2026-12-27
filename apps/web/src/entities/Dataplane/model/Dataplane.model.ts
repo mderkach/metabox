@@ -165,25 +165,9 @@ export function routeReason(model: DataplaneModel, source: RouteSource): RouteRe
 }
 
 /**
- * Model with the device in the interception list or without it.
- *
- * Turning on writes the MAC: it survives a DHCP lease change, while a dynamic
- * lease address may go to another device after an hour, and that one would go
- * through sing-box instead. A static lease address is pinned to the device, so
- * it is written too: by MAC nft recognizes only frames that came into the LAN
- * directly, while through a repeater or a routed segment the packet has a
- * foreign MAC and the original IP. An entry that already exists is not
- * duplicated: in an nft set an address next to the same `/32` subnet gives an
- * interval overlap.
- *
- * Turning off removes both the MAC and the address in both forms, otherwise the
- * device would stay intercepted by the second entry. A device inside a subnet
- * from the list is then written into the exclusions by the same rule: the MAC,
- * and the address for a static lease.
- *
- * Turning on removes the device from the exclusions; inside a subnet nothing
- * else is written, the subnet already intercepts it. An exclusion wider than
- * the device stays: `routeReason` names it, and the toggle is not offered.
+ * Returns `model` with `source` toggled in or out of LAN interception (writing MAC plus static IP
+ * to handle repeaters/routed segments without nft `/32` overlaps). Devices covered by an included
+ * subnet are excluded/unexcluded via the exclude lists rather than duplicating the subnet entry.
  */
 export function withDeviceRoute(model: DataplaneModel, source: RouteSource, routed: boolean): DataplaneModel {
   const sourceMac = model.sourceMac.filter((mac) => !sameMac(mac, source.mac));

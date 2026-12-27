@@ -1,11 +1,6 @@
-// Package config owns the sing-box config file on the device: reads it,
-// writes it atomically, keeps a backup for the rollback and lays out a candidate directory for
-// the binary check. The package does not parse the content: for the daemon the config is
-// a sequence of bytes.
-//
-// All file operations go through os.Root: the daemon runs as root, and the
-// working directory may contain a symlink left by the owner or foreign
-// software, so the package never leaves its directory.
+// Package config owns the sing-box config file as opaque bytes: atomic writes,
+// rollback backups, version snapshots and candidate staging. All file operations go
+// through os.Root so symlinks in the working directory cannot escape it.
 package config
 
 import (
@@ -198,14 +193,9 @@ func (s *Store) Write(ctx context.Context, data []byte) error {
 	return s.write(data)
 }
 
-// Backup saves the current config and a snapshot of the lists directory for the rollback.
-// Called before writing the new one (step 4 of the apply protocol). The service directory
-// is created if absent, as in WriteState.
-//
-// No config in place is ErrNoConfig, and the config backup of the previous transaction is removed:
-// the owner could have deleted the config over SSH, and the rollback of this apply must not return
-// the deleted config. The list files are still snapshotted if there are any, and Restore
-// returns them alone (ErrListsOnly); without them it gives ErrNoBackup.
+// Backup saves the current config and lists snapshot for rollback, creating the service
+// directory if absent. If no config exists on disk, it removes any stale config backup
+// and returns ErrNoConfig while still snapshotting lists so Restore can return ErrListsOnly.
 func (s *Store) Backup(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -474,17 +464,9 @@ func (s *Store) restoreLists(serviceRoot *os.Root) error {
 	return syncDir(root)
 }
 
-// StageCandidate lays out a candidate directory: the config with the new content,
-// every other file of the working directory and its subdirectories whole. The lists directory
-// is assembled with the transaction changes: putLists lie over the current
-// files, removeLists do not get into the candidate: exactly what will land on disk after the write
-// must be checked. The layout repeats the whole config directory:
-// the service in directory mode merges all its .json, and check runs with -D on
-// the candidate, so a certificate, a key or a rule set the config refers to by a
-// relative path must lie in it in the same layout. The daemon's own files live in the
-// service directory, which NewStore keeps outside the config directory, so only the
-// config itself is skipped here: its new content takes that place.
-// The directory is created and removed by the caller.
+// StageCandidate mirrors the config directory into caller-owned dst with data replacing
+// the config file and putLists/removeLists applied to the lists directory, so sing-box
+// check sees the exact post-write layout including relative assets and sibling .json files.
 func (s *Store) StageCandidate(
 	ctx context.Context,
 	dst string,

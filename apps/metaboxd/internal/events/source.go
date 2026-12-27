@@ -1,12 +1,14 @@
 package events
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"sync/atomic"
 	"time"
 
 	"metabox/internal/clashapi"
@@ -66,6 +68,7 @@ type ClashSource struct {
 	client  *http.Client
 	// snapshotTimeout limits a one-off request; streams live without a deadline.
 	snapshotTimeout time.Duration
+	sizeHint        *atomic.Int64
 }
 
 // NewClashSource assembles the source.
@@ -81,6 +84,7 @@ func NewClashSource(
 		system:          system,
 		client:          &http.Client{},
 		snapshotTimeout: snapshotTimeout,
+		sizeHint:        new(atomic.Int64),
 	}
 }
 
@@ -123,13 +127,26 @@ func (s *ClashSource) Snapshot(ctx context.Context, path string) (json.RawMessag
 
 	// A byte beyond the ceiling is read deliberately: it tells an excess from
 	// an answer exactly at the ceiling.
-	body, err := io.ReadAll(io.LimitReader(response.Body, maxSnapshotBytes+1))
-	if err != nil {
+	hint := int64(512)
+	if response.ContentLength > 0 {
+		hint = min(response.ContentLength+1, maxSnapshotBytes+1)
+	} else if s.sizeHint != nil {
+		if prev := s.sizeHint.Load(); prev > 0 {
+			hint = min(prev+prev/8+1, maxSnapshotBytes+1)
+		}
+	}
+
+	buf := bytes.NewBuffer(make([]byte, 0, hint))
+	if _, err := io.Copy(buf, io.LimitReader(response.Body, maxSnapshotBytes+1)); err != nil {
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
 
+	body := buf.Bytes()
 	if len(body) > maxSnapshotBytes {
 		return nil, fmt.Errorf("read %s: %w", path, errSnapshotTooLarge)
+	}
+	if response.ContentLength <= 0 && s.sizeHint != nil {
+		s.sizeHint.Store(int64(len(body)))
 	}
 
 	return body, nil

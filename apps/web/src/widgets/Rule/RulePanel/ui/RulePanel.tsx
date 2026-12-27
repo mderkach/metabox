@@ -47,14 +47,8 @@ const TAB = {
 } as const;
 
 /**
- * Rule panel: the form and the same node as text. The title is the rule
- * name or its label from the content; the number goes under it.
- *
- * A node the schema did not accept gets no form at all — it is shown
- * as a raw block with a mark and is edited only as text.
- *
- * `sheet` — the panel stands inside a sheet on top of the list: the sheet holds the frame and focus,
- * and the panel title becomes its title.
+ * Side/sheet rule editor pairing the structured form with raw JSON (unrecognized rules open raw-only).
+ * When `sheet` is true, renders the heading as the sheet's title so focus is managed by the sheet.
  */
 export function RulePanel({
   id,

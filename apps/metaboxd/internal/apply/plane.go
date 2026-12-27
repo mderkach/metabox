@@ -67,15 +67,9 @@ type planeRecord struct {
 	Previous dataplane.Snapshot `json:"previous"`
 }
 
-// Plane is the owner of the dataplane model change transaction. The protocol is the same as for
-// a config apply: model check, snapshot of the previous UCI section, write,
-// service reload, check, confirmation window, and without confirmation the snapshot
-// is restored and the service reloaded again. The apply is taken from Manager: one
-// transaction runs at a time, of the config or of the dataplane.
-//
-// Every change has a confirmation window, without exceptions. So an ACL change
-// that takes the administrator's own address out of interception is applied the same way
-// and rolled back by the window without confirmation: it cuts the administrator off for no longer than the window.
+// Plane owns dataplane model change transactions, sharing Manager's exclusive apply slot
+// so config and dataplane applies never overlap. Every change uses a confirmation window
+// and rolls back to the previous UCI snapshot if unconfirmed.
 type Plane struct {
 	window
 

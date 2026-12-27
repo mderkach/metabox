@@ -30,14 +30,7 @@ import { RuleSetsEmptyState } from './RuleSetsEmptyState';
 import { RuleSetsPanelForm } from './RuleSetsPanelForm';
 import { RuleSetsSearch } from './RuleSetsSearch';
 
-/**
- * Rule sets: what is attached and what to add to it.
- *
- * An empty section is not a placeholder but the main screen of this place: for a new
- * user it is always empty, and there is nowhere else to explain why rule sets are needed.
- * So an empty place shows the form at once, not a button that opens the form.
- * When rule sets exist, forms open in the panel beside the list.
- */
+/** Attached rule sets screen: shows the add form inline when empty, or in a side panel once sets exist. */
 export function RuleSetsPage({ openedTag, ruleSetLinks }: { openedTag?: string; ruleSetLinks: RuleSetLinks }) {
   const { t } = useTranslation(RULE_SETS_NS);
   const editor = useRuleSetEditor();

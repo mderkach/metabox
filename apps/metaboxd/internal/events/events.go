@@ -1,10 +1,5 @@
-// Package events reduces runtime data into one stream to the panel.
-//
-// The fork sources differ: per-second `/traffic` and `/memory` lines, the
-// `/connections` snapshot, service polling, but the panel gets one envelope and does not
-// know which source fired. SSE is chosen because the standard library has no WebSocket
-// server, and a dependency in the daemon needs a separate
-// decision.
+// Package events multiplexes runtime sources (Clash API streams, connection snapshots and
+// service polling) into a single SSE stream for the panel.
 package events
 
 import (

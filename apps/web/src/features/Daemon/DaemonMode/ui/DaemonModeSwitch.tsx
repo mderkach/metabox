@@ -19,15 +19,8 @@ import { hasClashModeRules, registerModeTrigger, unregisterModeTrigger } from '.
 import { toClashModeLabels } from './DaemonMode.labels';
 
 /**
- * Runtime routing mode. It has no apply bar or confirmation: the config file
- * does not change.
- *
- * A dropdown, not segments: the mode set is open, since sing-box adds the
- * `clash_mode` values from config rules to the built-in ones, and segments for
- * such a set would not fit the phone width.
- *
- * In screen headers (`inHeader`) the control renders only while the core runs
- * and the applied config has route or DNS rules with `clash_mode`.
+ * Runtime `clash_mode` selector (dropdown for open custom mode sets; no apply bar since config
+ * is untouched). With `inHeader`, renders only while running and when config rules use `clash_mode`.
  */
 export function DaemonModeSwitch({ inHeader = false }: { inHeader?: boolean }) {
   const { t } = useTranslation(SHARED_NS);

@@ -37,14 +37,7 @@ export const SEARCH_FIELD = 'relative w-full max-w-80';
 export const DESTRUCTIVE_OUTLINE =
   'border-destructive/40 bg-transparent text-destructive hover:bg-destructive/10 hover:text-destructive dark:border-destructive/40 dark:bg-transparent dark:hover:bg-destructive/10';
 
-/**
- * Surface edge: of cards, lists, panels.
- *
- * Values repeat the vendor-zone `Card` verbatim. It cannot be edited — the CLI
- * overwrites the file — and surfaces must not diverge from it either: on the
- * config and connections screens the list and the panel stand side by side, and a different edge
- * reads as a different kind of element.
- */
+/** Surface chrome matching vendor `Card` verbatim so adjacent lists, cards and panels share one visual edge. */
 export const SURFACE = 'rounded-xl bg-card ring-1 ring-foreground/10';
 
 /** Surface title strip: for a list, a panel and a card with a header of its own. */

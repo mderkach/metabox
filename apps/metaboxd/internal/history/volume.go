@@ -1,6 +1,7 @@
 package history
 
 import (
+	"maps"
 	"math/bits"
 	"sync"
 	"time"
@@ -80,7 +81,8 @@ type flowState struct {
 	bucket flowBucket
 	bytes  int64
 	// The last increment weighs the tail of a connection that closed between polls.
-	delta int64
+	delta  int64
+	sample uint64
 }
 
 type trafficCounter struct {
@@ -101,6 +103,8 @@ type Volume struct {
 	elapsed   time.Duration
 	total     int64
 	flows     map[string]flowState
+	peakFlows int
+	weights   map[flowBucket]int64
 	split     [kinds]int64
 	pending   int64
 	outbounds map[outboundKey]trafficCounter
@@ -125,17 +129,28 @@ func (v *Volume) ObserveTraffic(total int64, flows []Flow, retained map[string]s
 	v.sampleAt = now
 	v.sample++
 
-	current := make(map[string]flowState, len(flows))
-	weights := make(map[flowBucket]int64)
+	if v.flows == nil {
+		v.flows = make(map[string]flowState, len(flows))
+	}
+	if v.weights == nil {
+		v.weights = make(map[flowBucket]int64)
+	} else {
+		clear(v.weights)
+	}
+	weights := v.weights
 
 	var byKind [kinds]int64
 	var increment int64
 
 	for _, flow := range flows {
 		bucket := flowBucket{outbound: outboundKey{tag: flow.Outbound, final: flow.Final}, server: flow.Server, kind: flow.Kind}
-		state := flowState{bucket: bucket, bytes: flow.Bytes}
+		state := flowState{bucket: bucket, bytes: flow.Bytes, sample: v.sample}
 		if !baseline {
-			state.delta = max(0, flow.Bytes-v.flows[flow.ID].bytes)
+			var prevBytes int64
+			if prev, ok := v.flows[flow.ID]; ok && prev.sample != v.sample {
+				prevBytes = prev.bytes
+			}
+			state.delta = max(0, flow.Bytes-prevBytes)
 			if state.delta > 0 {
 				v.record(bucket, state.delta, state.delta, false)
 				weights[bucket] += state.delta
@@ -144,22 +159,32 @@ func (v *Volume) ObserveTraffic(total int64, flows []Flow, retained map[string]s
 			}
 		}
 
-		current[flow.ID] = state
+		v.flows[flow.ID] = state
 	}
 
-	if !baseline {
-		for id, previous := range v.flows {
-			if _, live := current[id]; !live && previous.delta > 0 {
+	for id, previous := range v.flows {
+		if previous.sample != v.sample {
+			if !baseline && previous.delta > 0 {
 				weights[previous.bucket] += previous.delta
 				byKind[previous.bucket.kind] += previous.delta
 			}
+			delete(v.flows, id)
 		}
+	}
 
+	if !baseline {
 		v.spread(max(0, total-v.total-increment), weights, byKind)
 	}
 
 	v.total = total
-	v.flows = current
+	v.peakFlows = max(v.peakFlows, len(v.flows))
+	const shrinkFloor = 256
+	if v.peakFlows > shrinkFloor && len(v.flows)*4 < v.peakFlows {
+		shrunk := make(map[string]flowState, len(v.flows))
+		maps.Copy(shrunk, v.flows)
+		v.flows = shrunk
+		v.peakFlows = len(v.flows)
+	}
 
 	if retained != nil {
 		for key := range v.outbounds {

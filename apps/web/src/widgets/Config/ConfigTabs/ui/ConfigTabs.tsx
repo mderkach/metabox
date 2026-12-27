@@ -24,13 +24,8 @@ import { ConfigSectionCount } from './ConfigSectionCount';
 const HALF = 0.5;
 
 /**
- * Config sections are link tabs: each has its own address, so a tab
- * also opens in a new browser tab, and the selected one is set by the address, not by
- * the strip state.
- *
- * The strip has frequent sections and the selected one, the rest are in the "More" menu beside it.
- * At a narrow width the strip scrolls, the edge with hidden tabs fades out
- * with a gradient, and the selected tab scrolls to the middle of the visible part.
+ * Route-linked config section strip showing frequent sections plus any active rare section
+ * (overflowing into "More" and horizontally scrolling with edge fades on narrow viewports).
  */
 export function ConfigTabs({
   config,

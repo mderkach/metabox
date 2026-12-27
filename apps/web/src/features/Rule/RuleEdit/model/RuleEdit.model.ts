@@ -81,14 +81,9 @@ function isPopulatedActionField(node: unknown, field: string): boolean {
 }
 
 /**
- * Writes the fields that differ from the rule in the draft text right now:
- * parsed rows lag the text by a frame, and a value typed and erased back
- * within it must leave the draft too. Returns whether an emptied field was
- * held back because `withRemovals` is off. The name is not held back: it is a
- * comment line, there is no key order to keep.
- *
- * A rule not in the document yet goes to `onCreate` once it has a condition
- * or a set: without them it would take all traffic.
+ * Writes changed rule fields against the live draft text, returning whether an emptied key
+ * removal was deferred (`withRemovals` off; comment names are never deferred). New rules call
+ * `onCreate` only once a condition or rule set is present.
  */
 export function writeRuleEdit(
   index: number,

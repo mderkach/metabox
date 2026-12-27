@@ -58,15 +58,8 @@ export interface ParsedConfig {
 }
 
 /**
- * Schemas are strict: a field that is not in the schema is flagged by parsing,
- * not skipped silently. The panel shows a node with such a field as
- * unrecognized and edits it as text.
- *
- * The model is still built: the schema is assembled from a release build of the
- * fork and knowingly knows less than the binary, and one unfamiliar key must
- * not turn off the screens with forms. A failure does not throw: the panel must
- * open even on a config it does not understand. The dialect is the same as the
- * binary's: comments and a comma before the closing bracket.
+ * Parses JSONC against the strict fork schema without throwing so the panel stays usable
+ * on unfamiliar or broken configs; unrecognized nodes are flagged for text editing.
  */
 export function parseConfig(text: string): ParsedConfig {
   const { value, failure } = parseJsonc(text);
@@ -216,13 +209,8 @@ export function useApplyTransaction(id: string | null) {
 }
 
 /**
- * Puts the apply response into the cache.
- *
- * A running transaction lives in the daemon status: it serves it in `GET
- * /api/status`, and the panel finds it after a page reload. The start response
- * is written there too, otherwise the confirmation window would appear only
- * with the next poll, and a start from another screen, a rollback to a version,
- * would not be noticed by the bar at all.
+ * Seeds both the transaction query and `/api/status` cache with a newly started apply
+ * so the confirmation bar appears immediately without waiting for the next status poll.
  */
 export function useSaveApplyTransaction() {
   const queryClient = useQueryClient();

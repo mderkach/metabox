@@ -1,12 +1,5 @@
-// Package clashapi handles the experimental.clash_api section: it guarantees its
-// presence in the applied config and extracts from the config the address and secret for
-// the healthcheck, the dns-in address for the DNS probe, the log file for the failure reason
-// of the service and the cache file a crashed core is repaired in.
-//
-// This is the only place where the daemon touches the config content, and it does so
-// surgically: the section is inserted by a byte edit, the rest of the file stays as it was.
-// Parsing into a struct is only for reading (Read), there is no reverse serialization,
-// otherwise the order of the user's keys would be rewritten.
+// Package clashapi surgically ensures experimental.clash_api via byte edits and reads
+// narrow operational projections from the sing-box config without re-serializing it.
 package clashapi
 
 import (
@@ -100,14 +93,9 @@ func (s Settings) BaseURL() (string, error) {
 	return "http://" + net.JoinHostPort(host, port), nil
 }
 
-// Ensure guarantees that the applied config contains a working
-// experimental.clash_api, and reports whether an edit was needed.
-//
-// The section is created whole, with a generated secret, only
-// when it is absent. If the user already created the section, exactly the missing
-// external_controller is appended: an empty secret in an existing section means
-// "no authorization needed", and appending one would break already configured
-// Clash API clients.
+// Ensure guarantees experimental.clash_api has a working controller and reports whether
+// data was edited. A secret is generated only when creating the section from scratch; an
+// existing section's empty secret is preserved because it disables authorization intentionally.
 func Ensure(data []byte, port int) ([]byte, bool, error) {
 	// Parsing goes over a copy without comments, and the edit over the original bytes:
 	// the lengths match, so the found offsets fit both.

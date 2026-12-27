@@ -25,14 +25,7 @@ interface LocationChange {
   pathChanged: boolean;
 }
 
-/**
- * A URL section is its first segment: the tabs of a section share it, and they
- * also share the shell held by the layout route.
- *
- * Equal segments mean a shared shell while the panel has a single layout. A
- * nested route without a layout, for example a separate connection screen, gets
- * the same type, and its header will change by a cut instead of dissolving.
- */
+/** First URL path segment; tabs sharing a layout route share the same section. */
 function toSection(pathname: string): string {
   return pathname.split('/')[1] ?? '';
 }
@@ -44,17 +37,8 @@ function toNavIndex(pathname: string, targets: readonly string[]): number {
 }
 
 /**
- * The screen leaves in the direction the current menu item moved. Paths outside
- * the menu change by dissolving. The first visit and a change of only the URL
- * parameters get no transition: there is nothing to animate.
- *
- * A transition within a section gets no direction for a different reason: the
- * layout route holds the shell there and it stays, while shifting the content
- * under a motionless header reads as a jerk, not a transition. The direction is
- * shown instead by the underline moving under the new tab. The cost of this
- * decision: "Configuration" and "Rule set catalog" are two adjacent menu items,
- * and the sidebar highlight between them still jumps although the content only
- * dissolves.
+ * Picks directional slide transitions across top-level nav items, dissolve within a shared
+ * section or for off-menu routes, and `false` on initial visit or search-only changes.
  */
 export function toPageTransitionTypes({
   fromLocation,

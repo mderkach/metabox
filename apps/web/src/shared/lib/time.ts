@@ -1,11 +1,4 @@
-/**
- * Time units. Everything that converts some units to others takes its coefficients
- * from here, so a `1000`, `60` or `24` is never an independent decision of a module.
- *
- * Only conversion coefficients here. Thresholds and periods — the polling interval,
- * the request timeout, the plausible-delta window — are settings of their own modules and
- * are declared there, but expressed through these units.
- */
+/** Shared time-unit conversion factors; module-specific thresholds and intervals live in their own modules. */
 export const MS_IN_SECOND = 1000;
 export const SECONDS_IN_MINUTE = 60;
 export const MINUTES_IN_HOUR = 60;
