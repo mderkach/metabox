@@ -3,15 +3,8 @@ import type { ReactNode, Ref } from 'react';
 import { cn } from '@shared/lib/utils';
 
 /**
- * Screen header. `children` is the screen state: the overview verdict, the connection stream
- * progress, the config document and its draft; explanations of the content
- * stand at their own section, not here. `actions` are actions on the screen
- * document, for example version history, not actions on a list: those live in
- * the list card, see Tables.md.
- *
- * Named for View Transitions: on a section change the header dissolves in
- * place instead of sliding away with the content; between tabs of one section it
- * stays live.
+ * Screen header holding document-level state (`children`) and document actions (`actions`, not list actions).
+ * Named as a View Transition element so it dissolves in place on section changes instead of sliding.
  */
 export function PageHeader({
   title,

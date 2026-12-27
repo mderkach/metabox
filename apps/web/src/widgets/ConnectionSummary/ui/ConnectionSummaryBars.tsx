@@ -25,17 +25,8 @@ export interface SummaryBar {
 }
 
 /**
- * A series of quantities as bars on a scale with an axis. Length answers "how much", the percent
- * of the series total next to the quantity answers "what part". The row caption
- * starts with the same quantity as the scale: otherwise the bar length and the first
- * number of the row would say different things. A row without a quantity
- * gets no track: on an idle router a series of empty tracks looks
- * like a broken chart.
- *
- * The series updates once a second, so its height does not dance: a row does not
- * wrap, space for a track is held for a row without a quantity too, and space
- * stays for vanished rows — as many as there have been. Reserving
- * ahead for the whole top would leave an empty card where there are two nodes.
+ * Proportional horizontal bar series with axis ticks; reserves track height and retains slots
+ * for vanished rows so live 1 Hz updates do not shift card height.
  */
 export function ConnectionSummaryBars({
   bars,

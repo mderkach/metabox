@@ -12,13 +12,7 @@ const INTERVAL_STEP = [
   { ms: MS_IN_MINUTE, key: 'interval.minute' },
 ] as const satisfies readonly { ms: number; key: ParseKeys<typeof SHARED_NS> }[];
 
-/**
- * Update interval in words: `24h` in the config and "once a day" on screen are the same
- * thing, but a router owner is not obliged to read the raw entry.
- *
- * An entry the format does not cover is returned as is: a human wrote it, and
- * the panel has no right to replace the unrecognized with a guess.
- */
+/** Formats standard update intervals in human-readable words, returning unrecognized durations verbatim. */
 export function formatUpdateInterval(interval: string): string {
   const ms = parseDuration(interval);
 

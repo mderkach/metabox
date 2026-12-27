@@ -8,14 +8,8 @@ import { cn } from '@shared/lib/utils';
 import { Button, SECTION_HEADING, SURFACE, SURFACE_HEAD, SheetTitle } from '@shared/ui';
 
 /**
- * Rule set panel beside the list: the form opens in it, and the list stays in
- * place and does not shift down.
- *
- * The panel has no dictionary of its own: the title is named by the page, which knows
- * which form is open, and the close label is shared with the rule panel.
- *
- * `sheet` — the panel stands inside a sheet on top of the list: the sheet holds the frame and focus,
- * and the panel title becomes its title.
+ * Side/sheet panel for editing a rule set without shifting the list.
+ * When `sheet` is true, delegates frame and focus management to the enclosing sheet.
  */
 export function RuleSetPanel({
   title,

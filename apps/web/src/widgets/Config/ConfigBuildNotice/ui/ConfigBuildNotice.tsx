@@ -9,12 +9,8 @@ import { CONFIG_BUILD_NOTICE_NS } from '../i18n/ConfigBuildNotice.namespace.gene
 import { toNodeName } from '../model/ConfigBuildNotice.model';
 
 /**
- * Nodes and options that the binary on the device will not start: they are not in its build.
- *
- * The panel does not forbid such a config — the draft is saved and edited — but
- * names the consequence: `sing-box check` will reject it, and apply will not
- * go through. The build composition is reported by the daemon; until it is read, there is nothing to
- * warn about, and there is no block.
+ * Advisory banner listing config nodes/options missing from the device binary's build tags
+ * (silent until the daemon reports `singboxTags`; never blocks draft editing).
  */
 export function ConfigBuildNotice({ config }: { config: ConfigDocument | null }) {
   const { t } = useTranslation(CONFIG_BUILD_NOTICE_NS);

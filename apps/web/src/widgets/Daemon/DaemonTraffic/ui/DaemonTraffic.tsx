@@ -28,16 +28,8 @@ const TONES: readonly PlotTone[] = [
 ];
 
 /**
- * Traffic over a minute as two mirrored areas: incoming up from the axis,
- * outgoing down. The scale is shared between the halves: with one for each, visually equal
- * areas would differ several times over, and directions could not be compared
- * by the picture.
- *
- * Time is always a minute up to "now". The scale is from the peak of that minute, not below
- * `TRAFFIC_MIN_CEILING`: the peak over the whole daemon uptime would keep an ordinary minute
- * pressed to zero. The scale grows at once and shrinks only when the peak fell
- * fourfold (`useStickyCeiling`) — otherwise it would rebuild every time
- * a burst leaves past the left edge.
+ * One-minute mirrored download/upload area chart sharing one symmetric Y scale (`>= TRAFFIC_MIN_CEILING`).
+ * Scale grows immediately and shrinks only after a 4x drop (`useStickyCeiling`) to avoid constant rescaling.
  */
 export function DaemonTraffic({
   samples,
