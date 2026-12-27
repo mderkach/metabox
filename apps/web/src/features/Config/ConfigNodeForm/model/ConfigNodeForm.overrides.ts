@@ -22,6 +22,10 @@ export const NODE_OVERRIDE_ERROR = {
   WireguardCidr: 'wireguardCidr',
   WireguardDetourConflict: 'wireguardDetourConflict',
   ListenPort: 'listenPort',
+  TunCidr: 'tunCidr',
+  TunAutoRedirectRequiresAutoRoute: 'tunAutoRedirectRequiresAutoRoute',
+  TunInterfaceFilterConflict: 'tunInterfaceFilterConflict',
+  TunMacFilterConflict: 'tunMacFilterConflict',
 } as const;
 
 export type NodeOverrideError = (typeof NODE_OVERRIDE_ERROR)[keyof typeof NODE_OVERRIDE_ERROR];

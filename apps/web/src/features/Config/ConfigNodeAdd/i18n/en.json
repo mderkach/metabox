@@ -178,7 +178,8 @@
       "hysteria2": "Hysteria2",
       "direct": "Direct",
       "wireguard": "WireGuard",
-      "mixed": "Mixed HTTP / SOCKS"
+      "mixed": "Mixed HTTP / SOCKS",
+      "tun": "TUN"
     },
     "back": "Back to add options",
     "stage": "Add to draft"

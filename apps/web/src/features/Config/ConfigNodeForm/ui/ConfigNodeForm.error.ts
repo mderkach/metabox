@@ -38,6 +38,10 @@ const ERROR_KEY: Readonly<Record<string, ParseKeys<typeof CONFIG_NODE_FORM_NS> |
   [NODE_OVERRIDE_ERROR.WireguardCidr]: 'error.wireguardCidr',
   [NODE_OVERRIDE_ERROR.WireguardDetourConflict]: 'error.wireguardDetourConflict',
   [NODE_OVERRIDE_ERROR.ListenPort]: 'error.listenPort',
+  [NODE_OVERRIDE_ERROR.TunCidr]: 'error.tunCidr',
+  [NODE_OVERRIDE_ERROR.TunAutoRedirectRequiresAutoRoute]: 'error.tunAutoRedirectRequiresAutoRoute',
+  [NODE_OVERRIDE_ERROR.TunInterfaceFilterConflict]: 'error.tunInterfaceFilterConflict',
+  [NODE_OVERRIDE_ERROR.TunMacFilterConflict]: 'error.tunMacFilterConflict',
 };
 
 export function errorText(t: TFunction<typeof CONFIG_NODE_FORM_NS>, error: FormFieldError | undefined): string | null {

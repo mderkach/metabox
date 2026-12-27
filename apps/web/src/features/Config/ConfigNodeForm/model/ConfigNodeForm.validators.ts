@@ -26,6 +26,12 @@ export const SHADOWSOCKS_PLUGINS = ['', 'obfs-local', 'v2ray-plugin'] as const;
 /** Hysteria2 BBR congestion profiles. */
 export const HYSTERIA2_BBR_PROFILES = ['', 'standard', 'conservative', 'aggressive'] as const;
 
+/** TUN TCP/IP stacks (`option.TunInboundOptions.Stack`). */
+export const TUN_STACKS = ['', 'mixed', 'system', 'gvisor'] as const;
+
+/** TUN DNS handling modes (`option.TunInboundOptions.DNSMode`). */
+export const TUN_DNS_MODES = ['', 'disabled', 'native', 'hijack'] as const;
+
 export const SS2022_KEY_BYTES_128 = 16;
 export const SS2022_KEY_BYTES_256 = 32;
 

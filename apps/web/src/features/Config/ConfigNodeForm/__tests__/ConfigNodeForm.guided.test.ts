@@ -61,7 +61,7 @@ describe('multi-section guided profile registry', () => {
       'direct',
     ]);
     expect(guidedProfilesForSection(CONFIG_SECTION.Endpoints).map((p) => p.id)).toEqual(['wireguard']);
-    expect(guidedProfilesForSection(CONFIG_SECTION.Inbounds).map((p) => p.id)).toEqual(['mixed']);
+    expect(guidedProfilesForSection(CONFIG_SECTION.Inbounds).map((p) => p.id)).toEqual(['mixed', 'tun']);
   });
 
   it('matches only eligible variants and keeps non-matching variants on the generic editor', () => {
@@ -92,6 +92,7 @@ describe('multi-section guided profile registry', () => {
     expect(matchGuidedProfile(NODE_REGISTRY.Outbound, { type: 'direct' })?.id).toBe('direct');
     expect(matchGuidedProfile(NODE_REGISTRY.Endpoint, { type: 'wireguard' })?.id).toBe('wireguard');
     expect(matchGuidedProfile(NODE_REGISTRY.Inbound, { type: 'mixed' })?.id).toBe('mixed');
+    expect(matchGuidedProfile(NODE_REGISTRY.Inbound, { type: 'tun' })?.id).toBe('tun');
   });
 });
 
@@ -244,5 +245,50 @@ describe('guided profile refinements', () => {
     expect(diffNode(['endpoints', 0], before, after)).toEqual([
       { path: ['endpoints', 0, 'peers', 0, 'port'], value: 51822 },
     ]);
+  });
+
+  it('validates TUN CIDR addresses, auto_redirect dependency, and mutually exclusive interface/MAC filters', () => {
+    const profile = matchGuidedProfile(NODE_REGISTRY.Inbound, { type: 'tun' });
+    const override = profile?.override(true) ?? null;
+
+    expect(
+      overrideIssues(
+        override,
+        {
+          type: 'tun',
+          tag: 'tun-in',
+          address: 'not-a-cidr',
+          auto_redirect: true,
+          include_interface: ['br-lan'],
+          exclude_interface: ['wan'],
+          include_mac_address: ['aa:bb:cc:dd:ee:ff'],
+          exclude_mac_address: ['11:22:33:44:55:66'],
+        },
+        {}
+      )
+    ).toEqual(
+      expect.arrayContaining([
+        { name: 'address', code: NODE_OVERRIDE_ERROR.TunCidr },
+        { name: 'auto_redirect', code: NODE_OVERRIDE_ERROR.TunAutoRedirectRequiresAutoRoute },
+        { name: 'exclude_interface', code: NODE_OVERRIDE_ERROR.TunInterfaceFilterConflict },
+        { name: 'exclude_mac_address', code: NODE_OVERRIDE_ERROR.TunMacFilterConflict },
+      ])
+    );
+
+    expect(
+      overrideIssues(
+        override,
+        {
+          type: 'tun',
+          tag: 'tun-in',
+          address: ['172.19.0.1/30', 'fdfe:dcba:9876::1/126'],
+          stack: 'mixed',
+          auto_route: true,
+          auto_redirect: true,
+          include_interface: ['br-lan'],
+        },
+        {}
+      )
+    ).toEqual([]);
   });
 });

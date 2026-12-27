@@ -11,7 +11,8 @@ export type GuidedProfileId =
   | 'hysteria2'
   | 'direct'
   | 'wireguard'
-  | 'mixed';
+  | 'mixed'
+  | 'tun';
 
 export type GuidedGroupKind = 'wireguard-peer' | 'mixed-users' | 'hysteria2-obfs';
 
@@ -27,12 +28,14 @@ export interface GuidedGroup {
     | 'localInterface'
     | 'primaryPeer'
     | 'listener'
-    | 'clientAuth';
+    | 'clientAuth'
+    | 'tunInterface'
+    | 'tunRouting';
   readonly fields: readonly string[];
   readonly hostPort?: readonly [host: string, port: string];
   readonly fullWidth?: readonly string[];
   readonly custom?: GuidedGroupKind;
-  readonly note?: 'shadowsocksEncryption' | 'trojanTls' | 'directOutbound';
+  readonly note?: 'shadowsocksEncryption' | 'trojanTls' | 'directOutbound' | 'tunInterface' | 'tunRouting';
 }
 
 export interface GuidedProfile {
@@ -42,6 +45,7 @@ export interface GuidedProfile {
   readonly type: string;
   readonly available: boolean;
   readonly transport?: 'xhttp';
+  readonly calloutKey?: 'tunInterception';
   readonly matches: (registry: NodeRegistry, node: Readonly<Record<string, unknown>>) => boolean;
   readonly preset: () => Record<string, unknown>;
   readonly finalizeInsert?: (node: Record<string, unknown>) => Record<string, unknown>;
@@ -49,7 +53,7 @@ export interface GuidedProfile {
   readonly groups: readonly GuidedGroup[];
   readonly advanced: readonly string[];
   readonly presetFlags: readonly string[];
-  readonly helpKey: 'help' | 'directHelp' | 'wireguardHelp' | 'mixedHelp';
+  readonly helpKey: 'help' | 'directHelp' | 'wireguardHelp' | 'mixedHelp' | 'tunHelp';
   readonly jumpKey:
     | 'jump'
     | 'shadowsocksJump'
@@ -57,7 +61,8 @@ export interface GuidedProfile {
     | 'hysteria2Jump'
     | 'directJump'
     | 'wireguardJump'
-    | 'mixedJump';
+    | 'mixedJump'
+    | 'tunJump';
   readonly advancedHintKey:
     | 'advancedHint'
     | 'shadowsocksAdvancedHint'
@@ -65,6 +70,7 @@ export interface GuidedProfile {
     | 'hysteria2AdvancedHint'
     | 'directAdvancedHint'
     | 'wireguardAdvancedHint'
-    | 'mixedAdvancedHint';
+    | 'mixedAdvancedHint'
+    | 'tunAdvancedHint';
   readonly override: (creating: boolean) => NodeOverride;
 }
