@@ -267,14 +267,7 @@ export interface UplinkRate {
   tx: number;
 }
 
-/**
- * How many bytes passed through the channel and through sing-box over the observation time.
- *
- * Increments are accumulated by the daemon: the interface counter runs since
- * link up, the Clash API counter since process start, and they can be compared
- * only over a common window. A per-second ratio does not fit: it jumps on every
- * burst.
- */
+/** Cumulative link and sing-box byte totals accumulated by the daemon over one common uptime window. */
 export interface TrafficShare {
   link: number;
   /** Everything that passed through the sing-box process, a direct exit included. */

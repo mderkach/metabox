@@ -51,11 +51,8 @@ export interface LogEvent {
 }
 
 /**
- * Stream state. `Reconnecting` means the daemon refused the stream (stream
- * limit, log unavailable) or the connection broke without reconnecting, and the
- * screen waits for the next attempt. `Closed` means the attempts ran out, and
- * only manual from here. `EventSource` does not serve the response code, so the
- * screen cannot tell the cause.
+ * Log stream status: `Reconnecting` backs off after a daemon refusal or drop, `Closed` waits for manual retry.
+ * `EventSource` does not expose HTTP status codes, so refusal causes cannot be distinguished.
  */
 export const LOG_STREAM_STATUS = {
   Connecting: 'connecting',
@@ -87,15 +84,8 @@ function isSeam(tail: readonly LogEntry[], streamed: readonly LogEntry[], overla
 }
 
 /**
- * Tail and stream lines as one list, without duplicates at the seam.
- *
- * The tail is requested after the stream opens, so its end may repeat the start
- * of the stream: lines that came through the stream while the request was
- * running. Tail lines have no numbers, and the seam is the longest match of the
- * tail end with the stream start. A line that sing-box repeated in the same
- * second cannot be told from a duplicate at the seam and is removed with it. If
- * more lines came through the stream before the tail response than the tail
- * holds, there is no seam, and the tail repeats entirely.
+ * Joins `tail` and `streamed` by deduplicating the longest matching tail-end/stream-start
+ * seam, since log lines carry no sequence numbers and tail is fetched after opening the stream.
  */
 export function mergeLogEntries(tail: readonly LogEntry[], streamed: readonly LogEntry[]): LogEntry[] {
   for (let overlap = Math.min(tail.length, streamed.length); overlap > 0; overlap -= 1) {

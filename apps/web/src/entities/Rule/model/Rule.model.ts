@@ -70,11 +70,8 @@ export interface NewRulePlace {
 }
 
 /**
- * Before the first recognized unconditional rule that ends the list, to an
- * outbound or `reject`: rules below it never fire. The new rule takes that
- * rule's outbound, or `fallback` before a `reject`; otherwise it goes to the
- * end with `fallback`. `null` means no outbound to give it. `total` counts
- * nodes, not rows.
+ * Picks insertion index (`total` counts raw nodes) and default outbound before the first
+ * recognized catch-all rule, or appends with `fallback` (`null` if no outbound is available).
  */
 export function newRulePlace(rules: readonly RuleRow[], total: number, fallback: string | null): NewRulePlace | null {
   // A node the schema rejected may hold conditions the panel does not know:

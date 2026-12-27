@@ -33,13 +33,7 @@ function isValidDocument(text: string): boolean {
   return root !== undefined && errors.length === 0;
 }
 
-/**
- * Writes a value at a path without touching the rest of the text.
- *
- * The node at the path may be absent, and then it is created. Returns the new
- * text: it is exactly what goes as the `POST /api/apply` body, so rebuilding
- * the config from the parsed model is not allowed.
- */
+/** Edits `path` in-place in JSONC `text` (creating missing nodes) without re-serializing the rest of the file. */
 export function setValue(text: string, path: JSONPath, value: unknown): string {
   return edit(text, path, value);
 }
@@ -336,13 +330,7 @@ export function readPath(config: ConfigDocument, path: readonly string[]): unkno
   return node;
 }
 
-/**
- * How many elements are in a section; `null` means there is nothing to count:
- * an object section has no list.
- *
- * Document node addressing lives in the owner slice: otherwise a section rename
- * in the fork would be fixed across all the screens that show it.
- */
+/** Element count of a list section, or `null` for object sections or an unparsed config. */
 export function sectionSize(config: ConfigDocument | null, section: ConfigSection): number | null {
   if (config === null) {
     return null;
@@ -423,14 +411,7 @@ export function toFinalOutbound(config: ConfigDocument | null): string | null {
   return toOutboundTags(config).at(0) ?? null;
 }
 
-/**
- * Outbound type by its tag. The type is the only exact indication of where a
- * node leads traffic: the tag is written by the user, and one cannot judge by
- * the name. What the type means for the interface is decided by the consumer of
- * the map.
- *
- * A node without a tag or without a type is not in the map: there is nothing to refer to it by.
- */
+/** Maps outbound tags to their `type` field (skipping untagged/untyped nodes) so consumers classify by type rather than tag name. */
 export function toOutboundTypes(config: ConfigDocument | null): ReadonlyMap<string, string> {
   const types = new Map<string, string>();
 
@@ -547,14 +528,8 @@ export interface ConfigVersion {
    */
   current: boolean;
   /**
-   * Epoch milliseconds; `null` means there is no timestamp: the router starts
-   * from the epoch, and before NTP sync the save date lies. The order is still
-   * set by the version number.
-   *
-   * A number, not `Date`: the model lives in the Query cache, and structural
-   * sharing does not keep a reference to an object outside plain structures, so
-   * the version list would be recreated on every response even when the history
-   * did not change.
+   * Epoch milliseconds, or `null` before NTP sync on the router.
+   * Stored as a number rather than `Date` so TanStack Query structural sharing preserves references.
    */
   savedAt: number | null;
 }

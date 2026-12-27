@@ -139,14 +139,8 @@ export function localListFile(node: unknown): string | null {
 }
 
 /**
- * Format that core derives from the address itself: `.srs` is binary, `.json`
- * is source. An empty string means there is nothing to derive from and the
- * format has to be set explicitly, otherwise the set will not be read.
- *
- * The rule repeats the fork's `ruleSetDefaultFormat`. The repeat is deliberate:
- * the panel must know when the field can be omitted, since a written value
- * equal to the derived one would add an edit to the diff that the user did not
- * make.
+ * Mirrors the fork's `ruleSetDefaultFormat` (`.srs` -> binary, `.json` -> source, else `""`)
+ * so forms can omit redundant explicit `format` fields from the diff.
  */
 export function defaultFormatOf(url: string): RuleSetFormat | '' {
   const path = url.split(/[?#]/u, 1)[0];

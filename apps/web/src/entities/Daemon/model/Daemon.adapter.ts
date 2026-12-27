@@ -44,13 +44,7 @@ function isServiceStatus(value: string): value is ServiceStatus {
   return STATUSES.has(value);
 }
 
-/**
- * An unfamiliar stage is read as an apply failure.
- *
- * The daemon and the panel are updated separately, and a stage the panel does
- * not know must not look like a successful confirmation: the confirmation
- * window would close on its own and the config would remain unconfirmed.
- */
+/** Maps unrecognized daemon apply stages to `Failed` so version skew cannot silently close a confirmation window. */
 function toPhase(value: string): ApplyPhase {
   return isPhase(value) ? value : APPLY_PHASE.Failed;
 }

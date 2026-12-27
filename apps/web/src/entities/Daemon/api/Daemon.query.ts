@@ -114,14 +114,8 @@ export function getServiceStateOptions() {
 }
 
 /**
- * Service state. A separate query from `GET /api/status`: a stopped sing-box is
- * screen data, while daemon silence is a panel failure, and they must not be
- * mixed in one state.
- *
- * The `service` topic of the single stream keeps the state live, and the stream
- * is open while a screen has declared itself a runtime reader
- * (`useRuntimeStream`). A screen that shows the service state without that
- * declaration gets it once and then shows stale data.
+ * Service state query, kept separate from `/api/status` so a stopped sing-box does not look like a daemon outage.
+ * Updated live by the `service` SSE topic only while a screen mounts `useRuntimeStream`.
  */
 export function useServiceState() {
   return useQuery({ ...getServiceStateOptions(), select: toServiceState });

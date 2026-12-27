@@ -215,22 +215,9 @@ function sourceTier(source: string, sourceLabel: ConnectionSourceLabel): number 
 }
 
 /**
- * Connection selection and facet counters in one pass.
- *
- * Facet values are everything present in the tab plus the selected ones, even
- * if there are no rows under them now: a facet does not lose a value because of
- * its own selection or a neighbor's. A value counter is computed with search
- * and the other facets but without its own: it answers how many rows selecting
- * the value will add, not how many are in the tab at all. A row that fails
- * exactly one facet is therefore counted only in it.
- *
- * Within a facet values combine with "or", and facets with each other with
- * "and".
- *
- * `sourceLabel` extends the search index with the device label: a connection is
- * found by name although the search string holds an address. The label is
- * computed once per source, not per row: devices are a handful, rows are
- * thousands. It also orders the devices in the facet.
+ * Filters connections and computes facet counts in one pass (OR within a facet, AND across facets;
+ * each facet's counts exclude its own selection so they reflect rows added by selecting a value).
+ * `sourceLabel` is resolved once per source IP to enrich search and device-facet ordering.
  */
 export function filterConnections(
   rows: ConnectionRow[],

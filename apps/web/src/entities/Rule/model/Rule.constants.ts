@@ -7,13 +7,8 @@ import { DefaultRuleBaseSchema } from '@shared/api/generated';
 const NOT_MATCHER_KEYS = new Set(['type', 'invert']);
 
 /**
- * Condition field names. Taken from the generated schema, not rewritten by
- * hand: the rule base in the fork schema is exactly the set of conditions, and
- * actions are added on top of it as branches. A new matcher in the fork will
- * appear here by itself.
- *
- * A logical rule does not fall under this: its conditions lie in nested
- * `rules`, which the base does not have; `Rule.adapter` parses them.
+ * Rule matcher keys derived from `DefaultRuleBaseSchema` so new fork matchers appear automatically.
+ * Logical rules store nested `rules` instead and are parsed by `Rule.adapter`.
  */
 export const RULE_MATCHER_KEYS: readonly string[] = Object.keys(DefaultRuleBaseSchema.shape).filter(
   (key) => !NOT_MATCHER_KEYS.has(key)
