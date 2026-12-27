@@ -176,6 +176,8 @@
       "shadowsocks": "Shadowsocks",
       "trojan-tls": "Trojan (TLS)",
       "hysteria2": "Hysteria2",
+      "tuic": "TUIC v5",
+      "naive": "NaiveProxy",
       "direct": "Direct (напрямую)",
       "wireguard": "WireGuard",
       "mixed": "Mixed HTTP / SOCKS",

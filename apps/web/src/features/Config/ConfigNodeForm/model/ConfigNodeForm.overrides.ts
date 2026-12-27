@@ -26,6 +26,11 @@ export const NODE_OVERRIDE_ERROR = {
   TunAutoRedirectRequiresAutoRoute: 'tunAutoRedirectRequiresAutoRoute',
   TunInterfaceFilterConflict: 'tunInterfaceFilterConflict',
   TunMacFilterConflict: 'tunMacFilterConflict',
+  TuicUuid: 'tuicUuid',
+  TuicTlsUnsupported: 'tuicTlsUnsupported',
+  TuicUdpRelayConflict: 'tuicUdpRelayConflict',
+  NaiveTlsUnsupported: 'naiveTlsUnsupported',
+  NaiveConcurrency: 'naiveConcurrency',
 } as const;
 
 export type NodeOverrideError = (typeof NODE_OVERRIDE_ERROR)[keyof typeof NODE_OVERRIDE_ERROR];

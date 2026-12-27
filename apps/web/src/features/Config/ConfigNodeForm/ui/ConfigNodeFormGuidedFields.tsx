@@ -2,7 +2,7 @@ import { Fragment, use, useRef } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import { FIELD_KIND, type FieldPlan } from '@entities/Config';
+import { buildTagOfType, FIELD_KIND, type FieldPlan } from '@entities/Config';
 import { Alert, AlertDescription, AlertTitle, Button, FieldLegend, FieldSet } from '@shared/ui';
 
 import { CONFIG_NODE_FORM_NS } from '../i18n/ConfigNodeForm.namespace.generated';
@@ -37,6 +37,10 @@ export function ConfigNodeFormGuidedFields({
   const { control } = useFormContext<ConfigNodeFormModel>();
   const { configured: legacyConfigured } = use(LegacyNodeFieldsContext);
   const watchedMethod = useWatch({ control, name: 'method' });
+  const watchedQuic = useWatch({ control, name: 'quic' });
+  const requiredBuildTag = buildTagOfType(profile.registry, profile.type);
+  const missingBuildTag =
+    requiredBuildTag !== null && builtTags !== null && !builtTags.includes(requiredBuildTag) ? requiredBuildTag : null;
   const advancedTrigger = useRef<HTMLButtonElement>(null);
   const entries = new Map(primary.map((field) => [toFieldName(field.path), field]));
   const advanced = profile.advanced.flatMap((name) => {
@@ -125,6 +129,15 @@ export function ConfigNodeFormGuidedFields({
             return null;
           }
 
+          if (
+            profile.id === 'naive' &&
+            name === 'quic_congestion_control' &&
+            watchedQuic !== true &&
+            readField(node, 'quic_congestion_control') === undefined
+          ) {
+            return null;
+          }
+
           const field = entries.get(name);
 
           return field === undefined ? null : (
@@ -139,6 +152,12 @@ export function ConfigNodeFormGuidedFields({
 
   return (
     <>
+      {missingBuildTag !== null && (
+        <Alert>
+          <AlertTitle>{t('guided.unbuiltType.title', { tag: missingBuildTag })}</AlertTitle>
+          <AlertDescription>{t('guided.unbuiltType.body', { tag: missingBuildTag })}</AlertDescription>
+        </Alert>
+      )}
       {profile.calloutKey !== undefined && (
         <Alert>
           <AlertTitle>{t(`guided.callout.${profile.calloutKey}.title`)}</AlertTitle>

@@ -49,7 +49,12 @@
     "tunCidr": "Enter valid IPv4 or IPv6 CIDR prefixes, for example 172.19.0.1/30 or fdfe:dcba:9876::1/126.",
     "tunAutoRedirectRequiresAutoRoute": "Automatic nftables redirect requires Automatic routes (auto_route) to be enabled.",
     "tunInterfaceFilterConflict": "Use either Include interfaces or Exclude interfaces, not both at the same time.",
-    "tunMacFilterConflict": "Use either Include MAC addresses or Exclude MAC addresses, not both at the same time."
+    "tunMacFilterConflict": "Use either Include MAC addresses or Exclude MAC addresses, not both at the same time.",
+    "tuicUuid": "Enter a standard UUID (36 characters with hyphens or 32 hex characters).",
+    "tuicTlsUnsupported": "TUIC uses standard QUIC TLS and does not support uTLS or REALITY. Disable this option.",
+    "tuicUdpRelayConflict": "UDP over stream cannot be combined with an explicit UDP relay mode. Turn off UDP over stream or clear UDP relay mode.",
+    "naiveTlsUnsupported": "NaiveProxy only supports server_name, certificate, certificate_path, and ECH in TLS settings. Clear or disable this option.",
+    "naiveConcurrency": "Enter 0 or a positive whole number."
   },
   "unbuilt": "not in build: {{tag}}",
   "advanced": "More options ({{count}})",
@@ -64,6 +69,8 @@
     "encryption": "Encryption",
     "tls": "TLS",
     "obfuscation": "Obfuscation",
+    "tuicQuic": "QUIC and UDP relay",
+    "naiveTransport": "HTTP/2 and QUIC",
     "outbound": "Outbound",
     "localInterface": "Local interface",
     "primaryPeer": "Primary peer",
@@ -76,6 +83,8 @@
     "shadowsocksJump": "Find SIP003 plugin, UDP over TCP and other settings",
     "trojanJump": "Find transport, uTLS fingerprint and other settings",
     "hysteria2Jump": "Find bandwidth limits, hop interval and other settings",
+    "tuicJump": "Find UDP over stream, heartbeat, idle timeout and other settings",
+    "naiveJump": "Find extra HTTP headers, UDP over TCP, receive windows and other settings",
     "directJump": "Find bind interface, routing mark and other dial settings",
     "wireguardJump": "Find keepalive, listen port, AmneziaWG and other settings",
     "mixedJump": "Find sniffing, TLS and other listener settings",
@@ -92,6 +101,8 @@
     "shadowsocksAdvancedHint": "SIP003 plugin, network, UDP over TCP, multiplexing and dial settings",
     "trojanAdvancedHint": "Transport, uTLS fingerprint, ALPN, multiplexing and dial settings",
     "hysteria2AdvancedHint": "Bandwidth limits (BBR vs Brutal), hop interval, BBR profile and dial settings",
+    "tuicAdvancedHint": "UDP over stream, heartbeat, idle timeout, network, TLS certificate and dial settings",
+    "naiveAdvancedHint": "Extra HTTP headers, UDP over TCP, receive windows, TLS certificate and dial settings",
     "directAdvancedHint": "Bind interface, routing mark, DNS resolver and dial settings",
     "wireguardAdvancedHint": "Keepalive, listen port, workers, AmneziaWG and all peers",
     "mixedAdvancedHint": "Bind interface, traffic sniffing, TLS and listener settings",
@@ -104,9 +115,15 @@
         "body": "Metabox's managed LAN interception in Settings uses redirect and tproxy, not a TUN inbound. Enabling auto_route or auto_redirect in the root namespace while managed interception is active conflicts over routes and firewall marks."
       }
     },
+    "unbuiltType": {
+      "title": "Unavailable in this core build ({{tag}})",
+      "body": "The core binary on this router was built without {{tag}}. You can still stage and edit this server in the draft, but the current binary will reject the config until a build with {{tag}} is installed."
+    },
     "note": {
       "shadowsocksEncryption": "2022-blake3-* methods require fixed-length base64 pre-shared keys; classic ciphers accept any passphrase.",
       "trojanTls": "Leave Server name empty to verify the certificate against the server address. Transport overrides (WebSocket, gRPC, HTTPUpgrade) are in Advanced settings.",
+      "tuicTls": "TUIC requires standard TLS (tls.enabled is set automatically). Leave Server name empty to verify against the server address; uTLS and REALITY are not supported.",
+      "naiveTls": "NaiveProxy requires TLS (tls.enabled is set automatically). Only Server name, custom certificates, and ECH are supported; insecure, ALPN, uTLS, and REALITY are rejected.",
       "directOutbound": "A unique name is enough for a standard direct outbound. Optional dial overrides live in Advanced settings.",
       "tunInterface": "You supply the CIDR interface addresses and optional device name or MTU in config.json. Device creation requires Linux /dev/net/tun (OpenWrt kmod-tun), and mixed/gvisor stacks require with_gvisor.",
       "tunRouting": "OS routing toggles stay off by default. auto_route relies on Linux policy routing (iproute2), and auto_redirect requires auto_route plus nftables (fw4) support."
