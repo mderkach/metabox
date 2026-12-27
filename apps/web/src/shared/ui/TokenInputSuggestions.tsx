@@ -79,14 +79,8 @@ function footerMessage(
 }
 
 /**
- * The suggestion list of `TokenInput`. It wraps the field: the input inside
- * becomes the list's combobox. The list opens under `anchor` (the chip frame
- * with the text under it) and never flips over it; when it does not fit below,
- * the scroll container of the field scrolls up to make room.
- *
- * Without `items` the field is rendered as is, a plain input without a list.
- * Only a picked suggestion reaches `onAccept`: the field keeps its own typing,
- * and Escape on a closed list does not clear the typed text.
+ * Combobox suggestion popup for `TokenInput`, anchored below `anchor` without flipping (scrolling the container if needed).
+ * Renders the bare input when `items` is empty; only chosen suggestions invoke `onAccept`.
  */
 export function TokenInputSuggestions({
   items,

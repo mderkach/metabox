@@ -1,9 +1,6 @@
 /**
- * Query words in lower case. All must match: `telegram direct` finds
- * connections to telegram that went direct, not a union of two lists.
- *
- * Parsing is deliberately moved out of the filter callback: on five thousand rows it
- * would repeat for every row of every snapshot.
+ * Splits a search query into lower-case AND terms.
+ * Pre-parsed outside filter callbacks to avoid repeating tokenization on every table row.
  */
 export function toQueryWords(query: string): string[] {
   return query.toLowerCase().split(/\s+/u).filter(Boolean);

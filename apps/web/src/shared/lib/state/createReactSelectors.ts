@@ -11,13 +11,7 @@ type ExtractState<S> = S extends { getState: () => infer T } ? T : never;
 
 type WithSelectors<S> = S & { use: Selectors<ExtractState<S>> };
 
-/**
- * Adds `use.<field>()` to a store — a subscription to a single field.
- *
- * This is what the store is wrapped for: a subscription to the whole store rerenders
- * the component on any change, and writing a selector by hand for every field is
- * noise that people eventually stop writing.
- */
+/** Attaches per-field `use.<field>()` selectors to a Zustand store to prevent whole-store rerenders. */
 export function createReactSelectors<S extends UseBoundStore<StoreApi<object>>>(store: S): WithSelectors<S> {
   // Keys and their types are linked only through the store generic: `Object.keys` returns
   // `string[]`, and only an assertion can narrow it to `keyof T`.

@@ -1,14 +1,8 @@
 import { useEffect, useRef, type RefObject } from 'react';
 
 /**
- * Focus of an opened panel: on mount the panel takes focus to the element
- * the returned ref points to — otherwise a screen reader would not announce the panel,
- * and focus would stay where the click was. On unmount focus returns
- * to where the panel was opened from, if that element is still in the document: closing from the
- * keyboard must not drop focus onto `body`. Only focus that
- * vanished with the panel is returned: if it already stands outside — on the button of a row
- * that opened a neighboring panel — the previous panel does not touch it, otherwise the new one
- * would remember the wrong row as its source.
+ * Moves focus to the returned ref on mount and restores focus to the opener on unmount
+ * only if focus is still inside the panel, avoiding stealing focus from a newly opened panel.
  */
 export function useFocusReturn<T extends HTMLElement>(fallbackFocus?: () => void): RefObject<T | null> {
   const ref = useRef<T>(null);

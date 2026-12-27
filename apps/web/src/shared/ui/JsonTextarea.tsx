@@ -248,22 +248,8 @@ export interface JsonTextareaHandle {
 }
 
 /**
- * JSON text field with highlighting and line numbers.
- *
- * Highlighting is drawn as a layer under a transparent `textarea`, not by a code editor:
- * a ready-made editor weighs more than the whole panel, and tokens come from the
- * `jsonc-parser` scanner, which is already a dependency for config parsing.
- * Because of the overlay, font metrics of the layers must match to the pixel, so
- * font size and line height are set by one constant for all of them.
- *
- * Tab and Shift+Tab indent the selected lines with the unit of the text itself. Escape frees
- * Tab for one press, so the keyboard can leave the field: the first Escape does not reach the
- * panel around, the second one does. The keys are told to a screen reader in the field description.
- *
- * There is no line numbering in wrap mode: the number column draws one row per
- * number, while a wrapped line takes several. They can be reconciled only by
- * measuring each line's height, and for that the highlight layer would have to be
- * split by lines.
+ * JSONC textarea with an underlay highlight layer (sharing exact font metrics) and optional
+ * line numbers (disabled when wrapped). Escape releases Tab for one press so keyboard focus can leave.
  */
 export function JsonTextarea({
   ref,

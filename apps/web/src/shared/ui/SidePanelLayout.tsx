@@ -17,11 +17,8 @@ const SETTLE_FALLBACK_SECONDS = 0.5;
 const SETTLE_FALLBACK = SETTLE_FALLBACK_SECONDS * MS_IN_SECOND;
 
 /**
- * The list and the panel over its right edge. The list keeps its width when
- * the panel opens and closes: a column that appeared or collapsed would
- * reflow the table and rewrap its rows. Without animation
- * (`prefers-reduced-motion`) `transitionend` does not arrive, and the
- * departing content goes in the same render.
+ * List with an overlay side panel on its right edge so toggling the panel never reflows list rows.
+ * Under `prefers-reduced-motion`, departing content unmounts immediately since `transitionend` does not fire.
  */
 function SidePanelLayoutRoot({
   open,

@@ -5,13 +5,7 @@ import { LOCALE_URLS } from 'virtual:metabox-locales';
 
 import { I18N_OPTIONS, applyDocumentLanguage, detectLanguage } from '@shared/lib/i18n';
 
-/**
- * Dictionaries are files next to the bundle and arrive over the network: this
- * way the panel text does not end up in any build module, neither the first
- * chunk nor a lazy one. Only the address map goes into the bundle: the build
- * puts a fingerprint in the file name, and the runtime cannot know it in
- * advance.
- */
+/** Loads fingerprinted i18n JSON dictionaries over the network via `LOCALE_URLS` so texts stay out of JS chunks. */
 const backend = resourcesToBackend(async (language: string, namespace: string) => {
   const url = LOCALE_URLS[`${language}:${namespace}`];
 
