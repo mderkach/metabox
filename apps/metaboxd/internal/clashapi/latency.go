@@ -1,6 +1,7 @@
 package clashapi
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"encoding/json"
@@ -24,9 +25,18 @@ type LatencySource interface {
 	Snapshot(ctx context.Context, path string) (json.RawMessage, error)
 }
 
+// presentField records whether a JSON member was present and non-null without decoding its elements.
+type presentField bool
+
+func (p *presentField) UnmarshalJSON(data []byte) error {
+	*p = presentField(!bytes.Equal(bytes.TrimSpace(data), []byte("null")))
+
+	return nil
+}
+
 type latencyProxy struct {
-	Type    string   `json:"type"`
-	All     []string `json:"all"`
+	Type    string       `json:"type"`
+	All     presentField `json:"all"`
 	History []struct {
 		At    time.Time `json:"time"`
 		Delay *uint16   `json:"delay"`
@@ -116,6 +126,6 @@ func (proxy latencyProxy) server() bool {
 	case "Direct", "Reject", "Block", "DNS", "Selector", "URLTest", "Fallback":
 		return false
 	default:
-		return proxy.All == nil
+		return !bool(proxy.All)
 	}
 }

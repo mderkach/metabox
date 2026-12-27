@@ -138,6 +138,7 @@ type settings struct {
 	serviceDiagSTUN    string
 	serviceDiagWANDNS  string
 	clashPort          int
+	cacheCopyLimit     int64
 	confirmWindow      time.Duration
 	cycleTimeout       time.Duration
 	ruleSetPeriod      time.Duration
@@ -187,6 +188,8 @@ func main() {
 	flag.StringVar(&s.serviceDiagWANDNS, "service-diag-wan-dns", "1.1.1.1:53",
 		"WAN DNS resolver used only for explicit direct DNS comparison. Leave empty to skip WAN DNS comparison")
 	flag.IntVar(&s.clashPort, "clash-port", 9090, "Clash API port, used when the daemon creates the section itself")
+	flag.Int64Var(&s.cacheCopyLimit, "cache-copy-limit", cachefile.DefaultMaxSnapshotSize,
+		"maximum core cache snapshot size in bytes copied to /tmp; 0 disables cache snapshots")
 	flag.DurationVar(&s.confirmWindow, "confirm-window", time.Minute,
 		"how long to wait for connectivity confirmation before the automatic rollback")
 	flag.DurationVar(&s.cycleTimeout, "cycle-timeout", 2*time.Minute,
@@ -295,7 +298,8 @@ func run(log *slog.Logger, s settings) error {
 	// without the runtime too, just with degraded screens.
 	var clashHandler http.Handler
 
-	controller := clashapi.ConfigResolver(store.Read)
+	outboundTags := clashapi.NewOutboundTags(store.Read)
+	controller := clashapi.Resolver(outboundTags.Resolve)
 
 	logReader := logs.New(logs.Exec, store, logs.Options{
 		Logread:      s.logread,
@@ -309,7 +313,6 @@ func run(log *slog.Logger, s settings) error {
 	blocked.Start()
 	defer blocked.Close()
 
-	outboundTags := clashapi.NewOutboundTags(store.Read)
 	deviceHistory := history.NewDevice(historyStepSeconds/int(systemInterval/time.Second), historyStepSeconds, historyPoints)
 	volume := &history.Volume{}
 	sysinfo := device.New(device.Options{
@@ -318,9 +321,8 @@ func run(log *slog.Logger, s settings) error {
 	})
 	serviceState := httpapi.ServiceStream(service, currentCoreBuild, sysinfo.Alive, s.lang)
 
-	runtimeController := clashapi.ConfigResolver(outboundTags.Read)
 	source := events.NewClashSource(
-		events.ClashSettings(runtimeController),
+		events.ClashSettings(controller),
 		serviceState,
 		sysinfo.Encoded(log),
 		healthRequestTimeout,
@@ -366,7 +368,7 @@ func run(log *slog.Logger, s settings) error {
 	// the accounting does not wait for a subscriber: increments not taken in time are lost.
 	traffic := history.New(historyTrafficStep, historyStepSeconds, historyPoints)
 
-	stream := events.NewTrafficStream(source, runtimeController, service.LoadedRevision, sysinfo.ControllerListener, store.RecordLastRunningSum, log)
+	stream := events.NewTrafficStream(source, controller, service.LoadedRevision, sysinfo.ControllerListener, store.RecordLastRunningSum, log)
 	accounting := events.NewAccounting(stream, sysinfo, traffic, log, events.Options{
 		SystemInterval: systemInterval,
 		RetryInterval:  streamRetryInterval,
@@ -391,7 +393,11 @@ func run(log *slog.Logger, s settings) error {
 	hits.Start()
 	defer hits.Close()
 
-	cacheSnapshots := cachefile.NewSnapshotter()
+	cacheSnapshots := cachefile.NewSnapshotterWithOptions(cachefile.SnapshotterOptions{
+		MaxBytes:       s.cacheCopyLimit,
+		TmpHeadroom:    cachefile.DefaultTmpHeadroom,
+		MemoryHeadroom: cachefile.DefaultMemoryHeadroom,
+	})
 	var egressRouter *egress.Router
 
 	embeddedPin, err := update.EmbeddedPin()
@@ -571,7 +577,7 @@ func run(log *slog.Logger, s settings) error {
 	failedAddrs := httpapi.FailedAddrs(failures)
 	accessReader := access.New(uci.PackageReadRunner(planeExec.CompleteCommandOutput, s.uci), s.uci)
 
-	cachedRuleSets := ruleset.NewCachedReader(store, manager.CachePath)
+	cachedRuleSets := ruleset.NewCachedReader(store, manager.CachePath).WithSnapshotter(cacheSnapshots)
 
 	var coreBuild *contract.CoreBuild
 	if coreInfo.Tags != nil {

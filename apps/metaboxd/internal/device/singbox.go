@@ -1,9 +1,12 @@
 package device
 
 import (
+	"bufio"
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -121,13 +124,15 @@ func (r *Reader) listenerInodes(port int) (map[string]struct{}, error) {
 
 	inodes := make(map[string]struct{})
 	suffix := fmt.Sprintf(":%04X", port)
+	suffixBytes := []byte(suffix)
+	stateBytes := []byte(stateListen)
 
 	var failures []error
 
 	for _, table := range listenerTables {
 		path := filepath.Join(r.proc, table)
 
-		data, err := os.ReadFile(path)
+		f, err := os.Open(path) //nolint:gosec // G304: procfs root comes from daemon configuration or test directory
 		if err != nil {
 			// A kernel without IPv6 creates no such table: this is not a failure.
 			if !errors.Is(err, os.ErrNotExist) {
@@ -137,8 +142,14 @@ func (r *Reader) listenerInodes(port int) (map[string]struct{}, error) {
 			continue
 		}
 
-		for line := range strings.Lines(string(data)) {
-			fields := strings.Fields(line)
+		scanner := bufio.NewScanner(f)
+		for scanner.Scan() {
+			raw := scanner.Bytes()
+			if !bytes.Contains(raw, suffixBytes) || !bytes.Contains(raw, stateBytes) {
+				continue
+			}
+
+			fields := strings.Fields(string(raw))
 			if len(fields) <= inodeField {
 				continue
 			}
@@ -149,6 +160,10 @@ func (r *Reader) listenerInodes(port int) (map[string]struct{}, error) {
 
 			inodes[fields[inodeField]] = struct{}{}
 		}
+		if err := scanner.Err(); err != nil {
+			failures = append(failures, fmt.Errorf("read %s: %w", path, err))
+		}
+		_ = f.Close()
 	}
 
 	return inodes, errors.Join(failures...)
@@ -183,30 +198,36 @@ func (r *Reader) ownerOf(ctx context.Context, inodes map[string]struct{}) (int, 
 func (r *Reader) holdsSocket(pid string, inodes map[string]struct{}) bool {
 	dir := filepath.Join(r.proc, pid, "fd")
 
-	entries, err := os.ReadDir(dir)
+	f, err := os.Open(dir) //nolint:gosec // G304: procfs root and numeric PID
 	if err != nil {
 		// Foreign processes under another user and processes that finished
 		// between reading the directory and the descriptors are a regular case of the walk.
 		return false
 	}
+	defer func() { _ = f.Close() }()
 
-	for _, entry := range entries {
-		target, err := os.Readlink(filepath.Join(dir, entry.Name()))
+	const fdBatch = 64
+	for {
+		names, err := f.Readdirnames(fdBatch)
+		for _, name := range names {
+			target, linkErr := os.Readlink(filepath.Join(dir, name))
+			if linkErr != nil {
+				continue
+			}
+
+			inode, ok := strings.CutPrefix(target, "socket:[")
+			if !ok {
+				continue
+			}
+
+			if _, ok := inodes[strings.TrimSuffix(inode, "]")]; ok {
+				return true
+			}
+		}
 		if err != nil {
-			continue
-		}
-
-		inode, ok := strings.CutPrefix(target, "socket:[")
-		if !ok {
-			continue
-		}
-
-		if _, ok := inodes[strings.TrimSuffix(inode, "]")]; ok {
-			return true
+			return false
 		}
 	}
-
-	return false
 }
 
 // ControllerListener identifies the listening sockets owned by the specified PID.
@@ -223,28 +244,79 @@ func (r *Reader) ControllerListener(ctx context.Context, pid, port int) string {
 	}
 
 	dir := filepath.Join(r.proc, strconv.Itoa(pid), "fd")
-	fds, err := os.ReadDir(dir)
-	if err != nil {
-		return ""
-	}
-
 	owned := make([]string, 0, len(inodes))
-	for _, fd := range fds {
-		target, err := os.Readlink(filepath.Join(dir, fd.Name()))
-		if err != nil {
+	matchedFDs := make([]string, 0, len(inodes))
+
+	r.mu.Lock()
+	var cachedFDs []string
+	if r.listenerPID == pid {
+		cachedFDs = r.listenerFDs
+	}
+	r.mu.Unlock()
+
+	for _, name := range cachedFDs {
+		target, linkErr := os.Readlink(filepath.Join(dir, name))
+		if linkErr != nil {
 			continue
 		}
 		if inode, ok := strings.CutPrefix(target, "socket:["); ok {
 			inode = strings.TrimSuffix(inode, "]")
 			if _, pending := inodes[inode]; pending {
 				owned = append(owned, inode)
+				matchedFDs = append(matchedFDs, name)
 				delete(inodes, inode)
+			}
+		}
+	}
+
+	if len(inodes) > 0 {
+		f, openErr := os.Open(dir) //nolint:gosec // G304: procfs root and validated positive PID
+		if openErr != nil {
+			return ""
+		}
+		defer func() { _ = f.Close() }()
+
+		const fdBatch = 64
+		for len(inodes) > 0 {
+			if ctx.Err() != nil {
+				return ""
+			}
+			names, readErr := f.Readdirnames(fdBatch)
+			for _, name := range names {
+				target, linkErr := os.Readlink(filepath.Join(dir, name))
+				if linkErr != nil {
+					continue
+				}
+				if inode, ok := strings.CutPrefix(target, "socket:["); ok {
+					inode = strings.TrimSuffix(inode, "]")
+					if _, pending := inodes[inode]; pending {
+						owned = append(owned, inode)
+						matchedFDs = append(matchedFDs, name)
+						delete(inodes, inode)
+						if len(inodes) == 0 {
+							break
+						}
+					}
+				}
+			}
+			if readErr != nil {
+				if !errors.Is(readErr, io.EOF) {
+					return ""
+				}
+				break
 			}
 		}
 	}
 
 	if len(inodes) != 0 || ctx.Err() != nil {
 		return ""
+	}
+
+	if !slices.Equal(cachedFDs, matchedFDs) {
+		r.mu.Lock()
+		r.listenerPID = pid
+		r.listenerFDs = matchedFDs
+		r.mu.Unlock()
 	}
 
 	slices.Sort(owned)

@@ -563,3 +563,26 @@ func appendFile(t *testing.T, path, s string) {
 		t.Fatal(err)
 	}
 }
+
+func TestParseRejectsPrefixProcessNamesAndHandlesSplitChunks(t *testing.T) {
+	if _, ok := parseLogread("Fri Oct  9 05:38:01 2026 daemon.err other-sing-box[42]: INFO started", "sing-box"); ok {
+		t.Error("foreign process sharing suffix matched sing-box")
+	}
+
+	if !mightContainBlockedLine("Fri Oct  9 05:38:01 2026 daemon.err sing-box[42]: \x1b[36mINFO\x1b[0m out\x1b[0mbound/block[ads]: blocked connection to example.org:443") {
+		t.Error("colored blocked marker rejected by prefilter")
+	}
+	if mightContainBlockedLine("Fri Oct  9 05:38:01 2026 daemon.err sing-box[42]: \x1b[36mINFO\x1b[0m [\x1b[38;5;112m10\x1b[0m 5ms] outbound/vless[nl]: outbound connection to example.org:443") {
+		t.Error("ordinary proxy connection passed blocked prefilter")
+	}
+
+	var got []string
+	partial := consumeFileLines("", "INFO first", func(line string) { got = append(got, line) })
+	if len(got) != 0 || partial != "INFO first" {
+		t.Fatalf("after partial chunk got=%v partial=%q", got, partial)
+	}
+	partial = consumeFileLines(partial, " line\nWARN second\ntrailing", func(line string) { got = append(got, line) })
+	if !slices.Equal(got, []string{"INFO first line", "WARN second"}) || partial != "trailing" {
+		t.Fatalf("after multi-line chunk got=%v partial=%q", got, partial)
+	}
+}

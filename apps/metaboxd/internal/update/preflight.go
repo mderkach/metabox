@@ -84,7 +84,7 @@ func (p SpaceProbe) statfsAvailable(path string) (int64, error) {
 		return p.StatfsAvailable(target)
 	}
 
-	return statfsAvailable(target)
+	return device.FilesystemAvailable(target)
 }
 
 // ValidateStagingDir ensures package downloads and backups stay in temporary storage

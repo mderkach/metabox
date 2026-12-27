@@ -1,6 +1,6 @@
 //go:build linux
 
-package update
+package device
 
 import (
 	"fmt"
@@ -8,7 +8,8 @@ import (
 	"syscall"
 )
 
-func statfsAvailable(path string) (int64, error) {
+// FilesystemAvailable returns the unprivileged free bytes available on the filesystem containing path.
+func FilesystemAvailable(path string) (int64, error) {
 	var st syscall.Statfs_t
 	if err := syscall.Statfs(path, &st); err != nil {
 		return 0, fmt.Errorf("statfs %s: %w", path, err)

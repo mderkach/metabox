@@ -8,6 +8,7 @@ package logs
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -15,8 +16,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
-	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -73,19 +72,51 @@ const (
 
 // rank returns the level order; -1 means a level outside the set.
 func rank(level Level) int {
-	return slices.Index([]Level{LevelTrace, LevelDebug, LevelInfo, LevelNotice, LevelWarn, LevelError, LevelFatal, LevelPanic}, level)
+	switch level {
+	case LevelTrace:
+		return 0
+	case LevelDebug:
+		return 1
+	case LevelInfo:
+		return 2
+	case LevelNotice:
+		return 3
+	case LevelWarn:
+		return 4
+	case LevelError:
+		return 5
+	case LevelFatal:
+		return 6
+	case LevelPanic:
+		return 7
+	default:
+		return -1
+	}
 }
 
 // ParseLevel parses a level case-insensitively. An empty string is LevelTrace:
 // no filter.
 func ParseLevel(s string) (Level, bool) {
-	if s == "" {
+	switch {
+	case s == "" || strings.EqualFold(s, string(LevelTrace)):
 		return LevelTrace, true
+	case strings.EqualFold(s, string(LevelDebug)):
+		return LevelDebug, true
+	case strings.EqualFold(s, string(LevelInfo)):
+		return LevelInfo, true
+	case strings.EqualFold(s, string(LevelNotice)):
+		return LevelNotice, true
+	case strings.EqualFold(s, string(LevelWarn)):
+		return LevelWarn, true
+	case strings.EqualFold(s, string(LevelError)):
+		return LevelError, true
+	case strings.EqualFold(s, string(LevelFatal)):
+		return LevelFatal, true
+	case strings.EqualFold(s, string(LevelPanic)):
+		return LevelPanic, true
+	default:
+		return Level(strings.ToLower(s)), false
 	}
-
-	level := Level(strings.ToLower(s))
-
-	return level, rank(level) >= 0
 }
 
 // Source is where the log was read from.
@@ -458,17 +489,6 @@ func readTail(path string, limit int64) (string, error) {
 	return tail, nil
 }
 
-// sing-box messages are colored: the level comes in terminal escape
-// sequences.
-var ansi = regexp.MustCompile(`\x1b\[[0-9;]*m`)
-
-// fileTimestamp is the stamp sing-box opens a line with under log.timestamp.
-var fileTimestamp = regexp.MustCompile(`^([+-]\d{4} \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) `)
-
-// elapsed is the seconds from start that sing-box puts right after the level in
-// output without a timestamp: `WARN[0004] …`.
-var elapsed = regexp.MustCompile(`^\[\d+\]`)
-
 const (
 	fileTimeLayout = "-0700 2006-01-02 15:04:05"
 	// logreadPrefix is the length of the logd stamp: `Fri Oct  9 05:38:00 2026`.
@@ -479,22 +499,26 @@ const (
 // the -e logread filter is a regular expression over the whole line, and foreign
 // messages that merely mention the sing-box name fall under it.
 func parseLogread(line, process string) (Entry, bool) {
-	line = ansi.ReplaceAllString(line, "")
+	return parseLogreadLine(line, process, true)
+}
+
+func parseLogreadLine(line, process string, includeTime bool) (Entry, bool) {
+	line = stripANSI(line)
 
 	head, message, found := strings.Cut(line, "]: ")
-	if !found || !strings.Contains(head, " "+process+"[") {
+	if !found || !containsProcessMarker(head, process) {
 		return Entry{}, false
 	}
 
 	// With log.timestamp sing-box puts its own stamp into stderr too; the line time
 	// stays with logd.
-	if m := fileTimestamp.FindString(message); m != "" {
-		message = message[len(m):]
+	if _, rest, ok := cutFileTimestamp(message); ok {
+		message = rest
 	}
 
 	entry := parseMessage(message)
 
-	if len(head) >= logreadPrefix {
+	if includeTime && len(head) >= logreadPrefix {
 		if t, err := time.ParseInLocation(time.ANSIC, head[:logreadPrefix], time.Local); err == nil {
 			entry.Time = t.Format(time.RFC3339)
 		}
@@ -503,23 +527,46 @@ func parseLogread(line, process string) (Entry, bool) {
 	return entry, true
 }
 
+func containsProcessMarker(head, process string) bool {
+	if process == "" {
+		return strings.Contains(head, " [")
+	}
+	idx := strings.Index(head, process)
+	for idx >= 0 {
+		after := idx + len(process)
+		if idx > 0 && head[idx-1] == ' ' && after < len(head) && head[after] == '[' {
+			return true
+		}
+		next := strings.Index(head[idx+1:], process)
+		if next < 0 {
+			return false
+		}
+		idx += 1 + next
+	}
+
+	return false
+}
+
 // parseFile parses a log.output file line. An empty line is false.
 func parseFile(line string) (Entry, bool) {
-	line = strings.TrimSpace(ansi.ReplaceAllString(line, ""))
+	return parseFileLine(line, true)
+}
+
+func parseFileLine(line string, includeTime bool) (Entry, bool) {
+	line = strings.TrimSpace(stripANSI(line))
 	if line == "" {
 		return Entry{}, false
 	}
 
 	var stamp string
-
-	if m := fileTimestamp.FindStringSubmatch(line); m != nil {
-		stamp = m[1]
-		line = line[len(m[0]):]
+	if ts, rest, ok := cutFileTimestamp(line); ok {
+		stamp = ts
+		line = rest
 	}
 
 	entry := parseMessage(line)
 
-	if stamp != "" {
+	if includeTime && stamp != "" {
 		if t, err := time.Parse(fileTimeLayout, stamp); err == nil {
 			entry.Time = t.Format(time.RFC3339)
 		}
@@ -536,12 +583,153 @@ func parseMessage(message string) Entry {
 		word = message[:i]
 	}
 
-	level, ok := ParseLevel(word)
-	if !ok || word == "" || word != strings.ToUpper(word) {
+	level, ok := parseUpperLevel(word)
+	if !ok {
 		return Entry{Message: message}
 	}
 
-	rest := elapsed.ReplaceAllString(message[len(word):], "")
+	rest := trimElapsed(message[len(word):])
 
 	return Entry{Level: level, Message: strings.TrimSpace(rest)}
+}
+
+func parseUpperLevel(word string) (Level, bool) {
+	switch word {
+	case "TRACE":
+		return LevelTrace, true
+	case "DEBUG":
+		return LevelDebug, true
+	case "INFO":
+		return LevelInfo, true
+	case "NOTICE":
+		return LevelNotice, true
+	case "WARN":
+		return LevelWarn, true
+	case "ERROR":
+		return LevelError, true
+	case "FATAL":
+		return LevelFatal, true
+	case "PANIC":
+		return LevelPanic, true
+	default:
+		return "", false
+	}
+}
+
+// stripANSI removes terminal SGR escape sequences (`\x1b\[[0-9;]*m`).
+func stripANSI(s string) string {
+	first := strings.IndexByte(s, '\x1b')
+	if first < 0 {
+		return s
+	}
+
+	var b strings.Builder
+	b.Grow(len(s))
+	b.WriteString(s[:first])
+
+	for i := first; i < len(s); {
+		if end, ok := skipANSISGR(s, i); ok {
+			i = end
+			continue
+		}
+		b.WriteByte(s[i])
+		i++
+	}
+
+	return b.String()
+}
+
+func stripANSITo(dst []byte, s string) []byte {
+	for i := 0; i < len(s); {
+		if end, ok := skipANSISGR(s, i); ok {
+			i = end
+			continue
+		}
+		dst = append(dst, s[i])
+		i++
+	}
+
+	return dst
+}
+
+func skipANSISGR(s string, start int) (int, bool) {
+	if start+2 >= len(s) || s[start] != '\x1b' || s[start+1] != '[' {
+		return 0, false
+	}
+	j := start + 2
+	for j < len(s) && (isASCIIDigit(s[j]) || s[j] == ';') {
+		j++
+	}
+	if j < len(s) && s[j] == 'm' {
+		return j + 1, true
+	}
+
+	return 0, false
+}
+
+// cutFileTimestamp splits a leading `[+-]\d{4} \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} ` stamp.
+func cutFileTimestamp(s string) (stamp, rest string, ok bool) {
+	const stampLen = len(fileTimeLayout)
+	if len(s) <= stampLen || s[stampLen] != ' ' {
+		return "", s, false
+	}
+	if (s[0] != '+' && s[0] != '-') || s[5] != ' ' || s[10] != '-' || s[13] != '-' || s[16] != ' ' || s[19] != ':' || s[22] != ':' {
+		return "", s, false
+	}
+	if !areDigits(s, 1, 5) || !areDigits(s, 6, 10) || !areDigits(s, 11, 13) || !areDigits(s, 14, 16) ||
+		!areDigits(s, 17, 19) || !areDigits(s, 20, 22) || !areDigits(s, 23, 25) {
+		return "", s, false
+	}
+
+	return s[:stampLen], s[stampLen+1:], true
+}
+
+// trimElapsed drops a leading `\[\d+\]` elapsed-seconds prefix right after the log level.
+func trimElapsed(s string) string {
+	if len(s) < 3 || s[0] != '[' || !isASCIIDigit(s[1]) {
+		return s
+	}
+	i := 2
+	for i < len(s) && isASCIIDigit(s[i]) {
+		i++
+	}
+	if i < len(s) && s[i] == ']' {
+		return s[i+1:]
+	}
+
+	return s
+}
+
+func areDigits(s string, from, to int) bool {
+	for i := from; i < to; i++ {
+		if !isASCIIDigit(s[i]) {
+			return false
+		}
+	}
+
+	return true
+}
+
+func isASCIIDigit(c byte) bool {
+	return c >= '0' && c <= '9'
+}
+
+// mightContainBlockedLine rejects lines that cannot carry a connection reject or block event
+// before allocating formatted timestamps or stripped strings.
+func mightContainBlockedLine(line string) bool {
+	const (
+		rejectMarker = "connection closed: rejected"
+		blockMarker  = "outbound/block["
+	)
+	if strings.IndexByte(line, '\x1b') < 0 {
+		return strings.Contains(line, rejectMarker) || strings.Contains(line, blockMarker)
+	}
+	if len(line) > lineLimit {
+		return true
+	}
+
+	var buf [lineLimit]byte
+	clean := stripANSITo(buf[:0], line)
+
+	return bytes.Contains(clean, []byte(rejectMarker)) || bytes.Contains(clean, []byte(blockMarker))
 }

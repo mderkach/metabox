@@ -81,25 +81,38 @@ func (m *LatencyMonitor) ObserveDelay(
 ) (clashapi.Settings, *clashapi.DelayObservation) {
 	m.mu.Lock()
 	controller := m.current(ctx)
-	_, known := m.servers[tag]
-	m.mu.Unlock()
-
 	if controller.epoch == "" || controller.settings != settings {
+		m.mu.Unlock()
 		return clashapi.Settings{}, nil
 	}
-	if !known && !m.confirmServer(ctx, controller, tag) {
-		return clashapi.Settings{}, nil
-	}
+	_, known := m.servers[tag]
+	if known {
+		if m.pending[tag] == 0 && len(m.pending) >= history.MaxLatencyServers {
+			m.mu.Unlock()
+			return clashapi.Settings{}, nil
+		}
+		if m.pending == nil {
+			m.pending = make(map[string]int)
+		}
+		m.pending[tag]++
+		m.mu.Unlock()
+	} else {
+		m.mu.Unlock()
+		if !m.confirmServer(ctx, controller, tag) {
+			return clashapi.Settings{}, nil
+		}
 
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if m.current(ctx) != controller || (m.pending[tag] == 0 && len(m.pending) >= history.MaxLatencyServers) {
-		return clashapi.Settings{}, nil
+		m.mu.Lock()
+		if m.current(ctx) != controller || (m.pending[tag] == 0 && len(m.pending) >= history.MaxLatencyServers) {
+			m.mu.Unlock()
+			return clashapi.Settings{}, nil
+		}
+		if m.pending == nil {
+			m.pending = make(map[string]int)
+		}
+		m.pending[tag]++
+		m.mu.Unlock()
 	}
-	if m.pending == nil {
-		m.pending = make(map[string]int)
-	}
-	m.pending[tag]++
 
 	return controller.pinned, &clashapi.DelayObservation{
 		Record: func(ctx context.Context, delay int, success bool) {

@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-11-20
 - Deciders: repository owner
+- Superseded by (as to the static 64 MiB full-file cache snapshot limit): [ADR-0110](./ADR-0110-gate-cache-snapshots-by-committed-size-and-ram-headroom.md)
 
 ## Context and problem statement
 

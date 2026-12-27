@@ -35,7 +35,7 @@ start_service() {
 
 	local enabled listen_addr listen_port listen_interface listen
 	local config_dir config_name state_dir
-	local singbox ubus clash_port log_level health_dns_name
+	local singbox ubus clash_port cache_copy_limit log_level health_dns_name
 	local https https_cert https_key lang
 
 	config_get_bool enabled main enabled 1
@@ -50,6 +50,7 @@ start_service() {
 	config_get singbox main singbox /usr/bin/sing-box
 	config_get ubus main ubus /bin/ubus
 	config_get clash_port main clash_port 9090
+	config_get cache_copy_limit main cache_copy_limit 33554432
 	config_get log_level main log_level info
 	config_get health_dns_name main health_dns_name cloudflare.com
 	config_get_bool https main https 0
@@ -61,6 +62,10 @@ start_service() {
 	case "$lang" in
 	en | ru) ;;
 	*) lang=en ;;
+	esac
+
+	case "$cache_copy_limit" in
+	'' | *[!0-9]*) cache_copy_limit=33554432 ;;
 	esac
 
 	if [ -n "$listen_addr" ]; then
@@ -89,6 +94,7 @@ start_service() {
 		-singbox "$singbox" \
 		-ubus "$ubus" \
 		-clash-port "$clash_port" \
+		-cache-copy-limit "$cache_copy_limit" \
 		-log-level "$log_level" \
 		-health-dns-name "$health_dns_name" \
 		-lang "$lang"

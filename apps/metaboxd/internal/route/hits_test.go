@@ -549,3 +549,42 @@ func TestCounterRetriesRetainedTrafficUntilTheRemovedTagLeavesRuntime(t *testing
 		}
 	})
 }
+
+func TestCounterClearsReusedSliceFieldsAndShrinksAfterBurst(t *testing.T) {
+	source := &fakeSource{bodies: map[string]string{
+		"/rules":   rulesBody,
+		"/proxies": `{"proxies":{"nl":{"type":"VLESS"},"direct":{"type":"Direct"}}}`,
+	}}
+	var volume history.Volume
+	counter := NewCounter(source, discardLogger(), CounterOptions{
+		Interval: time.Second,
+		Volumes:  &volume,
+	})
+
+	var burst strings.Builder
+	burst.WriteString(`{"uploadTotal":30000,"downloadTotal":30000,"connections":[`)
+	for i := range 600 {
+		if i > 0 {
+			burst.WriteByte(',')
+		}
+		fmt.Fprintf(&burst, `{"id":"c-%d","rule":"rule_set=google-ip => route(proxy)","chains":["nl"],"upload":50,"download":50}`, i)
+	}
+	burst.WriteString(`]}`)
+	source.bodies["/connections"] = burst.String()
+	if err := counter.observe(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+
+	// Omitted JSON fields must not inherit values from the reused backing array.
+	source.bodies["/connections"] = `{"uploadTotal":30000,"downloadTotal":30025,"connections":[
+		{"id":"only-one","rule":"final","chains":["direct"],"download":25}
+	]}`
+	if err := counter.observe(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+
+	got := volume.Traffic()
+	if got.Split.Direct != 25 || got.Split.Proxy != 0 {
+		t.Fatalf("stale slice elements leaked into next tick: %+v", got)
+	}
+}

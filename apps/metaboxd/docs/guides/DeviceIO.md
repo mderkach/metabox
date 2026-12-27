@@ -187,7 +187,7 @@ The panel's request reads the remote sets from the applied config and looks up t
 
 The daemon compares the headers and metadata of both bbolt meta pages before and after copying. If either changes, the live file is replaced or changes size, or the copy hits an early end of file, it discards that attempt and tries again, up to three attempts in total. It opens the copy read-only, reads the metadata for the requested tags, and removes the copy when the read finishes. It keeps only the resulting metadata between requests.
 
-The temporary copy uses OpenWrt's `/tmp` on `tmpfs`, so it takes RAM outside the daemon's resident memory. A file larger than 64 MiB is rejected before copying, and only one copy is made at a time.
+The temporary copy uses OpenWrt's `/tmp` on `tmpfs`, so it takes RAM outside the daemon's resident memory. Only the committed `bbolt` page extent (`newest.pgid * pageSize`) is copied, skipping preallocated trailing slack. One shared `cachefile.Snapshotter` serializes copies across cached rule-set reads and outbound `tools connect` staging, holding the slot until the temporary rule-set snapshot is removed. Before writing to `/tmp`, it requires committed bytes to fit `-cache-copy-limit` (`32 MiB` by default, `0` disables snapshots; UCI `metabox.main.cache_copy_limit`), at least `16 MiB` of free `/tmp` headroom, and at least `32 MiB` of `MemAvailable` headroom ([ADR-0110](../../../../docs/adr/ADR-0110-gate-cache-snapshots-by-committed-size-and-ram-headroom.md)).
 
 ## Service crash reason
 
