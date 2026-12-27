@@ -147,7 +147,9 @@ type Reader struct {
 	// pid is the last found process. The lookup walks the descriptors of all
 	// processes, and repeating it every few seconds on a device
 	// that idles for months is pointless.
-	pid int
+	pid         int
+	listenerPID int
+	listenerFDs []string
 }
 
 // New assembles the reader. Empty roots take device values.

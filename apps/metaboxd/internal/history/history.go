@@ -125,7 +125,9 @@ type Traffic struct {
 	// recent is the last samples as is, one per second. The panel minute chart
 	// takes them on open: otherwise it would start from an empty place and
 	// show only what arrived while the tab was open.
-	recent []Point
+	recent      [RecentPoints]Point
+	recentNext  int
+	recentCount int
 }
 
 // RecentPoints is how many last samples are kept without averaging: a minute.
@@ -142,9 +144,10 @@ func (t *Traffic) Record(up, down int64) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
-	t.recent = append(t.recent, Point{Down: down, Up: up})
-	if len(t.recent) > RecentPoints {
-		t.recent = t.recent[len(t.recent)-RecentPoints:]
+	t.recent[t.recentNext] = Point{Down: down, Up: up}
+	t.recentNext = (t.recentNext + 1) % RecentPoints
+	if t.recentCount < RecentPoints {
+		t.recentCount++
 	}
 
 	t.sumUp += up
@@ -181,7 +184,17 @@ func (t *Traffic) Recent() []Point {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
-	return append([]Point(nil), t.recent...)
+	if t.recentCount == 0 {
+		return nil
+	}
+	out := make([]Point, t.recentCount)
+	if t.recentCount < RecentPoints {
+		copy(out, t.recent[:t.recentCount])
+		return out
+	}
+	n := copy(out, t.recent[t.recentNext:])
+	copy(out[n:], t.recent[:t.recentNext])
+	return out
 }
 
 // Step returns the current step between points in seconds: it grows with
@@ -278,7 +291,9 @@ func (d *Device) Step() int {
 // would start from an empty place and know only what happened with the tab open.
 type Connections struct {
 	mu     sync.Mutex
-	recent []int
+	recent [RecentPoints]int
+	next   int
+	count  int
 }
 
 // Record puts the number of connections from the next snapshot.
@@ -286,9 +301,10 @@ func (c *Connections) Record(count int) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	c.recent = append(c.recent, count)
-	if len(c.recent) > RecentPoints {
-		c.recent = c.recent[len(c.recent)-RecentPoints:]
+	c.recent[c.next] = count
+	c.next = (c.next + 1) % RecentPoints
+	if c.count < RecentPoints {
+		c.count++
 	}
 }
 
@@ -297,5 +313,15 @@ func (c *Connections) Recent() []int {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	return append([]int{}, c.recent...)
+	out := make([]int, c.count)
+	if c.count == 0 {
+		return out
+	}
+	if c.count < RecentPoints {
+		copy(out, c.recent[:c.count])
+		return out
+	}
+	n := copy(out, c.recent[c.next:])
+	copy(out[n:], c.recent[:c.next])
+	return out
 }

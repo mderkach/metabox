@@ -61,3 +61,32 @@ func TestOutboundTagsFollowControllerConfigReads(t *testing.T) {
 		t.Fatalf("projection: got %v, want %v", err, readErr)
 	}
 }
+
+func TestOutboundTagsResolveCachesSettingsByDigest(t *testing.T) {
+	ctx := t.Context()
+	config := []byte(`{
+		// Comment with trailing comma
+		"experimental": {"clash_api": {"external_controller": "127.0.0.1:9090", "secret": "s1"}},
+		"outbounds": [{"type": "direct", "tag": "direct"}],
+	}`)
+	var readErr error
+	tags := clashapi.NewOutboundTags(func(context.Context) ([]byte, error) {
+		return config, readErr
+	})
+
+	for range 2 {
+		got, err := tags.Resolve(ctx)
+		if err != nil || got.Address != "127.0.0.1:9090" || got.Secret != "s1" {
+			t.Fatalf("Resolve = %+v, %v", got, err)
+		}
+	}
+
+	config = []byte(`{
+		"experimental": {"clash_api": {"external_controller": "127.0.0.1:9091", "secret": "s2"}},
+		"outbounds": [{"type": "direct", "tag": "direct"}],
+	}`)
+	got, err := tags.Resolve(ctx)
+	if err != nil || got.Address != "127.0.0.1:9091" || got.Secret != "s2" {
+		t.Fatalf("Resolve after same-length edit = %+v, %v", got, err)
+	}
+}
