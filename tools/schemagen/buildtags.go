@@ -9,17 +9,8 @@ import (
 	"strings"
 )
 
-// Without the with_wireguard tag the warp type disappears from the endpoint registry:
-// include/wireguard.go registers both wireguard and warp, while
-// include/wireguard_stub.go registers only wireguard. The other stubs of the fork
-// register the same option types as the main files, so tags affect the composition of
-// the schema in exactly this one place (measured by an A/B run).
-// A generator built without tags would print a schema without warp and give no sign of
-// it, so the set is checked against the fork's reference.
-//
-// The reference is release/DEFAULT_BUILD_TAGS: the fork's Makefile is built with this set,
-// and the Linux release builds, including the one on the
-// target device, ship with it.
+// forkTagsFile is checked against the generator's own build tags because omitting
+// with_wireguard silently drops warp from the endpoint registry.
 const forkTagsFile = "release/DEFAULT_BUILD_TAGS"
 
 func checkBuildTags() error {

@@ -143,13 +143,8 @@ func intSchema(t reflect.Type) string {
 	}
 }
 
-// plainStruct collects the struct fields, flattening embedded ones: badjson puts them
-// into JSON flat, and no nested object appears in the config. Called from
-// the rules that have already established that the JSON shape matches the fields.
-//
-// An embedded union (a routing rule embeds an action) is expanded
-// into a union of objects: there are as many levels of action fields in JSON as in
-// the rule itself.
+// plainStruct flattens embedded structs (matching badjson) and expands embedded
+// unions into a union of objects for types whose JSON shape matches their Go fields.
 func (w *walker) plainStruct(t reflect.Type, path string) *schema {
 	return oneOf(w.expand(&schema{kind: kindObject}, t, path))
 }
