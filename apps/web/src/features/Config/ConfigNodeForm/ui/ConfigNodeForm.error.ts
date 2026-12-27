@@ -47,6 +47,12 @@ const ERROR_KEY: Readonly<Record<string, ParseKeys<typeof CONFIG_NODE_FORM_NS> |
   [NODE_OVERRIDE_ERROR.TuicUdpRelayConflict]: 'error.tuicUdpRelayConflict',
   [NODE_OVERRIDE_ERROR.NaiveTlsUnsupported]: 'error.naiveTlsUnsupported',
   [NODE_OVERRIDE_ERROR.NaiveConcurrency]: 'error.naiveConcurrency',
+  [NODE_OVERRIDE_ERROR.VmessAlterId]: 'error.vmessAlterId',
+  [NODE_OVERRIDE_ERROR.VlessFlowTransportConflict]: 'error.vlessFlowTransportConflict',
+  [NODE_OVERRIDE_ERROR.VlessFlowMultiplexConflict]: 'error.vlessFlowMultiplexConflict',
+  [NODE_OVERRIDE_ERROR.VlessFlowRequiresTls]: 'error.vlessFlowRequiresTls',
+  [NODE_OVERRIDE_ERROR.VlessRealityRequiresUtls]: 'error.vlessRealityRequiresUtls',
+  [NODE_OVERRIDE_ERROR.VlessRealityTlsConflict]: 'error.vlessRealityTlsConflict',
 };
 
 export function errorText(t: TFunction<typeof CONFIG_NODE_FORM_NS>, error: FormFieldError | undefined): string | null {

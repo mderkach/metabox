@@ -39,15 +39,25 @@ const TEXT = `{
 const VMESS: JSONPath = ['outbounds', 1];
 
 /** The node is read from the store as on the screen: the form sees every text edit. */
-function NodeFromStore({ registry, path }: { registry: NodeRegistry; path: JSONPath }) {
+function NodeFromStore({
+  registry,
+  path,
+  guidedProfile,
+}: {
+  registry: NodeRegistry;
+  path: JSONPath;
+  guidedProfile?: null;
+}) {
   const text = useConfigCurrent();
   const node = useMemo(() => (text === null ? undefined : findValue(text, path)), [text, path]);
 
-  return isRecord(node) ? <ConfigNodeForm registry={registry} path={path} node={node} /> : null;
+  return isRecord(node) ? (
+    <ConfigNodeForm registry={registry} path={path} node={node} guidedProfile={guidedProfile} />
+  ) : null;
 }
 
 function renderVmess() {
-  return render(<NodeFromStore registry={NODE_REGISTRY.Outbound} path={VMESS} />);
+  return render(<NodeFromStore registry={NODE_REGISTRY.Outbound} path={VMESS} guidedProfile={null} />);
 }
 
 function draft(): string {
@@ -542,7 +552,7 @@ describe('JSON text field with secrets in other shapes', () => {
   const HEADERS_TEXT = `{
   "outbounds": [
     {
-      "type": "vless",
+      "type": "trojan",
       "tag": "ws",
       "server": "a.example",
       "server_port": 443,

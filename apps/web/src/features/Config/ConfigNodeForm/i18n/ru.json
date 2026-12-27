@@ -54,7 +54,13 @@
     "tuicTlsUnsupported": "TUIC использует стандартный TLS для QUIC и не поддерживает uTLS или REALITY. Отключите этот параметр.",
     "tuicUdpRelayConflict": "UDP поверх потока нельзя использовать вместе с явным режимом передачи UDP. Выключите UDP поверх потока или очистите режим передачи UDP.",
     "naiveTlsUnsupported": "NaiveProxy поддерживает в настройках TLS только имя сервера, сертификат, путь к сертификату и ECH. Очистите или выключите этот параметр.",
-    "naiveConcurrency": "Введите 0 или положительное целое число."
+    "naiveConcurrency": "Введите 0 или положительное целое число.",
+    "vmessAlterId": "Введите 0 (современный AEAD) или положительное целое число для старых серверов.",
+    "vlessFlowTransportConflict": "Режим xtls-rprx-vision несовместим с транспортом (WebSocket, gRPC, HTTPUpgrade, HTTP или XHTTP). Очистите режим XTLS или выберите обычный TCP.",
+    "vlessFlowMultiplexConflict": "Режим xtls-rprx-vision несовместим с мультиплексированием. Очистите режим XTLS или отключите мультиплексирование в расширенных параметрах.",
+    "vlessFlowRequiresTls": "Режим xtls-rprx-vision требует TLS или REALITY (либо VLESS encryption). Включите TLS/REALITY или очистите режим XTLS.",
+    "vlessRealityRequiresUtls": "Для REALITY должен быть включён отпечаток браузера uTLS.",
+    "vlessRealityTlsConflict": "REALITY не поддерживает ECH, отключение SNI и TLS spoof. Очистите или выключите этот параметр."
   },
   "unbuilt": "нет в сборке: {{tag}}",
   "advanced": "Ещё параметры ({{count}})",
@@ -67,6 +73,8 @@
     "connection": "Подключение",
     "reality": "REALITY",
     "xhttp": "XHTTP",
+    "vlessSecurity": "Безопасность",
+    "transport": "Транспорт",
     "encryption": "Шифрование",
     "tls": "TLS",
     "obfuscation": "Обфускация",
@@ -81,6 +89,8 @@
     "tunRouting": "Маршрутизация ОС",
     "advanced": "Расширенные параметры",
     "jump": "Найти Host, режим и другие параметры",
+    "vlessJump": "Найти кодирование UDP, шифрование, мультиплексирование и другие параметры",
+    "vmessJump": "Найти кодирование UDP, глобальный паддинг, мультиплексирование и другие параметры",
     "shadowsocksJump": "Найти плагин SIP003, UDP поверх TCP и другие параметры",
     "trojanJump": "Найти транспорт, отпечаток uTLS и другие параметры",
     "hysteria2Jump": "Найти лимиты скорости, смену портов и другие параметры",
@@ -99,6 +109,8 @@
     "fixDownload": "К параметрам загрузки",
     "otherSettings": "Другие параметры",
     "advancedHint": "Host, режим, загрузка, uTLS и другие параметры",
+    "vlessAdvancedHint": "Кодирование UDP, шифрование, мультиплексирование, ALPN и параметры подключения",
+    "vmessAdvancedHint": "Кодирование UDP, глобальный паддинг, аутентификация длины, мультиплексирование и параметры подключения",
     "shadowsocksAdvancedHint": "Плагин SIP003, сеть, UDP поверх TCP, мультиплексирование и параметры подключения",
     "trojanAdvancedHint": "Транспорт, отпечаток uTLS, ALPN, мультиплексирование и параметры подключения",
     "hysteria2AdvancedHint": "Лимиты скорости (BBR или Brutal), смена портов, профиль BBR и параметры подключения",
@@ -120,11 +132,26 @@
       "title": "Недоступно в этой сборке ядра ({{tag}})",
       "body": "Ядро на роутере собрано без тега {{tag}}. Вы всё равно можете добавить и редактировать этот сервер в черновике, но текущая сборка отклонит конфиг, пока не будет установлено ядро с {{tag}}."
     },
+    "transportTypeLabel": "Тип транспорта",
+    "transportType": {
+      "tcp": "Обычный TCP (без транспорта)",
+      "ws": "WebSocket (ws)",
+      "grpc": "gRPC",
+      "http": "HTTP/2 (http)",
+      "httpupgrade": "HTTPUpgrade"
+    },
+    "vlessSecurityModeLabel": "Режим безопасности",
+    "vlessSecurityMode": {
+      "reality": "REALITY",
+      "tls": "Сертификат TLS",
+      "none": "Без шифрования"
+    },
     "note": {
       "shadowsocksEncryption": "Методы 2022-blake3-* требуют ключ в base64 точной длины; классические шифры принимают любой пароль.",
       "trojanTls": "Оставьте «Имя сервера» пустым, чтобы проверять сертификат по адресу сервера. Настройки транспорта (WebSocket, gRPC, HTTPUpgrade) находятся в расширенных параметрах.",
       "tuicTls": "Для TUIC обязателен стандартный TLS (tls.enabled включается автоматически). Оставьте «Имя сервера» пустым для проверки по адресу сервера; uTLS и REALITY не поддерживаются.",
       "naiveTls": "Для NaiveProxy обязателен TLS (tls.enabled включается автоматически). Поддерживаются только имя сервера, сертификаты и ECH; insecure, ALPN, uTLS и REALITY отклоняются.",
+      "vmessAlterId": "Оставьте «Шифрование» на auto и Alter ID равным 0 для современного AEAD. Положительный Alter ID нужен только старым серверам без AEAD.",
       "directOutbound": "Для обычного прямого выхода достаточно уникального имени. Необязательные параметры подключения находятся в расширенных параметрах.",
       "tunInterface": "Адреса интерфейса в формате CIDR, имя устройства и MTU задаются в config.json. Создание устройства требует драйвер Linux /dev/net/tun (пакет OpenWrt kmod-tun), а стеки mixed и gvisor — тег сборки with_gvisor.",
       "tunRouting": "Переключатели маршрутизации ОС по умолчанию выключены. auto_route использует маршрутизацию Linux (iproute2), а auto_redirect требует auto_route и поддержку nftables (fw4)."

@@ -41,6 +41,26 @@ export const TUIC_UDP_RELAY_MODES = ['', 'native', 'quic'] as const;
 /** Naive QUIC congestion control algorithms (`option.NaiveOutboundOptions.QUICCongestionControl`). */
 export const NAIVE_QUIC_CONGESTION_CONTROLS = ['', 'bbr', 'bbr2', 'cubic', 'reno'] as const;
 
+/** VMess cipher methods (`option.VMessOutboundOptions.Security`). */
+export const VMESS_SECURITIES = [
+  '',
+  'auto',
+  'aes-128-gcm',
+  'chacha20-poly1305',
+  'none',
+  'zero',
+  'aes-128-cfb',
+] as const;
+
+/** VMess/VLESS UDP packet encodings. */
+export const V2RAY_PACKET_ENCODINGS = ['', 'packetaddr', 'xudp'] as const;
+
+/** Guided V2Ray transports for VMess. */
+export const VMESS_TRANSPORTS = ['tcp', 'ws', 'grpc', 'http', 'httpupgrade'] as const;
+
+/** Guided non-XHTTP V2Ray transports for VLESS. */
+export const VLESS_GUIDED_TRANSPORTS = ['tcp', 'ws', 'grpc', 'httpupgrade'] as const;
+
 export const SS2022_KEY_BYTES_128 = 16;
 export const SS2022_KEY_BYTES_256 = 32;
 

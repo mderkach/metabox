@@ -54,7 +54,13 @@
     "tuicTlsUnsupported": "TUIC uses standard QUIC TLS and does not support uTLS or REALITY. Disable this option.",
     "tuicUdpRelayConflict": "UDP over stream cannot be combined with an explicit UDP relay mode. Turn off UDP over stream or clear UDP relay mode.",
     "naiveTlsUnsupported": "NaiveProxy only supports server_name, certificate, certificate_path, and ECH in TLS settings. Clear or disable this option.",
-    "naiveConcurrency": "Enter 0 or a positive whole number."
+    "naiveConcurrency": "Enter 0 or a positive whole number.",
+    "vmessAlterId": "Enter 0 (recommended AEAD) or a positive whole number for legacy servers.",
+    "vlessFlowTransportConflict": "xtls-rprx-vision cannot be combined with a framing transport (WebSocket, gRPC, HTTPUpgrade, HTTP, or XHTTP). Clear XTLS mode or switch transport to Raw TCP.",
+    "vlessFlowMultiplexConflict": "xtls-rprx-vision cannot be combined with multiplexing. Clear XTLS mode or disable multiplexing in Advanced settings.",
+    "vlessFlowRequiresTls": "xtls-rprx-vision requires TLS or REALITY security (or VLESS encryption). Enable TLS/REALITY or clear XTLS mode.",
+    "vlessRealityRequiresUtls": "REALITY requires uTLS browser fingerprint to be enabled.",
+    "vlessRealityTlsConflict": "REALITY does not support ECH, Disable SNI, or TLS spoof. Clear or disable this option."
   },
   "unbuilt": "not in build: {{tag}}",
   "advanced": "More options ({{count}})",
@@ -66,6 +72,8 @@
     "connection": "Connection",
     "reality": "REALITY",
     "xhttp": "XHTTP",
+    "vlessSecurity": "Security",
+    "transport": "Transport",
     "encryption": "Encryption",
     "tls": "TLS",
     "obfuscation": "Obfuscation",
@@ -80,6 +88,8 @@
     "tunRouting": "OS routing",
     "advanced": "Advanced settings",
     "jump": "Find Host, mode and other settings",
+    "vlessJump": "Find packet encoding, encryption, multiplexing and other settings",
+    "vmessJump": "Find packet encoding, global padding, multiplexing and other settings",
     "shadowsocksJump": "Find SIP003 plugin, UDP over TCP and other settings",
     "trojanJump": "Find transport, uTLS fingerprint and other settings",
     "hysteria2Jump": "Find bandwidth limits, hop interval and other settings",
@@ -98,6 +108,8 @@
     "fixDownload": "Go to download settings",
     "otherSettings": "Other settings",
     "advancedHint": "Host, mode, download, uTLS and other settings",
+    "vlessAdvancedHint": "Packet encoding, encryption, multiplexing, ALPN and dial settings",
+    "vmessAdvancedHint": "Packet encoding, global padding, authenticated length, multiplexing and dial settings",
     "shadowsocksAdvancedHint": "SIP003 plugin, network, UDP over TCP, multiplexing and dial settings",
     "trojanAdvancedHint": "Transport, uTLS fingerprint, ALPN, multiplexing and dial settings",
     "hysteria2AdvancedHint": "Bandwidth limits (BBR vs Brutal), hop interval, BBR profile and dial settings",
@@ -119,11 +131,26 @@
       "title": "Unavailable in this core build ({{tag}})",
       "body": "The core binary on this router was built without {{tag}}. You can still stage and edit this server in the draft, but the current binary will reject the config until a build with {{tag}} is installed."
     },
+    "transportTypeLabel": "Transport type",
+    "transportType": {
+      "tcp": "Raw TCP (no transport)",
+      "ws": "WebSocket (ws)",
+      "grpc": "gRPC",
+      "http": "HTTP/2 (http)",
+      "httpupgrade": "HTTPUpgrade"
+    },
+    "vlessSecurityModeLabel": "Security mode",
+    "vlessSecurityMode": {
+      "reality": "REALITY",
+      "tls": "Certificate TLS",
+      "none": "None (plain)"
+    },
     "note": {
       "shadowsocksEncryption": "2022-blake3-* methods require fixed-length base64 pre-shared keys; classic ciphers accept any passphrase.",
       "trojanTls": "Leave Server name empty to verify the certificate against the server address. Transport overrides (WebSocket, gRPC, HTTPUpgrade) are in Advanced settings.",
       "tuicTls": "TUIC requires standard TLS (tls.enabled is set automatically). Leave Server name empty to verify against the server address; uTLS and REALITY are not supported.",
       "naiveTls": "NaiveProxy requires TLS (tls.enabled is set automatically). Only Server name, custom certificates, and ECH are supported; insecure, ALPN, uTLS, and REALITY are rejected.",
+      "vmessAlterId": "Leave Encryption on auto and Alter ID at 0 for modern AEAD. Positive Alter ID is only for legacy servers without AEAD.",
       "directOutbound": "A unique name is enough for a standard direct outbound. Optional dial overrides live in Advanced settings.",
       "tunInterface": "You supply the CIDR interface addresses and optional device name or MTU in config.json. Device creation requires Linux /dev/net/tun (OpenWrt kmod-tun), and mixed/gvisor stacks require with_gvisor.",
       "tunRouting": "OS routing toggles stay off by default. auto_route relies on Linux policy routing (iproute2), and auto_redirect requires auto_route plus nftables (fw4) support."

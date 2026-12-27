@@ -19,6 +19,7 @@ import {
   vlessXhttpOverride,
   withVlessXhttpDefaults,
 } from './ConfigNodeForm.vlessXhttp';
+import { VLESS_GUIDED_PROFILE, VMESS_PROFILE } from './ConfigNodeForm.vmessVless';
 import { WIREGUARD_PROFILE } from './ConfigNodeForm.wireguard';
 
 export type { GuidedGroup, GuidedGroupKind, GuidedProfile, GuidedProfileId } from './ConfigNodeForm.guided.types';
@@ -58,6 +59,8 @@ const VLESS_XHTTP_PROFILE: GuidedProfile = {
  */
 export const GUIDED_PROFILES: readonly GuidedProfile[] = [
   VLESS_XHTTP_PROFILE,
+  VLESS_GUIDED_PROFILE,
+  VMESS_PROFILE,
   SHADOWSOCKS_PROFILE,
   TROJAN_TLS_PROFILE,
   HYSTERIA2_PROFILE,
