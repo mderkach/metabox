@@ -160,9 +160,13 @@ export function DaemonServiceControl({
           )}
           {known && !running && (
             <Button
+              type='button'
               variant='outline'
               size='sm'
+              className='aria-disabled:opacity-50'
+              aria-busy={actionPending}
               disabled={actionPending}
+              focusableWhenDisabled
               onClick={(event) => {
                 startButton.current = document.activeElement === event.currentTarget ? event.currentTarget : null;
                 action.mutate(SERVICE_ACTION.Start, {

@@ -49,7 +49,12 @@ export function UpdateSystemVersions({
         aria-label={t('title')}
         className='overflow-x-auto focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none'
       >
-        <table className='w-full border-collapse text-sm'>
+        <table className='w-full table-fixed border-collapse text-sm'>
+          <colgroup>
+            <col className='w-1/3' />
+            <col className='w-5/12' />
+            <col className='w-1/4' />
+          </colgroup>
           <thead>
             <tr className='border-b border-border text-left'>
               <th scope='col' className={cn(TABLE_HEADER, 'py-1.5 pr-3 font-medium')}>
@@ -109,9 +114,9 @@ export function UpdateSystemVersions({
       </div>
 
       <dl className='text-sm'>
-        <div className='grid grid-cols-[minmax(0,3fr)_minmax(0,5fr)] gap-4 py-1.5'>
-          <dt className='min-w-0 wrap-anywhere text-muted-foreground'>{t('rows.schema')}</dt>
-          <dd className='min-w-0 font-mono text-xs wrap-anywhere'>
+        <div className='grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] py-1.5'>
+          <dt className='min-w-0 pr-3 wrap-anywhere text-muted-foreground'>{t('rows.schema')}</dt>
+          <dd className='min-w-0 pl-3 font-mono text-xs wrap-anywhere'>
             <span>{SCHEMA_VERSION}</span>
             {drift !== SCHEMA_DRIFT.None && installedCore !== undefined && (
               <span className='mt-1 flex items-start gap-1.5 font-sans text-xs text-muted-foreground'>
@@ -125,9 +130,9 @@ export function UpdateSystemVersions({
             )}
           </dd>
         </div>
-        <div className='grid grid-cols-[minmax(0,3fr)_minmax(0,5fr)] gap-4 border-t border-border py-1.5'>
-          <dt className='min-w-0 wrap-anywhere text-muted-foreground'>{t('rows.config')}</dt>
-          <dd className='min-w-0 font-mono text-xs wrap-anywhere'>
+        <div className='grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] border-t border-border py-1.5'>
+          <dt className='min-w-0 pr-3 wrap-anywhere text-muted-foreground'>{t('rows.config')}</dt>
+          <dd className='min-w-0 pl-3 font-mono text-xs wrap-anywhere'>
             {configPath ?? <Skeleton aria-hidden='true' className={cn('h-4 w-24', PENDING_REVEAL)} />}
           </dd>
         </div>

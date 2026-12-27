@@ -411,9 +411,39 @@
     background-color: ButtonText;
   }
 
-  [data-slot='switch'],
+  [data-slot='tabs-list'][data-variant='default'] [data-slot='tabs-trigger'][aria-selected='true'],
+  button[aria-pressed='true'],
   [data-slot='toggle-group-item'][aria-pressed='true'] {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+
+    & * {
+      color: inherit;
+    }
+
+    &:focus-visible {
+      outline-color: HighlightText;
+    }
+  }
+
+  [data-slot='switch'] {
     border: 1px solid ButtonText;
+  }
+
+  .bg-meter-track {
+    border: 1px solid CanvasText;
+  }
+
+  .bg-signal-ok,
+  .bg-signal-warn,
+  .bg-signal-bad {
+    background-color: CanvasText;
+  }
+
+  .bg-signal-idle {
+    border: 1px solid CanvasText;
   }
 }
 

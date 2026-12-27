@@ -6,6 +6,7 @@ import { BYTE_STEPS, toValueScale } from '@shared/lib/chart';
 import { formatRate } from '@shared/lib/format';
 import { useReducedMotion } from '@shared/lib/media';
 import { useStickyCeiling } from '@shared/lib/useStickyCeiling';
+import { cn } from '@shared/lib/utils';
 import {
   Plot,
   SkeletonRows,
@@ -37,6 +38,7 @@ export function DaemonTraffic({
   peakDown,
   peakUp,
   historical = false,
+  className,
 }: {
   samples: TrafficSample[];
   /** When the last point arrived, epoch milliseconds; `null` means no points yet. */
@@ -44,6 +46,7 @@ export function DaemonTraffic({
   peakDown: number;
   peakUp: number;
   historical?: boolean;
+  className?: string;
 }) {
   const { t } = useTranslation(DAEMON_TRAFFIC_NS);
   const reducedMotion = useReducedMotion();
@@ -78,7 +81,7 @@ export function DaemonTraffic({
   useFollowNow(chart, TRAFFIC_WINDOW_SECONDS, TRAFFIC_STEP_SECONDS, followNow);
 
   if (sampledAt === null || samples.length < MIN_POINTS) {
-    return <SkeletonRows rows={1} rowClassName='h-44' className='p-0' />;
+    return <SkeletonRows rows={1} rowClassName={cn('h-44', className)} className='p-0' />;
   }
 
   return (
@@ -89,7 +92,7 @@ export function DaemonTraffic({
       scales={scales}
       onChart={setChart}
       label={t('chart.label', { window: t('window.minute'), down: formatRate(peakDown), up: formatRate(peakUp) })}
-      className='h-44'
+      className={cn('h-44', className)}
     />
   );
 }
