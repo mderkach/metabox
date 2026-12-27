@@ -7,15 +7,8 @@ import { ConfigNodeAddLink } from './ConfigNodeAddLink';
 import { ConfigNodeAddManual } from './ConfigNodeAddManual';
 
 /**
- * A new node of a section with a type registry: type and tag. Other fields are
- * optional by the schema and are edited by the node form; the add form does not
- * append them, otherwise the diff would contain values the user did not set.
- * The exception is a type override template: it fills in what the type cannot
- * be built without (VLESS with Reality without uTLS is not created by the fork
- * client). An outbound can also be added from a provider's share link.
- *
- * `takenTags` are tags the new node may not repeat; `builtTags` is the binary
- * build contents, `null` means not read.
+ * Creates a typed registry node with minimal fields (or a required override template / share link)
+ * to keep diffs clean. Validates against `takenTags` and marks types missing from `builtTags`.
  */
 export function ConfigNodeAddForm({
   section,

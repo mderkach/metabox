@@ -12,12 +12,8 @@ const FAILED_PROBE_MEMORY_MINUTES = 5;
 const FAILED_PROBE_MEMORY = FAILED_PROBE_MEMORY_MINUTES * CACHE_TIME.Minute;
 
 /**
- * Node latency probe. The runtime appends it to the history, but the list is not reread
- * here: a batch of probes would reread it once per node.
- *
- * A node that did not answer is a result, not a panel failure: the mutation resolves
- * with `failed`, and the outcome stays in the mutation cache for `useProxies`, since
- * the fork keeps no trace of it. Other errors reject and show a toast.
+ * Probes node latency without invalidating the full proxy list per node.
+ * Unreachable nodes resolve with `failed` (cached for `useProxies` since the fork does not record failures).
  */
 export function useTestProxyDelay() {
   const client = useQueryClient();

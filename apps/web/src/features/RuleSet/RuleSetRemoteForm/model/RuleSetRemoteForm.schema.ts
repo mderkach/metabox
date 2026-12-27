@@ -14,14 +14,7 @@ import { isRecord } from '@shared/lib/isRecord';
 
 import { CUSTOM_PROVIDER, HTTP_SCHEME, RULE_SET_ADD_ERROR } from './RuleSetAdd.constants';
 
-/**
- * Fields shared by the remote rule set forms.
- *
- * Source, mirror and category are a way to build the address, while the address
- * itself goes into the config: the panel can recognize the provider from it and
- * back (`describeURL`), so there is no need to store the choice next to the
- * address.
- */
+/** Shared remote rule-set form fields; provider/mirror/category build the URL and are re-derived via `describeURL`. */
 export const RuleSetRemoteFormSchema = z.object({
   /** Provider from the catalog; `custom` means the address is typed by hand */
   providerId: z.string(),
@@ -127,11 +120,8 @@ export function resolveHttpClientValue(value: string, existing: unknown, httpCli
 }
 
 /**
- * The set name must be available in the document.
- *
- * `format` is required only when the address does not let it be derived: a
- * field equal to the derived value is dropped by core on save anyway, and in
- * the diff it would look like a user edit.
+ * Validates tag uniqueness against `takenTags` and requires `format` only when it cannot be
+ * derived from the URL (omitting derived formats keeps diffs clean).
  */
 export function makeRuleSetRemoteFormSchema(
   takenTags: readonly string[],

@@ -33,14 +33,8 @@ import { ConfigApplyCheck } from './ConfigApplyCheck';
 import { ConfigApplyVersionRow } from './ConfigApplyVersionRow';
 
 /**
- * Rollback goes through the regular Apply protocol, so after the start the same
- * confirmation window appears as for one's own edit: a broken version cannot be
- * restored bypassing the binary check.
- *
- * The dialog is driven by state and is not closed by a press: a binary failure
- * has to be shown here, while a successful start, on the contrary, frees the
- * screen, because the bar waits for confirmation and the window is limited to a
- * minute.
+ * Version history dialog; restores run through the regular Apply protocol and confirmation window.
+ * Stays open on check failure to show the error, and closes on accepted start to reveal the apply bar.
  */
 export function ConfigApplyHistory({ showLabel = false }: { showLabel?: boolean }) {
   const { t } = useTranslation(CONFIG_APPLY_NS);

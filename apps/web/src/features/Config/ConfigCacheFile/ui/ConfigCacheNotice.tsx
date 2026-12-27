@@ -7,16 +7,8 @@ import { Alert, AlertAction, AlertDescription, AlertTitle, Button } from '@share
 import { CONFIG_CACHE_FILE_NS } from '../i18n/ConfigCacheFile.namespace.generated';
 
 /**
- * The set cache is off, and the config has a remote set.
- *
- * Without the cache core goes to the network for the set on every start, and an
- * unavailable provider aborts the launch entirely: not "a rule will not fire"
- * but no routing at all. The warning concerns the config, not an individual
- * set, so it stands above the list as a single instance.
- *
- * The panel does not append the section silently: someone else's config is not
- * edited without asking, and the button puts it into the same draft that the
- * user will see as a diff before applying.
+ * Warns when remote rule sets exist with `cache_file` disabled (causing startup to fail if a provider is down).
+ * Stages the fix into the user's draft on click rather than mutating the config silently.
  */
 export function ConfigCacheNotice() {
   const { t } = useTranslation(CONFIG_CACHE_FILE_NS);

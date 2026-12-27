@@ -60,11 +60,8 @@ export interface NodeOverride {
    */
   required?: string[];
   /**
-   * Checks the schema does not know, verified against the fork sources.
-   * `before` is the node before the edit: a value the user did not touch is not
-   * rechecked for format, since its arbiter is `sing-box check`, and
-   * the form does not stop editing a neighboring field of a node saved by
-   * another tool.
+   * Fork-verified checks beyond the generated schema; `before` lets rules skip untouched
+   * legacy values so `sing-box check` remains the arbiter.
    */
   refine?: (node: NodeValue, before: NodeValue) => NodeOverrideIssue[];
 }
@@ -181,13 +178,8 @@ const VLESS_OVERRIDE: NodeOverride = {
 };
 
 /**
- * The `api` service is the fork gRPC service, the only service with a form:
- * the other fork services serve server and multi-tenant setups, while the daemon
- * reads runtime from this one. It listens on loopback: the daemon does not open
- * it outward and itself goes to it from the same machine. The port is not
- * substituted: 9090 is taken by the Clash API by default (the daemon
- * `-clash-port` flag), and the form does not know a free port on the device, so
- * it is required. `dashboard` stays in "Advanced" as JSON text.
+ * Override for the fork's `api` gRPC service (the only service with a form).
+ * `listen_port` is required without a default because port 9090 is occupied by Clash API.
  */
 const API_OVERRIDE: NodeOverride = {
   primary: ['tag', 'listen', 'listen_port', 'secret', 'access_control_allow_origin', 'tls'],
@@ -205,11 +197,8 @@ export const NODE_OVERRIDE: Readonly<Partial<Record<NodeOverrideKey, NodeOverrid
 };
 
 /**
- * URL keys. In a provider the URL is a subscription and its token may lie in the path, so
- * everything after the host is hidden. Elsewhere (a rule set, a urltest probe, a database
- * download) the URL is public and shown, unless it carries userinfo or a query string. The
- * generator cannot tell such a key by its name, so the list is kept here, apart from the
- * catalogue.
+ * URL keys masked contextually (path hidden in providers, only userinfo/query elsewhere),
+ * kept outside the generated secret catalogue because masking depends on registry context.
  */
 const URL_FIELD: ReadonlySet<string> = new Set(['url', 'download_url']);
 
