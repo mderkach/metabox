@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { ParseKeys } from 'i18next';
 import { useId, type KeyboardEvent } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useForm, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { toDevices, type Device, type NameSource } from '@entities/Device';
@@ -40,6 +40,8 @@ export function DeviceRenameForm({
     mode: 'onChange',
     resolver: zodResolver(DeviceRenameSchema),
   });
+  const { errors, isDirty } = useFormState({ control: form.control, name: 'name' });
+  const errorKey = errors.name?.message === undefined ? undefined : ERROR_KEY[errors.name.message];
 
   function save(name: string) {
     rename.mutate(
@@ -78,46 +80,34 @@ export function DeviceRenameForm({
         void onSubmit(event);
       }}
     >
-      <Controller
-        control={form.control}
-        name='name'
-        render={({ field, fieldState }) => {
-          const errorKey = fieldState.error?.message === undefined ? undefined : ERROR_KEY[fieldState.error.message];
-
-          return (
-            <>
-              <label htmlFor={inputId} className='sr-only'>
-                {t('field.label', { device: device.label })}
-              </label>
-              <Input
-                id={inputId}
-                // The form opens on the "Rename" press: focus must land in the
-                // field, not stay on the vanished button.
-                // oxlint-disable-next-line jsx-a11y/no-autofocus -- see above
-                autoFocus
-                spellCheck={false}
-                placeholder={device.ip}
-                aria-describedby={hintId}
-                aria-invalid={errorKey !== undefined}
-                className='h-8 text-sm'
-                {...field}
-              />
-              {errorKey === undefined ? (
-                <p id={hintId} className='text-xs text-muted-foreground'>
-                  {t('field.hint')}
-                </p>
-              ) : (
-                <p id={hintId} role='alert' className='text-xs text-destructive'>
-                  {t(errorKey, { limit: DEVICE_NAME_LIMIT })}
-                </p>
-              )}
-            </>
-          );
-        }}
+      <label htmlFor={inputId} className='sr-only'>
+        {t('field.label', { device: device.label })}
+      </label>
+      <Input
+        id={inputId}
+        // The form opens on the "Rename" press: focus must land in the
+        // field, not stay on the vanished button.
+        // oxlint-disable-next-line jsx-a11y/no-autofocus -- see above
+        autoFocus
+        spellCheck={false}
+        placeholder={device.ip}
+        aria-describedby={hintId}
+        aria-invalid={errorKey !== undefined}
+        className='h-8 text-sm'
+        {...form.register('name')}
       />
+      {errorKey === undefined ? (
+        <p id={hintId} className='text-xs text-muted-foreground'>
+          {t('field.hint')}
+        </p>
+      ) : (
+        <p id={hintId} role='alert' className='text-xs text-destructive'>
+          {t(errorKey, { limit: DEVICE_NAME_LIMIT })}
+        </p>
+      )}
 
       <div className='flex gap-2'>
-        <Button type='submit' size='sm' disabled={!form.formState.isDirty || rename.isPending}>
+        <Button type='submit' size='sm' disabled={!isDirty || rename.isPending}>
           {t('save')}
         </Button>
         <Button

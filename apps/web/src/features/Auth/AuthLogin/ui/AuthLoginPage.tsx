@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { ParseKeys } from 'i18next';
 import { LockKeyhole } from 'lucide-react';
 import { useId } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useForm, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { Button, Card, CardContent, CardDescription, CardHeader, Input } from '@shared/ui';
@@ -31,6 +31,11 @@ export function AuthLoginPage() {
     defaultValues: { password: '' },
     resolver: zodResolver(AuthLoginSchema),
   });
+  const { errors } = useFormState({ control: form.control, name: 'password', exact: true });
+  const fieldKey = errors.password?.message === undefined ? undefined : FIELD_ERROR_KEY[errors.password.message];
+  const message = fieldKey === undefined ? null : t(fieldKey);
+  const refusal = login.isError ? loginRefusalText(login.error, t) : null;
+  const shown = message ?? refusal;
 
   const onSubmit = form.handleSubmit(({ password }) => {
     login.mutate(password, {
@@ -59,41 +64,27 @@ export function AuthLoginPage() {
               void onSubmit(event);
             }}
           >
-            <Controller
-              control={form.control}
-              name='password'
-              render={({ field, fieldState }) => {
-                const fieldKey =
-                  fieldState.error?.message === undefined ? undefined : FIELD_ERROR_KEY[fieldState.error.message];
-                const message = fieldKey === undefined ? null : t(fieldKey);
-                const refusal = login.isError ? loginRefusalText(login.error, t) : null;
-                const shown = message ?? refusal;
-
-                return (
-                  <div className='flex flex-col gap-1.5'>
-                    <label htmlFor={inputId} className='text-sm font-medium'>
-                      {t('field.password')}
-                    </label>
-                    <Input
-                      id={inputId}
-                      type='password'
-                      autoComplete='current-password'
-                      // The screen exists only to type the password: focus goes straight into the field.
-                      // oxlint-disable-next-line jsx-a11y/no-autofocus -- see above
-                      autoFocus
-                      aria-invalid={shown !== null}
-                      aria-describedby={shown === null ? undefined : errorId}
-                      {...field}
-                    />
-                    {shown !== null && (
-                      <p id={errorId} role='alert' className='text-xs text-destructive'>
-                        {shown}
-                      </p>
-                    )}
-                  </div>
-                );
-              }}
-            />
+            <div className='flex flex-col gap-1.5'>
+              <label htmlFor={inputId} className='text-sm font-medium'>
+                {t('field.password')}
+              </label>
+              <Input
+                id={inputId}
+                type='password'
+                autoComplete='current-password'
+                // The screen exists only to type the password: focus goes straight into the field.
+                // oxlint-disable-next-line jsx-a11y/no-autofocus -- see above
+                autoFocus
+                aria-invalid={shown !== null}
+                aria-describedby={shown === null ? undefined : errorId}
+                {...form.register('password')}
+              />
+              {shown !== null && (
+                <p id={errorId} role='alert' className='text-xs text-destructive'>
+                  {shown}
+                </p>
+              )}
+            </div>
             <Button type='submit' disabled={login.isPending}>
               {t('submit')}
             </Button>

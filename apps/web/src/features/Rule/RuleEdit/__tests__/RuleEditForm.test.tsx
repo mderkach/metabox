@@ -3,13 +3,21 @@ import { renderWithQuery } from '@test/renderWithQuery';
 import { server } from '@test/server';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { Profiler } from 'react';
+import { FormProvider, useForm } from 'react-hook-form';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ConfigDocumentState } from '@entities/Config';
 import { createDeviceHandlers } from '@entities/Device/__tests__/Device.handlers';
 import { toRuleRowsFromNodes } from '@entities/Rule';
 
+import { toRuleEditValues } from '../model/RuleEdit.model';
+import type { RuleEditModel } from '../model/RuleEdit.schema';
+import { RuleCatchAllWarning } from '../ui/RuleCatchAllWarning';
 import { RuleEditForm } from '../ui/RuleEditForm';
+import { RuleNameField } from '../ui/RuleNameField';
+import { RuleOutboundField } from '../ui/RuleOutboundField';
+import { RuleSetField } from '../ui/RuleSetField';
 import { CONFIG, draftRule, loadRule, RULE, RULE_SETS } from './RuleEditForm.fixture';
 
 describe('rule outbound form', () => {
@@ -198,4 +206,72 @@ it('reveals a condition added through an external JSON edit without remounting',
 
   expect(await screen.findByRole('combobox', { name: 'Домен с поддоменами' })).toBeInTheDocument();
   expect(screen.getByRole('list', { name: 'Домен с поддоменами: значения' })).toHaveTextContent('added.example');
+});
+
+function RuleFieldIsolationHarness({
+  onOutboundCommit,
+  onRuleSetCommit,
+  onCatchAllCommit,
+}: {
+  onOutboundCommit: () => void;
+  onRuleSetCommit: () => void;
+  onCatchAllCommit: () => void;
+}) {
+  const form = useForm<RuleEditModel>({
+    defaultValues: toRuleEditValues(RULE),
+    mode: 'onChange',
+  });
+
+  return (
+    <FormProvider {...form}>
+      <form>
+        <RuleNameField placeholder='github → proxy' />
+        <Profiler id='rule-outbound' onRender={onOutboundCommit}>
+          <RuleOutboundField outbounds={['direct', 'proxy']} />
+        </Profiler>
+        <Profiler id='rule-set' onRender={onRuleSetCommit}>
+          <RuleSetField ruleSets={RULE_SETS} initial={['github']} />
+        </Profiler>
+        <Profiler id='rule-catch-all' onRender={onCatchAllCommit}>
+          <RuleCatchAllWarning />
+        </Profiler>
+      </form>
+    </FormProvider>
+  );
+}
+
+it('keeps sibling rule fields idle while typing into RuleNameField and writes the comment to the draft', async () => {
+  server.use(...createDeviceHandlers());
+  ConfigDocumentState.getState().reset();
+  ConfigDocumentState.getState().load(CONFIG);
+  const user = userEvent.setup();
+  const onOutboundCommit = vi.fn<() => void>();
+  const onRuleSetCommit = vi.fn<() => void>();
+  const onCatchAllCommit = vi.fn<() => void>();
+
+  const { unmount } = render(
+    <RuleFieldIsolationHarness
+      onOutboundCommit={onOutboundCommit}
+      onRuleSetCommit={onRuleSetCommit}
+      onCatchAllCommit={onCatchAllCommit}
+    />
+  );
+
+  const outboundBaseline = onOutboundCommit.mock.calls.length;
+  const ruleSetBaseline = onRuleSetCommit.mock.calls.length;
+  const catchAllBaseline = onCatchAllCommit.mock.calls.length;
+
+  await user.type(screen.getByRole('textbox', { name: 'Имя' }), 'GitHub traffic');
+
+  expect(onOutboundCommit).toHaveBeenCalledTimes(outboundBaseline);
+  expect(onRuleSetCommit).toHaveBeenCalledTimes(ruleSetBaseline);
+  expect(onCatchAllCommit).toHaveBeenCalledTimes(catchAllBaseline);
+  unmount();
+
+  renderWithQuery(<RuleEditForm rule={RULE} outbounds={['direct', 'proxy']} ruleSets={RULE_SETS} />);
+  await user.type(screen.getByRole('textbox', { name: 'Имя' }), 'GitHub traffic');
+
+  await waitFor(() => {
+    expect(ConfigDocumentState.getState().draft).toContain('// GitHub traffic');
+  });
 });

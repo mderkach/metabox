@@ -2,10 +2,15 @@ import type { ParseKeys, TFunction } from 'i18next';
 import { get, useFormContext, useFormState, type FieldError as FormFieldError } from 'react-hook-form';
 
 import { SHARED_NS } from '@shared/i18n';
+import { isRecord } from '@shared/lib/isRecord';
 
 import type { CONFIG_NODE_FORM_NS } from '../i18n/ConfigNodeForm.namespace.generated';
 import { NODE_OVERRIDE_ERROR, SUBSCRIPTION_TAG_CONFLICT, type ConfigNodeFormModel } from '../model';
 import { RAW_PARSE_ERROR } from './ConfigNodeForm.context';
+
+function isFieldError(value: unknown): value is FormFieldError {
+  return isRecord(value) && typeof value.type === 'string';
+}
 
 /**
  * Remark code into text. The generated schema carries no failure codes, so the
@@ -67,6 +72,14 @@ export function errorText(t: TFunction<typeof CONFIG_NODE_FORM_NS>, error: FormF
   const key = ERROR_KEY[error.type];
 
   return key === undefined ? t('validation.schema', { ns: SHARED_NS }) : t(key);
+}
+
+export function useNodeFieldError(name: string): FormFieldError | undefined {
+  const { control } = useFormContext<ConfigNodeFormModel>();
+  const { errors } = useFormState({ control, name, exact: true });
+  const candidate: unknown = get(errors, name);
+
+  return isFieldError(candidate) ? candidate : undefined;
 }
 
 /**

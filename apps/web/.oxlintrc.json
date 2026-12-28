@@ -111,6 +111,8 @@
     "fsd/boundaries": "error",
     "project/no-query-destructuring": "error",
     "project/named-effect": "error",
+    "project/scoped-form-subscriptions": "error",
+    "project/no-duplicate-form-field-state": "error",
     "fsd/slice-name": "error",
     "query/exhaustive-deps": "error",
     "query/no-rest-destructuring": "error",

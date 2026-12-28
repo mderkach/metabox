@@ -12,13 +12,12 @@ import { SEARCH_FIELD } from './styles';
  * screen; the key is hinted inside the empty field where there is a keyboard.
  */
 export function SearchInput({
-  value,
   onValueChange,
+  onChange,
   className,
   ...props
-}: Omit<ComponentProps<'input'>, 'value' | 'onChange' | 'className'> & {
-  value: string;
-  onValueChange: (value: string) => void;
+}: Omit<ComponentProps<'input'>, 'className'> & {
+  onValueChange?: (value: string) => void;
   /** Classes of the wrapper, which sets the field width. */
   className?: string;
 }) {
@@ -26,13 +25,17 @@ export function SearchInput({
     <div className={cn(SEARCH_FIELD, className)}>
       <Search className='pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground' />
       <Input
-        value={value}
-        onChange={(event) => {
-          onValueChange(event.target.value);
-        }}
         aria-keyshortcuts={SHORTCUT.Search}
-        className='peer pr-9 pl-8'
         {...props}
+        className='peer pr-9 pl-8'
+        onChange={
+          onChange === undefined && onValueChange === undefined
+            ? undefined
+            : (event) => {
+                onChange?.(event);
+                onValueChange?.(event.target.value);
+              }
+        }
       />
       <ShortcutKbd
         shortcut={SHORTCUT.Search}

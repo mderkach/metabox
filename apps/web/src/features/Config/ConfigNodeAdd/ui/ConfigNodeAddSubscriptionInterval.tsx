@@ -1,4 +1,4 @@
-import { Controller, useFormContext, useWatch } from 'react-hook-form';
+import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { FieldLegend, FieldSet, Label } from '@shared/ui';
@@ -20,38 +20,28 @@ const INTERVAL_LABEL = {
 
 export function ConfigNodeAddSubscriptionInterval() {
   const { t } = useTranslation(CONFIG_NODE_ADD_NS);
-  const { control } = useFormContext<ConnectionLinkModel>();
+  const { control, register } = useFormContext<ConnectionLinkModel>();
   const [interval, unit] = useWatch({ control, name: ['interval', 'intervalUnit'] });
 
   return (
     <FieldSet className='min-w-0 gap-2'>
       <FieldLegend variant='label'>{t('subscription.interval')}</FieldLegend>
-      <Controller
-        control={control}
-        name='interval'
-        render={({ field }) => (
-          <div className='grid grid-cols-3 gap-1.5 sm:grid-cols-5'>
-            {SUBSCRIPTION_INTERVALS.map((value) => (
-              <Label
-                key={value}
-                className='relative min-h-8 cursor-pointer justify-center rounded-lg border border-input px-2 text-center text-sm last:col-span-2 has-checked:border-primary has-checked:bg-primary/10 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 sm:last:col-span-1 pointer-coarse:min-h-11 pointer-coarse:min-w-11'
-              >
-                <input
-                  className='absolute inset-0 size-full cursor-pointer opacity-0'
-                  type='radio'
-                  name={field.name}
-                  value={value}
-                  checked={field.value === value}
-                  onChange={() => {
-                    field.onChange(value);
-                  }}
-                />
-                {t(`subscription.${INTERVAL_LABEL[value]}`)}
-              </Label>
-            ))}
-          </div>
-        )}
-      />
+      <div className='grid grid-cols-3 gap-1.5 sm:grid-cols-5'>
+        {SUBSCRIPTION_INTERVALS.map((value) => (
+          <Label
+            key={value}
+            className='relative min-h-8 cursor-pointer justify-center rounded-lg border border-input px-2 text-center text-sm last:col-span-2 has-checked:border-primary has-checked:bg-primary/10 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 sm:last:col-span-1 pointer-coarse:min-h-11 pointer-coarse:min-w-11'
+          >
+            <input
+              className='absolute inset-0 size-full cursor-pointer opacity-0'
+              type='radio'
+              value={value}
+              {...register('interval')}
+            />
+            {t(`subscription.${INTERVAL_LABEL[value]}`)}
+          </Label>
+        ))}
+      </div>
       {interval === 'custom' && (
         <div className='grid min-w-0 grid-cols-2 items-start gap-2 motion-safe:animate-in motion-safe:fade-in'>
           <ConfigNodeAddLinkInput

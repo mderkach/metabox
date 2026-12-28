@@ -77,6 +77,33 @@ function toNodeFormSchema(schema: z.core.$ZodType) {
 }
 
 /**
+ * Strips `UNSET` (`null`) and `''` keys inside record items of arrays (such as registered
+ * `peers.0.*` subfields) before schema validation without removing any array elements.
+ */
+function stripUnsetInRecordArrays(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return (value as readonly unknown[]).map((item) => {
+      if (!isRecord(item)) return item;
+
+      const entries: [string, unknown][] = [];
+
+      for (const [key, child] of Object.entries(item)) {
+        if (child === UNSET || child === '') continue;
+        entries.push([key, stripUnsetInRecordArrays(child)]);
+      }
+
+      return Object.fromEntries(entries);
+    });
+  }
+
+  if (!isRecord(value)) {
+    return value;
+  }
+
+  return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, stripUnsetInRecordArrays(child)]));
+}
+
+/**
  * Builds an RHF resolver that compacts empty fields before validating against `schema` plus
  * `override` checks (receiving the pre-edit node via context). Schema remarks take precedence over overrides.
  */
@@ -89,7 +116,8 @@ export function toNodeFormResolver(
 
   return async function resolveNode(values, context, options) {
     const compacted = compactNode(values);
-    const node = isRecord(compacted) ? compacted : {};
+    const cleaned = stripUnsetInRecordArrays(compacted);
+    const node = isRecord(cleaned) ? cleaned : {};
     const result = await resolve(node, context, options);
     const tagConflict =
       path !== undefined &&

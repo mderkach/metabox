@@ -24,7 +24,7 @@ A store is responsible for:
 
 Do not create more global stores. If two components of one slice need a state, it is a local store of the slice, not a global one.
 
-Keep state that should be restored with a route, such as a committed table filter, in TanStack Router search params. Keep shared transient interaction state in the owning slice's Zustand store. A search input can keep a transient value in the slice and commit the filter to the URL. Give each value one owner and derive reads from that owner. Persist personal display preferences as described in [Tables.md](./Tables.md#the-view-survives-a-reload).
+Keep state that should be restored with a route, such as a committed table filter, in TanStack Router search params. Keep shared transient interaction state in the owning slice's Zustand store, live form input values in React Hook Form ([Forms](./Form&Validation.md)), and single-widget UI state (open disclosures, secret reveal toggles, unclosed chip text) in local `useState`. `SearchInput` supports both controlled props and uncontrolled / `register` wiring so a toolbar search can keep live typing local or in a slice and commit shareable filters to the URL without duplicating a page-owned copy. Give each value one owner and derive reads from that owner. Persist personal display preferences as described in [Tables.md](./Tables.md#the-view-survives-a-reload).
 
 ## Tools
 

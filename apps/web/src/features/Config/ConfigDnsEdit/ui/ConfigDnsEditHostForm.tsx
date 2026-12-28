@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useId, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useForm, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { SHARED_NS } from '@shared/i18n';
@@ -27,6 +27,7 @@ export function ConfigDnsEditHostForm({
   const [error, setError] = useState(false);
   const {
     control,
+    register,
     setError: setFieldError,
     setFocus,
     handleSubmit,
@@ -34,6 +35,7 @@ export function ConfigDnsEditHostForm({
     resolver: zodResolver(HostEntrySchema),
     defaultValues: { domain: original ?? '', addresses: addresses.join(', ') },
   });
+  const { errors } = useFormState({ control, name: ['domain', 'addresses'] });
   useEffect(
     function focusDomain() {
       setFocus('domain');
@@ -63,43 +65,40 @@ export function ConfigDnsEditHostForm({
       }}
     >
       <div className='grid min-w-0 gap-3 sm:grid-cols-2'>
-        {(['domain', 'addresses'] as const).map((name) => (
-          <Controller
-            key={name}
-            control={control}
-            name={name}
-            render={({ field, fieldState }) => (
-              <div className='grid min-w-0 content-start gap-1.5'>
-                <Label htmlFor={`${id}-${name}`}>{t(`options.${name}`)}</Label>
-                <Input
-                  {...field}
-                  id={`${id}-${name}`}
-                  className='font-mono'
-                  autoComplete='off'
-                  autoCapitalize='none'
-                  spellCheck={false}
-                  placeholder={name === 'domain' ? 'printer.home.arpa' : '192.0.2.10, 2001:db8::10'}
-                  aria-invalid={fieldState.invalid}
-                  aria-describedby={
-                    [name === 'addresses' && `${id}-help`, fieldState.invalid && `${id}-${name}-error`]
-                      .filter(Boolean)
-                      .join(' ') || undefined
-                  }
-                />
-                {name === 'addresses' && (
-                  <p id={`${id}-help`} className='text-xs text-muted-foreground'>
-                    {t('options.addressHelp')}
-                  </p>
-                )}
-                {fieldState.invalid && (
-                  <p role='alert' id={`${id}-${name}-error`} className='text-xs text-destructive'>
-                    {t(fieldState.error?.message === 'duplicate' ? 'options.duplicate' : `options.invalid.${name}`)}
-                  </p>
-                )}
-              </div>
-            )}
-          />
-        ))}
+        {(['domain', 'addresses'] as const).map((name) => {
+          const fieldError = errors[name];
+          const invalid = fieldError !== undefined;
+
+          return (
+            <div key={name} className='grid min-w-0 content-start gap-1.5'>
+              <Label htmlFor={`${id}-${name}`}>{t(`options.${name}`)}</Label>
+              <Input
+                id={`${id}-${name}`}
+                className='font-mono'
+                autoComplete='off'
+                autoCapitalize='none'
+                spellCheck={false}
+                placeholder={name === 'domain' ? 'printer.home.arpa' : '192.0.2.10, 2001:db8::10'}
+                aria-invalid={invalid}
+                aria-describedby={
+                  [name === 'addresses' && `${id}-help`, invalid && `${id}-${name}-error`].filter(Boolean).join(' ') ||
+                  undefined
+                }
+                {...register(name)}
+              />
+              {name === 'addresses' && (
+                <p id={`${id}-help`} className='text-xs text-muted-foreground'>
+                  {t('options.addressHelp')}
+                </p>
+              )}
+              {invalid && (
+                <p role='alert' id={`${id}-${name}-error`} className='text-xs text-destructive'>
+                  {t(fieldError.message === 'duplicate' ? 'options.duplicate' : `options.invalid.${name}`)}
+                </p>
+              )}
+            </div>
+          );
+        })}
       </div>
       {(error || blocked) && (
         <p role='alert' className='text-xs text-destructive'>

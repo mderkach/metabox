@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Controller, useFormContext } from 'react-hook-form';
+import { useFormContext, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { useConfigFieldMetadata } from '@entities/Config';
@@ -21,7 +21,9 @@ import { RuleSetRemoteFieldError } from './RuleSetRemoteFieldError';
  */
 export function RuleSetAddAddressField({ catalog }: { catalog: RuleSetCatalog }) {
   const { t } = useTranslation(RULE_SET_REMOTE_FORM_NS);
-  const { control, setValue } = useFormContext<RuleSetRemoteFormModel>();
+  const { control, register, setValue } = useFormContext<RuleSetRemoteFormModel>();
+  const { errors } = useFormState({ control, name: 'url', exact: true });
+  const error = errors.url;
   const list = useSelectedList(catalog);
   const metadata = useConfigFieldMetadata('rule-set', 'remote', 'url');
   const id = useId();
@@ -34,32 +36,22 @@ export function RuleSetAddAddressField({ catalog }: { catalog: RuleSetCatalog })
         <ConfigFieldHelp {...metadata} />
       </div>
 
-      <Controller
-        control={control}
-        name='url'
-        render={({ field, fieldState }) => (
-          <>
-            <Input
-              ref={field.ref}
-              id={id}
-              value={field.value}
-              onBlur={field.onBlur}
-              placeholder={t('field.url.placeholder')}
-              autoComplete='off'
-              spellCheck={false}
-              className='font-mono text-xs'
-              aria-invalid={fieldState.error !== undefined}
-              aria-describedby={fieldState.error === undefined ? undefined : errorId}
-              onChange={(event) => {
-                field.onChange(event.target.value);
-                setValue('providerId', CUSTOM_PROVIDER);
-                setValue('mirrorId', '');
-              }}
-            />
-            <RuleSetRemoteFieldError id={errorId} message={fieldState.error?.message} />
-          </>
-        )}
+      <Input
+        id={id}
+        placeholder={t('field.url.placeholder')}
+        autoComplete='off'
+        spellCheck={false}
+        className='font-mono text-xs'
+        aria-invalid={error !== undefined}
+        aria-describedby={error === undefined ? undefined : errorId}
+        {...register('url', {
+          onChange: () => {
+            setValue('providerId', CUSTOM_PROVIDER);
+            setValue('mirrorId', '');
+          },
+        })}
       />
+      <RuleSetRemoteFieldError id={errorId} message={error?.message} />
 
       {list !== null && list.mirrors.length > 1 && <RuleSetAddMirrorField list={list} />}
 

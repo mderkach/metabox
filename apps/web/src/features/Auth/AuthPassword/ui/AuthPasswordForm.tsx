@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMemo } from 'react';
-import { useForm } from 'react-hook-form';
+import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { Button, FORM_ACTIONS } from '@shared/ui';
@@ -56,46 +56,42 @@ export function AuthPasswordForm({ protectedPanel, onDone }: { protectedPanel: b
   }
 
   return (
-    <form
-      className='flex flex-col gap-3'
-      noValidate
-      onSubmit={(event) => {
-        void onSubmit(event);
-      }}
-    >
-      {protectedPanel && (
-        <AuthPasswordField
-          control={form.control}
-          name='current'
-          label={t('field.current')}
-          autoComplete='current-password'
-        />
-      )}
-      <AuthPasswordField
-        control={form.control}
-        name='password'
-        label={t('field.password')}
-        hint={t('field.hint', { min: PASSWORD_LIMIT.Min, max: PASSWORD_LIMIT.Max })}
-        autoComplete='new-password'
-      />
-      <AuthPasswordField control={form.control} name='confirm' label={t('field.confirm')} autoComplete='new-password' />
-
-      {failed !== null && (
-        <p role='alert' className='text-sm text-destructive'>
-          {refusalText(failed, t)}
-        </p>
-      )}
-
-      <div className={FORM_ACTIONS}>
+    <FormProvider {...form}>
+      <form
+        className='flex flex-col gap-3'
+        noValidate
+        onSubmit={(event) => {
+          void onSubmit(event);
+        }}
+      >
         {protectedPanel && (
-          <Button type='button' variant='outline' disabled={pending} className='mr-auto' onClick={onRemove}>
-            {t('remove')}
-          </Button>
+          <AuthPasswordField name='current' label={t('field.current')} autoComplete='current-password' />
         )}
-        <Button type='submit' disabled={pending}>
-          {t('save')}
-        </Button>
-      </div>
-    </form>
+        <AuthPasswordField
+          name='password'
+          label={t('field.password')}
+          hint={t('field.hint', { min: PASSWORD_LIMIT.Min, max: PASSWORD_LIMIT.Max })}
+          autoComplete='new-password'
+        />
+        <AuthPasswordField name='confirm' label={t('field.confirm')} autoComplete='new-password' />
+
+        {failed !== null && (
+          <p role='alert' className='text-sm text-destructive'>
+            {refusalText(failed, t)}
+          </p>
+        )}
+
+        <div className={FORM_ACTIONS}>
+          {protectedPanel && (
+            <Button type='button' variant='outline' disabled={pending} className='mr-auto' onClick={onRemove}>
+              {t('remove')}
+            </Button>
+          )}
+          <Button type='submit' disabled={pending}>
+            {t('save')}
+          </Button>
+        </div>
+      </form>
+    </FormProvider>
   );
 }

@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef } from 'react';
-import { Controller, FormProvider, useForm, useWatch } from 'react-hook-form';
+import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { parseConfig, replaceReviewedDraft, useConfigStale } from '@entities/Config';
@@ -172,19 +172,13 @@ export function RuleCustomAddDialog({
           {!exception && (
             <div className='grid gap-1.5'>
               <Label htmlFor={addressId}>{t(deviceScoped ? 'custom.addressOptional' : 'custom.address')}</Label>
-              <Controller
-                control={form.control}
-                name='address'
-                render={({ field }) => (
-                  <Input
-                    {...field}
-                    id={addressId}
-                    autoComplete='off'
-                    spellCheck={false}
-                    placeholder={deviceScoped ? t('custom.addressOptionalPlaceholder') : 'example.org'}
-                    aria-invalid={plan?.ok === false && plan.reason === 'invalid'}
-                  />
-                )}
+              <Input
+                id={addressId}
+                autoComplete='off'
+                spellCheck={false}
+                placeholder={deviceScoped ? t('custom.addressOptionalPlaceholder') : 'example.org'}
+                aria-invalid={plan?.ok === false && plan.reason === 'invalid'}
+                {...form.register('address')}
               />
             </div>
           )}

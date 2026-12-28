@@ -51,7 +51,7 @@ Only what a human checks. Layer boundaries, file and folder naming, `any`, unsaf
 - [ ] An unrecognized node is kept without normalization
 - [ ] The diff is computed by a selector, not stored in a field
 - [ ] Stream snapshots are applied in a batch, not on every message
-- [ ] [Route parameters and slice state](./StateManagement.md#the-applications-three-stores) each own their values. React Context does not carry frequently changing domain data to a whole compound tree.
+- [ ] [Route parameters, form state and slice state](./StateManagement.md#the-applications-three-stores) each own their values without duplicate page-owned `useState` copies; local `useState` is kept for transient widget UI. React Context does not carry frequently changing domain data to a whole compound tree.
 
 ## Requests
 
@@ -73,7 +73,8 @@ Only what a human checks. Layer boundaries, file and folder naming, `any`, unsaf
 
 - [ ] The form has a model derived from a Zod schema
 - [ ] `useFormContext` is called with the model generic
-- [ ] Fields are registered through `Controller`
+- [ ] Native-compatible inputs (`Input`, `Textarea`, `SearchInput`, native radio) use `register`; `Controller` / `useController` is isolated to widgets or display projections that require controlled state, forwarding `ref` and `onBlur`
+- [ ] Value and error subscriptions are scoped to consumers (`useWatch({ control, name })`, `useFormState({ control, name })`), with no `watch()` in render, no `useFormContext().formState`, and no duplicate `useState` copy
 - [ ] Field paths are written in dot notation
 - [ ] The form is typed against the node type, not the whole config
 - [ ] A mismatch between UI and DTO is resolved by an adapter schema, not by mapping on submit
