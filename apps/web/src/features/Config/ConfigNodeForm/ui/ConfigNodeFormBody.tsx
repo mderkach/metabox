@@ -282,7 +282,7 @@ export function ConfigNodeFormBody({
     });
   }
 
-  const submit = form.handleSubmit(() => {
+  const submit = form.handleSubmit((validated) => {
     if (creation === undefined) return;
 
     if (hasInvalidRawField()) {
@@ -291,7 +291,7 @@ export function ConfigNodeFormBody({
       return;
     }
 
-    const data = compactNode(packBooleanGroups(plan, node, form.getValues()));
+    const data = compactNode(packBooleanGroups(plan, node, validated));
 
     if (!isRecord(data) || typeof data.tag !== 'string') return;
 

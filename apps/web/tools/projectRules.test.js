@@ -40,6 +40,9 @@ tester.run('scoped-form-subscriptions', plugin.rules['scoped-form-subscriptions'
       "import { useFormContext, useFormState } from 'react-hook-form'; const { control } = useFormContext(); const { errors } = useFormState({ control, name: 'tag', exact: true });"
     ),
     sample(
+      "import { useFormState } from 'react-hook-form'; const { isSubmitting, isDirty } = useFormState({ control });"
+    ),
+    sample(
       "import { useForm } from 'react-hook-form'; const form = useForm(); useEffect(function syncDraft() { const sub = form.watch(function onEdit(_values, info) { return info; }); return function stop() { sub.unsubscribe(); }; }, [form]);"
     ),
     sample('const watcher = store.watch();'),
@@ -68,6 +71,30 @@ tester.run('scoped-form-subscriptions', plugin.rules['scoped-form-subscriptions'
     rejected(
       "import { useFormContext } from 'react-hook-form'; const errors = useFormContext().formState.errors;",
       /Do not read `formState` from `useFormContext\(\)`/
+    ),
+    rejected(
+      "import { useFormContext } from 'react-hook-form'; const context = useFormContext(); const errors = context.formState.errors;",
+      /Do not read `formState` from `useFormContext\(\)`/
+    ),
+    rejected(
+      "import { useFormContext } from 'react-hook-form'; const context = useFormContext(); const { formState } = context;",
+      /Do not read `formState` from `useFormContext\(\)`/
+    ),
+    rejected(
+      "import { useFormState } from 'react-hook-form'; const { errors } = useFormState({ control });",
+      /Scope `useFormState` with `name`/
+    ),
+    rejected(
+      "import { useFormState } from 'react-hook-form'; const { dirtyFields } = useFormState();",
+      /Scope `useFormState` with `name`/
+    ),
+    rejected(
+      "import { useFormState } from 'react-hook-form'; const state = useFormState({ control }); const touched = state.touchedFields;",
+      /Scope `useFormState` with `name`/
+    ),
+    rejected(
+      "import { useFormState } from 'react-hook-form'; const errors = useFormState({ control }).errors;",
+      /Scope `useFormState` with `name`/
     ),
   ],
 });

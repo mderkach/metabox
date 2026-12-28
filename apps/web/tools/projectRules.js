@@ -4,6 +4,7 @@ const QUERY_HOOKS = new Set(['useQuery', 'useSuspenseQuery', 'useInfiniteQuery']
 const EFFECT_HOOKS = new Set(['useEffect', 'useLayoutEffect', 'useInsertionEffect']);
 const RHF_FORM_HOOKS = new Set(['useForm', 'useFormContext']);
 const RHF_VALUE_READERS = new Set(['useWatch', 'watch', 'getValues']);
+const FIELD_SCOPED_FORM_STATE_KEYS = new Set(['errors', 'dirtyFields', 'touchedFields', 'validatingFields']);
 
 const FUNCTION_TYPES = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
 const NON_CALLBACK_WATCH_ARGS = new Set(['Literal', 'TemplateLiteral', 'ArrayExpression', 'ObjectExpression']);
@@ -210,6 +211,8 @@ export default {
       meta: { type: 'problem', schema: [] },
       create(context) {
         let usesRhf = false;
+        const formContextObjects = new Set();
+        const unscopedFormStateObjects = new Set();
 
         return {
           ImportDeclaration(node) {
@@ -219,8 +222,75 @@ export default {
           },
 
           VariableDeclarator(node) {
-            if (!usesRhf || node.id?.type !== 'ObjectPattern' || node.init?.type !== 'CallExpression') return;
+            if (!usesRhf) return;
+
+            if (node.id?.type === 'Identifier' && node.init?.type === 'CallExpression') {
+              const hook = calleeName(node.init.callee);
+              if (hook === 'useFormContext') {
+                formContextObjects.add(node.id.name);
+              } else if (hook === 'useFormState' && !hasWatchNameOption(node.init.arguments[0])) {
+                unscopedFormStateObjects.add(node.id.name);
+              }
+
+              return;
+            }
+
+            if (node.id?.type !== 'ObjectPattern') return;
+
+            if (node.init?.type === 'Identifier' && formContextObjects.has(node.init.name)) {
+              for (const property of node.id.properties) {
+                const key = propertyName(property);
+                if (key === 'watch') {
+                  context.report({
+                    node: property,
+                    message:
+                      'Use `useWatch({ control, name })` for render subscriptions, or `form.watch(callback)` inside an effect.',
+                  });
+                } else if (key === 'formState') {
+                  context.report({
+                    node: property,
+                    message:
+                      'Do not read `formState` from `useFormContext()`: subscribe locally with `useFormState({ control, name })`.',
+                  });
+                }
+              }
+
+              return;
+            }
+
+            if (node.init?.type === 'Identifier' && unscopedFormStateObjects.has(node.init.name)) {
+              for (const property of node.id.properties) {
+                const key = propertyName(property);
+                if (key !== null && FIELD_SCOPED_FORM_STATE_KEYS.has(key)) {
+                  context.report({
+                    node: property,
+                    message:
+                      'Scope `useFormState` with `name` when subscribing to `errors`, `dirtyFields`, `touchedFields`, or `validatingFields`.',
+                  });
+                }
+              }
+
+              return;
+            }
+
+            if (node.init?.type !== 'CallExpression') return;
             const hook = calleeName(node.init.callee);
+
+            if (hook === 'useFormState' && !hasWatchNameOption(node.init.arguments[0])) {
+              for (const property of node.id.properties) {
+                const key = propertyName(property);
+                if (key !== null && FIELD_SCOPED_FORM_STATE_KEYS.has(key)) {
+                  context.report({
+                    node: property,
+                    message:
+                      'Scope `useFormState` with `name` when subscribing to `errors`, `dirtyFields`, `touchedFields`, or `validatingFields`.',
+                  });
+                }
+              }
+
+              return;
+            }
+
             if (!RHF_FORM_HOOKS.has(hook)) return;
 
             for (const property of node.id.properties) {
@@ -242,17 +312,33 @@ export default {
           },
 
           MemberExpression(node) {
-            if (!usesRhf) return;
-            if (
-              node.property.type === 'Identifier' &&
-              node.property.name === 'formState' &&
-              node.object.type === 'CallExpression' &&
-              calleeName(node.object.callee) === 'useFormContext'
-            ) {
+            if (!usesRhf || node.property.type !== 'Identifier') return;
+
+            const isFormContextObject =
+              (node.object.type === 'CallExpression' && calleeName(node.object.callee) === 'useFormContext') ||
+              (node.object.type === 'Identifier' && formContextObjects.has(node.object.name));
+
+            if (isFormContextObject && node.property.name === 'formState') {
               context.report({
                 node: node.property,
                 message:
                   'Do not read `formState` from `useFormContext()`: subscribe locally with `useFormState({ control, name })`.',
+              });
+
+              return;
+            }
+
+            const isUnscopedFormStateObject =
+              (node.object.type === 'CallExpression' &&
+                calleeName(node.object.callee) === 'useFormState' &&
+                !hasWatchNameOption(node.object.arguments[0])) ||
+              (node.object.type === 'Identifier' && unscopedFormStateObjects.has(node.object.name));
+
+            if (isUnscopedFormStateObject && FIELD_SCOPED_FORM_STATE_KEYS.has(node.property.name)) {
+              context.report({
+                node: node.property,
+                message:
+                  'Scope `useFormState` with `name` when subscribing to `errors`, `dirtyFields`, `touchedFields`, or `validatingFields`.',
               });
             }
           },

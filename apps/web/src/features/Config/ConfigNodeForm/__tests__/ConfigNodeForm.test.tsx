@@ -128,6 +128,28 @@ describe('node form by schema', () => {
     expect(draft()).toContain('// узел в Гонконге');
   });
 
+  it('preserves empty array elements and JSONC comments in sibling arrays when editing tag', async () => {
+    const mixedConfig = `{
+  "inbounds": [
+    { "type": "mixed", "tag": "in", "users": [{}, /* keep */ { "username": "alice" }] }
+  ]
+}`;
+    ConfigDocumentState.getState().reset();
+    ConfigDocumentState.getState().load(mixedConfig);
+    const user = userEvent.setup();
+
+    render(<NodeFromStore registry={NODE_REGISTRY.Inbound} path={['inbounds', 0]} guidedProfile={null} />);
+
+    const tag = screen.getByRole('textbox', { name: 'Имя' });
+    await user.type(tag, 'x');
+
+    await waitFor(() => {
+      expect(draft()).toContain('"tag": "inx"');
+    });
+    expect(draft()).toContain('/* keep */');
+    expect(findValue(draft(), ['inbounds', 0, 'users'])).toEqual([{}, { username: 'alice' }]);
+  });
+
   it('a cleared field is removed from the node, not written empty', async () => {
     const user = userEvent.setup();
 
