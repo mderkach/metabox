@@ -99,11 +99,12 @@ async function runPanelUpdate<T>(queryClient: QueryClient, start: () => Promise<
     return true;
   });
 
-  if (early.error !== null) {
-    throw early.error;
-  }
   if (restarted) {
     reloadPanelForNewBuild();
+    return outcome;
+  }
+  if (early.error !== null) {
+    throw early.error;
   }
   return outcome;
 }
