@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
   assertEnforcedBoundaries,
+  assertInstrumentationAlive,
   assertSanitizedDiagnostics,
   installRenderProbe,
   type DraftSnapshot,
@@ -251,5 +252,44 @@ describe('render probe multi-signal smoke suite', () => {
     expect(() => {
       assertSanitizedDiagnostics({ leaked: 'my-secret' }, ['my-secret']);
     }).toThrow(/Canary secret/);
+  });
+
+  it('fails instrumentation liveness when React commits occur with zero recorded component calls', async () => {
+    const { useState } = ReactModule;
+    let bump: (() => void) | null = null;
+
+    function UninstrumentedCounter() {
+      const [count, setCount] = useState(0);
+      bump = () => {
+        setCount((value) => value + 1);
+      };
+      return ReactModule.createElement('button', { type: 'button' }, String(count));
+    }
+
+    const container = dom.window.document.getElementById('root');
+    if (container === null) {
+      throw new Error('Missing #root in JSDOM fixture.');
+    }
+    const root = ReactDomClient.createRoot(container);
+
+    await ReactDomTestUtils.act(() => {
+      root.render(ReactModule.createElement(UninstrumentedCounter));
+    });
+
+    probe.startWindow();
+    await ReactDomTestUtils.act(() => {
+      bump?.();
+    });
+    const result = probe.stopWindow();
+
+    expect(result.signals.commits.commitCount).toBe(1);
+    expect(result.signals.functionCalls.totalRawCalls).toBe(0);
+    expect(() => {
+      assertInstrumentationAlive('disabled-transform-check', result);
+    }).toThrow(/0 direct component calls/);
+
+    await ReactDomTestUtils.act(() => {
+      root.unmount();
+    });
   });
 });

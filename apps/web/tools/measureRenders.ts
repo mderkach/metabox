@@ -6,6 +6,7 @@ import { createServer, type ViteDevServer } from 'vite';
 
 import {
   assertEnforcedBoundaries,
+  assertInstrumentationAlive,
   assertSanitizedDiagnostics,
   type BoundarySpec,
   type ProbeWindowResult,
@@ -16,6 +17,7 @@ import { CONNECTIONS_NS } from '../src/pages/Connections/i18n/Connections.namesp
 import { EDITOR_NS } from '../src/pages/Editor/i18n/Editor.namespace.generated.ts';
 import { RULE_SETS_NS } from '../src/pages/RuleSets/i18n/RuleSets.namespace.generated.ts';
 import { SHARED_NS } from '../src/shared/i18n/Shared.namespace.generated.ts';
+import { APP_SIDEBAR_NS } from '../src/widgets/AppSidebar/i18n/AppSidebar.namespace.generated.ts';
 import { CONFIG_RAW_EDITOR_NS } from '../src/widgets/Config/ConfigRawEditor/i18n/ConfigRawEditor.namespace.generated.ts';
 import { PROXY_GROUPS_NS } from '../src/widgets/ProxyGroups/i18n/ProxyGroups.namespace.generated.ts';
 import { metaboxReactMcp, metaboxRenderProbe } from './devProbes.ts';
@@ -155,17 +157,43 @@ async function startProbeDevServer(mode: 'render-probe' | 'react-mcp'): Promise<
 }> {
   const probeEnv = mode === 'render-probe' ? { METABOX_RENDER_PROBE: '1' } : { METABOX_REACT_MCP: '1' };
 
-  const server = await createServer({
-    root: WEB_ROOT,
-    configFile: path.join(WEB_ROOT, 'vite.config.ts'),
-    logLevel: 'error',
-    server: {
-      host: '127.0.0.1',
-      port: 0,
-      strictPort: false,
-    },
-    plugins: [metaboxMocks(), metaboxReactMcp(probeEnv), metaboxRenderProbe(WEB_ROOT, probeEnv)],
-  });
+  // Disable automatic config-file loading of vite.config.ts's env-driven probe plugins by clearing
+  // process.env probe flags during createServer, so each probe plugin is registered exactly once.
+  const savedEnv = {
+    METABOX_MOCK: process.env.METABOX_MOCK,
+    METABOX_SCAN: process.env.METABOX_SCAN,
+    METABOX_REACT_MCP: process.env.METABOX_REACT_MCP,
+    METABOX_RENDER_PROBE: process.env.METABOX_RENDER_PROBE,
+    METABOX_REACT: process.env.METABOX_REACT,
+  };
+  delete process.env.METABOX_MOCK;
+  delete process.env.METABOX_SCAN;
+  delete process.env.METABOX_REACT_MCP;
+  delete process.env.METABOX_RENDER_PROBE;
+  delete process.env.METABOX_REACT;
+
+  let server: ViteDevServer;
+  try {
+    server = await createServer({
+      root: WEB_ROOT,
+      configFile: path.join(WEB_ROOT, 'vite.config.ts'),
+      logLevel: 'error',
+      server: {
+        host: '127.0.0.1',
+        port: 0,
+        strictPort: false,
+      },
+      plugins: [metaboxMocks(), metaboxReactMcp(probeEnv), metaboxRenderProbe(WEB_ROOT, probeEnv)],
+    });
+  } finally {
+    for (const [key, value] of Object.entries(savedEnv)) {
+      if (value === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = value;
+      }
+    }
+  }
 
   await server.listen();
   const address = server.httpServer?.address();
@@ -395,6 +423,7 @@ async function measureTargetStep(options: MeasureTargetStepOptions): Promise<Act
   }
 
   const [probeResult, routeAfter] = await Promise.all([stopProbeWindow(page, boundaries), readSanitizedRoute(page)]);
+  assertInstrumentationAlive(id, probeResult);
   assertEnforcedBoundaries(id, probeResult);
 
   const measurement: ActionMeasurement = {
@@ -449,6 +478,7 @@ async function measurePassiveInterval(options: {
     readSanitizedRoute(page),
   ]);
 
+  assertInstrumentationAlive(id, probeResult);
   assertEnforcedBoundaries(id, probeResult);
 
   const deltaBatches = batchesAfter - batchesBefore;
@@ -1721,8 +1751,12 @@ async function runBrowserSmokeFailureCheck(
     const normHelpName = translate(PROXY_GROUPS_NS, 'metadata.normHelpLabel');
     const helpTrigger = proxyGroup.getByRole('button', { name: normHelpName, exact: true });
     const helpDialog = page.getByRole('dialog', { name: normHelpName, exact: true });
+    const expandSidebarButton = page.getByRole('button', {
+      name: translate(APP_SIDEBAR_NS, 'nav.expand'),
+      exact: true,
+    });
 
-    await measureTargetStep({
+    const cleanSmoke = await measureTargetStep({
       page,
       id: 'smoke-clean-proxy-help',
       group: 'proxy-norm',
@@ -1742,11 +1776,18 @@ async function runBrowserSmokeFailureCheck(
       }),
       boundaries: [{ component: 'AppSidebar', maxRenderPasses: 0, enforce: true }],
     });
+    if (cleanSmoke.signals.functionCalls.totalRawCalls === 0) {
+      throw new Error('[RENDER SMOKE] Clean smoke action recorded 0 direct component calls; instrumentation inactive.');
+    }
 
     await page.keyboard.press('Escape');
     await helpDialog.waitFor({ state: 'hidden', timeout: EFFECT_TIMEOUT_MS });
     await sleep(SETTLE_PAUSE_MS);
 
+    const collapseSidebarButton = page.getByRole('button', {
+      name: translate(APP_SIDEBAR_NS, 'nav.collapse'),
+      exact: true,
+    });
     let caughtMessage = '';
     try {
       await measureTargetStep({
@@ -1756,21 +1797,18 @@ async function runBrowserSmokeFailureCheck(
         interaction: 'pointer',
         locator: helpTrigger,
         target: { role: 'button', name: normHelpName },
-        precondition: 'Seeded smoke check triggering deliberate unrelated AppSidebar render during action',
+        precondition: 'Seeded smoke check triggering a genuine unrelated AppSidebar React state update',
         streamMode: 'paused',
         effectKind: 'disclosure',
         act: async () => {
           await helpTrigger.click();
-          await page.evaluate(() => {
-            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- evaluated inside Chromium page global.
-            const probe = (globalThis as unknown as BrowserEvalGlobal).__metaboxRenderProbe;
-            probe?.recordCall('AppSidebar', 'widgets/AppSidebar/ui/AppSidebar.tsx');
-            probe?.recordCall('AppSidebar', 'widgets/AppSidebar/ui/AppSidebar.tsx');
-          });
+          await helpDialog.waitFor({ state: 'visible', timeout: EFFECT_TIMEOUT_MS });
+          await collapseSidebarButton.click();
+          await expandSidebarButton.waitFor({ state: 'visible', timeout: EFFECT_TIMEOUT_MS });
         },
         verifyEffect: async () => ({
-          effective: await helpDialog.isVisible(),
-          summary: 'norm help opened with seeded unrelated render',
+          effective: await expandSidebarButton.isVisible(),
+          summary: 'sidebar collapsed with genuine unrelated AppSidebar state update',
         }),
         boundaries: [{ component: 'AppSidebar', maxRenderPasses: 0, enforce: true }],
       });
@@ -1779,10 +1817,12 @@ async function runBrowserSmokeFailureCheck(
     }
 
     const deliberateUnrelatedRenderCaught =
-      caughtMessage.includes('[RENDER SCOPE]') && caughtMessage.includes('AppSidebar');
+      caughtMessage.includes('[RENDER SCOPE]') &&
+      caughtMessage.includes('AppSidebar') &&
+      caughtMessage.includes('secondSignal=true');
     if (!deliberateUnrelatedRenderCaught) {
       throw new Error(
-        'Smoke check failed: deliberate unrelated AppSidebar render did not fail the boundary assertion.'
+        `Smoke check failed: genuine unrelated AppSidebar render did not fail with secondSignal=true (got: ${caughtMessage}).`
       );
     }
 

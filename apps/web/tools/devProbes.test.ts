@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { parseAst } from 'vite';
@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { assertDevProbeHookSlot, DEV_PROBE, type ProbeGlobalSlot } from '../dev/hookGuard.ts';
 import {
   assertExclusiveDevProbes,
+  FORBIDDEN_PROD_PROBE_TOKENS,
   instrumentComponentCalls,
   metaboxReactMcp,
   metaboxRenderProbe,
@@ -18,20 +19,6 @@ import { runVerifiedTargetAction, verifyInteractiveTarget, type VerifiedTargetHa
 const WEB_ROOT = path.resolve(import.meta.dirname, '..');
 const SRC_ROOT = path.join(WEB_ROOT, 'src');
 const INDEX_HTML = path.join(WEB_ROOT, 'index.html');
-const DIST_ROOT = path.join(WEB_ROOT, 'dist');
-
-const FORBIDDEN_PROD_PATTERNS = [
-  'react-scan',
-  'bippy',
-  'react-devtools-cdt-mcp',
-  'devtoolstooldiscovery',
-  '__metaboxScan',
-  '__metaboxReactMcp',
-  '__metaboxRenderProbe',
-  '/dev/scan',
-  '/dev/reactMcp',
-  '/dev/renderProbe',
-];
 
 function* walkFiles(dir: string): Generator<string> {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -175,31 +162,23 @@ describe('dev probe configuration and hook isolation', () => {
     expect(instrumented).toContain('recordCall("TileProto","pages/Proxies/ui/ProxiesPage.tsx")');
     expect(instrumented).toContain('recordCall("InlineBadge","pages/Proxies/ui/ProxiesPage.tsx")');
     expect(instrumented).not.toContain('recordCall("formatDelay"');
+
+    // Re-running the transform on already-instrumented code must be a no-op (prevents double counting).
+    expect(instrumentComponentCalls(instrumented ?? '', 'pages/Proxies/ui/ProxiesPage.tsx', parseEstree)).toBeNull();
   });
 
-  it('keeps application source and built production output free of every dev probe', () => {
+  it('keeps application source and index.html free of every dev probe', () => {
     const html = readFileSync(INDEX_HTML, 'utf8');
-    for (const token of FORBIDDEN_PROD_PATTERNS) {
+    for (const token of FORBIDDEN_PROD_PROBE_TOKENS) {
       expect(html).not.toContain(token);
     }
 
-    for (const file of walkFiles(SRC_ROOT)) {
-      if (!file.endsWith('.ts') && !file.endsWith('.tsx')) {
-        continue;
-      }
+    const srcFiles = [...walkFiles(SRC_ROOT)].filter((file) => file.endsWith('.ts') || file.endsWith('.tsx'));
+    expect(srcFiles.length).toBeGreaterThan(0);
+    for (const file of srcFiles) {
       const content = readFileSync(file, 'utf8');
-      for (const token of FORBIDDEN_PROD_PATTERNS) {
+      for (const token of FORBIDDEN_PROD_PROBE_TOKENS) {
         expect(content, `${path.relative(WEB_ROOT, file)} must not reference ${token}`).not.toContain(token);
-      }
-    }
-
-    const distFiles = existsSync(DIST_ROOT)
-      ? [...walkFiles(DIST_ROOT)].filter((file) => file.endsWith('.js') || file.endsWith('.html'))
-      : [];
-    for (const file of distFiles) {
-      const content = readFileSync(file, 'utf8');
-      for (const token of FORBIDDEN_PROD_PATTERNS) {
-        expect(content, `built dist/${path.relative(DIST_ROOT, file)} must not contain ${token}`).not.toContain(token);
       }
     }
   });

@@ -512,6 +512,18 @@ export function assertEnforcedBoundaries(label: string, result: ProbeWindowResul
   throw new Error(`[RENDER SCOPE] ${label}: unexpected boundary render in ${details}`);
 }
 
+/**
+ * Verifies that direct component instrumentation is live when an action caused React commits;
+ * prevents silent false passes if the Vite call-counter transform is disabled or bypassed.
+ */
+export function assertInstrumentationAlive(label: string, result: ProbeWindowResult): void {
+  if (result.signals.commits.commitCount > 0 && result.signals.functionCalls.totalRawCalls === 0) {
+    throw new Error(
+      `[RENDER PROBE] ${label}: recorded ${String(result.signals.commits.commitCount)} React commit(s) but 0 direct component calls; verify METABOX_RENDER_PROBE transform is active.`
+    );
+  }
+}
+
 const FORBIDDEN_PATTERNS: readonly { readonly name: string; readonly pattern: RegExp }[] = [
   { name: 'redacted-placeholder', pattern: /\bREDACTED\b/ },
   { name: 'bearer-token', pattern: /\bBearer\s+[A-Za-z0-9._~+/-]+/i },

@@ -2,6 +2,19 @@ import path from 'node:path';
 
 import type { Plugin } from 'vite';
 
+export const FORBIDDEN_PROD_PROBE_TOKENS = [
+  'react-scan',
+  'bippy',
+  'react-devtools-cdt-mcp',
+  'devtoolstooldiscovery',
+  '__metaboxScan',
+  '__metaboxReactMcp',
+  '__metaboxRenderProbe',
+  '/dev/scan',
+  '/dev/reactMcp',
+  '/dev/renderProbe',
+] as const;
+
 const SCAN_ENTRY = '/dev/scan.ts';
 const REACT_MCP_ENTRY = '/dev/reactMcp.ts';
 const RENDER_PROBE_ENTRY = '/dev/renderProbe.ts';
@@ -149,6 +162,10 @@ function collectFunctionEdit(
   }
   const callExpr = buildCallStatement(componentName, relativeFile);
   if (body.type === 'BlockStatement') {
+    const bodySource = code.slice(body.start, body.end);
+    if (bodySource.includes(callExpr)) {
+      return null;
+    }
     const insertAt = body.start + 1;
     return {
       start: insertAt,
@@ -157,6 +174,9 @@ function collectFunctionEdit(
     };
   }
   const exprSource = code.slice(body.start, body.end);
+  if (exprSource.includes(callExpr.slice(0, -1))) {
+    return null;
+  }
   return {
     start: body.start,
     end: body.end,
