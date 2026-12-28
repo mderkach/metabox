@@ -13,7 +13,7 @@
     },
     "chrome-devtools": {
       "command": "pnpx",
-      "args": ["-y", "chrome-devtools-mcp@latest"]
+      "args": ["-y", "chrome-devtools-mcp@latest", "--categoryExperimentalThirdParty=true"]
     }
   }
 }

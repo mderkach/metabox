@@ -1,3 +1,4 @@
+import './scanGuard.ts';
 import { scan } from 'react-scan';
 
 /**

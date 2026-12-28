@@ -20,5 +20,17 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "tools/i18n.ts", "tools/vocabulary.test.ts", "e2e"]
+  "include": [
+    "vite.config.ts",
+    "playwright.config.ts",
+    "tools/i18n.ts",
+    "tools/vocabulary.test.ts",
+    "tools/devProbes.ts",
+    "tools/devProbes.test.ts",
+    "tools/jsdom.d.ts",
+    "tools/renderTargetGuard.ts",
+    "tools/renderProbeSmoke.test.ts",
+    "tools/measureRenders.ts",
+    "e2e"
+  ]
 }

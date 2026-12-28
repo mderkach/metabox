@@ -24,6 +24,15 @@ interface ConnectionLoad {
   flush: () => void;
 }
 
+interface MockStreamControls {
+  pause: () => void;
+  resume: () => void;
+  isPaused: () => boolean;
+  emittedBatches: () => number;
+}
+
 interface Window {
   __METABOX_CONNECTION_LOAD__?: ConnectionLoad;
+  __METABOX_RENDER_FIXTURES__?: boolean;
+  __metaboxMockStream?: MockStreamControls;
 }
