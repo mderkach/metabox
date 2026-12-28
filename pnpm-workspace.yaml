@@ -26,4 +26,4 @@ overrides:
 catalog:
   oxfmt: 0.84.0
   oxlint: 1.94.0
-  oxlint-tsgolint: 7.0.2007
+  oxlint-tsgolint: 7.1.2000
