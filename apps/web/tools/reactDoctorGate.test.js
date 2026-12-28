@@ -159,10 +159,13 @@ function makeOldDiagnostics() {
 }
 
 describe('baseline loading and blocking mode', () => {
-  it('loads the committed baseline file cleanly', () => {
+  it('loads the committed baseline file and validates its schema invariants', () => {
     const committed = loadBaseline(DEFAULT_BASELINE_PATH);
     expect(committed.schemaVersion).toBe(1);
-    expect(committed.totalCount).toBe(BASELINE_TOTAL);
+    expect(Array.isArray(committed.findings)).toBe(true);
+    expect(committed.totalCount).toBeGreaterThanOrEqual(0);
+    expect(committed.totalCount).toBe(committed.findings.reduce((sum, item) => sum + item.count, 0));
+    expect(blockingModeForBaseline(committed)).toBe(committed.totalCount === 0 ? 'warning' : 'error');
   });
 
   it('switches to --blocking warning when the baseline is empty', () => {
@@ -213,9 +216,16 @@ describe('evaluateReport fixtures', () => {
     expect(result.failures).toEqual([]);
   });
 
-  it('fails any warning when the baseline is empty', () => {
+  it('enforces --blocking warning and fails when a previously fixed warning returns under an empty baseline', () => {
+    const returnedWarning = makeDiagnostic({
+      filePath: 'src/features/Update/UpdateSystem/ui/UpdateSystemNotes.tsx',
+      normalizedFilePath: 'src/features/Update/UpdateSystem/ui/UpdateSystemNotes.tsx',
+      rule: 'no-array-index-as-key',
+      line: BASE_LINE_B,
+      fingerprint: FP_ARRAY_KEY,
+    });
     const result = evaluateReport({
-      rawReportText: makeReport([makeDiagnostic({})]),
+      rawReportText: makeReport([returnedWarning]),
       baseline: EMPTY_BASELINE,
       exitCode: 1,
     });
@@ -223,6 +233,8 @@ describe('evaluateReport fixtures', () => {
     expect(result.verdict).toBe('fail');
     expect(result.blockingMode).toBe('warning');
     expect(result.summary.newWarningCount).toBe(1);
+    expect(result.diagnostics[0].rule).toBe('react-doctor/no-array-index-as-key');
+    expect(result.diagnostics[0].filePath).toBe('src/features/Update/UpdateSystem/ui/UpdateSystemNotes.tsx');
     expect(result.failures).toEqual([]);
   });
 
@@ -341,7 +353,7 @@ describe('evaluateReport fixtures', () => {
 });
 
 describe('incomplete scans, malformed JSON, and tool failures', () => {
-  it('fails on missing or malformed JSON', () => {
+  it('fails on missing, malformed, or non-object JSON reports', () => {
     const missing = evaluateReport({ rawReportText: null, baseline: EMPTY_BASELINE, exitCode: 1 });
     expect(missing.verdict).toBe('fail');
     expect(missing.failures.some((item) => item.includes('did not write a JSON report'))).toBe(true);
@@ -349,6 +361,47 @@ describe('incomplete scans, malformed JSON, and tool failures', () => {
     const malformed = evaluateReport({ rawReportText: '{broken', baseline: EMPTY_BASELINE, exitCode: 0 });
     expect(malformed.verdict).toBe('fail');
     expect(malformed.failures.some((item) => item.includes('Malformed React Doctor JSON'))).toBe(true);
+
+    for (const payload of ['null', '[]', '"string"', '123']) {
+      const nonObject = evaluateReport({ rawReportText: payload, baseline: EMPTY_BASELINE, exitCode: 0 });
+      expect(nonObject.verdict).toBe('fail');
+      expect(nonObject.failures).toContain('React Doctor JSON report root must be an object');
+    }
+
+    const emptyObject = evaluateReport({ rawReportText: '{}', baseline: EMPTY_BASELINE, exitCode: 0 });
+    expect(emptyObject.verdict).toBe('fail');
+    expect(emptyObject.failures.some((item) => item.includes('no scanned projects'))).toBe(true);
+    expect(emptyObject.failures.some((item) => item.includes('"diagnostics" must be an array'))).toBe(true);
+  });
+
+  it('fails when filesScanned or scannedFileCount is zero', () => {
+    const zeroProjectFiles = evaluateReport({
+      rawReportText: makeReport([], {
+        projects: [
+          {
+            complete: true,
+            skippedChecks: [],
+            analyzedFileCount: 0,
+            scannedFileCount: 0,
+          },
+        ],
+      }),
+      baseline: EMPTY_BASELINE,
+      exitCode: 0,
+    });
+
+    expect(zeroProjectFiles.verdict).toBe('fail');
+    expect(zeroProjectFiles.failures.some((item) => item.includes('scannedFileCount is 0'))).toBe(true);
+    expect(zeroProjectFiles.failures.some((item) => item.includes('analyzedFileCount is 0'))).toBe(true);
+
+    const zeroTopLevelFiles = evaluateReport({
+      rawReportText: makeReport([], { filesScanned: 0 }),
+      baseline: EMPTY_BASELINE,
+      exitCode: 0,
+    });
+
+    expect(zeroTopLevelFiles.verdict).toBe('fail');
+    expect(zeroTopLevelFiles.failures.some((item) => item.includes('filesScanned is 0'))).toBe(true);
   });
 
   it('fails on incomplete scans and skipped checks or projects', () => {
