@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CircleCheck } from 'lucide-react';
 import { useId, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -56,6 +56,8 @@ export function RuleSetCustomForm({ takenTags, onDone }: { takenTags: readonly s
     mode: 'onTouched',
     resolver: zodResolver(makeRuleSetCustomSchema(takenTags)),
   });
+  const { errors } = useFormState({ control: form.control, name: 'tag', exact: true });
+  const tagError = errors.tag;
 
   const onSubmit = form.handleSubmit((data) => {
     const node = data.storage === LIST_STORAGE.File ? toLocalRuleSet(data) : toInlineRuleSet(data);
@@ -83,29 +85,20 @@ export function RuleSetCustomForm({ takenTags, onDone }: { takenTags: readonly s
         void onSubmit(event);
       }}
     >
-      <Controller
-        control={form.control}
-        name='tag'
-        render={({ field, fieldState }) => (
-          <div className='flex flex-col gap-1.5'>
-            <Label htmlFor={tagId}>{t('field.tag.label')}</Label>
-            <Input
-              ref={field.ref}
-              id={tagId}
-              value={field.value}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-              placeholder={t('field.tag.placeholder')}
-              autoComplete='off'
-              spellCheck={false}
-              className='font-mono'
-              aria-invalid={fieldState.error !== undefined}
-              aria-describedby={fieldState.error === undefined ? undefined : tagErrorId}
-            />
-            <RuleSetCustomFieldError id={tagErrorId} error={fieldState.error?.message} entries={field.value} />
-          </div>
-        )}
-      />
+      <div className='flex flex-col gap-1.5'>
+        <Label htmlFor={tagId}>{t('field.tag.label')}</Label>
+        <Input
+          id={tagId}
+          placeholder={t('field.tag.placeholder')}
+          autoComplete='off'
+          spellCheck={false}
+          className='font-mono'
+          aria-invalid={tagError !== undefined}
+          aria-describedby={tagError === undefined ? undefined : tagErrorId}
+          {...form.register('tag')}
+        />
+        <RuleSetCustomFieldError id={tagErrorId} error={tagError?.message} entries='' />
+      </div>
 
       <Controller
         control={form.control}

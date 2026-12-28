@@ -6,10 +6,10 @@ Russian strings in quotes below, such as «Форма», are interface labels as
 
 ## Requirements
 
-1. Every form has a **model**: a type derived from a Zod schema.
-2. A composite form is wrapped in `FormProvider`; child components take methods from `useFormContext<FormModel>()`, **with the generic**, otherwise typing is lost.
-3. Fields are registered through `<Controller />`: shadcn/Base UI primitives do not forward `ref` to the native input uniformly.
-4. A form is split into subcomponents, but with an eye on the "Performance" section below.
+1. Every form has a **model**: a type derived from a Zod schema, and one owner for its live field values (React Hook Form, never mirrored into page or component `useState`).
+2. A composite form is wrapped in `FormProvider`; child components take `control` and `register` from `useFormContext<FormModel>()`, **with the generic**, otherwise typing is lost.
+3. Native-compatible controls (`Input`, `InputGroupInput`, `Textarea`, `InputGroupTextarea`, `SearchInput`, and native `<input>` text/password/number/search/radio) use `register(name)` with a scoped `useFormState({ control, name, exact: true })` subscription when showing errors. `Controller` or `useController` is used inside a dedicated field component only when a widget has no native `<input>` / `<textarea>` root with DOM `.value` / `.checked` reset semantics (`Select`, `Switch`, `Checkbox`, `ToggleGroup`, `Autocomplete`, `TokenInput`, `SecretInput`, `JsonTextarea`) or when the control projects a different display string than the stored value.
+4. A form is split into subcomponents, with subscriptions scoped to actual consumers as described in "Performance" below.
 
 ```tsx
 interface FormModel extends z.infer<typeof RuleFormSchema> {}
@@ -24,16 +24,59 @@ function RuleForm() {
   return (
     <FormProvider {...form}>
       <RuleDomainField />
+      <RuleOutboundField outbounds={['direct', 'proxy']} />
     </FormProvider>
   );
 }
 
 function RuleDomainField() {
+  const id = useId();
+  const errorId = useId();
+  const { control, register } = useFormContext<FormModel>();
+  const { errors } = useFormState({ control, name: 'domain', exact: true });
+  const invalid = errors.domain !== undefined;
+
+  return (
+    <div>
+      <Label htmlFor={id}>Domain</Label>
+      <Input id={id} aria-invalid={invalid} aria-describedby={invalid ? errorId : undefined} {...register('domain')} />
+      {invalid && (
+        <p id={errorId} role='alert'>
+          {errors.domain?.message}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function RuleOutboundField({ outbounds }: { outbounds: readonly string[] }) {
+  const id = useId();
   const { control } = useFormContext<FormModel>();
 
-  return <Controller control={control} name='domain' render={({ field }) => <Input {...field} />} />;
+  return (
+    <Controller
+      control={control}
+      name='outbound'
+      render={({ field }) => (
+        <Select value={field.value} onValueChange={field.onChange}>
+          <SelectTrigger id={id} ref={field.ref} onBlur={field.onBlur}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {outbounds.map((tag) => (
+              <SelectItem key={tag} value={tag}>
+                {tag}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+    />
+  );
 }
 ```
+
+When `register(name, { setValueAs })` coerces a value (for example mapping an empty input `''` to `null` or parsing a number), `setValueAs` must accept the non-string initial or reset value (`null`, `number`, `undefined`) as well as the DOM string: React Hook Form runs `setValueAs` on mount and `reset` too. Always forward `field.ref` and `field.onBlur` to the focusable element of a `Controller` widget (`SelectTrigger`, `Switch`, `Checkbox`, `TokenInput`) so `setFocus`, `shouldFocusError`, and `onTouched` validation work uniformly.
 
 ## RHF constraints that matter for the project
 
@@ -44,6 +87,24 @@ function RuleDomainField() {
 ## Performance
 
 RHF works through React Context, hence the [known pitfalls](https://react-hook-form.com/faqs#Howtoworkwithmodalortabforms).
+
+### Ownership and subscriptions
+
+- **One owner per value.** Live editable fields live in RHF (or the native input for an uncontrolled `SearchInput`), committed config drafts live in `ConfigDocumentStore`, shareable filters live in TanStack Router search params, and server records live in TanStack Query. Keep transient widget interaction state (`open`, `revealed`, unclosed chip text, raw JSON parse errors) in local `useState`, and never copy an RHF field or URL filter into `useState` or mirror `useState` back through `setValue` in an effect (`project/no-duplicate-form-field-state`).
+- **Scope value subscriptions with `useWatch({ control, name })`.** Always pass explicit field `name` (or a tuple of names) inside the child component that consumes the value. Never call `watch(...)` during render, destructure `watch` from `useForm` / `useFormContext`, or call `useWatch({ control })` without `name` (`project/scoped-form-subscriptions`): root `watch` subscriptions wake the entire `useForm` component on every edit. Imperative `form.watch(callback)` is reserved for `useEffect` listeners such as `useWriteOnChange`.
+- **Scope state subscriptions with `useFormState({ control, name })`.** Under `FormProvider`, child components subscribe to `errors` or `dirtyFields` via `useFormState({ control, name, exact: true })` (or a list of names for disclosure groups) instead of reading `useFormContext().formState`, which subscribes the root form.
+
+### Form and search families
+
+| Family                                          | Slices / components                                                                                                                                                                                            | Single owner & consumers                                                                                                                                                                                                                  | Validation, reset & draft semantics                                                                                                                                                                                   | Justified exceptions & follow-ups                                                                                                                                                                                         |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Schema-generated node & section forms           | `ConfigNodeForm`, `ConfigNode`, `ConfigSectionSettings`, `SectionPanelGuidedAdd`                                                                                                                               | RHF owns live values (`register` on text/number; isolated `Controller` on controlled widgets); `ConfigDocumentStore` owns draft                                                                                                           | `toNodeFormResolver` compacts `UNSET` (`null`) and object-array items; edit mode writes valid leaves via `useWriteOnChange`, guided create inserts on submit                                                          | `ConfigNodeFormScalarField` keeps `Controller` to preserve untouched string-vs-number union branches (`ConfigNodeForm.test.tsx`); form/section write fan-out in #646, portal `focusout` in #647                           |
+| Handwritten write-on-change draft editors       | `RuleEdit`, `RuleSetEditForm`                                                                                                                                                                                  | RHF owns live values (`register` on `Input`; `Controller` / `useController` on `Select`, `TokenInput`, `SecretInput`); `ConfigDocumentStore` owns draft                                                                                   | `zodResolver` (`mode: 'onChange'`); `useWriteOnChange` writes valid patches immediately, defers emptied-key removals until blur, syncs external `values` with `keepDirtyValues: true`                                 | Covered by `RuleEditForm.test.tsx` and `RuleSetEditForm.test.tsx`                                                                                                                                                         |
+| Staged-draft dialog & panel create/edit forms   | `ConfigNodeAddManual`, `ConfigNodeAddLink`, `ConfigDnsEditHostForm`, `ConfigDnsEditServerForm`, `RuleCatalogAddDialog`, `RuleCustomAddDialog`, `RuleSetAddForm`, `RuleSetCustomForm`, `SimpleRoutesFirstSetup` | RHF owns live inputs (`register` on `Input` and native radio groups; `Controller` on `Select`, `Checkbox`, `ToggleGroup`, `Autocomplete`, `TokenInput`); submit writes once to `ConfigDocumentStore`                                      | `zodResolver` (`onSubmit` or `onTouched`); `form.reset(...)` clears after insert; `setError` reports duplicate/stale conflicts                                                                                        | `ConfigNodeAddLink` (`onPaste` newline normalization) and `ConfigNodeAddLinkInput` (nullable `serverTag` falling back to `suggestedValue`) keep `Controller` (`ConfigNodeAdd.link.test.ts`, `ConfigNodeAddLink.test.tsx`) |
+| Server-mutating forms & inline metadata editors | `AuthLoginPage`, `AuthPasswordForm`, `DeviceRenameForm`, `ProxyMetadataForm`, `ProxyNormField`, `DataplaneSettingsEditor`, `DeviceRouteSubnets`                                                                | RHF owns live inputs (`register` on text/password; `Controller` / `useController` on `Switch`, `TokenInput`, `DataplaneSettingsNetworks`, `ProxyNormField`); TanStack Query owns server state                                             | `zodResolver`; mutations invalidate exact query keys; `DeviceRouteSubnets` syncs reactive `values` with explicit `reset(applied, { keepDirtyValues: false })`                                                         | `ProxyNormField` keeps `useController` to project read-only server `usual` latency when not editing; tile callback isolation in #649, `DevicesPage` shell isolation in #655                                               |
+| List & table toolbar searches and URL facets    | `SearchInput`, `ConnectionSearch`, `EditorRuleSearch`, `RuleSetsSearch`, `FacetFilter`                                                                                                                         | `Connections` owns committed `q` and facets in URL search params; `Editor` owns shareable facets in URL and session query locally; `RuleSets` owns session query locally; `FacetFilter` owns popover search in local `useState`           | `SearchInput` accepts controlled (`value` + `onValueChange`) and uncontrolled / RHF `register` (`defaultValue`, `ref`, `onChange`, `onBlur`) props, preserving `/` focus and IME composition (`SearchInput.test.tsx`) | Isolating live typing on `EditorPage`, `RuleSetsPage`, and `ConnectionsPage` is tracked in #648                                                                                                                           |
+| Raw JSON editors & in-editor search             | `ConfigRawEditor`, `RawConfigPage`, `JsonDraftEntry`, `JsonTextarea`                                                                                                                                           | `ConfigRawEditor` owns immediate typing buffer, mask toggle, and local find query (`SearchInput`); `RawConfigPage` debounces ordinary writes (150 ms) into `ConfigDocumentStore` and flushes on clean/dirty transitions, blur, and unload | JSONC syntax and secret-placeholder checks run via `useDeferredValue`; invalid JSON stays visible without erasing text                                                                                                | Incremental highlight retention and full-document parse bounding tracked in #651                                                                                                                                          |
+| Non-RHF action & query-parameter controls       | `DeviceRouteScope`, `ConfigDnsEditAssignment`, `ConfigDnsEditOptions`, `LogsPage`, `DiagnosticsPage`, `DiagBundle`, `ProxiesUnusedMetadataRow`, `UpdateSystemUploadDialog`                                     | Single action-scoped `useState` owns daemon query parameters, pending dataplane scope diff, or `.apk` `File` handles                                                                                                                      | Immediate `Select` actions stage directly against `ConfigDocumentStore` with staleness checks; `DeviceRouteScope` resets pending edits on apply/reset                                                                 | `UpdateSystemUploadDialog` decomposition tracked in #657                                                                                                                                                                  |
 
 ### Conditional rendering
 

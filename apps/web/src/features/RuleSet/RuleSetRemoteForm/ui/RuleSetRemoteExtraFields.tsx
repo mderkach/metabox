@@ -1,6 +1,6 @@
 import { ChevronDown } from 'lucide-react';
 import { useId, useState } from 'react';
-import { Controller, useFormContext } from 'react-hook-form';
+import { useFormContext, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { useConfigFieldMetadata } from '@entities/Config';
@@ -29,7 +29,11 @@ export function RuleSetRemoteExtraFields({
   revealRequest?: number;
 }) {
   const { t } = useTranslation(RULE_SET_REMOTE_FORM_NS);
-  const { control, formState } = useFormContext<RuleSetRemoteFormModel>();
+  const { control, register } = useFormContext<RuleSetRemoteFormModel>();
+  const { errors } = useFormState({
+    control,
+    name: ['updateInterval', 'httpClient', 'initialPath'],
+  });
   const metadata = useConfigFieldMetadata('rule-set', 'remote', 'update_interval');
   const [open, setOpen] = useState(initiallyOpen);
   const [handledReveal, setHandledReveal] = useState(0);
@@ -43,10 +47,8 @@ export function RuleSetRemoteExtraFields({
   const intervalId = useId();
   const intervalErrorId = useId();
   const panelId = useId();
-  const hasError =
-    formState.errors.updateInterval !== undefined ||
-    formState.errors.httpClient !== undefined ||
-    formState.errors.initialPath !== undefined;
+  const intervalError = errors.updateInterval;
+  const hasError = intervalError !== undefined || errors.httpClient !== undefined || errors.initialPath !== undefined;
   const expanded = open || hasError;
 
   return (
@@ -71,35 +73,26 @@ export function RuleSetRemoteExtraFields({
 
       {expanded && (
         <div id={panelId} className='flex flex-col gap-3 border-l border-border pl-3.5'>
-          <Controller
-            control={control}
-            name='updateInterval'
-            render={({ field, fieldState }) => (
-              <div className='flex flex-col gap-1.5'>
-                <div className='flex items-center gap-1'>
-                  <Label htmlFor={intervalId}>{metadata.label}</Label>
-                  <ConfigFieldHelp
-                    {...metadata}
-                    description={metadata.description ?? t('field.interval.hint')}
-                    descriptionLanguage={metadata.description === undefined ? undefined : metadata.descriptionLanguage}
-                  />
-                </div>
-                <Input
-                  ref={field.ref}
-                  id={intervalId}
-                  value={field.value}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                  placeholder={t('field.interval.placeholder')}
-                  autoComplete='off'
-                  className='font-mono'
-                  aria-invalid={fieldState.error !== undefined}
-                  aria-describedby={fieldState.error === undefined ? undefined : intervalErrorId}
-                />
-                <RuleSetRemoteFieldError id={intervalErrorId} message={fieldState.error?.message} />
-              </div>
-            )}
-          />
+          <div className='flex flex-col gap-1.5'>
+            <div className='flex items-center gap-1'>
+              <Label htmlFor={intervalId}>{metadata.label}</Label>
+              <ConfigFieldHelp
+                {...metadata}
+                description={metadata.description ?? t('field.interval.hint')}
+                descriptionLanguage={metadata.description === undefined ? undefined : metadata.descriptionLanguage}
+              />
+            </div>
+            <Input
+              id={intervalId}
+              placeholder={t('field.interval.placeholder')}
+              autoComplete='off'
+              className='font-mono'
+              aria-invalid={intervalError !== undefined}
+              aria-describedby={intervalError === undefined ? undefined : intervalErrorId}
+              {...register('updateInterval')}
+            />
+            <RuleSetRemoteFieldError id={intervalErrorId} message={intervalError?.message} />
+          </div>
           <RuleSetRemoteHttpClientField
             outbounds={outbounds}
             httpClients={httpClients}

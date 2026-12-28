@@ -3,7 +3,8 @@ import { renderWithQuery } from '@test/renderWithQuery';
 import { server } from '@test/server';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { Profiler } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ConfigDocumentState } from '@entities/Config';
 import { createDeviceHandlers } from '@entities/Device/__tests__/Device.handlers';
@@ -198,4 +199,39 @@ it('reveals a condition added through an external JSON edit without remounting',
 
   expect(await screen.findByRole('combobox', { name: 'Домен с поддоменами' })).toBeInTheDocument();
   expect(screen.getByRole('list', { name: 'Домен с поддоменами: значения' })).toHaveTextContent('added.example');
+});
+
+function RulePageBanner() {
+  return <h1>Rule editor</h1>;
+}
+
+function RulePageShell({ onPageRender }: { onPageRender: () => void }) {
+  return (
+    <main>
+      <Profiler id='rule-page-banner' onRender={onPageRender}>
+        <RulePageBanner />
+      </Profiler>
+      <RuleEditForm rule={RULE} outbounds={['direct', 'proxy']} ruleSets={RULE_SETS} />
+    </main>
+  );
+}
+
+it('writes a rule name edit to the draft without re-rendering an enclosing page shell', async () => {
+  server.use(...createDeviceHandlers());
+  ConfigDocumentState.getState().reset();
+  ConfigDocumentState.getState().load(CONFIG);
+  const user = userEvent.setup();
+  const onPageRender = vi.fn<() => void>();
+
+  renderWithQuery(<RulePageShell onPageRender={onPageRender} />);
+
+  const baseline = onPageRender.mock.calls.length;
+  const nameInput = screen.getByRole('textbox', { name: 'Имя' });
+
+  await user.type(nameInput, 'GitHub traffic');
+
+  await waitFor(() => {
+    expect(ConfigDocumentState.getState().draft).toContain('// GitHub traffic');
+  });
+  expect(onPageRender).toHaveBeenCalledTimes(baseline);
 });

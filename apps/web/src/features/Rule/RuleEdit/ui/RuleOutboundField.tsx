@@ -1,5 +1,5 @@
 import type { ParseKeys } from 'i18next';
-import { Controller, useFormContext } from 'react-hook-form';
+import { Controller, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/ui';
@@ -13,8 +13,8 @@ const ERROR_KEY: Readonly<Record<string, ParseKeys<typeof RULE_EDIT_NS> | undefi
 
 export function RuleOutboundField({ outbounds }: { outbounds: string[] }) {
   const { t } = useTranslation(RULE_EDIT_NS);
-  const { control, watch } = useFormContext<RuleEditModel>();
-  const action = watch('action');
+  const { control } = useFormContext<RuleEditModel>();
+  const action = useWatch({ control, name: 'action' });
 
   if (action !== RULE_ACTION.Route) {
     return null;

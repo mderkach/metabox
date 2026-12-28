@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useCallback, useId, useRef } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -150,29 +150,23 @@ export function SimpleRoutesFirstSetup({
           }}
         >
           <Label htmlFor={id}>{t('firstSetup.address')}</Label>
-          <Controller
-            name='address'
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <div className='grid gap-1.5'>
-                <Input
-                  {...field}
-                  id={id}
-                  aria-describedby={fieldState.invalid ? `${id}-error` : undefined}
-                  aria-invalid={fieldState.invalid}
-                  autoComplete='off'
-                  spellCheck={false}
-                  readOnly={isSubmitting}
-                  className='max-w-xs font-mono pointer-coarse:min-h-11'
-                />
-                {fieldState.invalid && (
-                  <p id={`${id}-error`} role='alert' className='text-sm text-destructive'>
-                    {t('firstSetup.invalidAddress')}
-                  </p>
-                )}
-              </div>
+          <div className='grid gap-1.5'>
+            <Input
+              id={id}
+              aria-describedby={errors.address !== undefined ? `${id}-error` : undefined}
+              aria-invalid={errors.address !== undefined}
+              autoComplete='off'
+              spellCheck={false}
+              readOnly={isSubmitting}
+              className='max-w-xs font-mono pointer-coarse:min-h-11'
+              {...form.register('address')}
+            />
+            {errors.address !== undefined && (
+              <p id={`${id}-error`} role='alert' className='text-sm text-destructive'>
+                {t('firstSetup.invalidAddress')}
+              </p>
             )}
-          />
+          </div>
           {errors.root !== undefined && (
             <p role='alert' className='text-sm text-destructive'>
               {t('firstSetup.changed')}

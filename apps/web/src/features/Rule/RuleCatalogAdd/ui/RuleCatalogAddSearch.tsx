@@ -19,7 +19,7 @@ export function RuleCatalogAddSearch({
   pending: boolean;
 }) {
   const { t } = useTranslation(RULE_CATALOG_ADD_NS);
-  const { control, setValue } = useFormContext<RuleCatalogForm>();
+  const { control, register, setValue } = useFormContext<RuleCatalogForm>();
   const id = useId();
   const firstFocus = useRef(true);
 
@@ -27,27 +27,21 @@ export function RuleCatalogAddSearch({
     <>
       <div className='flex flex-col gap-1.5'>
         <Label htmlFor={id}>{t('search')}</Label>
-        <Controller
-          name='search'
-          control={control}
-          render={({ field }) => (
-            <Input
-              {...field}
-              id={id}
-              type='search'
-              autoComplete='off'
-              spellCheck={false}
-              onFocus={(event) => {
-                if (firstFocus.current) event.currentTarget.select();
-                firstFocus.current = false;
-              }}
-              onChange={(event) => {
-                field.onChange(event);
-                setValue('service', '');
-                setValue('resolver', '');
-              }}
-            />
-          )}
+        <Input
+          id={id}
+          type='search'
+          autoComplete='off'
+          spellCheck={false}
+          onFocus={(event) => {
+            if (firstFocus.current) event.currentTarget.select();
+            firstFocus.current = false;
+          }}
+          {...register('search', {
+            onChange: () => {
+              setValue('service', '');
+              setValue('resolver', '');
+            },
+          })}
         />
       </div>
       <fieldset className='min-w-0'>

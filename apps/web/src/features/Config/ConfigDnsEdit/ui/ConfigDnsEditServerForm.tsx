@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useId, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { SHARED_NS } from '@shared/i18n';
@@ -28,6 +28,7 @@ export function ConfigDnsEditServerForm({
     resolver: zodResolver(DnsServerSchema),
     defaultValues: { tag: '', address: '', detour: '' },
   });
+  const { errors } = useFormState({ control: form.control, name: ['tag', 'address'] });
   const { setFocus } = form;
   useEffect(
     function focusServerName() {
@@ -53,34 +54,31 @@ export function ConfigDnsEditServerForm({
     >
       <p className='max-w-prose text-sm text-muted-foreground'>{t('dns.addHint')}</p>
       <div className='grid min-w-0 gap-3 sm:grid-cols-2'>
-        {(['tag', 'address'] as const).map((name) => (
-          <Controller
-            key={name}
-            name={name}
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <div className='grid min-w-0 gap-1.5'>
-                <Label htmlFor={`${id}-${name}`}>{t(`dns.field.${name}`)}</Label>
-                <Input
-                  {...field}
-                  id={`${id}-${name}`}
-                  className='font-mono'
-                  autoComplete='off'
-                  spellCheck={false}
-                  autoCapitalize='none'
-                  placeholder={name === 'address' ? '1.1.1.1' : undefined}
-                  aria-invalid={fieldState.invalid}
-                  aria-describedby={fieldState.invalid ? `${id}-${name}-error` : undefined}
-                />
-                {fieldState.invalid && (
-                  <p id={`${id}-${name}-error`} role='alert' className='text-xs text-destructive'>
-                    {t(`dns.reason.${name}`)}
-                  </p>
-                )}
-              </div>
-            )}
-          />
-        ))}
+        {(['tag', 'address'] as const).map((name) => {
+          const invalid = errors[name] !== undefined;
+
+          return (
+            <div key={name} className='grid min-w-0 gap-1.5'>
+              <Label htmlFor={`${id}-${name}`}>{t(`dns.field.${name}`)}</Label>
+              <Input
+                id={`${id}-${name}`}
+                className='font-mono'
+                autoComplete='off'
+                spellCheck={false}
+                autoCapitalize='none'
+                placeholder={name === 'address' ? '1.1.1.1' : undefined}
+                aria-invalid={invalid}
+                aria-describedby={invalid ? `${id}-${name}-error` : undefined}
+                {...form.register(name)}
+              />
+              {invalid && (
+                <p id={`${id}-${name}-error`} role='alert' className='text-xs text-destructive'>
+                  {t(`dns.reason.${name}`)}
+                </p>
+              )}
+            </div>
+          );
+        })}
       </div>
       <div className='grid min-w-0 gap-1.5'>
         <Label htmlFor={`${id}-detour`}>{t('dns.field.detour')}</Label>

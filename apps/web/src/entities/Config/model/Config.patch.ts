@@ -17,6 +17,20 @@ export function compactNode(value: unknown): unknown {
     return undefined;
   }
 
+  if (Array.isArray(value)) {
+    const items: unknown[] = [];
+
+    for (const item of value as readonly unknown[]) {
+      const next = isRecord(item) ? compactNode(item) : item;
+
+      if (next !== undefined) {
+        items.push(next);
+      }
+    }
+
+    return items.length === 0 ? undefined : items;
+  }
+
   if (!isRecord(value)) {
     return value;
   }

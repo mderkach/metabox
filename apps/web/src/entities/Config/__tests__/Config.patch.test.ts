@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { setValue } from '../model/Config.model';
-import { diffNode } from '../model/Config.patch';
+import { compactNode, diffNode } from '../model/Config.patch';
 
 const PATH = ['outbounds', 1];
 
@@ -82,6 +82,24 @@ describe('diffNode', () => {
 
   it('a nested object of only empty fields is not appended', () => {
     expect(diffNode(PATH, NODE, { ...NODE, multiplex: { protocol: '' } })).toEqual([]);
+  });
+
+  it('compacts unset keys inside object array items while keeping sibling items intact', () => {
+    expect(
+      compactNode({
+        type: 'wireguard',
+        peers: [
+          { address: '198.51.100.20', port: 51825, persistent_keepalive_interval: null, pre_shared_key: '' },
+          { address: '198.51.100.21', port: 51821 },
+        ],
+      })
+    ).toEqual({
+      type: 'wireguard',
+      peers: [
+        { address: '198.51.100.20', port: 51825 },
+        { address: '198.51.100.21', port: 51821 },
+      ],
+    });
   });
 
   it('edits land on the text precisely: a comment inside the node is intact', () => {

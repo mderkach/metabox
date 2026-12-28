@@ -1,5 +1,5 @@
 import { TriangleAlert } from 'lucide-react';
-import { useFormContext } from 'react-hook-form';
+import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { RULE_EDIT_NS } from '../i18n/RuleEdit.namespace.generated';
@@ -8,9 +8,8 @@ import { conditionLines, RULE_CONDITIONS, type RuleEditModel } from '../model/Ru
 /** Warns, does not block: a rule without conditions is sometimes intended. */
 export function RuleCatchAllWarning() {
   const { t } = useTranslation(RULE_EDIT_NS);
-  const { watch } = useFormContext<RuleEditModel>();
-  const sets = watch('ruleSet');
-  const conditions = watch('conditions');
+  const { control } = useFormContext<RuleEditModel>();
+  const [sets, conditions] = useWatch({ control, name: ['ruleSet', 'conditions'] });
   const empty = sets.length === 0 && RULE_CONDITIONS.every((key) => conditionLines(conditions[key]).length === 0);
 
   if (!empty) {

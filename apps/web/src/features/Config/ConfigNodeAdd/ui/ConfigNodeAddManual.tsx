@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useId, useMemo } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -71,6 +71,8 @@ export function ConfigNodeAddManual({
       })
     ),
   });
+  const { errors } = useFormState({ control: form.control, name: 'tag', exact: true });
+  const tagError = nodeAddErrorText(t, errors.tag?.message);
 
   const onSubmit = form.handleSubmit((data) => {
     const tag = data.tag.trim();
@@ -156,39 +158,26 @@ export function ConfigNodeAddManual({
         }}
       />
 
-      <Controller
-        control={form.control}
-        name='tag'
-        render={({ field, fieldState }) => {
-          const error = nodeAddErrorText(t, fieldState.error?.message);
-
-          return (
-            <div className='flex flex-col gap-1.5'>
-              <Label htmlFor={tagId}>{t('field.tag.label')}</Label>
-              <Input
-                id={tagId}
-                ref={field.ref}
-                value={field.value}
-                autoComplete='off'
-                spellCheck={false}
-                className='font-mono'
-                aria-invalid={fieldState.invalid}
-                aria-describedby={error === null ? tagHintId : `${tagHintId} ${tagErrorId}`}
-                onBlur={field.onBlur}
-                onChange={field.onChange}
-              />
-              <p id={tagHintId} className='text-xs text-pretty text-muted-foreground'>
-                {t('field.tag.hint')}
-              </p>
-              {error !== null && (
-                <p id={tagErrorId} role='alert' className='text-xs text-destructive'>
-                  {error}
-                </p>
-              )}
-            </div>
-          );
-        }}
-      />
+      <div className='flex flex-col gap-1.5'>
+        <Label htmlFor={tagId}>{t('field.tag.label')}</Label>
+        <Input
+          id={tagId}
+          autoComplete='off'
+          spellCheck={false}
+          className='font-mono'
+          aria-invalid={errors.tag !== undefined}
+          aria-describedby={tagError === null ? tagHintId : `${tagHintId} ${tagErrorId}`}
+          {...form.register('tag')}
+        />
+        <p id={tagHintId} className='text-xs text-pretty text-muted-foreground'>
+          {t('field.tag.hint')}
+        </p>
+        {tagError !== null && (
+          <p id={tagErrorId} role='alert' className='text-xs text-destructive'>
+            {tagError}
+          </p>
+        )}
+      </div>
 
       <Button type='submit' variant={secondary ? 'outline' : 'default'} className='self-start'>
         {t('submit')}

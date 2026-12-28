@@ -24,11 +24,14 @@ const PRECONDITION_FAILED = 412;
 export function useSettingsForm(data: Dataplane, locked: boolean, refresh: () => void, onApplied: () => void) {
   const [initial] = useState(() => settingsValues(data.model));
   const form = useForm({ defaultValues: initial, resolver: zodResolver(DataplaneSettingsSchema) });
-  const values = useWatch({ control: form.control });
+  const [enabled, dnsHijack, lanInterface] = useWatch({
+    control: form.control,
+    name: ['enabled', 'dnsHijack', 'lanInterface'],
+  });
   const next = settingsCandidate(data.model, initial, {
-    enabled: values.enabled ?? initial.enabled,
-    dnsHijack: values.dnsHijack ?? initial.dnsHijack,
-    lanInterface: values.lanInterface ?? initial.lanInterface,
+    enabled,
+    dnsHijack,
+    lanInterface,
   });
   const inventory = useDataplaneNetworks();
   const networksBlocked =
