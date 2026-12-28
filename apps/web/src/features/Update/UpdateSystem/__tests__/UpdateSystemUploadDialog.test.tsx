@@ -183,4 +183,60 @@ describe('UpdateSystemUploadDialog', () => {
       restoreReload();
     }
   });
+
+  it('resets allow_without_rollback consent when the selected package file is replaced', async () => {
+    const user = userEvent.setup();
+    const reloadSpy = vi.fn<() => void>();
+    const restoreReload = setPanelReloadHandler(reloadSpy);
+    let instance = DAEMON_STATUS_FIXTURE.instance;
+    const seenAllowWithoutRollback: (string | null)[] = [];
+
+    server.use(
+      http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.json({ ...DAEMON_STATUS_FIXTURE, instance })),
+      http.post(UPDATE_ENDPOINT.panel(), ({ request }) => {
+        const url = new URL(request.url);
+        seenAllowWithoutRollback.push(url.searchParams.get('allow_without_rollback'));
+
+        if (seenAllowWithoutRollback.length === 1) {
+          return HttpResponse.json(
+            { code: 'rollback_package_unavailable', message: 'previous apk missing' },
+            { status: 409 }
+          );
+        }
+
+        instance = 'restarted-after-replace';
+        return HttpResponse.json(
+          { phase: 'applying', target_version: '0.2.1', previous_version: '0.1.0', started_at: 1_760_000_000 },
+          { status: 202 }
+        );
+      })
+    );
+
+    try {
+      render(<UploadDialogHarness />);
+
+      const fileInput = screen.getByLabelText('Файл пакета (.apk)');
+      await user.upload(fileInput, new File(['pkg-a'], 'metaboxd-0.2.0.apk', { type: 'application/octet-stream' }));
+      await user.click(screen.getByRole('button', { name: 'Установить .apk' }));
+
+      const optIn = await screen.findByRole('checkbox', { name: 'Продолжить без автоматического отката' });
+      await user.click(optIn);
+      expect(optIn).toBeChecked();
+
+      await user.upload(fileInput, new File(['pkg-b'], 'metaboxd-0.2.1.apk', { type: 'application/octet-stream' }));
+      expect(screen.queryByRole('checkbox', { name: 'Продолжить без автоматического отката' })).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Установить .apk' }));
+
+      await waitFor(
+        () => {
+          expect(reloadSpy).toHaveBeenCalledTimes(1);
+        },
+        { timeout: 5000 }
+      );
+      expect(seenAllowWithoutRollback).toEqual([null, null]);
+    } finally {
+      restoreReload();
+    }
+  });
 });

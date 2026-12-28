@@ -134,10 +134,12 @@ export function UpdateSystemUploadDialog({
             disabled={uploadMutation.isPending}
             onSelect={(file) => {
               setPackageFile(file);
+              setAllowWithoutRollback(false);
               uploadMutation.reset();
             }}
             onClear={() => {
               setPackageFile(null);
+              setAllowWithoutRollback(false);
               uploadMutation.reset();
             }}
           />
