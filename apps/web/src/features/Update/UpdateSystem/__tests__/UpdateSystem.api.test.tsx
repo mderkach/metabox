@@ -142,4 +142,228 @@ describe('UpdateSystem.api early exit', () => {
       restoreReload();
     }
   });
+
+  it('falls back to the shared panel failure message when early error has no reason', async () => {
+    const reloadSpy = vi.fn<() => void>();
+    const restoreReload = setPanelReloadHandler(reloadSpy);
+
+    server.use(
+      http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.json(DAEMON_STATUS_FIXTURE)),
+      http.post(UPDATE_ENDPOINT.panel(), () =>
+        HttpResponse.json(
+          {
+            phase: 'applying',
+            target_version: '0.2.0',
+            previous_version: '0.1.0',
+            started_at: 1_760_000_000,
+          },
+          { status: 202 }
+        )
+      ),
+      http.get(UPDATE_ENDPOINT.updates(), () =>
+        HttpResponse.json({
+          ...BASE_UPDATES,
+          self_update: {
+            phase: 'failed',
+            target_version: '0.2.0',
+            previous_version: '0.1.0',
+            started_at: 1_760_000_000,
+            finished_at: 1_760_000_001,
+            reason: '',
+          },
+        })
+      )
+    );
+
+    try {
+      await QueryClientInstance.query(getDaemonStatusOptions());
+      vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
+
+      const { result } = renderHook(() => useStartPanelUpdateOnline(), { wrapper: AppQuery });
+      let mutationPromise!: Promise<unknown>;
+
+      act(() => {
+        mutationPromise = result.current.mutateAsync({}).catch((error: unknown) => error);
+      });
+
+      await act(async () => {
+        await new Promise((resolve) => {
+          realSetTimeout(resolve, 0);
+        });
+      });
+
+      await nextPoll();
+
+      const rejection = await mutationPromise;
+
+      expect(reloadSpy).not.toHaveBeenCalled();
+      expect(rejection).toEqual(new Error(i18next.t('toast.updates.panel.failed', { ns: 'shared' })));
+    } finally {
+      restoreReload();
+    }
+  });
+
+  it('resolves without reload when self_update reaches confirmed on the same instance', async () => {
+    const reloadSpy = vi.fn<() => void>();
+    const restoreReload = setPanelReloadHandler(reloadSpy);
+    const panelResponse = {
+      phase: 'applying',
+      target_version: '0.2.0',
+      previous_version: '0.1.0',
+      started_at: 1_760_000_000,
+    };
+
+    server.use(
+      http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.json(DAEMON_STATUS_FIXTURE)),
+      http.post(UPDATE_ENDPOINT.panel(), () => HttpResponse.json(panelResponse, { status: 202 })),
+      http.get(UPDATE_ENDPOINT.updates(), () =>
+        HttpResponse.json({
+          ...BASE_UPDATES,
+          self_update: {
+            phase: 'confirmed',
+            target_version: '0.2.0',
+            previous_version: '0.1.0',
+            started_at: 1_760_000_000,
+            finished_at: 1_760_000_001,
+          },
+        })
+      )
+    );
+
+    try {
+      await QueryClientInstance.query(getDaemonStatusOptions());
+      vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
+
+      const { result } = renderHook(() => useStartPanelUpdateOnline(), { wrapper: AppQuery });
+      let mutationPromise!: Promise<unknown>;
+
+      act(() => {
+        mutationPromise = result.current.mutateAsync({});
+      });
+
+      await act(async () => {
+        await new Promise((resolve) => {
+          realSetTimeout(resolve, 0);
+        });
+      });
+
+      await nextPoll();
+
+      const outcome = await mutationPromise;
+
+      expect(reloadSpy).not.toHaveBeenCalled();
+      expect(outcome).toEqual(panelResponse);
+    } finally {
+      restoreReload();
+    }
+  });
+
+  it('reloads the panel and resolves when a new daemon instance answers', async () => {
+    const reloadSpy = vi.fn<() => void>();
+    const restoreReload = setPanelReloadHandler(reloadSpy);
+    let instance = DAEMON_STATUS_FIXTURE.instance;
+    const panelResponse = {
+      phase: 'applying',
+      target_version: '0.2.0',
+      previous_version: '0.1.0',
+      started_at: 1_760_000_000,
+    };
+
+    server.use(
+      http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.json({ ...DAEMON_STATUS_FIXTURE, instance })),
+      http.post(UPDATE_ENDPOINT.panel(), () => {
+        instance = 'new-daemon-instance';
+        return HttpResponse.json(panelResponse, { status: 202 });
+      }),
+      http.get(UPDATE_ENDPOINT.updates(), () => HttpResponse.json(BASE_UPDATES))
+    );
+
+    try {
+      await QueryClientInstance.query(getDaemonStatusOptions());
+      vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
+
+      const { result } = renderHook(() => useStartPanelUpdateOnline(), { wrapper: AppQuery });
+      let mutationPromise!: Promise<unknown>;
+
+      act(() => {
+        mutationPromise = result.current.mutateAsync({});
+      });
+
+      await act(async () => {
+        await new Promise((resolve) => {
+          realSetTimeout(resolve, 0);
+        });
+      });
+
+      await nextPoll();
+
+      const outcome = await mutationPromise;
+
+      expect(reloadSpy).toHaveBeenCalledTimes(1);
+      expect(outcome).toEqual(panelResponse);
+    } finally {
+      restoreReload();
+    }
+  });
+
+  it('rejects without reload when waiting for a new instance times out', async () => {
+    const reloadSpy = vi.fn<() => void>();
+    const restoreReload = setPanelReloadHandler(reloadSpy);
+
+    server.use(
+      http.get(DAEMON_ENDPOINT.status(), () => HttpResponse.json(DAEMON_STATUS_FIXTURE)),
+      http.post(UPDATE_ENDPOINT.panel(), () =>
+        HttpResponse.json(
+          {
+            phase: 'applying',
+            target_version: '0.2.0',
+            previous_version: '0.1.0',
+            started_at: 1_760_000_000,
+          },
+          { status: 202 }
+        )
+      ),
+      http.get(UPDATE_ENDPOINT.updates(), () =>
+        HttpResponse.json({
+          ...BASE_UPDATES,
+          self_update: {
+            phase: 'applying',
+            target_version: '0.2.0',
+            previous_version: '0.1.0',
+            started_at: 1_760_000_000,
+          },
+        })
+      )
+    );
+
+    try {
+      await QueryClientInstance.query(getDaemonStatusOptions());
+      vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
+
+      const { result } = renderHook(() => useStartPanelUpdateOnline(), { wrapper: AppQuery });
+      let mutationPromise!: Promise<unknown>;
+
+      act(() => {
+        mutationPromise = result.current.mutateAsync({}).catch((error: unknown) => error);
+      });
+
+      await act(async () => {
+        await new Promise((resolve) => {
+          realSetTimeout(resolve, 0);
+        });
+      });
+
+      const pollCount = DAEMON_RESTART.Timeout / DAEMON_RESTART.Poll;
+      for (let i = 0; i < pollCount; i += 1) {
+        await nextPoll();
+      }
+
+      const rejection = await mutationPromise;
+
+      expect(reloadSpy).not.toHaveBeenCalled();
+      expect(rejection).toEqual(new Error(i18next.t('toast.daemon.restart.stalled', { ns: 'shared' })));
+    } finally {
+      restoreReload();
+    }
+  });
 });

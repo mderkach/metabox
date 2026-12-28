@@ -11,67 +11,81 @@
   "rules": {
     "eslint/no-magic-numbers": "off",
     "unicorn/filename-case": "off",
-    "react/only-export-components": "off",
-    "react-doctor/only-export-components": "off",
     "tailwind/no-restricted-classes": "off",
     "tailwind/no-unknown-classes": "off",
     "import/no-default-export": "off",
-    "jsx-a11y/label-has-associated-control": "off",
-    // The virtualized table is built from roles out of necessity: absolute
-    // positioning of rows inside `table` breaks parsing by assistive
-    // technologies. The same exception is in `.oxlintrc.json`.
-    "react-doctor/prefer-tag-over-role": "off",
-    "jsx-a11y/prefer-tag-over-role": "off",
 
-    // Below are rules that are false not in one place but by the design of the panel.
+    // Below are rules that are noisy across the panel as a whole.
     //
-    // The cache is reset after a config is applied not by the mutation handler
-    // but by the transaction moving to a terminal phase: the device changes the
-    // file not at the moment of the response to the request. The connection
-    // list arrives as a stream bypassing Query, so there is nothing to reset
-    // there at all.
-    "react-doctor/query-mutation-missing-invalidation": "off",
-    // The config text editor is recreated by `key` with the document refresh
-    // counter, so an external edit reaches the uncontrolled field.
-    "react-doctor/no-derived-useState": "off",
-    // The lists it fires on hold a handful of items: config tags, schema
-    // fields, selected facet values; in `Connection.filter.ts` it takes
-    // `String.includes` for an array. A performance fix starts from a
-    // measurement, not from the shape of the code.
+    // Fires 36 times across 21 files on small bounded lists (config tags,
+    // schema fields, selected facet values, short DNS/rule arrays) and flags
+    // `String.includes` in `Connection.filter.ts`. A performance fix starts
+    // from a measurement, not from the shape of the code.
     "react-doctor/js-set-map-lookups": "off",
-    // Counts every JSX conditional (`&&`), `cn()` class toggle, and `??`
-    // fallback as cyclomatic complexity, flagging idiomatic 60-150 line UI
-    // components across the panel; `no-giant-component` stays on for size.
+    // Fires 65 times across 64 files because it counts every JSX conditional
+    // (`&&`), `cn()` class toggle, and `??` fallback as cyclomatic complexity
+    // in idiomatic 60-150 line UI components; `no-giant-component` stays on.
     "react-doctor/no-high-complexity-react-function": "off",
   },
   "ignore": {
     "overrides": [
       {
-        // Vendored shadcn primitives are not edited. The two a11y rules are
-        // off for them in `.oxlintrc.json` as well.
+        // Vendored shadcn primitives are not edited. They export `cva`
+        // variants alongside primitives (`badge`, `button`, `tabs`, `toggle`),
+        // pass inline context values (`toggle-group`), and index error lists
+        // (`field`).
         "files": ["src/shared/ui/shadcn/**"],
         "rules": [
-          "jsx-a11y/click-events-have-key-events",
-          "jsx-a11y/no-noninteractive-element-interactions",
+          "react-doctor/only-export-components",
           "react-doctor/jsx-no-constructed-context-values",
           "react-doctor/no-array-index-as-key",
         ],
       },
       {
-        // Tooling tests are plain JS; `.oxlintrc.json` sets their own name pattern.
-        "files": ["tools/**/*.test.js"],
-        "rules": ["vitest/consistent-test-filename"],
+        // Virtualized / CSS-grid tables and cards use ARIA roles because
+        // absolute positioning of rows inside `<table>` breaks assistive
+        // technology parsing; delete dialogs use inline `span` lists inside
+        // `<AlertDialogDescription>` (`<p>` cannot contain `<ul>`/`<li>`).
+        "files": [
+          "src/features/Config/ConfigNodeDelete/ui/ConfigNodeDeleteGroup.tsx",
+          "src/features/Config/ConfigNodeDelete/ui/ConfigNodeDeleteReferences.tsx",
+          "src/pages/Devices/ui/DevicesPage.tsx",
+          "src/pages/Diagnostics/ui/DiagnosticsPage.tsx",
+          "src/pages/Logs/ui/LogsList.tsx",
+          "src/pages/Overview/ui/OverviewOutbounds.tsx",
+          "src/widgets/ConnectionTable/ui/ConnectionCard.tsx",
+          "src/widgets/Rule/RuleTable/ui/RuleTable.tsx",
+          "src/widgets/RuleSet/RuleSetTable/ui/RuleSetTable.tsx",
+        ],
+        "rules": ["react-doctor/prefer-tag-over-role"],
+      },
+      {
+        // These mutations do not invalidate a Query key directly: apply,
+        // dataplane, device route, and core update mutations hand off to
+        // `useSave*Transaction` (cache resets on terminal transaction phase),
+        // `useSettingsReview` and `useServiceProbeMutation` are read-only
+        // previews/probes, and live connections arrive over SSE bypassing Query.
+        "files": [
+          "src/entities/Diag/api/Diag.query.ts",
+          "src/features/Config/ConfigApply/api/ConfigApply.api.ts",
+          "src/features/Connection/ConnectionClose/api/ConnectionClose.api.ts",
+          "src/features/Dataplane/DataplaneSettings/api/DataplaneSettings.api.ts",
+          "src/features/Device/DeviceRoute/api/DeviceRoute.api.ts",
+          "src/features/Update/UpdateSystem/api/UpdateSystem.api.ts",
+        ],
+        "rules": ["react-doctor/query-mutation-missing-invalidation"],
+      },
+      {
+        // `openedNode` intentionally snapshots the initial node at mount time;
+        // the form is remounted by `key` when the edited node identity changes.
+        "files": ["src/features/Config/ConfigNodeForm/ui/ConfigNodeFormBody.tsx"],
+        "rules": ["react-doctor/no-derived-useState"],
       },
       {
         // `this.resolve` in the Vite dev preload transform stays sequential to
         // avoid contention in concurrent dev-server module resolution.
         "files": ["tools/i18nPreload.ts"],
         "rules": ["react-doctor/async-await-in-loop"],
-      },
-      {
-        // `describe` is a pure formatter of a value, not an event callback.
-        "files": ["src/shared/ui/FacetFilter.tsx"],
-        "rules": ["react-doctor/no-prop-callback-in-render"],
       },
       {
         // The listeners are added and removed in a loop over the same event

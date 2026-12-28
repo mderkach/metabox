@@ -1,15 +1,10 @@
-import { ChevronDown, CircleAlert, LoaderCircle } from 'lucide-react';
+import { LoaderCircle } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { SHARED_NS } from '@shared/i18n';
-import { formatBytes } from '@shared/lib/format';
-import { cn } from '@shared/lib/utils';
 import {
-  Alert,
-  AlertDescription,
   Button,
-  Checkbox,
   DIALOG_SIZE,
   Dialog,
   DialogCloseButton,
@@ -18,13 +13,15 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  Label,
 } from '@shared/ui';
 
 import { useStartPanelUpdateUpload } from '../api/UpdateSystem.api';
 import { UPDATE_SYSTEM_NS } from '../i18n/UpdateSystem.namespace.generated';
-import { formatUpdateInstallError, isRollbackPackageUnavailableError } from '../lib/UpdateSystem.error';
-import { normalizeVersion, splitSizeTokens } from '../lib/UpdateSystem.format';
+import { isRollbackPackageUnavailableError } from '../lib/UpdateSystem.error';
+import { normalizeVersion } from '../lib/UpdateSystem.format';
+import { UpdateSystemUploadErrorAlert } from './UpdateSystemUploadErrorAlert';
+import { UpdateSystemUploadFileField } from './UpdateSystemUploadFileField';
+import { UpdateSystemUploadRollbackSection } from './UpdateSystemUploadRollbackSection';
 
 export function UpdateSystemUploadDialog({
   open,
@@ -96,8 +93,6 @@ export function UpdateSystemUploadDialog({
   const normalizedInstalled =
     installedVersion !== undefined && installedVersion !== '' ? normalizeVersion(installedVersion) : null;
   const archLabel = architectures.length > 0 ? architectures.join(', ') : null;
-  const errorParts =
-    uploadMutation.error !== null ? splitSizeTokens(formatUpdateInstallError(uploadMutation.error, t)) : null;
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -131,173 +126,46 @@ export function UpdateSystemUploadDialog({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className='flex flex-col gap-4'>
-          <div className='flex flex-col gap-1.5'>
-            <Label htmlFor='update-apk-file'>{t('upload.packageLabel')}</Label>
-            <input
-              ref={packageInputRef}
-              id='update-apk-file'
-              type='file'
-              accept='.apk'
-              tabIndex={-1}
-              className='sr-only'
-              disabled={uploadMutation.isPending}
-              onChange={(event) => {
-                setPackageFile(event.target.files?.[0] ?? null);
-                uploadMutation.reset();
-              }}
+          <UpdateSystemUploadFileField
+            id='update-apk-file'
+            label={t('upload.packageLabel')}
+            file={packageFile}
+            inputRef={packageInputRef}
+            disabled={uploadMutation.isPending}
+            onSelect={(file) => {
+              setPackageFile(file);
+              setAllowWithoutRollback(false);
+              uploadMutation.reset();
+            }}
+            onClear={() => {
+              setPackageFile(null);
+              setAllowWithoutRollback(false);
+              uploadMutation.reset();
+            }}
+          />
+
+          <UpdateSystemUploadRollbackSection
+            visible={previousVisible}
+            previousFile={previousFile}
+            inputRef={previousInputRef}
+            disabled={uploadMutation.isPending}
+            onToggle={() => {
+              setShowPrevious((prev) => !prev);
+            }}
+            onSelect={setPreviousFile}
+            onClear={() => {
+              setPreviousFile(null);
+            }}
+          />
+
+          {uploadMutation.error !== null && (
+            <UpdateSystemUploadErrorAlert
+              error={uploadMutation.error}
+              rollbackUnavailable={rollbackUnavailable}
+              allowWithoutRollback={allowWithoutRollback}
+              allowWithoutRollbackRef={allowWithoutRollbackRef}
+              onAllowWithoutRollbackChange={setAllowWithoutRollback}
             />
-            <div className='flex flex-wrap items-center gap-2'>
-              <Button
-                type='button'
-                variant='outline'
-                size='sm'
-                disabled={uploadMutation.isPending}
-                onClick={() => {
-                  packageInputRef.current?.click();
-                }}
-              >
-                {t('upload.chooseFile')}
-              </Button>
-              {packageFile !== null ? (
-                <>
-                  <span className='min-w-0 font-mono text-xs wrap-anywhere text-foreground'>{packageFile.name}</span>
-                  <span className='font-mono text-xs text-muted-foreground tabular-nums'>
-                    {formatBytes(packageFile.size)}
-                  </span>
-                  <Button
-                    type='button'
-                    variant='ghost'
-                    size='sm'
-                    disabled={uploadMutation.isPending}
-                    onClick={() => {
-                      setPackageFile(null);
-                      if (packageInputRef.current !== null) packageInputRef.current.value = '';
-                      uploadMutation.reset();
-                    }}
-                  >
-                    {t('upload.clearFile')}
-                  </Button>
-                </>
-              ) : (
-                <span className='text-xs text-muted-foreground'>{t('upload.noFile')}</span>
-              )}
-            </div>
-          </div>
-
-          <div className='flex flex-col gap-2'>
-            <Button
-              type='button'
-              variant='ghost'
-              size='sm'
-              aria-expanded={previousVisible}
-              aria-controls='update-previous-apk-section'
-              className='w-fit px-0 text-xs text-muted-foreground hover:bg-transparent hover:text-foreground'
-              onClick={() => {
-                setShowPrevious((prev) => !prev);
-              }}
-            >
-              <ChevronDown
-                aria-hidden='true'
-                className={cn(
-                  'size-3.5 transition-transform motion-reduce:transition-none',
-                  previousVisible && 'rotate-180'
-                )}
-              />
-              {t('upload.previousToggle')}
-            </Button>
-
-            {previousVisible && (
-              <div
-                id='update-previous-apk-section'
-                className='flex flex-col gap-1.5 rounded-lg border border-border bg-muted/40 p-3'
-              >
-                <Label htmlFor='update-previous-apk-file'>{t('upload.previousLabel')}</Label>
-                <input
-                  ref={previousInputRef}
-                  id='update-previous-apk-file'
-                  type='file'
-                  accept='.apk'
-                  tabIndex={-1}
-                  className='sr-only'
-                  disabled={uploadMutation.isPending}
-                  onChange={(event) => {
-                    setPreviousFile(event.target.files?.[0] ?? null);
-                  }}
-                />
-                <div className='flex flex-wrap items-center gap-2'>
-                  <Button
-                    type='button'
-                    variant='outline'
-                    size='sm'
-                    disabled={uploadMutation.isPending}
-                    onClick={() => {
-                      previousInputRef.current?.click();
-                    }}
-                  >
-                    {t('upload.chooseFile')}
-                  </Button>
-                  {previousFile !== null ? (
-                    <>
-                      <span className='min-w-0 font-mono text-xs wrap-anywhere text-foreground'>
-                        {previousFile.name}
-                      </span>
-                      <span className='font-mono text-xs text-muted-foreground tabular-nums'>
-                        {formatBytes(previousFile.size)}
-                      </span>
-                      <Button
-                        type='button'
-                        variant='ghost'
-                        size='sm'
-                        disabled={uploadMutation.isPending}
-                        onClick={() => {
-                          setPreviousFile(null);
-                          if (previousInputRef.current !== null) previousInputRef.current.value = '';
-                        }}
-                      >
-                        {t('upload.clearFile')}
-                      </Button>
-                    </>
-                  ) : (
-                    <span className='text-xs text-muted-foreground'>{t('upload.noFile')}</span>
-                  )}
-                </div>
-                <p className='text-xs text-muted-foreground'>{t('upload.previousHelp')}</p>
-              </div>
-            )}
-          </div>
-
-          {errorParts !== null && (
-            <Alert variant='destructive' className='bg-muted/40'>
-              <CircleAlert aria-hidden='true' />
-              <AlertDescription className='flex flex-col gap-2 wrap-anywhere [&_p:not(:last-child)]:mb-0'>
-                <p>
-                  {errorParts.map((part, index) =>
-                    part.mono ? (
-                      <span key={index} className='font-mono tabular-nums'>
-                        {part.text}
-                      </span>
-                    ) : (
-                      part.text
-                    )
-                  )}
-                </p>
-                {rollbackUnavailable && (
-                  <div className='flex items-center gap-2 pt-1'>
-                    <Checkbox
-                      ref={allowWithoutRollbackRef}
-                      id='upload-allow-without-rollback'
-                      checked={allowWithoutRollback}
-                      onCheckedChange={(checked) => {
-                        setAllowWithoutRollback(checked === true);
-                      }}
-                    />
-                    <Label htmlFor='upload-allow-without-rollback' className='text-xs font-normal text-foreground'>
-                      {t('upload.allowWithoutRollback')}
-                    </Label>
-                  </div>
-                )}
-              </AlertDescription>
-            </Alert>
           )}
 
           {uploadMutation.isPending && (

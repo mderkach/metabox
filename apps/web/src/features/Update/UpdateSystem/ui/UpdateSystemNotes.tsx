@@ -33,10 +33,10 @@ export function UpdateSystemNotes({ markdown }: { markdown: string }) {
 
   return (
     <div className='flex flex-col gap-2 text-sm text-foreground'>
-      {blocks.map((block, index) => {
+      {blocks.map((block) => {
         if (block.kind === 'heading') {
           return (
-            <h4 key={index} className='pt-1 text-sm font-semibold text-foreground first:pt-0'>
+            <h4 key={block.id} className='pt-1 text-sm font-semibold text-foreground first:pt-0'>
               {renderInline(block.text)}
             </h4>
           );
@@ -44,10 +44,10 @@ export function UpdateSystemNotes({ markdown }: { markdown: string }) {
 
         if (block.kind === 'list') {
           return (
-            <ul key={index} className='flex list-disc flex-col gap-1 pl-5 text-muted-foreground'>
-              {block.items.map((item, itemIndex) => (
-                <li key={itemIndex} className='wrap-anywhere'>
-                  {renderInline(item)}
+            <ul key={block.id} className='flex list-disc flex-col gap-1 pl-5 text-muted-foreground'>
+              {block.items.map((item) => (
+                <li key={item.id} className='wrap-anywhere'>
+                  {renderInline(item.text)}
                 </li>
               ))}
             </ul>
@@ -55,7 +55,7 @@ export function UpdateSystemNotes({ markdown }: { markdown: string }) {
         }
 
         return (
-          <p key={index} className='wrap-anywhere text-muted-foreground'>
+          <p key={block.id} className='wrap-anywhere text-muted-foreground'>
             {renderInline(block.text)}
           </p>
         );
