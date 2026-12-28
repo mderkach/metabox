@@ -114,6 +114,16 @@ class VerifyChecksTests(unittest.TestCase):
         errors = ci_scope.verify_checks("", needs)
         self.assertTrue(any("unknown CI scope" in e for e in errors))
 
+    def test_web_failure_fails_checks_for_full_and_version_only(self):
+        full_ok = {job: "success" for job in ci_scope.REQUIRED_JOBS["full"]}
+        full_web_failed = dict(full_ok, web="failure")
+        full_errors = ci_scope.verify_checks("full", self._needs(full_web_failed))
+        self.assertTrue(any("'web'" in e for e in full_errors))
+
+        version_web_failed = {"go": "success", "web": "failure", "package": "success"}
+        version_errors = ci_scope.verify_checks("version-only", self._needs(version_web_failed))
+        self.assertTrue(any("'web'" in e for e in version_errors))
+
 
 if __name__ == "__main__":
     unittest.main()

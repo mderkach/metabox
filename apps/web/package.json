@@ -19,6 +19,7 @@
     "test:e2e": "playwright test",
     "check:bundle": "node tools/bundleBudget.js",
     "check:design": "impeccable detect src",
+    "check:react": "node tools/reactDoctorGate.js",
     "lint:css": "stylelint \"src/**/*.css\"",
     "lint:react": "react-doctor --no-telemetry --no-supply-chain"
   },

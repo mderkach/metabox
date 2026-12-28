@@ -14,6 +14,9 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+permissions:
+  contents: read
+
 jobs:
   # Classifies PR diffs into `docs-only`, `version-only`, or `full`; non-PR runs always get `full`.
   changes:
@@ -203,27 +206,26 @@ jobs:
       - run: make daemon
       - run: pnpm --filter web check:bundle
 
-      # An error-level finding fails the build; warnings do not. Every finding, warnings
-      # included, is listed in the job summary for the reviewer. What the repository has
-      # already accepted as the norm is disabled in `apps/web/doctor.config.jsonc`.
+      # Fails on errors, new warnings not in `apps/web/doctor.baseline.json`, incomplete scans,
+      # malformed reports, and tool failures. Once the baseline is empty, enforces zero warnings
+      # via `--blocking warning`. Accepted rule exceptions live in `apps/web/doctor.config.jsonc`.
       - name: React doctor
+        id: react-doctor
         shell: bash
-        run: |
-          report="$RUNNER_TEMP/react-doctor.json"
-          status=0
-          pnpm --filter web run lint:react --json --json-out "$report" || status=$?
-          {
-            echo '### React doctor'
-            echo
-            if [ -s "$report" ]; then
-              jq -r '"\(.summary.errorCount) errors, \(.summary.warningCount) warnings", "",
-                "| Severity | Rule | Place |", "| --- | --- | --- |",
-                (.diagnostics[] | "| \(.severity) | `\(.plugin)/\(.rule)` | `\(.filePath):\(.line)` |")' "$report"
-            else
-              echo "No report: the run failed before writing it, see the step log."
-            fi
-          } | tee -a "$GITHUB_STEP_SUMMARY"
-          exit "$status"
+        run: >
+          pnpm --filter web run check:react --
+          --summary "$GITHUB_STEP_SUMMARY"
+          --artifact "$RUNNER_TEMP/react-doctor-report.json"
+          --annotations
+
+      - name: React doctor report
+        if: ${{ always() && (steps.react-doctor.outcome == 'success' || steps.react-doctor.outcome == 'failure') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: react-doctor-report
+          path: ${{ runner.temp }}/react-doctor-report.json
+          retention-days: 14
+          if-no-files-found: error
 
   # Non-browser Vitest suites (`node`, `unit`, `budget`, `tooling`), run in parallel
   # with static checks and the production build.

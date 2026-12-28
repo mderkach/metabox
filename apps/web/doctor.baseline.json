@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "findings": [
+    {
+      "rule": "react-doctor/async-defer-await",
+      "filePath": "src/features/Update/UpdateSystem/api/UpdateSystem.api.ts",
+      "fingerprint": "8e0cc7ea5e3cc19c68a1122c84fed87a8219c4f669079e037cbefe9d19e1e9a4",
+      "count": 1,
+      "reason": "Tracked in #657"
+    },
+    {
+      "rule": "react-doctor/no-array-index-as-key",
+      "filePath": "src/features/Update/UpdateSystem/ui/UpdateSystemNotes.tsx",
+      "fingerprint": "dca99bc28ef11c9d72caaa70356ae58b214263351a7c2c10bf2cc95ed6d5cb84",
+      "count": 3,
+      "reason": "Tracked in #657"
+    },
+    {
+      "rule": "react-doctor/no-giant-component",
+      "filePath": "src/features/Update/UpdateSystem/ui/UpdateSystemUploadDialog.tsx",
+      "fingerprint": "57c70c6b8adeae1de0de6c09ee09a023d7fbce876ccb389175b2e85edd68dbab",
+      "count": 1,
+      "reason": "Tracked in #657"
+    }
+  ]
+}

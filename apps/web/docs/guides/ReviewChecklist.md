@@ -29,7 +29,10 @@ Only what a human checks. Layer boundaries, file and folder naming, `any`, unsaf
 ## Maintainability
 
 - [ ] `TODO` / `FIXME` come with an explanation and a link to the task
-- [ ] Linter rule suppressions are targeted and have a reason; a cast in adapters is covered by `oxlint-disable-next-line` with an explanation
+- [ ] `pnpm --filter web run check:react` passes (uses pinned `lint:react` against `apps/web/doctor.baseline.json`; enforces zero warnings via `--blocking warning` once the baseline is empty)
+- [ ] Linter rule suppressions, `apps/web/doctor.config.jsonc` exclusions, `apps/web/doctor.baseline.json` entries, and inline disables are reviewed explicitly: each carries a reason, the narrowest file/rule scope, regression evidence, and a tracked exception issue; a cast in adapters is covered by `oxlint-disable-next-line` with an explanation
+- [ ] `react-doctor` upgrades are verified against the current rule inventory in `apps/web/doctor.config.jsonc` and `apps/web/doctor.baseline.json`
+- [ ] Runtime performance checks ([Performance guide](./Performance.md)) remain independent of static React Doctor checks
 - [ ] No stubs passed off as an implementation: empty branches, "return a mock for now"
 
 ## Performance
