@@ -13,4 +13,4 @@ bearer_token_env_var = "CONTEXT7_API_KEY"
 
 [mcp_servers.chrome-devtools]
 command = "pnpx"
-args = ["-y", "chrome-devtools-mcp@latest"]
+args = ["-y", "chrome-devtools-mcp@latest", "--categoryExperimentalThirdParty=true"]

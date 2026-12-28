@@ -22,6 +22,12 @@ await worker.start({
   quiet: true,
 });
 
+if (window.__METABOX_RENDER_FIXTURES__ === true) {
+  const { installRenderProbeFixtures } = await import('./renderProbeFixtures');
+
+  installRenderProbeFixtures(worker);
+}
+
 // The path is a string: a static import would pull the app into the mocks
 // project, and with it the Node types, which is exactly the coupling this file
 // exists to avoid.

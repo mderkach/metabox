@@ -9,8 +9,45 @@ Use [React best practices](../../../../.agents/skills/vercel-react-best-practice
 A cause is named after a measurement, not from reading the code. A report separates what a measurement confirmed from what it did not.
 
 - A trace: the `chrome-devtools` MCP, with `cpuThrottlingRate: 4`. On a developer machine the headroom hides a block that a weak laptop or phone hits.
-- Render counts: react-scan, `METABOX_SCAN=1` on the dev server ([ADR-0025](../../../../docs/adr/ADR-0025-keep-react-scan-as-a-dev-only-entry.md)).
+- Per-action component render scope: `pnpm --filter web measure:renders` on the deterministic mock stand (`METABOX_RENDER_PROBE=1`).
+- Interactive React tree and owner-stack inspection in Chrome: `METABOX_REACT_MCP=1 METABOX_MOCK=all pnpm --filter web dev` with the `chrome-devtools` MCP (`--categoryExperimentalThirdParty=true`).
+- Visual overlay and session render counters: react-scan, `METABOX_SCAN=1` on the dev server ([ADR-0025](../../../../docs/adr/ADR-0025-keep-react-scan-as-a-dev-only-entry.md)).
 - The cost of one function: a microbenchmark in the page console, for example calling `ConnectionStore.getState().apply(frame)` directly.
+
+## Measuring which components run per user action
+
+Development render probes and production latency traces answer different questions and never run in the same session:
+
+- `METABOX_RENDER_PROBE=1`, `METABOX_REACT_MCP=1` and `METABOX_SCAN=1` are mutually exclusive `apply: 'serve'` entries. Enabling more than one fails at startup (`assertExclusiveDevProbes`) and in the page (`assertDevProbeHookSlot`) so DevTools hooks cannot double-wrap or collide. None of them is referenced from `src/` or `index.html`, and none enters `pnpm --filter web build`.
+- Development React runs under `<StrictMode>`, which invokes each rendering function component twice per render pass, and probe hooks add CPU overhead. Never read milliseconds from a probed development run against the 100 ms responsiveness budget; time interactions separately on `METABOX_REACT=production` (`METABOX_E2E_STAND=load`) with all three probe flags off.
+
+### Reproducible mock-stand command
+
+```bash
+pnpm --filter web measure:renders                       # all initial scenario groups on deterministic mock fixtures
+pnpm --filter web measure:renders --scenario proxy-norm # filter by group (controls, proxy-norm, node-form, list-search, raw-json) or action id
+pnpm --filter web measure:renders --verify-react-mcp    # also verify Chrome discovery of react-devtools-cdt-mcp tools
+pnpm --filter web measure:renders --smoke               # verify clean boundary check plus deliberate unrelated-render failure
+pnpm --filter web measure:renders --out /tmp/renders.json
+```
+
+Each action record captures:
+
+- **Context and verification:** active route before and after (search keys only, never raw query values), target role and accessible name, verified precondition, stream state (`live`, `paused`, `unsubscribed`), observed value-length or focus effect, capture-phase focus transitions (including `<form>` to portal exits that a synthetic `element.click()` misses) and sanitized `ConfigDocumentStore` draft transitions (`clean->dirty`, `dirty->dirty`, `dirty->clean`). Missing, ambiguous, hidden, disabled or ineffective targets fail the run.
+- **Three distinct runtime signals:**
+  1. `functionCalls` — direct component body invocations (`rawCalls` and `<StrictMode>`-normalized `normalizedPasses`), keyed by module path and component name;
+  2. `commits` — React commits and composite fibers that performed work in that commit (`committedRenders` and `uniqueInstances`), skipping fiber references reused unchanged from bailed-out subtrees;
+  3. `domChanges` — `MutationObserver` record, element-add/remove, character-data, attribute and portal mutation counts without reading text or attribute values.
+- **Two-signal sibling confirmation:** a suspected unexpected sibling or page render is marked confirmed when both direct `functionCalls` and commit-scoped `commits` observe it.
+- **Sanitization:** diagnostic output excludes component props, secret values, credentials and configuration text (`assertSanitizedDiagnostics`).
+
+### Using `react-devtools-cdt-mcp` safely
+
+`METABOX_REACT_MCP=1` registers `react-devtools-cdt-mcp@0.1.0` before Vite Fast Refresh and React start, exposing `react_get_component_tree`, `react_find_components`, `react_get_owner_stack` and related tools to `chrome-devtools-mcp` via `list_3p_developer_tools` / `execute_3p_developer_tool`.
+
+- Open it in a Chrome profile without the React DevTools browser extension enabled; a pre-injected extension hook triggers the hook-conflict guard.
+- Do not use `react-devtools-cdt-mcp@0.1.0`'s `react_get_trace_overview` / `react_get_commit_report` `componentsChanged` count on its own as render-scope evidence: its `collectDurations` walks all of `root.current` and counts previously rendered bailed-out fibers whose `PerformedWork` flag remained set from an earlier commit (over 1,100 fibers on a local proxy help popover open where direct counters confirm zero `ProxiesPage` calls). Confirm any suspected render with `pnpm --filter web measure:renders`.
+- Component inspection tools (`react_get_component_by_uid`) can read live props and hooks; use them only in local trusted sessions and never paste raw unredacted props into issues, artifacts or commits.
 
 ## The mock stand distorts traces
 

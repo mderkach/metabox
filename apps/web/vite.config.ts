@@ -10,6 +10,7 @@ import { configDefaults, defineConfig, type Plugin } from 'vitest/config';
 
 import { metaboxMocks, metaboxTestMocks } from './mocks/server.ts';
 import { daemonOriginFor } from './tools/daemonOrigin.ts';
+import { metaboxReactMcp, metaboxRenderProbe, metaboxScan } from './tools/devProbes.ts';
 import { metaboxI18n } from './tools/i18nPlugin.ts';
 import { metaboxLocalePreloads } from './tools/i18nPreload.ts';
 
@@ -53,29 +54,6 @@ function metaboxProductionReact(): Plugin | false {
       oxc: { jsx: { development: false, refresh: false } },
       optimizeDeps: { rolldownOptions: { transform: { define: PRODUCTION_ENV } } },
     }),
-  };
-}
-
-const SCAN_ENTRY = '/dev/scan.ts';
-
-/**
- * Re-render capture by react-scan. Enabled by `METABOX_SCAN=1` and lives only on the
- * dev server: `apply: 'serve'` keeps the plugin out of the build, and
- * render instrumentation costs time and must not get into the five-thousand-connection measurement.
- *
- * The script goes into `head` — before the app entry: bippy replaces the devtools
- * hook, and before the first React render that is no longer possible.
- */
-function metaboxScan(): Plugin | false {
-  if (process.env.METABOX_SCAN !== '1') {
-    return false;
-  }
-
-  return {
-    name: 'metabox-scan',
-    apply: 'serve',
-    transformIndexHtml: (html) =>
-      html.replace('</head>', `  <script type="module" src="${SCAN_ENTRY}"></script>\n  </head>`),
   };
 }
 
@@ -201,6 +179,8 @@ export default defineConfig({
     MOCK_DAEMON && metaboxMocks(),
     metaboxProductionReact(),
     metaboxScan(),
+    metaboxReactMcp(),
+    metaboxRenderProbe(import.meta.dirname),
   ],
   resolve: {
     alias: {
